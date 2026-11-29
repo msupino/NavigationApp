@@ -87,7 +87,8 @@ test('no departure: the ETA column says so and last light is still shown', async
   await expect(page.locator('#fp-last-light')).toContainText('sunset');
   // Closed, the popover's row still says the two things that matter.
   await expect(page.locator('details.fp-when summary')).toHaveText('ETD --:--', { useInnerText: true });
-  await expect(page.locator('#fp-last-light-short')).toHaveText(/^Last light \d\d:\d\d$/, { useInnerText: true });
+  // ...and, for a destination with published hours, its last landing of the day.
+  await expect(page.locator('#fp-last-light-short')).toHaveText(/^Last light \d\d:\d\d( · Last landing (about )?\d\d:\d\d)?$/, { useInnerText: true });
 });
 
 test('ETA is the departure plus the cumulative time, and is remembered', async ({ page }) => {
@@ -581,4 +582,25 @@ test('the destination\'s published closing time sits beside last light', async (
   await setEtd(page, '2026-11-29', '17:30');
   await expect(page.locator('#fp-dest-closed')).toContainText('outside its published hours');
   await expect(short.locator('.fp-field-closes')).toHaveCount(0);
+});
+
+// With no departure time there is no arrival to judge, and the plan said nothing about the
+// destination's hours (asked: "I don't see the last landing time in the flight plan, dest is
+// LLHZ"). It now gives the day's last published landing: Herzliya on 29 Nov 2026, about 16:53.
+test('no departure time: the destination\'s last landing of the day beside last light', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { state.waypoints.reverse(); syncLegs(); draw(); });   // LLHA -> LLHZ
+  await openFlightPlan(page);
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHZ'));
+  await openWhen(page);
+  await page.locator('#fp-etd-date').fill('2026-11-29');
+  await page.locator('#fp-etd-date').dispatchEvent('change');
+  const short = page.locator('#fp-last-light-short');
+  await expect(short.locator('.fp-field-closes')).toContainText(/Last landing (about )?16:5\d/);
+  await expect(page.locator('#fp-last-light')).toContainText(/Last landing at LLHZ: (about )?16:5\d/);
+  // An H24 destination has no last landing to give.
+  await page.evaluate(() => { const b = airfields.find(a => a.name === 'LLBG'); const w = state.waypoints;
+    w[w.length - 1] = { lat: b.lat, lng: b.lng, name: 'LLBG' }; syncLegs(); draw(); });
+  await page.evaluate(() => showFlightPlan());
+  await expect(page.locator('#fp-last-light-short .fp-field-closes')).toHaveCount(0);
 });

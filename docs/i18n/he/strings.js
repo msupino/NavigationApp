@@ -315,6 +315,10 @@ window.S = {
   qtimeMinute: 'דקות',
   fpLastLightShort: function (t) { return 'אור אחרון \u2066' + t + '\u2069'; },
   fpFieldClosesShort: function (t, approx) { return 'נסגר ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069'; },
+  fpFieldLastLandingShort: function (t, approx) { return 'נחיתה אחרונה ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069'; },
+  fpFieldLastLanding: function (name, t, approx) {
+    return 'נחיתה אחרונה ב-\u2068' + name + '\u2069: ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069 (שעות הפעילות המפורסמות)';
+  },
   fpFieldCloses: function (name, t, approx) {
     return '\u2068' + name + '\u2069 נסגר ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069 (שעות הפעילות המפורסמות)';
   },

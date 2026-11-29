@@ -5423,15 +5423,34 @@ function showFlightPlan() {
     // hrs.until is Israel local time ("16:54"); as an instant (minutes from the arrival, read on
     // the same Israel clock) it is written by etaClock like every other clock here -- local or
     // Z, by the plan's UTC switch.
-    let closes = '';
-    if (hrs && hrs.state === 'open' && /^\d\d:\d\d$/.test(hrs.until || '')) {
+    // An Israel-local "HH:MM" on the same Israel day as `ref`, as an instant.
+    const ilInstant = (ref, hhmm) => {
       const il = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit',
-        minute: '2-digit', hourCycle: 'h23' }).format(arrival).split(':').map(Number);
-      const [uh, um] = hrs.until.split(':').map(Number);
-      const at = new Date(arrival.getTime() + ((uh * 60 + um) - (il[0] * 60 + il[1])) * 60000);
-      closes = etaClock(at, zulu);
+        minute: '2-digit', hourCycle: 'h23' }).format(ref).split(':').map(Number);
+      const [uh, um] = hhmm.split(':').map(Number);
+      return new Date(ref.getTime() + ((uh * 60 + um) - (il[0] * 60 + il[1])) * 60000);
+    };
+    let closes = '', closesApprox = false, lastLanding = false;
+    if (hrs && hrs.state === 'open' && /^\d\d:\d\d$/.test(hrs.until || '')) {
+      closes = etaClock(ilInstant(arrival, hrs.until), zulu);
+      closesApprox = !!hrs.approx;
+    } else if (!arrival && dest && /^\d{4}-\d\d-\d\d$/.test(date || '') && typeof fieldHoursAt === 'function') {
+      // No departure time: the day's last published landing -- the end of the last window the
+      // field is open in on the plan's date, found by stepping back from midnight. An H24 field
+      // has no end and shows none.
+      for (let m = 23 * 60 + 45; m >= 0; m -= 15) {
+        const t = new Date(date + 'T' + String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+        const st = fieldHoursAt(dest, t);
+        if (!st || st.state !== 'open') continue;
+        if (/^\d\d:\d\d$/.test(st.until || '')) {
+          closes = etaClock(ilInstant(t, st.until), zulu); closesApprox = !!st.approx; lastLanding = true;
+        }
+        break;
+      }
     }
-    const closesTxt = closes && S.fpFieldCloses ? S.fpFieldCloses(name, closes, !!hrs.approx) : '';
+    const closesTxt = !closes ? '' : lastLanding
+      ? (S.fpFieldLastLanding ? S.fpFieldLastLanding(name, closes, closesApprox) : 'Last landing at ' + name + ': ' + closes)
+      : (S.fpFieldCloses ? S.fpFieldCloses(name, closes, closesApprox) : name + ' closes ' + closes);
     // The detail: the times, nothing judged -- the finding is said once, in the line above.
     lastLightEl.textContent = text + (closesTxt ? ' \u00b7 ' + closesTxt : '');
     const llShort = S.fpLastLightShort ? S.fpLastLightShort(etaClock(ll.lastLight, zulu))
@@ -5440,7 +5459,9 @@ function showFlightPlan() {
     if (closes) {
       const c = document.createElement('span');
       c.className = 'fp-field-closes';
-      c.textContent = ' \u00b7 ' + (S.fpFieldClosesShort ? S.fpFieldClosesShort(closes, !!hrs.approx) : 'Closes ' + closes);
+      c.textContent = ' \u00b7 ' + (lastLanding
+        ? (S.fpFieldLastLandingShort ? S.fpFieldLastLandingShort(closes, closesApprox) : 'Last landing ' + closes)
+        : (S.fpFieldClosesShort ? S.fpFieldClosesShort(closes, closesApprox) : 'Closes ' + closes));
       // Room for the Z kept in local time too, as setClockText does: the UTC switch moves nothing.
       const m = !zulu ? /\d\d:\d\d/.exec(c.textContent) : null;
       if (m) {
