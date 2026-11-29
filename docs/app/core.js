@@ -424,6 +424,8 @@ NavAid.tuningDefaults = {
   activityDropZoneDotPx: { value: 1.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring dot (px)' },
   activityDropZoneGapPx: { value: 2.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring gap (px)' },
   airfieldRunwayWidthM: { value: 30, min: 10, max: 80, step: 5, label: 'Airfield runway width when drawn to scale (m)' },
+  airfieldRunwayMinPx: { value: 40, min: 20, max: 120, step: 2, label: 'Airfield runways: smallest drawn length (px) before the symbol' },
+  airfieldRunwayMinZoom: { value: 10, min: 5, max: 14, step: 1, label: 'Airfield runways: below this zoom, the symbol instead' },
   airfieldStrokeWidthPx: { value: 1.5, min: 0.25, max: 8, step: 0.25, label: 'Airfield runway and ARP line width (px)' },
   airfieldLabelFontPx: { value: 11, min: 4, max: 30, step: 1, label: 'Airfield label text size (px)' },
   airfieldLabelOffsetPx: { value: 3, min: 0, max: 40, step: 1, label: 'Airfield label offset (px)' },
@@ -1266,7 +1268,7 @@ NavAid.tuningDefaults = {
   featureLiveTraffic: { value: false, type: 'bool', label: 'Feature: live ADS-B traffic' },
   // ATC-IL embeds its own controls in the native app. The old direct stream feature remains
   // disabled: the provider page creates its own session and signed stream URLs.
-  featureAtcIlEmbed: { value: true, type: 'bool', label: 'Feature: embedded ATC-IL radio (native app)' },
+  featureAtcIlEmbed: { value: false, type: 'bool', label: 'Feature: embedded ATC-IL radio (web and apps)' },
   featureDensityAltitude: { value: true, type: 'bool', label: 'Feature: density altitude in the airfield panel' },
   defaultShowAirspace: { value: false, type: 'bool', label: 'Default: show airspace areas' },
   airspaceProhibitedColor: { value: '#c0392b', type: 'color', label: 'Prohibited area outline color' },
@@ -1396,7 +1398,7 @@ NavAid.tuningGroups = [
   { name: 'Distance badges', keys: ['distanceBadgeRadiusPx', 'distanceBadgeBorderPx', 'distanceBadgeFontPx', 'distanceBadgeFillColor'] },
   { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
   { name: 'Chart symbols by zoom', keys: ['symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
-  { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
+  { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldRunwayMinPx', 'airfieldRunwayMinZoom', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
   { name: 'Nav waypoints', keys: ['reportingPointRadiusPx', 'navWaypointStrokeWidthPx', 'navWaypointLabelFontPx', 'navWaypointLabelOffsetPx', 'navWaypointLabelHaloPx', 'navWaypointDotColor'] },
   { name: 'Overlay labels', keys: ['overlayLabelHaloColor', 'overlayLabelHaloAlpha', 'metLabelFontPx', 'metLabelHaloWidthPx', 'metLabelHaloAlpha', 'airspaceLabelHaloColor', 'airspaceLabelHaloAlpha', 'airspaceLabelHaloWidthPx'] },
   { name: 'Frequency changes', keys: ['commCalloutAngleDeg', 'commCalloutAngleReturnDeg', 'commChangeRings', 'commChangeRingRadiusPx', 'commChangeRingWidthPx', 'commChangeRingColor', 'commChangeDot', 'commChangeDotColor', 'commChangeNoteLatOffset', 'commChangeNoteLngOffset', 'commChangeArrowStartGapPx', 'commChangeArrowWidthPx', 'commChangeArrowColor', 'commChangeReturnArrowColor', 'commChangeArrowLineCap', 'commChangeArrowLineJoin', 'commChangeArrowMiterLimit', 'commChangeArrowHaloPx', 'commChangeArrowHaloColor', 'commChangeArrowHaloAlpha', 'commChangeSelectedColor', 'commChangeSelectedAlpha', 'commChangeSelectedWidthAddPx', 'commChangeArrowBoltPx', 'commChangeArrowBoltAngleDeg', 'commChangeArrowBend1Along', 'commChangeArrowBend2Along', 'commChangeNameFontPx', 'commChangeFreqFontPx', 'commChangeTextColor', 'commChangeTextHaloColor', 'commChangeTextHaloAlpha', 'commChangeTextAlong', 'commChangeTextGapPx', 'commChangeNameHaloWidthPx', 'commChangeFreqHaloWidthPx'] },
@@ -1776,7 +1778,7 @@ window.S = Object.assign({
   commfailUrl: 'data/commfail.json?v=2',
   worldCountriesUrl: 'data/world-countries.json?v=2',  // country outlines + names, always offline  // published comm-failure entry points per field
   navWpSearchField: 'en',              // which locale label to show/search in results
-  airfieldsUrl: 'data/airfields.json?v=45',  // resolved relative to index.html (docs/)
+  airfieldsUrl: 'data/airfields.json?v=46',  // resolved relative to index.html (docs/)
   airfieldHoursUrl: 'data/airfield-hours.json?v=1',  // published hours (airfield-hours.js)
   airfieldLabelField: 'en',            // which locale label to show on the overlay
   routeTemplatesUrl: 'data/route-templates.json?v=3', // ready-made route templates
@@ -3661,6 +3663,14 @@ window.S = Object.assign({
   airspaceUnavailable: 'Airspace unavailable',
   trafficTitle: 'Traffic',
   trafficFollow: 'Follow aircraft',
+  // A NavAid pilot's inspector (the NavAid pilots layer): read like an ADS-B aircraft.
+  pilotTitle: 'NavAid pilot',
+  pilotMarkLabel: 'NavAid pilot, open details',
+  pilotFollow: 'Follow pilot',
+  pilotHeading: 'Heading',
+  pilotLastHeard: 'Last update',
+  pilotHeardNow: 'just now',
+  pilotHeardMin: function (n) { return n + ' min ago'; },
   trafficStopFollow: 'Stop following',
   trafficAltitude: 'Altitude',
   trafficGroundSpeed: 'Ground speed',
