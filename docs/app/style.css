@@ -4555,6 +4555,16 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
   font-weight: 600;
 }
 .flight-table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+.flight-table th { vertical-align: bottom; }
+/* Desktop: 6 px a side, not 10 -- with up to 18 columns the padding alone was 360 px of the row. */
+body:not(.deck-on) .flight-table th,
+body:not(.deck-on) .flight-table td { padding-left: 6px; padding-right: 6px; }
+/* And a header name may break at a space ("Cum." / "fuel") when the table is short of room; the
+   cells under it never do. The point names fit LLBS / P12 / a 6-letter fix in 6.5em. */
+body:not(.deck-on) .flight-table th { white-space: normal; }
+body:not(.deck-on) .flight-table .plan-name { width: 6.5em; }
+body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3px; }
+.flight-table th .fp-th-unit { display: block; font-weight: 400; opacity: 0.8; }
 .plan-name {
   width: 7.4em;               /* 96px at 13px text, and it grows with a larger phone font */
   font: inherit;
@@ -4580,6 +4590,12 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
   padding: 2px 5px;
 }
 .plan-num:focus { outline: 1px solid #1d6fe0; }
+/* An empty field shows its placeholder ("Unknown" / "לא ידוע"); the number spinner's reserved
+   width cut it to "Unknow" on desktop. No spinner while it is empty -- it comes back with a value. */
+.plan-num:placeholder-shown::-webkit-inner-spin-button,
+.plan-num:placeholder-shown::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* A placeholder is a hint, not a value: regular weight, so "Unknown" fits where the bold took 72 px. */
+.plan-num::placeholder { font-weight: 400; }
 .flight-table tfoot td {
   font-weight: 700;
   border-top: 2px solid #443f3f;
