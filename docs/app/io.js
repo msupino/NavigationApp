@@ -5405,11 +5405,42 @@ function showFlightPlan() {
       (S.fpLastLight
         ? S.fpLastLight(name, etaClock(ll.sunset, zulu), etaClock(ll.lastLight, zulu))
         : 'Last light at ' + name + ': ' + etaClock(ll.lastLight, zulu));
+    // The destination's published closing time at the arrival: the last landing its AIP page
+    // allows, which is not last light (Herzliya: twilight end minus 10 min, or 19:30). Local
+    // time, as the hours are published; said only while the field is open at the arrival --
+    // outside its hours is the red finding above.
+    // hrs.until is Israel local time ("16:54"); as an instant (minutes from the arrival, read on
+    // the same Israel clock) it is written by etaClock like every other clock here -- local or
+    // Z, by the plan's UTC switch.
+    let closes = '';
+    if (hrs && hrs.state === 'open' && /^\d\d:\d\d$/.test(hrs.until || '')) {
+      const il = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit',
+        minute: '2-digit', hourCycle: 'h23' }).format(arrival).split(':').map(Number);
+      const [uh, um] = hrs.until.split(':').map(Number);
+      const at = new Date(arrival.getTime() + ((uh * 60 + um) - (il[0] * 60 + il[1])) * 60000);
+      closes = etaClock(at, zulu);
+    }
+    const closesTxt = closes && S.fpFieldCloses ? S.fpFieldCloses(name, closes, !!hrs.approx) : '';
     // The detail: the times, nothing judged -- the finding is said once, in the line above.
-    lastLightEl.textContent = text;
+    lastLightEl.textContent = text + (closesTxt ? ' \u00b7 ' + closesTxt : '');
     const llShort = S.fpLastLightShort ? S.fpLastLightShort(etaClock(ll.lastLight, zulu))
       : 'Last light ' + etaClock(ll.lastLight, zulu);
     setClockText(lastLightShort, '', llShort, zulu);
+    if (closes) {
+      const c = document.createElement('span');
+      c.className = 'fp-field-closes';
+      c.textContent = ' \u00b7 ' + (S.fpFieldClosesShort ? S.fpFieldClosesShort(closes, !!hrs.approx) : 'Closes ' + closes);
+      // Room for the Z kept in local time too, as setClockText does: the UTC switch moves nothing.
+      const m = !zulu ? /\d\d:\d\d/.exec(c.textContent) : null;
+      if (m) {
+        const ghost = document.createElement('span');
+        ghost.className = 'fp-z-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.textContent = 'Z';
+        c.insertBefore(ghost, c.firstChild.splitText(m.index + 5));
+      }
+      lastLightShort.appendChild(c);
+    }
     lastLightShort.title = lastLightEl.textContent;
   }
 

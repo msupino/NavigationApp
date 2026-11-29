@@ -2085,6 +2085,13 @@ window.S = Object.assign({
   fpLocalShort: function (t) { return t + ' local'; },
   qtimeMinute: 'Minutes',
   fpLastLightShort: function (t) { return 'Last light ' + t; },
+  // The destination's published closing time at the arrival (airfield-hours.js): the last
+  // landing the AIP allows, beside last light -- they are different times (Herzliya: twilight
+  // end minus 10 minutes, or 19:30).
+  fpFieldClosesShort: function (t, approx) { return 'Closes ' + (approx ? 'about ' : '') + t; },
+  fpFieldCloses: function (name, t, approx) {
+    return name + ' closes ' + (approx ? 'about ' : '') + t + ' (published hours)';
+  },
   fpEtdTitle: 'Planned take-off time. The ETA column and the last-light check count from it; the flight-plan filing dialog uses the same departure.',
   fpEtdDate: 'Departure date',
   fpEtdTime: 'Departure time (local)',

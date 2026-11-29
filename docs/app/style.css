@@ -4345,6 +4345,9 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
 .fp-last-light:empty,
 .fp-last-light-short:empty { display: none; }
 .fp-last-light-short { font-size: 13px; color: #b9b3b3; }
+/* The destination's closing time beside last light (io.js): wraps as one phrase, never "closes"
+   on one line and its time on the next. */
+.fp-field-closes { white-space: nowrap; }
 /* After last light: night, a caution (amber, a moon). Outside the destination's published
    hours: the plan does not work (red, a warning sign). Never colour alone: each has its mark,
    generated in the cells so the CSV still gets a plain clock. */

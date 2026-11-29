@@ -563,3 +563,22 @@ for (const [season, date, local, zulu] of [['summer', '2027-06-21', '10:00', '07
     expect(eobt).toBe(zulu.replace(':', ''));
   });
 }
+
+// Asked: "where can I see LLHZ's last landing today (16:53 local)? In the flight plan I see last
+// light, not the last landing allowed". Beside last light, the destination's published closing
+// time at the arrival -- Herzliya on Sunday 29 Nov 2026: twilight end minus 10 min, about 16:53.
+test('the destination\'s published closing time sits beside last light', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { state.waypoints.reverse(); syncLegs(); draw(); });   // LLHA -> LLHZ
+  await openFlightPlan(page);
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHZ'));
+  await setEtd(page, '2026-11-29', '16:00');
+  const short = page.locator('#fp-last-light-short');
+  await expect(short).toContainText('Last light');
+  await expect(short.locator('.fp-field-closes')).toContainText(/Closes (about )?16:5\d/);
+  await expect(page.locator('#fp-last-light')).toContainText(/LLHZ closes (about )?16:5\d/);
+  // Outside its hours it is the red finding instead, and no closing time is offered.
+  await setEtd(page, '2026-11-29', '17:30');
+  await expect(page.locator('#fp-dest-closed')).toContainText('outside its published hours');
+  await expect(short.locator('.fp-field-closes')).toHaveCount(0);
+});

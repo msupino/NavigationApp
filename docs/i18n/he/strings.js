@@ -314,6 +314,10 @@ window.S = {
   fpLocalShort: function (t) { return '\u2066' + t + '\u2069 מקומי'; },
   qtimeMinute: 'דקות',
   fpLastLightShort: function (t) { return 'אור אחרון \u2066' + t + '\u2069'; },
+  fpFieldClosesShort: function (t, approx) { return 'נסגר ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069'; },
+  fpFieldCloses: function (name, t, approx) {
+    return '\u2068' + name + '\u2069 נסגר ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069 (שעות הפעילות המפורסמות)';
+  },
   fpEtdTitle: 'שעת ההמראה המתוכננת. עמודת ה-ETA ובדיקת האור האחרון נספרות ממנה; טופס הגשת תוכנית הטיסה משתמש באותה שעה.',
   fpEtdDate: 'תאריך ההמראה',
   fpEtdTime: 'שעת ההמראה (מקומית)',

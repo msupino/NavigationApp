@@ -1,8 +1,9 @@
-From e1d331362d6ca5ece4937575f5db2dc379db25ef Mon Sep 17 00:00:00 2001
+From 25e3119053c94a0374a8170a5acb016ea30347ad Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
 Date: Sun, 29 Nov 2026 07:21:06 +0000
-Subject: [PATCH] Feed update time with the layer off and in the Layers
- popover; traffic pauses for printing; inspector closes for Layers/Extra
+Subject: [PATCH] Feed update time with the layer off and in the Layers popover
+ (stale caution for AIRMET/SIGMET too); flight plan shows the destination's
+ closing time; traffic pauses for printing; inspector closes for Layers/Extra
  layers; satellite preview and zoom-view controls; hosting split (Cloudflare
  production, previews and staging on navaid-pr)
 
@@ -11,6 +12,8 @@ Subject: [PATCH] Feed update time with the layer off and in the Layers
  Deployment.md             | 48 ++++++++++++++++++++++-----------------
  Extra-Layers-he.md        |  2 +-
  Extra-Layers.md           |  5 +++-
+ Flight-Plan-he.md         |  6 ++++-
+ Flight-Plan.md            |  7 +++++-
  GPS-Track-Recording-he.md |  4 ++++
  GPS-Track-Recording.md    |  4 ++++
  Home-he.md                |  2 +-
@@ -22,7 +25,7 @@ Subject: [PATCH] Feed update time with the layer off and in the Layers
  The-Map-he.md             |  3 ++-
  The-Map.md                |  4 +++-
  _Sidebar.md               |  2 +-
- 15 files changed, 83 insertions(+), 54 deletions(-)
+ 17 files changed, 94 insertions(+), 56 deletions(-)
 
 diff --git a/Deployment-he.md b/Deployment-he.md
 index cee4800..eb26283 100644
@@ -172,6 +175,41 @@ index 8f6fb46..5ef25ec 100644
    than `notamStaleHours` (6 h) old, the **Updated** line turns to an amber caution, *Updated … — may
    be out of date*, in the panel and the list, so a feed that has wedged is not read as current.
  - **Live refresh** — the NOTAM feed is re-fetched in-app every ~10 min, so a NOTAM
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index 130dc1d..c9ac7d8 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -56,7 +56,11 @@
+ ## שעת המראה, ETA ואור אחרון
+ 
+ ליד **עמודות** נמצא כפתור ההמראה — **המראה 10:00 ▾** (או <span dir="ltr">--:--</span> כשלא נקבעה) —
+-ולצידו, תמיד גלוי, **אור אחרון 20:21** בשדה היעד.
++ולצידו, תמיד גלוי, **אור אחרון 20:21** בשדה היעד. כששדה היעד מפרסם שעות פעילות והוא פתוח בשעת
++ההגעה, מופיעה אחריו שעת הסגירה שלו: **· נסגר בערך 16:54**. זו הנחיתה האחרונה שדף ה-AIP של השדה
++מתיר, וזו אינה שעת האור האחרון (הרצליה: 10 דקות לפני גמר דמדומי הערב או 19:30, לפי המוקדם). *בערך*
++מסמן שעה שחושבה מהשמש, בדיוק של דקה-שתיים. שדה שמחוץ לשעותיו בשעת ההגעה מסומן באדום במקום זאת,
++ושדה שפתוח 24 שעות אינו מציג שעת סגירה.
+ 
+ - **המראה** פותח את שעת ההמראה: תאריך ושעה **ברבעי שעה** (שעה ו-<span dir="ltr">00 / 15 / 30 / 45</span>),
+   והשעון השני לצידה. זו **אותה שעת המראה שמשמשת את [טופס הגשת התוכנית](Submit-Flight-Plan-he)**:
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index 90c3c85..b63a02a 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -58,7 +58,12 @@ written into the **CSV** export, as label/value rows under the table.
+ ## Departure time, ETA and last light
+ 
+ Beside **Columns** is the departure button — **ETD 10:00 ▾** (or **ETD --:--** when none is
+-set) — and, always in view, **Last light 20:21** for the destination.
++set) — and, always in view, **Last light 20:21** for the destination. When the destination
++publishes operating hours and is open at the arrival, its closing time follows: **· Closes about
++16:54**. That is the last landing its AIP page allows, which is not last light (Herzliya: 10 minutes
++before the end of evening twilight, or 19:30, whichever is earlier). *About* marks a time worked
++out from the sun, good to a couple of minutes. A field outside its hours at the arrival is the red
++finding instead, and an H24 field shows no closing time.
+ 
+ - **ETD** opens the departure: a date and a time in **quarter hours** (hour and 00 / 15 / 30 /
+   45), with the other clock beside it. It is the **same departure the
 diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
 index 23e69e4..0e38854 100644
 --- a/GPS-Track-Recording-he.md
