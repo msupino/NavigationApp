@@ -10078,6 +10078,10 @@ body.deck-on .modal-back.flight-plan > .modal.wide .fp-scroll {
 /* Share dialog: the Public option, and its plain statement of what everyone gets to see. */
 .follow-me-public { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; cursor: pointer; }
 .follow-me-public input { margin-top: 3px; flex: 0 0 auto; }
+/* An empty identifier: the reason under the field (ui.js askFollowMeCode); Share is dimmed. */
+.follow-me-ask-err { font-size: 12px; font-weight: 600; color: #e0a030; margin: 4px 0 6px; line-height: 1.35; }
+body.theme-light .follow-me-ask-err { color: #9a5b00; }
+.follow-me-ask-actions .follow-me-ask-ok:disabled { opacity: 0.45; cursor: not-allowed; }
 .follow-me-public span { display: flex; flex-direction: column; gap: 2px; }
 .follow-me-public small { opacity: 0.75; font-size: 12px; line-height: 1.3; }
 /* Public NavAid pilots: other pilots' aircraft, a shade apart from the one being followed;
