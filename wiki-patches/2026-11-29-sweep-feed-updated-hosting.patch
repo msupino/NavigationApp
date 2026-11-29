@@ -1,0 +1,345 @@
+From 6d2b6dc2be2662abe1530881fd6bba9a397e4b5a Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Sun, 29 Nov 2026 07:21:06 +0000
+Subject: [PATCH] Feed update time with the layer off and in the Layers
+ popover; traffic pauses for printing; inspector closes for Layers/Extra
+ layers; satellite preview and zoom-view controls; hosting split (Cloudflare
+ production, previews and staging on navaid-pr)
+
+---
+ Deployment-he.md          | 46 +++++++++++++++++++++----------------
+ Deployment.md             | 48 ++++++++++++++++++++++-----------------
+ Extra-Layers-he.md        |  2 +-
+ Extra-Layers.md           |  4 +++-
+ GPS-Track-Recording-he.md |  4 ++++
+ GPS-Track-Recording.md    |  4 ++++
+ Home-he.md                |  2 +-
+ Home.md                   |  2 +-
+ Inspector-he.md           |  5 ++--
+ Inspector.md              |  6 +++--
+ Map-Layers-he.md          |  2 +-
+ Map-Layers.md             |  2 +-
+ The-Map-he.md             |  3 ++-
+ The-Map.md                |  3 ++-
+ _Sidebar.md               |  2 +-
+ 15 files changed, 81 insertions(+), 54 deletions(-)
+
+diff --git a/Deployment-he.md b/Deployment-he.md
+index cee4800..eb26283 100644
+--- a/Deployment-he.md
++++ b/Deployment-he.md
+@@ -4,26 +4,32 @@
+ 
+ # פריסה
+ 
+-NavAid הוא אתר סטטי שמורכב ומפורסם ל־GitHub Pages באמצעות
+-<span dir="ltr"><code>.github/workflows/deploy.yml</code></span>.
+-
+-| יעד | כתובת |
+-| --- | --- |
+-| ייצור (<span dir="ltr"><code>main</code></span>) | https://navaid.supino.org/ |
+-| staging (<span dir="ltr"><code>dev</code></span>) | https://navaid.supino.org/staging/ |
+-
+-הדומיין המותאם מוגדר ב־<span dir="ltr"><code>docs/CNAME</code></span>. הפריסה המהימנה ממפה את <span dir="ltr"><code>main/docs/</code></span>
+-לשורש ואת <span dir="ltr"><code>dev/docs/</code></span> ל־<span dir="ltr"><code>/staging/</code></span>.
+-
+-Pull Request **כן** מתפרסם, בכתובת <span dir="ltr"><code>https://navaid.supino.org/pr/NNN/</code></span>, והתהליך
+-מוסיף את הקישור כתגובה ב־PR. הוא נבנה מחדש בכל דחיפה ואינו מאונדקס.
+-
+-יש לקרוא את הכתובת הזו כ"הענף הזה, רץ על מקור הייצור". לתצוגה המקדימה יש מרחב שמות
+-משלה ב־<span dir="ltr"><code>localStorage</code></span> ואין לה service worker, אבל קידומת נתיב אינה גבול מקור: קוד
+-מאותו מקור עדיין יכול להגיע למסלולים השמורים, להגדרות ולמפתחות ה־BYOK/Drive של
+-האפליקציה החיה. פתחו תצוגה מקדימה כפי שהייתם מריצים את הענף מקומית — כלומר אחרי
+-שהסתכלתם מה הוא עושה. אריחי המפה הם הדבר היחיד שאינו משותף: תצוגה מקדימה מושכת אותם
+-מהמראה שלנו, לעולם לא מ־<span dir="ltr"><code>flight-maps.com</code></span> (ראו [שכבות מפה](Map-Layers-he)).
++NavAid הוא אתר סטטי שמורכב באמצעות <span dir="ltr"><code>.github/workflows/deploy.yml</code></span>. אותה בנייה מתפרסמת בשני
++מארחים: הייצור ב־**Cloudflare Pages**, וה־staging והתצוגות המקדימות של Pull Requests ב־**GitHub Pages**.
++
++| יעד | מארח | כתובת |
++| --- | --- | --- |
++| ייצור (<span dir="ltr"><code>main</code></span>) | Cloudflare Pages | https://navaid.supino.org/ |
++| staging (<span dir="ltr"><code>dev</code></span>) | GitHub Pages | https://navaid-pr.supino.org/staging/ |
++| תצוגה מקדימה של PR | GitHub Pages | https://navaid-pr.supino.org/pr/NNN/ |
++
++- <span dir="ltr"><code>navaid.supino.org</code></span> הוא CNAME לפרויקט ב־Cloudflare Pages. המשימה <span dir="ltr"><code>deploy-cloudflare</code></span> רצה
++  ל־<span dir="ltr"><code>main</code></span> בלבד (התוכנית החינמית מתירה 500 העלאות בחודש). היא מפרסמת את אותו תוצר כמו GitHub Pages,
++  בלי <span dir="ltr"><code>/pr/</code></span> ו־<span dir="ltr"><code>/staging/</code></span>, ומוסיפה <span dir="ltr"><code>_headers</code></span> (בלי מטמון ל־<span dir="ltr"><code>sw.js</code></span> ולמניפסט העדכונים)
++  ו־<span dir="ltr"><code>404.html</code></span> אמיתי.
++- Cloudflare מגיש דף בלי ה־<span dir="ltr"><code>.html</code></span> שלו: <span dir="ltr"><code>/about.html</code></span> מפנה (308) ל־<span dir="ltr"><code>/about</code></span>. לכן הקישורים
++  הקנוניים ומפת האתר נוקבים בנתיב בלי הסיומת. קישורים יחסיים שומרים על <span dir="ltr"><code>.html</code></span>: GitHub Pages
++  והאפליקציה המותקנת פותחים אותם ישירות.
++- קובץ ה־zip המלא של עדכון האפליקציה גדול ממגבלת 25 MiB לקובץ של Cloudflare, ולכן המניפסט של הייצור
++  מפנה לאותו zip ב־GitHub Pages. הבנייה ניתנת לשחזור, כך שהעותקים בשני המארחים זהים.
++- Pull Request **כן** מתפרסם בכתובת התצוגה המקדימה שלו, והתהליך מוסיף את הקישור כתגובה ב־PR. הוא נבנה
++  מחדש בכל דחיפה ואינו מאונדקס.
++
++תצוגה מקדימה רצה ב־<span dir="ltr"><code>navaid-pr.supino.org</code></span>, מקור אחר מזה של האפליקציה החיה, ולכן אינה יכולה לקרוא
++את המסלולים השמורים, ההגדרות או מפתחות ה־BYOK/Drive של האפליקציה החיה. היא כן חולקת את המקור הזה עם
++ה־staging ועם כל תצוגה מקדימה אחרת (האחסון של כל תצוגה מקדימה במרחב שמות משלו, וזה אינו גבול). לכן
++פתחו תצוגה מקדימה כפי שהייתם מריצים את הענף מקומית — כלומר אחרי שהסתכלתם מה הוא עושה. אריחי המפה
++אינם משותפים: תצוגה מקדימה מושכת אותם מהמראה שלנו, לעולם לא מ־<span dir="ltr"><code>flight-maps.com</code></span> (ראו [שכבות מפה](Map-Layers-he)).
+ 
+ ## תהליך ענפים
+ 
+diff --git a/Deployment.md b/Deployment.md
+index f833560..5963a29 100644
+--- a/Deployment.md
++++ b/Deployment.md
+@@ -2,30 +2,36 @@
+ 
+ # Deployment
+ 
+-NavAid is a static GitHub Pages application assembled by
+-`.github/workflows/deploy.yml`.
++NavAid is a static site assembled by `.github/workflows/deploy.yml`. One build is published to
++two hosts: production on **Cloudflare Pages**, and staging and the pull-request previews on
++**GitHub Pages**.
+ 
+ ## Public URLs
+ 
+-| Target | URL |
+-| --- | --- |
+-| `main` production | https://navaid.supino.org/ |
+-| `dev` staging | https://navaid.supino.org/staging/ |
+-
+-`docs/CNAME` configures the `navaid.supino.org` custom domain. The trusted
+-Pages artifact maps `main/docs/` to `/` and `dev/docs/` to `/staging/`.
+-
+-A pull request **is** published, at `https://navaid.supino.org/pr/NNN/`, and the
+-workflow comments the link on the PR. It is rebuilt on every push and is not
+-indexed.
+-
+-Read that URL as "this branch, running on the production origin". The preview gets
+-its own storage namespace and no service worker, but a path prefix is not an origin
+-boundary: same-origin code can still reach the live app's saved routes, settings and
+-BYOK/Drive credentials. Open a preview the way you would run that branch locally —
+-i.e. having looked at what it does. Chart tiles are the one thing it does not share:
+-a preview draws them from our own mirror, never from `flight-maps.com` (see
+-[Map Layers](Map-Layers#tile-sources-and-cors)).
++| Target | Host | URL |
++| --- | --- | --- |
++| `main` production | Cloudflare Pages | https://navaid.supino.org/ |
++| `dev` staging | GitHub Pages | https://navaid-pr.supino.org/staging/ |
++| pull request preview | GitHub Pages | https://navaid-pr.supino.org/pr/NNN/ |
++
++- `navaid.supino.org` is a CNAME to the Cloudflare Pages project. The `deploy-cloudflare` job runs
++  for `main` only (the Free plan allows 500 uploads a month). It publishes the same artifact as
++  GitHub Pages, without `/pr/` and `/staging/`, and adds `_headers` (no-cache for `sw.js` and the
++  update manifest) and a real `404.html`.
++- Cloudflare serves a page without its `.html`: `/about.html` redirects (308) to `/about`. So
++  canonical links and the sitemap name the bare path. Relative links keep `.html`: GitHub Pages
++  and the installed app open those directly.
++- The full app-update zip is over Cloudflare's 25 MiB file limit, so production's manifest points
++  at the identical zip on GitHub Pages. The build is reproducible, so both hosts' copies match.
++- A pull request **is** published at its preview URL, and the workflow comments the link on the
++  PR. It is rebuilt on every push and is not indexed.
++
++A preview runs on `navaid-pr.supino.org`, a different origin from the live app, so it cannot read
++the live app's saved routes, settings or BYOK/Drive credentials. It does share that origin with
++staging and with every other preview (each preview's storage is namespaced, which is not a
++boundary). So open a preview the way you would run that branch locally: having looked at what it
++does. Chart tiles are not shared: a preview draws them from our own mirror, never from
++`flight-maps.com` (see [Map Layers](Map-Layers#tile-sources-and-cors)).
+ 
+ ## Branch workflow
+ 
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 05d4487..d752e2c 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -100,7 +100,7 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
+ - **מחוון מבט קדימה** (0–72 שעות) מתחת למתג סורק אילו NOTAM פעילים בזמן עתידי — מחוון
+   אחיד זה מפעיל גם את מבט הרוח והשפעת הרוח. כאשר מוזז קדימה הוא מצביע על רגע זולו קבוע
+   **וסופר לאחור לעבר "עכשיו" ככל שהזמן חולף** (‎+3 ש׳, ‎+2 ש׳, וכן הלאה עד "עכשיו"), ונצמד
+-  ל"עכשיו" כשהזמן משיג אותו. הפאנל גם מציג את זמן העדכון האחרון של המקור — וכשההזנה ישנה ביותר מ‑<span dir="ltr"><code>notamStaleHours</code></span> (6 שעות), שורת **עודכן** הופכת לאזהרה כתומה, *עודכן … — ייתכן שאינו עדכני*, בפאנל וברשימה, כך שהזנה שנתקעה לא נקראת כעדכנית.
++  ל"עכשיו" כשהזמן משיג אותו. מתחת למתג **הצג NOTAM** שורת **עודכן** מציינת מתי ההזנה נמשכה — כשהשכבה מוצגת וגם כשאינה מוצגת, כדי שתדעו בן כמה הרשימה עוד לפני שמציגים אותה (גם **הצג AIRMET** ו**הצג SIGMET** מציגים שורה כזו). וכשההזנה ישנה ביותר מ‑<span dir="ltr"><code>notamStaleHours</code></span> (6 שעות), שורת **עודכן** הופכת לאזהרה כתומה, *עודכן … — ייתכן שאינו עדכני*, בפאנל וברשימה, כך שהזנה שנתקעה לא נקראת כעדכנית.
+ - **רענון חי** — הזנת ה-NOTAM נמשכת מחדש באפליקציה כל ~10 דקות, כך ש-NOTAM שהתפרסם או בוטל
+   באמצע ההפעלה מופיע (או נעלם) על המפה, ברשימה ובמונה — ללא רענון דף.
+ - **רשימת NOTAM** — כפתור רשימת הטקסט המלא נמצא בקטע **דפיות**. היא נפתחת ממוינת לפי
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 8f6fb46..45e37e8 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -105,7 +105,9 @@ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
+   at a future time — one unified slider also drives the wind-effect and wind-field
+   look-ahead. Set forward, it points at a fixed Zulu instant and **counts itself
+   back toward live as time passes** (+3 h → +2 h → … → now), snapping to live once
+-  now catches up. The panel also shows the feed's last-update time — and when that feed is more
++  now catches up. Under the **Show NOTAMs** toggle an **Updated** line says when the feed was
++  fetched — with the layer on or off, so you know how old the list is before turning it on
++  (**Show AIRMETs** and **Show SIGMETs** carry the same line). When that feed is more
+   than `notamStaleHours` (6 h) old, the **Updated** line turns to an amber caution, *Updated … — may
+   be out of date*, in the panel and the list, so a feed that has wedged is not read as current.
+ - **Live refresh** — the NOTAM feed is re-fetched in-app every ~10 min, so a NOTAM
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index 23e69e4..0e38854 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -301,6 +301,10 @@ GPS נותן **כיוון תנועה**, ולכן אינו אומר דבר כשא
+ 
+ הבחירה נשמרת לכל מכשיר ומסתנכרנת כמו שאר מתגי השכבות.
+ 
++**הדפסה** משהה את הפיד מהאינטרנט: כל עוד חלון הדפסה פתוח (בדפדפן, או ההדפסה של האפליקציה) לא
++נמשכת תעבורה, והמטוסים מהפיד אינם מודפסים; המשיכה חוזרת כשהחלון נסגר. המטרות של מקלט בתא והמתג
++שלכם אינם משתנים.
++
+ ### באפליקציה בלבד
+ 
+ שרתי ה־ADS-B הציבוריים מגישים נתונים לכל דורש וכותרות CORS לאיש: adsb.lol ו־adsb.fi עונים
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index 76965fa..d968bf9 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -353,6 +353,10 @@ looking current.
+ 
+ The switch is remembered per device and syncs like the other layer toggles.
+ 
++**Printing** pauses the internet feed: while a print dialog is open (browser, or the app's own
++print) no traffic is fetched and the feed's aeroplanes are left off the printed page, and polling
++resumes when the dialog closes. A cockpit receiver's targets and your switch are not touched.
++
+ ### In the app only
+ 
+ The public ADS-B aggregators serve data to anyone and CORS headers to nobody: adsb.lol
+diff --git a/Home-he.md b/Home-he.md
+index 7be6e5c..95737b7 100644
+--- a/Home-he.md
++++ b/Home-he.md
+@@ -13,7 +13,7 @@
+ ## קישורים מהירים
+ 
+ - 🌐 **חי (ייצור):** https://navaid.supino.org/
+-- 🧪 **חי (staging):** https://navaid.supino.org/staging/
++- 🧪 **חי (staging):** https://navaid-pr.supino.org/staging/
+ - 📦 **מאגר:** https://github.com/msupino/NavigationApp
+ - 💡 **רעיונות / באגים:** https://github.com/msupino/NavigationApp/issues
+ 
+diff --git a/Home.md b/Home.md
+index 9bf5dfd..0b91daa 100644
+--- a/Home.md
++++ b/Home.md
+@@ -9,7 +9,7 @@
+ ## Quick links
+ 
+ - 🌐 **Live (production):** https://navaid.supino.org/
+-- 🧪 **Live (staging):** https://navaid.supino.org/staging/
++- 🧪 **Live (staging):** https://navaid-pr.supino.org/staging/
+ - 📦 **Repo:** https://github.com/msupino/NavigationApp
+ - 💡 **Ideas / bugs:** https://github.com/msupino/NavigationApp/issues
+ 
+diff --git a/Inspector-he.md b/Inspector-he.md
+index 10441c6..74aa805 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -18,7 +18,8 @@
+ - **לחצו על הערה** — החלונית נפתחת עם פרטי ההערה.
+ - **הקישו Esc** — סגירת החלונית.
+ - פתיחת ה**מקרא** או חלון ה**תרשימים** של שדה סוגרת אותה גם: הם נפתחים באותו חלק של המסך,
+-  והבקשה החדשה היא זו שבחזית.
++  והבקשה החדשה היא זו שבחזית. כך גם פתיחת חלונית ה**שכבות** של המפה או תפריט ה**שכבות נוספות**: אחרת
++  החלונית הייתה עומדת מעל הרשימה ומעל התרשים שמשנים.
+ - **שינוי גודל** מהפינה הימנית-תחתונה (מחשב). הגודל נשמר **לכל סוג חלונית** — נקודת ציון, קטע, שדה
+   תעופה, VOR, בועה, מרחב אווירי… — כך שבועה בת שתי שורות לא נפתחת בחלונית ששדה תעופה נמתח אליה.
+   סוג שמעולם לא שיניתם את גודלו מתאים את עצמו לתוכן, ברוחב האחרון ששימש (<span dir="ltr"><code>navaid.inspSize</code></span>).
+@@ -34,7 +35,7 @@
+ | **קו אורך** | קו אורך (מעלות עשרוניות) |
+ | **השדה הקרוב** | שדה התעופה המפורסם הקרוב, המרחק והכיוון המגנטי אליו |
+ | **התבליט הגבוה** | התבליט הגבוה ביותר בריבוע הרשת (כ-1.2 × 1 מ"י) שבו הנקודה — רשת ה-MSA |
+-| **לוויין** | תמונה קטנה של הנקודה, עם **הגדל** לתצוגה גדולה |
++| **לוויין** | תצוגה של הנקודה ברוחב החלונית (עד <span dir="ltr"><code>satellitePreviewMaxWidthPx</code></span>, ‏480 פיקסלים), עם **הגדל** לתצוגת הזום |
+ | **תחנת ייחוס** | תחנת VOR לנקודה הזו; דוחקת את תחנת הייחוס הגלובלית לצורך רדיאל/DME |
+ | **הוסף שינוי תדר (Z)** | מוסיף קריאת שינוי תדר בנקודה |
+ | **🗑 מחק ציון דרך (D)** | מוחק את הנקודה ומסנכרן את הקטעים |
+diff --git a/Inspector.md b/Inspector.md
+index 66d2d03..661df92 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -14,7 +14,9 @@ The panel that opens when you select something on the map. What it shows depends
+   stays open. The same rule covers waypoints, notes, nav and cumulative-time kites, and leg lines.
+ - **Esc**, or the ✕ in its header — closes it.
+ - Opening the **Legend** or an airfield's **Charts** window closes it too: they open over the same
+-  part of the screen, and the newer request is the one in front.
++  part of the screen, and the newer request is the one in front. So does opening the map's
++  **Layers** popover or the **Extra layers** menu: the inspector would otherwise stand over the
++  list, and over the chart being changed.
+ - Drag the header to move it; the position is remembered per language (`navaid.inspPos.<lang>`).
+ - **Resize** from the bottom-right corner (desktop). The size is remembered **per kind of panel**
+   — waypoint, leg, airfield, VOR, bubble, airspace… — so a two-row bubble does not open in the
+@@ -31,7 +33,7 @@ With no route on the map, clicking a chart point (nav waypoint, airfield, VOR) *
+ | **Latitude** / **Longitude** | Read-only, in degrees + decimal minutes (`32°18.0'N`) |
+ | **Nearest field** | The closest published airfield, its distance and magnetic bearing |
+ | **Highest terrain** | The highest terrain in the ~1.2 × 1 NM grid square holding the point (the MSA grid) |
+-| **Satellite** | A thumbnail of the point, with **Expand** for a larger view |
++| **Satellite** | A preview of the point as wide as the panel (up to `satellitePreviewMaxWidthPx`, 480 px), with **Expand** for the zoom view |
+ | **VOR ref** | Optional per-waypoint VOR; overrides the global reference for this point's radial/DME |
+ | **Add freq change (Z)** | Drops a frequency-change callout at this waypoint |
+ | **🗑 Delete waypoint (D)** | Removes it, re-syncing the legs |
+diff --git a/Map-Layers-he.md b/Map-Layers-he.md
+index 8b110f0..d4b5132 100644
+--- a/Map-Layers-he.md
++++ b/Map-Layers-he.md
+@@ -161,7 +161,7 @@ VOR, תוויות) על רקע שקוף בלי פני שטח, כך שלבדו ה
+ 
+ ## תצוגה מורחבת בלוויין
+ 
+-מתוך החוצץ (inspector) של נקודת ציון אפשר לפתוח **תצוגת לוויין מורחבת** — מפת Leaflet אמיתית המרוכזת על הנקודה, עם הסחה (pan), בקרת זום (אותה בקרה שחור-על-לבן מימין למטה כמו במפה הראשית), בורר שכבות וכפתור איפוס-למרכז (⌖). ארבע מפות flight-maps.com ניתנות לבחירה רק עד טווח הזום של האריחים שלהן; מעבר לכך הן מושבתות והתצוגה נופלת חזרה ל-Satellite. ראו [Inspector](Inspector-he).
++מתוך החוצץ (inspector) של נקודת ציון אפשר לפתוח **תצוגת לוויין מורחבת** — מפת Leaflet אמיתית המרוכזת על הנקודה, עם הסחה (pan), בקרת זום (אותה בקרה שחור-על-לבן מימין למטה כמו במפה הראשית), בורר שכבות וכפתור איפוס-למרכז (⌖). הבקרות יושבות בפינות התצוגה, הרחק מהנקודה; בטלפון הן שורה אחת לאורך התחתית (זום, החוגה, איפוס-למרכז), ובורר השכבות נשאר בראש המפה גם באפליקציה. ארבע מפות flight-maps.com ניתנות לבחירה רק עד טווח הזום של האריחים שלהן; מעבר לכך הן מושבתות והתצוגה נופלת חזרה ל-Satellite. ראו [Inspector](Inspector-he).
+ 
+ ## ייחוס
+ 
+diff --git a/Map-Layers.md b/Map-Layers.md
+index a075a23..8650a01 100644
+--- a/Map-Layers.md
++++ b/Map-Layers.md
+@@ -171,7 +171,7 @@ PNG export renders each layer at its **maximum practical native tile zoom** (z13
+ 
+ ## Expanded satellite view
+ 
+-From a waypoint inspector you can open an **expanded satellite view** — a real Leaflet map centred on the point, with pan, a zoom control (the same black-on-white bottom-right control as the main map), a layer dropdown, and a recentre (⌖) button. The four flight-maps.com charts are only selectable up to their tile range; past that zoom they're disabled and the view falls back to Satellite. See [Inspector](Inspector).
++From a waypoint inspector you can open an **expanded satellite view** — a real Leaflet map centred on the point, with pan, a zoom control (the same black-on-white bottom-right control as the main map), a layer dropdown, and a recentre (⌖) button. The controls sit in the view's corners, clear of the point; on a phone they form one row along the bottom (zoom, the dial, recentre), and the layer picker stays at the map's top in the app too. The four flight-maps.com charts are only selectable up to their tile range; past that zoom they're disabled and the view falls back to Satellite. See [Inspector](Inspector).
+ 
+ ## Attribution
+ 
+diff --git a/The-Map-he.md b/The-Map-he.md
+index 0f65ca1..0266044 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -152,7 +152,8 @@ NavAid משתמש ב-[Leaflet](https://leafletjs.com/) להצגת מפות אי
+ - **תרשים**: מפות הבסיס. בחירה באחת מחליפה את המפה וסוגרת את הרשימה.
+ - **שכבות**: מתגים ל-NOTAM, מרחב אווירי, SIGMET, AIRMET, רוח לכל קטע, מפות שדות, תנועה
+   ו[מזג אוויר על הקרקע](Extra-Layers-he#מזג-אוויר-על-הקרקע), כל אחד אותו מתג כמו בתפריט. מתג
+-  משאיר את הרשימה פתוחה, כך שאפשר להפוך כמה בביקור אחד.
++  משאיר את הרשימה פתוחה, כך שאפשר להפוך כמה בביקור אחד. ל-NOTAM, AIRMET ו-SIGMET מתחת לשם
++  שורת **עודכן** של ההזנה, כמו בכרטיסים שלהם בתפריט.
+ - שכבה שהמכשיר לא יכול להציג (תנועה בדפדפן), או שאין בה דבר בתוקף (AIRMET או SIGMET שקטים),
+   מעומעמת ואומרת למה כשלוחצים. רק שכבה שה-gist הסיר אינה מוצעת.
+ - Escape, הקשה מחוץ לרשימה, כפתור החזרה באנדרואיד או הכפתור שוב סוגרים אותה.
+diff --git a/The-Map.md b/The-Map.md
+index ae6e17f..cafd839 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -105,7 +105,8 @@ list beside the column:
+ - **Chart**: the base maps. Picking one switches the map and closes the list.
+ - **Overlays**: switches for NOTAMs, airspace, SIGMET, AIRMET, per-leg wind, airfield charts,
+   traffic and [surface weather](Extra-Layers#surface-weather), each the same switch as in the
+-  menu. A switch leaves the list open, so several can be flipped in one visit.
++  menu. A switch leaves the list open, so several can be flipped in one visit. NOTAM, AIRMET and
++  SIGMET carry their feed's **Updated** time under the name, as their menu cards do.
+ - A layer this device cannot show (traffic in a browser), or with nothing in force (an idle AIRMET
+   or SIGMET), is dimmed and says why when pressed. Only a layer the gist removed is left out.
+ - Escape, a tap outside, Android Back or the button again closes it.
+diff --git a/_Sidebar.md b/_Sidebar.md
+index 4568630..b792f84 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -106,6 +106,6 @@
+ ---
+ 
+ 🌐 [Live](https://navaid.supino.org/)
+-🧪 [Staging](https://navaid.supino.org/staging/)
++🧪 [Staging](https://navaid-pr.supino.org/staging/)
+ 📦 [Repo](https://github.com/msupino/NavigationApp)
+ 💡 [Ideas / bugs](https://github.com/msupino/NavigationApp/issues)
+-- 
+2.43.0
+
