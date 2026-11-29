@@ -4887,7 +4887,20 @@ function showFlightPlan() {
   const buildHeadRow = trEl => {
     fpColumns.forEach(col => {
       const th = document.createElement('th');
-      th.textContent = col.display || col.label;
+      // The unit on a line of its own under the name ("Cum. time" / "(mm:ss)"): header cells do
+      // not wrap, and the units made the columns far wider than their numbers -- at 1280 px the
+      // table overran the window by 320 px, Radial, DME, Freq and the row's delete past its edge.
+      // The text is unchanged (the space stays), so anything reading it still reads the same.
+      const headText = String(col.display || col.label || '');
+      const unitM = /^(.+?) (\([^()]+\))$/.exec(headText);
+      if (unitM) {
+        const unit = document.createElement('span');
+        unit.className = 'fp-th-unit';
+        unit.textContent = unitM[2];
+        th.append(unitM[1] + ' ', unit);
+      } else {
+        th.textContent = headText;
+      }
       // The CSV header row is scraped from these cells, so carry the stable export
       // name explicitly. Without it, rewording a title silently rewrote the exported
       // file's header and broke anything keyed on the old name.
