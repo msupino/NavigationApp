@@ -189,7 +189,9 @@ test('Submit with a passed departure asks: set a new time (the default) ...', as
 });
 
 test('... or open anyway: the time as set, and Continue is not refused for it', async ({ page }) => {
-  await boot(page, { date: '2020-01-01', time: '09:00' });
+  // Picked during the session: a departure stored before start-up is rolled to today (etdRollStaleDate).
+  await boot(page);
+  await page.evaluate(() => etdWrite('2020-01-01', '09:00'));
   await openFlightPlan(page);
   await page.locator('#fpl-open').click();
   await page.locator('.fpl-etd-ask .fpl-etd-force').click();
@@ -224,7 +226,8 @@ test('Submit with a departure still ahead opens the filing dialog with it', asyn
 });
 
 test('a departure in the past is not offered for filing, and the dialog says why', async ({ page }) => {
-  await boot(page, { date: '2020-01-01', time: '09:00' });
+  await boot(page);
+  await page.evaluate(() => etdWrite('2020-01-01', '09:00'));   // picked during the session
   await page.evaluate(() => showFplDialog());
   await expect(page.locator('#fpl-date')).not.toHaveValue('2020-01-01');
   const note = page.locator('#fpl-etd-passed');
@@ -609,4 +612,20 @@ test('no departure time: the destination\'s last landing of the day beside last 
     w[w.length - 1] = { lat: b.lat, lng: b.lng, name: 'LLBG' }; syncLegs(); draw(); });
   await page.evaluate(() => showFlightPlan());
   await expect(page.locator('#fp-last-light-short .fp-field-closes')).toHaveCount(0);
+});
+
+// Asked: "date in form had 11/11/26, not sure why". An ETD saved on an earlier day kept its old
+// date; the plan shows only the time, and the filing dialog took it (DOF 261111). At start-up a
+// departure from an earlier day is today's, same clock time.
+test('an ETD left from an earlier day is today\'s at start-up, same time', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { if (!sessionStorage.getItem('__roll')) { localStorage.setItem('navaid.etd', JSON.stringify({ date: '2026-11-11', time: '08:30' })); sessionStorage.setItem('__roll', '1'); } } catch (e) { /* */ }
+  });
+  await page.clock.setFixedTime(new Date('2026-11-29T10:00:00+02:00'));
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof etdRead === 'function');
+  expect(await page.evaluate(() => etdRead())).toEqual({ date: '2026-11-29', time: '08:30' });
+  // A date picked while working is left as picked, even an earlier one.
+  await page.evaluate(() => etdWrite('2026-11-20', '09:00'));
+  expect(await page.evaluate(() => etdRead())).toEqual({ date: '2026-11-20', time: '09:00' });
 });

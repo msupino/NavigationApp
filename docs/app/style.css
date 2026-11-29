@@ -3310,7 +3310,13 @@ body.printing-plan .ac-custom { display: none !important; }
   /* Flight-plan table is wider than a phone — scroll sideways instead of
      truncating columns. With the narrow default column set (see io.js) plus these
      tighter metrics the flown-by numbers fit without any sideways scroll at all. */
-  .fp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  /* Contained sideways only: overflow-x makes the box a scroller on both axes, and a two-axis
+     contain swallowed every vertical swipe that began on the legs table (the table is as tall as
+     its content, so it had nothing to scroll and might not pass it on). Reported from the APK:
+     "I can only scroll once in the flight plan, next scrolls are ignored" -- the first swipe
+     started above the table, the next ones on it. The panel itself still contains, so nothing
+     reaches the map. */
+  .fp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; overscroll-behavior-y: auto; }
   .fp-scroll table { font-size: 12px; }
   .fp-scroll th,
   .fp-scroll td { padding: 3px 4px; }
@@ -10068,6 +10074,7 @@ body.deck-on .modal-back.flight-plan > .modal.wide .fp-scroll {
   flex: none;
   min-height: auto;
   overflow-y: visible;
+  overscroll-behavior-y: auto;          /* vertical swipes on the table scroll the window */
 }
 /* And the Save / My routes pair there is one compact line: the route's name is in the title
    above the plan, not needed again under Save. */
