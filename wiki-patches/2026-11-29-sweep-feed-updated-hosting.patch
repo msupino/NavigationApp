@@ -1,4 +1,4 @@
-From b84b6b45f42515c5ee8a8323445a90b6ea6cb110 Mon Sep 17 00:00:00 2001
+From 5058124d6c605190d2fc1d55ffb45dfbf91bc9ca Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
 Date: Sun, 29 Nov 2026 07:21:06 +0000
 Subject: [PATCH] Feed update time with the layer off and in the Layers popover
@@ -18,14 +18,14 @@ Subject: [PATCH] Feed update time with the layer off and in the Layers popover
  GPS-Track-Recording.md    |  4 ++++
  Home-he.md                |  2 +-
  Home.md                   |  2 +-
- Inspector-he.md           |  7 +++---
- Inspector.md              |  9 +++++---
+ Inspector-he.md           |  7 ++++--
+ Inspector.md              | 10 +++++---
  Map-Layers-he.md          |  2 +-
  Map-Layers.md             |  2 +-
  The-Map-he.md             |  3 ++-
  The-Map.md                |  4 +++-
  _Sidebar.md               |  2 +-
- 17 files changed, 100 insertions(+), 58 deletions(-)
+ 17 files changed, 102 insertions(+), 57 deletions(-)
 
 diff --git a/Deployment-he.md b/Deployment-he.md
 index cee4800..eb26283 100644
@@ -270,7 +270,7 @@ index 9bf5dfd..0b91daa 100644
  - 💡 **Ideas / bugs:** https://github.com/msupino/NavigationApp/issues
  
 diff --git a/Inspector-he.md b/Inspector-he.md
-index 10441c6..ff5ac3a 100644
+index 10441c6..606c9a6 100644
 --- a/Inspector-he.md
 +++ b/Inspector-he.md
 @@ -18,7 +18,8 @@
@@ -292,17 +292,17 @@ index 10441c6..ff5ac3a 100644
  | **תחנת ייחוס** | תחנת VOR לנקודה הזו; דוחקת את תחנת הייחוס הגלובלית לצורך רדיאל/DME |
  | **הוסף שינוי תדר (Z)** | מוסיף קריאת שינוי תדר בנקודה |
  | **🗑 מחק ציון דרך (D)** | מוחק את הנקודה ומסנכרן את הקטעים |
-@@ -129,7 +130,7 @@ DA  = PA + 120 × (T − ISA)
+@@ -128,6 +129,8 @@ DA  = PA + 120 × (T − ISA)
+ מצדה, קציעות, עין יהב, הבונים, מגידו, עין שמר, פיק, קרית שמונה ובאר שבע. בשאר (בסיסי חיל האוויר, ערד,
  גבולות, קדם, עין ורד) כתוב *לא פורסמו שעות פעילות בפמ"ת* — אף פעם לא מסגרת ריקה, שהייתה נקראת כ"אין הגבלה". הטקסט מתחיל **מקופל**, כך שהמסגרת היא כותרת ומצב; **הצג את שעות הפעילות המפורסמות ▾** פותח אותו.
  
++מתחת לכותרת, **הנחיתה האחרונה** של היום עם התאריך, כשהיא אינה השעה שהמצב כבר נותן: *נחיתה אחרונה היום, 29/11/2026: בערך 16:54* (**בערך** מסמן שעה שחושבה מהשמש).
++
  ליד הכותרת — מצב **ברגע זה**: *בתוך שעות הפעילות המפורסמות · עד 14:00*, או *מחוץ לשעות הפעילות
--המפורסמות · נפתח ב-16:00*, ו*נדרש תיאום מוקדם* היכן שהפמ"ת אומר זאת. המצב מתעדכן כל דקה כשהחלונית פתוחה, ועוקב אחרי **מחוון הזמן** של החלונית: כשמזיזים אותו קדימה
-+המפורסמות · נפתח ב-16:00*, ואחריו **הנחיתה האחרונה** של היום כשהיא אינה השעה שכבר נאמרה (*· נחיתה אחרונה בערך 16:54*), ו*נדרש תיאום מוקדם* היכן שהפמ"ת אומר זאת. המצב מתעדכן כל דקה כשהחלונית פתוחה, ועוקב אחרי **מחוון הזמן** של החלונית: כשמזיזים אותו קדימה
+ המפורסמות · נפתח ב-16:00*, ו*נדרש תיאום מוקדם* היכן שהפמ"ת אומר זאת. המצב מתעדכן כל דקה כשהחלונית פתוחה, ועוקב אחרי **מחוון הזמן** של החלונית: כשמזיזים אותו קדימה
  הוא עונה לאותה שעה — *ב-15:00 שעון ישראל · מחוץ לשעות הפעילות המפורסמות · נפתח ב-16:00*.
- כתוב שעות *מפורסמות*, לעולם לא "פתוח/סגור", ולצד מצב *בתוך* מופיעה תמיד, לא מקופלת, השורה *שעות מפורסמות
- בלבד: מזג אוויר, ביטחון, NOTAM או מפעיל השדה עדיין עלולים לסגור אותו.*
 diff --git a/Inspector.md b/Inspector.md
-index 66d2d03..511aba6 100644
+index 66d2d03..636b832 100644
 --- a/Inspector.md
 +++ b/Inspector.md
 @@ -14,7 +14,9 @@ The panel that opens when you select something on the map. What it shows depends
@@ -325,16 +325,17 @@ index 66d2d03..511aba6 100644
  | **VOR ref** | Optional per-waypoint VOR; overrides the global reference for this point's radial/DME |
  | **Add freq change (Z)** | Drops a frequency-change callout at this waypoint |
  | **🗑 Delete waypoint (D)** | Removes it, re-syncing the legs |
-@@ -134,7 +136,8 @@ Arad, Gvulot, Kedem, Ein Vered) say *No hours published in the AIP* — never an
+@@ -133,7 +135,9 @@ Habonim, Megiddo, Ein Shemer, Fiq, Kiryat Shmona and Beer Sheva. The others (the
+ Arad, Gvulot, Kedem, Ein Vered) say *No hours published in the AIP* — never an empty frame, which
  would read as "no restriction". The text starts **folded**, so the frame is title and verdict; **Show the published hours ▾** opens it.
  
- Beside the title, a verdict for **right now**: *Within published hours · until 14:00*, or
--*Outside published hours · opens 16:00*, with *prior coordination required* where the AIP says
-+*Outside published hours · opens 16:00*, then the day's **last landing** when it is not the time
-+already said (*· last landing ~16:54*; **~** marks a time worked out from the sun), with *prior coordination required* where the AIP says
+-Beside the title, a verdict for **right now**: *Within published hours · until 14:00*, or
++Under the title, the day's **last landing** with its date, when it is not the time the verdict
++already gives: *Last landing today, 29/11/2026: ~16:54* (**~** marks a time worked out from the
++sun). Beside the title, a verdict for **right now**: *Within published hours · until 14:00*, or
+ *Outside published hours · opens 16:00*, with *prior coordination required* where the AIP says
  so. It refreshes every minute while the panel is open, and follows the panel's **time slider**: slid
  ahead it answers for that hour — *At 15:00 local · Outside published hours · opens 16:00*. It says *published* hours, never
- "open/closed", and a *within* verdict always carries, unfolded, *Published hours only: weather,
 diff --git a/Map-Layers-he.md b/Map-Layers-he.md
 index 8b110f0..d4b5132 100644
 --- a/Map-Layers-he.md
