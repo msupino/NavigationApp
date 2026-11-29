@@ -9734,7 +9734,7 @@ function loadCircuitOverlays() {
     const co = af.circuit_overlay;
     if (!co) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(circuitImgBase(), co, '6', 'circuit_overlay')
+    buildOverlayLayer(circuitImgBase(), co, '7', 'circuit_overlay')
       .addTo(circuitLayerGroup);
   }
 }
@@ -9769,7 +9769,7 @@ function loadTrainingOverlays() {
     const to = af.training_overlay;
     if (!to) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(trainingImgBase(), to, '5', 'training_overlay')
+    buildOverlayLayer(trainingImgBase(), to, '6', 'training_overlay')
       .addTo(trainingLayerGroup);
   }
 }
@@ -9804,7 +9804,7 @@ function loadCvfrOverlays() {
     const co = af.cvfr_overlay;
     if (!co) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(cvfrImgBase(), co, '5', 'cvfr_overlay')
+    buildOverlayLayer(cvfrImgBase(), co, '6', 'cvfr_overlay')
       .addTo(cvfrLayerGroup);
   }
 }
@@ -9895,7 +9895,7 @@ function loadIfrOverlays() {
   ifrLayerGroup = L.layerGroup();
   const chosen = ifrChosen();
   if (chosen) {
-    buildOverlayLayer(ifrImgBase(), chosen.sheet, '1', 'ifr_overlay').addTo(ifrLayerGroup);
+    buildOverlayLayer(ifrImgBase(), chosen.sheet, '2', 'ifr_overlay').addTo(ifrLayerGroup);
   }
   applyIfrPoints(chosen);
 }
@@ -10016,7 +10016,7 @@ function loadAdcOverlays() {
     const ov = af.adc_overlay;
     if (!ov) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(adcImgBase(), ov, '1', 'adc_overlay').addTo(adcLayerGroup);
+    buildOverlayLayer(adcImgBase(), ov, '2', 'adc_overlay').addTo(adcLayerGroup);
   }
 }
 function applyCommfailOpacity(v) {

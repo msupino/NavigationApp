@@ -8313,7 +8313,7 @@ function plateUrl(filename) {
 // them) and images work in the Android WebView, which has no native PDF
 // renderer. The manifest maps each plate → its page count so the viewer knows
 // how many page PNGs to load; the original PDF stays for download.
-const PLATES_VER = '1';   // bump when plates are re-rendered (busts PNG + manifest cache)
+const PLATES_VER = '2';   // bump when plates are re-rendered (busts PNG + manifest cache)
 let _platesManifest = null, _platesManifestPromise = null;
 function loadPlatesManifest() {
   if (_platesManifest) return Promise.resolve(_platesManifest);

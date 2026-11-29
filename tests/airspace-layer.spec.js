@@ -22,7 +22,7 @@ const turnOn = (page) => page.evaluate(async () => {
 test('the dataset is real: 46 areas, closed rings, all inside the country', async ({ page }) => {
   await boot(page);
   const d = await page.evaluate(async () => {
-    const r = await fetch('data/airspace.json?v=2');
+    const r = await fetch('data/airspace.json?v=3');
     return r.json();
   });
   expect(d.areas.length).toBeGreaterThanOrEqual(40);
@@ -49,7 +49,7 @@ test('the dataset is real: 46 areas, closed rings, all inside the country', asyn
 test('circles and arcs survive the trip from prose to geometry', async ({ page }) => {
   await boot(page);
   const out = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=2')).json();
+    const d = await (await fetch('data/airspace.json?v=3')).json();
     const byId = Object.fromEntries(d.areas.map(a => [a.id, a]));
     const R = 6371;
     const km = (a, b) => {
@@ -264,7 +264,7 @@ test('the panel compares the planned route against the limits', async ({ page })
 test('the four CTRs are there, with their own class and ceiling', async ({ page }) => {
   await boot(page);
   const ctrs = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=2')).json();
+    const d = await (await fetch('data/airspace.json?v=3')).json();
     return d.areas.filter(a => a.kind === 'ctr').map(a => ({
       id: a.id, upper: a.upperFt, lower: a.lowerFt, pts: a.ring.length,
       area: a.areaNm2, source: a.source,
@@ -290,7 +290,7 @@ test('the four CTRs are there, with their own class and ceiling', async ({ page 
 test('a CTR that runs along the border is traced from the border data', async ({ page }) => {
   await boot(page);
   const shape = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=2')).json();
+    const d = await (await fetch('data/airspace.json?v=3')).json();
     const south = d.areas.find(a => a.id === 'LLER-CTR-SOUTH');
     const lats = south.ring.map(p => p[0]);
     const lngs = south.ring.map(p => p[1]);
