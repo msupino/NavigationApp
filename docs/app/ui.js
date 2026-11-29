@@ -6371,7 +6371,26 @@ function askFollowMeCode(current) {
     ok.type = 'button';
     ok.className = 'follow-me-ask-ok';
     ok.textContent = S.followMeAskShare || 'Share';
-    const submit = () => { done(input.value); modal.close(); };
+    // An empty identifier is refused here, where it was typed (asked): Share dims and the reason
+    // sits under the field. It used to close the window and say so in a toast -- or, on a device
+    // that had shared before, quietly use the PREVIOUS name the pilot had just deleted.
+    const err = document.createElement('div');
+    err.className = 'follow-me-ask-err';
+    err.id = 'follow-me-ask-err';
+    err.textContent = S.followMeNeedCode || 'Follow me needs an identifier.';
+    input.setAttribute('aria-describedby', err.id);
+    const filled = () => input.value.replace(/\s+/g, '') !== '';
+    const check = () => {
+      const has = filled();
+      ok.disabled = !has;
+      err.hidden = has;
+      input.setAttribute('aria-invalid', has ? 'false' : 'true');
+    };
+    input.addEventListener('input', check);
+    const submit = () => {
+      if (!filled()) { check(); input.focus(); return; }
+      done(input.value); modal.close();
+    };
     ok.addEventListener('click', submit);
     input.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
@@ -6399,7 +6418,8 @@ function askFollowMeCode(current) {
       ok.addEventListener('click', keep, { capture: true });
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') keep(); }, { capture: true });
     }
-    modal.box.append(text, input);
+    modal.box.append(text, input, err);
+    check();
     if (pub) modal.box.append(pub);
     modal.box.append(row);
     modal.show();

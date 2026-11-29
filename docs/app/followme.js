@@ -807,8 +807,12 @@
     }
     if (session) relinquishPublisher(session);
     // Refuse rather than share an anonymous dot.
-    const reg = followMeSetCode(code || followMeCode());
-    if (!reg) { startFailure = 'code'; return null; }
+    // An identifier given (even an empty one) is the one meant: an emptied field used to fall
+    // back to the stored name, sharing under a name the pilot had just deleted. Only no
+    // argument at all means "the stored one". An empty one is refused and never stored.
+    const want = typeof code === 'string' ? code : followMeCode();
+    if (!String(want || '').replace(/\s+/g, '')) { startFailure = 'code'; return null; }
+    const reg = followMeSetCode(want);
     return withFollowMeLock(async () => {
       if (session && sessionAuthorized(session)) {
         return session.status === 'stopping' ? null : session.link;

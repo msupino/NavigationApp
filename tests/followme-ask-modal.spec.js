@@ -183,3 +183,43 @@ test('the fallback name is shareable as it stands', async ({ page }) => {
   expect(stored).toBeTruthy();
   expect(stored).toBe('NAVAID');
 });
+
+// Asked: what happens with an empty share name? It closed the window with a toast -- or, on a
+// device that had shared before, quietly shared under the PREVIOUS name the pilot had just
+// deleted. Now Share dims and the reason sits under the field; the window stays open.
+test('an empty identifier: Share dimmed, the reason under the field, the window stays', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { window.__ans = 'pending'; askFollowMeCode('4X-CDE').then(v => { window.__ans = v; }); });
+  await page.waitForSelector('.follow-me-ask-modal');
+  const err = page.locator('.follow-me-ask-err');
+  const share = page.locator('.follow-me-ask-ok');
+  await expect(err).toBeHidden();
+  await expect(share).toBeEnabled();
+  await page.fill('.follow-me-ask-input', '   ');
+  await expect(share).toBeDisabled();
+  await expect(err).toBeVisible();
+  await expect(err).toContainText('needs an identifier');
+  await expect(page.locator('.follow-me-ask-input')).toHaveAttribute('aria-describedby', 'follow-me-ask-err');
+  await page.press('.follow-me-ask-input', 'Enter');
+  await expect(page.locator('.follow-me-ask-modal')).toBeVisible();     // not closed
+  expect(await page.evaluate(() => window.__ans)).toBe('pending');      // not answered
+  await page.fill('.follow-me-ask-input', '4x-new');
+  await expect(share).toBeEnabled();
+  await expect(err).toBeHidden();
+  await share.click();
+  await expect.poll(() => page.evaluate(() => window.__ans)).toBe('4x-new');
+});
+
+test('an emptied name never falls back to the stored one', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const F = NavAid.followMe;
+    F.setCode('4X-OLD');
+    const link = await F.start('');
+    return { link, failure: F.startFailure(), sharing: F.sharing(), code: F.code() };
+  });
+  expect(r.link).toBeNull();
+  expect(r.failure).toBe('code');
+  expect(r.sharing).toBe(false);
+  expect(r.code).toBe('4X-OLD');                    // and the stored name is left as it was
+});
