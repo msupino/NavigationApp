@@ -1,0 +1,41 @@
+From 35d8164fcfd92d6c86764477f8ac15cad76c9840 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Sun, 29 Nov 2026 14:02:18 +0000
+Subject: [PATCH] Follow me: turning Location off stops sharing too
+
+---
+ Follow-Me-he.md | 3 ++-
+ Follow-Me.md    | 3 ++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/Follow-Me-he.md b/Follow-Me-he.md
+index b3e5531..d71dbc0 100644
+--- a/Follow-Me-he.md
++++ b/Follow-Me-he.md
+@@ -37,7 +37,8 @@
+ 4. הפעילו **מיקום** או **הקלטה** כשאתם מוכנים; השידור מתחיל עם המיקום הראשון.
+ 
+ הכפתור משתנה ל**הפסק שיתוף**, וכפתור המפה נדלק (◉). לחיצה על אחד מהם מפסיקה. עצירה מנקה את
+-המיקום האחרון מהממסר, כך שהקישור מתרוקן במקום לקפוא במקום הנחיתה.
++המיקום האחרון מהממסר, כך שהקישור מתרוקן במקום לקפוא במקום הנחיתה. כיבוי **מיקום** מפסיק גם את
++השיתוף, עם הודעה קצרה על כך, אלא אם הסימולטור עדיין טס (עקבו אחריי ממשיך ממנו).
+ 
+ הכפתור גם מדווח מה מצב החיבור: *מתחבר*, *מתחבר מחדש* בזמן שהחיבור קם מחדש, ו*עוצר* בזמן
+ ניקוי המיקום האחרון.
+diff --git a/Follow-Me.md b/Follow-Me.md
+index e815b77..778ce78 100644
+--- a/Follow-Me.md
++++ b/Follow-Me.md
+@@ -37,7 +37,8 @@ Follow me is **on** in the live app.
+ 
+ The button then reads **Stop sharing**, and the map button turns solid (◉). Press either to
+ stop. Stopping clears the last position from the relay, so the link goes blank rather than
+-freezing on the place you landed.
++freezing on the place you landed. Turning **Location** off stops sharing too, with a short note
++saying so, unless the simulator is still flying (Follow me carries on from it).
+ 
+ The button also reports what the connection is doing: *connecting*, *reconnecting* while the
+ socket is re-establishing, and *stopping* while the last position is being cleared.
+-- 
+2.43.0
+
