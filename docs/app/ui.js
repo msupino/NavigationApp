@@ -10544,16 +10544,24 @@ try {
 } catch (e) { /* storage unavailable */ }
 const sigmetCb = document.getElementById('sigmet-cb');
 // Feed freshness under each toggle, as the NOTAM layer shows it: whenever the feed has loaded,
-// with the layer on or off (the age is part of deciding whether to show it).
+// with the layer on or off (the age is part of deciding whether to show it). Older than
+// metStaleHours, it turns into the same amber caution as a stale NOTAM feed.
+function metStale(t) {
+  const h = typeof tune === 'function' ? tune('metStaleHours') : 2;
+  return h > 0 && !!t && !isNaN(t) && (Date.now() - t.getTime()) / 3600000 > h;
+}
 function refreshMetUpdated(kind) {
   const el = document.getElementById(kind + '-updated');
   if (!el) return;
   const meta = kind === 'sigmet' ? window.sigmetMeta : window.airmetMeta;
   const t = meta && meta.generatedAt ? new Date(meta.generatedAt) : null;
-  const txt = (t && !isNaN(t) && typeof S.notamUpdated === 'function')
+  let txt = (t && !isNaN(t) && typeof S.notamUpdated === 'function')
     ? S.notamUpdated((typeof notamStampUtc === 'function' ? notamStampUtc(t) : t.toISOString().slice(0, 16).replace('T', ' ') + 'Z')) : '';
+  const stale = !!txt && metStale(t);
+  if (stale && S.notamStaleNote) txt += ' \u2014 ' + S.notamStaleNote;
   el.textContent = txt;
   el.hidden = !txt;
+  el.classList.toggle('notam-stale', stale);
 }
 window.refreshMetUpdated = refreshMetUpdated;
 function setMetLayer(kind, on) {
