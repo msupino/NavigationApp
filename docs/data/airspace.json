@@ -1199,7 +1199,7 @@
     "H24"
    ],
    "byNotam": false,
-   "notes": "AIRAC AMDT; AIP; ISRAEL; limit / Lower Remarks; limit (time of activity, type of; restriction, nature of hazard,; risk of interception); 2 3",
+   "notes": "",
    "areaNm2": 41.8,
    "source": "AIP ENR 5.1",
    "ring": [
@@ -2541,10 +2541,10 @@
     "MIL"
    ],
    "hours": [
-    "Sun 06:15 (UTCW) - Fri 10:30 (UTCW)"
+    "H24"
    ],
    "byNotam": false,
-   "notes": "IDF/AF Training Areas; Except holiday eve 10:30 (09:30) until day; after holidat 06:15 (05:15)",
+   "notes": "IDF/AF Training Areas; Crossing LLR01 via MERVA ONLY BY ATC",
    "areaNm2": 702.9,
    "source": "AIP ENR 5.1",
    "ring": [
@@ -3412,7 +3412,7 @@
     "Sun 04:00 (UTCW) - Thu 19:00 (UTCW)"
    ],
    "byNotam": false,
-   "notes": "Except holiday eve. 12:00 (11:00) until day; after holiday 04:00 (03:00); AIRAC AMDT; AIP; ISRAEL; limit / Lower Remarks; limit (time of activity, type of; restriction, nature of hazard,; risk of interception); 2 3",
+   "notes": "Except holiday eve. 12:00 (11:00) until day; after holiday 04:00 (03:00)",
    "areaNm2": 532.9,
    "source": "AIP ENR 5.1",
    "ring": [
@@ -3972,7 +3972,7 @@
     "Sun 04:00 (UTCW) - Thu 19:00 (UTCW)"
    ],
    "byNotam": false,
-   "notes": "Except holiday eve. 12:00 (11:00) until day; after holiday 04:00 (03:00); CAA; ENR-5.1 - 5; 11 AUG 2022; Upper limit / Lower Remarks; limit (time of activity, type of; restriction, nature of hazard,; risk of interception); 2 3",
+   "notes": "Except holiday eve. 12:00 (11:00) until day; after holiday 04:00 (03:00)",
    "areaNm2": 140.8,
    "source": "AIP ENR 5.1",
    "ring": [
@@ -4273,7 +4273,7 @@
     "Sun 04:00 (UTCW) - Thu 19:00 (UTCW)"
    ],
    "byNotam": false,
-   "notes": "Except holiday eve. 12:00 (11:00) until day; after holiday 04:00 (03:00); Remarks; Upper limit (time of activity, type of restriction,; Lower limit nature of hazard, risk of interception); 2 3; AIRAC AMDT; AIP; ISRAEL; LEFT BLANK; CAA",
+   "notes": "Except holiday eve. 12:00 (11:00) until day; after holiday 04:00 (03:00)",
    "areaNm2": 142.8,
    "source": "AIP ENR 5.1",
    "ring": [

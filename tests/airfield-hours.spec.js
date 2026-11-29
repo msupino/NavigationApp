@@ -206,14 +206,16 @@ test('the verdict follows the time slider', async ({ page }) => {
     m.value = String(v);
     m.dispatchEvent(new Event('input'));
   }, h);
+  // ...and the day's last landing on its own line under it, when it is not the "until" already said.
   expect((await readHours(page)).pill).toBe('Within published hours · until 14:00');
+  expect(await page.locator('#insp-body .hours-section .hours-last').textContent()).toMatch(/^Last landing( today)?: ~18:2\d$/);
   await slide(5);                                          // 15:00 local: the midday break
   let h = await readHours(page);
   expect(h.pill).toBe('At 15:00 local · Outside published hours · opens 16:00');
   expect(h.closed).toBe(true);
   await slide(7);                                          // 17:00 local
   h = await readHours(page);
-  expect(h.pill).toMatch(/^At 17:00 local · Within published hours · until about 18:2\d$/);
+  expect(h.pill).toMatch(/^At 17:00 local · Within published hours · until ~18:2\d$/);
   await slide(0);                                          // back to live
   expect((await readHours(page)).pill).toBe('Within published hours · until 14:00');
 });

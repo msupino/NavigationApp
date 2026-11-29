@@ -3624,6 +3624,12 @@ function appendAirfieldHours(body, af) {
   const text = document.createElement('div');
   text.className = 'hours-text';
   sec.appendChild(head);
+  // The day's last landing, on a line of its own under the title: inside the verdict pill it
+  // wrapped the pill to three lines (reported with a screenshot).
+  const lastEl = document.createElement('div');
+  lastEl.className = 'hours-last';
+  lastEl.hidden = true;
+  sec.appendChild(lastEl);
   // Published hours are not an open field: weather, security, a NOTAM or the operator can
   // still close it. Said beside the verdict, where it is read, not only in the folded text.
   const caveat = document.createElement('div');
@@ -3693,6 +3699,17 @@ function appendAirfieldHours(body, af) {
       : (S.afHoursOutside || 'Outside published hours'));
     if (st.state === 'open' && st.until && typeof S.afHoursUntil === 'function') bits.push(S.afHoursUntil(st.until, st.approx));
     if (st.state === 'closed' && st.opens && typeof S.afHoursOpens === 'function') bits.push(S.afHoursOpens(st.opens, st.approx));
+    // The day's last landing, unless it is the "until" just said or already past: a pilot
+    // planning the afternoon wants it in the morning (asked: the inspector should show it).
+    lastEl.hidden = true;
+    if (typeof AH.lastLanding === 'function' && typeof S.afHoursLastLanding === 'function') {
+      const ll = AH.lastLanding(af.name, af, at, lookup);
+      if (ll && ll.at > at && !(st.state === 'open' && st.until === ll.until)) {
+        const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d);
+        lastEl.textContent = S.afHoursLastLanding(ll.until, ll.approx, day(ll.at) === day(new Date()));
+        lastEl.hidden = false;
+      }
+    }
     if (st.state === 'open' && entry.ppr) bits.push(S.afHoursPpr || 'prior coordination required');
     pill.textContent = bits.join(' · ');
     pill.classList.toggle('is-ahead', ahead);
