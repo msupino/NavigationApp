@@ -674,9 +674,11 @@
             <label class="navtoggle" data-i18n-title="tbShowNotamTitle">
               <input type="checkbox" id="notam-cb"> <span data-i18n="tbShowNotam"></span><span class="layer-count" id="notam-count" aria-hidden="true"></span>
             </label>
+            <!-- When the feed was last fetched: shown under the toggle whether the layer is on or
+                 off, so its age is known before choosing to show it (ui.js refreshNotamListBtn). -->
+            <div id="notam-updated" class="notam-updated" hidden></div>
             <div id="notam-controls" hidden>
               <input type="range" id="notam-time" min="0" max="72" step="1" value="0" hidden>
-              <div id="notam-updated" class="notam-updated"></div>
             </div>
           </div>
           <!-- IMS AIRMET hazard areas (Tel Aviv FIR). Hidden until the airmet feed

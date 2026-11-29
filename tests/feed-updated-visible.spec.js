@@ -1,0 +1,41 @@
+// @ts-check
+// When each feed was last fetched shows under its Extra layers toggle with the layer on OR off.
+// The NOTAM line sat inside the controls that show only with the layer on, so a pilot with it
+// off never saw how old the list was -- which is part of deciding whether to turn it on.
+const { test, expect } = require('./_setup');
+
+const GEN = '2026-11-29T06:24:00Z';
+async function boot(page) {
+  await page.route(/notam-data\/notam\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ generatedAt: GEN, notams: [{ id: 'C1/26', icao: 'LLBG', end: '', geom: null, text: 'C1 LLBG one.' }] }) }));
+  await page.route(/sigmet-data\/sigmet\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ generatedAt: GEN, sigmets: [] }) }));
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('navaid.sec.weather', '1');
+      localStorage.setItem('navaid.showNotam', '0');
+      localStorage.setItem('navaid.showSigmet', '0');
+    } catch (e) { /* */ }
+  });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => Array.isArray(window.notams) && notams.length === 1);
+}
+
+test('the NOTAM feed age shows with the layer off, and stays with it on', async ({ page }) => {
+  await boot(page);
+  await expect(page.locator('#notam-cb')).not.toBeChecked();
+  const line = page.locator('#notam-updated');
+  await expect(line).toBeVisible();
+  await expect(line).toContainText('29/11/2026 06:24Z');
+  await page.locator('#notam-cb').check();
+  await expect(line).toBeVisible();
+});
+
+test('the SIGMET feed age shows with the layer off too', async ({ page }) => {
+  await boot(page);
+  await page.waitForFunction(() => window.sigmetMeta && sigmetMeta.generatedAt);
+  await page.evaluate(() => refreshMetUpdated('sigmet'));
+  await expect(page.locator('#sigmet-cb')).not.toBeChecked();
+  await expect(page.locator('#sigmet-updated')).toBeVisible();
+  await expect(page.locator('#sigmet-updated')).toContainText('06:24Z');
+});

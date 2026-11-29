@@ -8793,7 +8793,9 @@ function refreshNotamListBtn() {
   }
   // The timeline slider only makes sense with the overlay on and data present.
   if (notamControls) notamControls.hidden = !(window.showNotam && have);
-  // Feed freshness, shown in the panel (not just the list modal).
+  // Feed freshness, shown in the panel (not just the list modal) with the layer on or off: the
+  // age of the list is part of deciding whether to show it. It used to sit inside the controls
+  // that show only with the layer on, so a pilot with it off never saw it.
   if (notamUpdatedEl) {
     let txt = '';
     const stale = notamStale();
@@ -8805,6 +8807,7 @@ function refreshNotamListBtn() {
       }
     }
     notamUpdatedEl.textContent = txt;
+    notamUpdatedEl.hidden = !txt;
     notamUpdatedEl.classList.toggle('notam-stale', stale && !!txt);
   }
 }
@@ -10527,17 +10530,17 @@ try {
   else if (typeof tune === 'function') window.showSigmet = tune('defaultShowSigmet') === true;
 } catch (e) { /* storage unavailable */ }
 const sigmetCb = document.getElementById('sigmet-cb');
-// Feed freshness under each toggle, as the NOTAM layer shows it: while the layer is on.
+// Feed freshness under each toggle, as the NOTAM layer shows it: whenever the feed has loaded,
+// with the layer on or off (the age is part of deciding whether to show it).
 function refreshMetUpdated(kind) {
   const el = document.getElementById(kind + '-updated');
   if (!el) return;
-  const on = kind === 'sigmet' ? window.showSigmet : window.showAirmet;
   const meta = kind === 'sigmet' ? window.sigmetMeta : window.airmetMeta;
   const t = meta && meta.generatedAt ? new Date(meta.generatedAt) : null;
   const txt = (t && !isNaN(t) && typeof S.notamUpdated === 'function')
     ? S.notamUpdated((typeof notamStampUtc === 'function' ? notamStampUtc(t) : t.toISOString().slice(0, 16).replace('T', ' ') + 'Z')) : '';
   el.textContent = txt;
-  el.hidden = !(on && txt);
+  el.hidden = !txt;
 }
 window.refreshMetUpdated = refreshMetUpdated;
 function setMetLayer(kind, on) {
