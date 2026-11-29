@@ -3322,6 +3322,7 @@ window.S = Object.assign({
   followMeConnecting: 'Follow me: connecting — tap to stop',
   followMeReconnecting: 'Follow me: reconnecting — tap to stop',
   followMeStopping: 'Follow me: stopping — clearing the last position',
+  followMeStoppedWithLocation: 'Location off: Follow me sharing stopped too.',
   followMeStoppingShort: 'Stopping sharing…',
   // Nothing verifies this, and a pilot can type anything -- a callsign, a name, a leg. It is
   // required only so the link means something to whoever opens it, so it asks for an
