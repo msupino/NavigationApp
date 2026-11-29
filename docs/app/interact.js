@@ -3706,7 +3706,10 @@ function appendAirfieldHours(body, af) {
       const ll = AH.lastLanding(af.name, af, at, lookup);
       if (ll && ll.at > at && !(st.state === 'open' && st.until === ll.until)) {
         const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d);
-        lastEl.textContent = S.afHoursLastLanding(ll.until, ll.approx, day(ll.at) === day(new Date()));
+        // Its date (asked: "add date"), Israel's calendar day, in the pilot's date format.
+        const [Y, M, D] = day(ll.at).split('-').map(Number);
+        const dateStr = typeof fmtDateParts === 'function' ? fmtDateParts(Y, M, D) : day(ll.at);
+        lastEl.textContent = S.afHoursLastLanding(ll.until, ll.approx, day(ll.at) === day(new Date()), dateStr);
         lastEl.hidden = false;
       }
     }
