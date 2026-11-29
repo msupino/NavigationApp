@@ -1,4 +1,4 @@
-From 6d2b6dc2be2662abe1530881fd6bba9a397e4b5a Mon Sep 17 00:00:00 2001
+From e1d331362d6ca5ece4937575f5db2dc379db25ef Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
 Date: Sun, 29 Nov 2026 07:21:06 +0000
 Subject: [PATCH] Feed update time with the layer off and in the Layers
@@ -10,7 +10,7 @@ Subject: [PATCH] Feed update time with the layer off and in the Layers
  Deployment-he.md          | 46 +++++++++++++++++++++----------------
  Deployment.md             | 48 ++++++++++++++++++++++-----------------
  Extra-Layers-he.md        |  2 +-
- Extra-Layers.md           |  4 +++-
+ Extra-Layers.md           |  5 +++-
  GPS-Track-Recording-he.md |  4 ++++
  GPS-Track-Recording.md    |  4 ++++
  Home-he.md                |  2 +-
@@ -20,9 +20,9 @@ Subject: [PATCH] Feed update time with the layer off and in the Layers
  Map-Layers-he.md          |  2 +-
  Map-Layers.md             |  2 +-
  The-Map-he.md             |  3 ++-
- The-Map.md                |  3 ++-
+ The-Map.md                |  4 +++-
  _Sidebar.md               |  2 +-
- 15 files changed, 81 insertions(+), 54 deletions(-)
+ 15 files changed, 83 insertions(+), 54 deletions(-)
 
 diff --git a/Deployment-he.md b/Deployment-he.md
 index cee4800..eb26283 100644
@@ -144,7 +144,7 @@ index f833560..5963a29 100644
  ## Branch workflow
  
 diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
-index 05d4487..d752e2c 100644
+index 05d4487..f5c05fd 100644
 --- a/Extra-Layers-he.md
 +++ b/Extra-Layers-he.md
 @@ -100,7 +100,7 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
@@ -152,22 +152,23 @@ index 05d4487..d752e2c 100644
    אחיד זה מפעיל גם את מבט הרוח והשפעת הרוח. כאשר מוזז קדימה הוא מצביע על רגע זולו קבוע
    **וסופר לאחור לעבר "עכשיו" ככל שהזמן חולף** (‎+3 ש׳, ‎+2 ש׳, וכן הלאה עד "עכשיו"), ונצמד
 -  ל"עכשיו" כשהזמן משיג אותו. הפאנל גם מציג את זמן העדכון האחרון של המקור — וכשההזנה ישנה ביותר מ‑<span dir="ltr"><code>notamStaleHours</code></span> (6 שעות), שורת **עודכן** הופכת לאזהרה כתומה, *עודכן … — ייתכן שאינו עדכני*, בפאנל וברשימה, כך שהזנה שנתקעה לא נקראת כעדכנית.
-+  ל"עכשיו" כשהזמן משיג אותו. מתחת למתג **הצג NOTAM** שורת **עודכן** מציינת מתי ההזנה נמשכה — כשהשכבה מוצגת וגם כשאינה מוצגת, כדי שתדעו בן כמה הרשימה עוד לפני שמציגים אותה (גם **הצג AIRMET** ו**הצג SIGMET** מציגים שורה כזו). וכשההזנה ישנה ביותר מ‑<span dir="ltr"><code>notamStaleHours</code></span> (6 שעות), שורת **עודכן** הופכת לאזהרה כתומה, *עודכן … — ייתכן שאינו עדכני*, בפאנל וברשימה, כך שהזנה שנתקעה לא נקראת כעדכנית.
++  ל"עכשיו" כשהזמן משיג אותו. מתחת למתג **הצג NOTAM** שורת **עודכן** מציינת מתי ההזנה נמשכה — כשהשכבה מוצגת וגם כשאינה מוצגת, כדי שתדעו בן כמה הרשימה עוד לפני שמציגים אותה (גם **הצג AIRMET** ו**הצג SIGMET** מציגים שורה כזו, והיא הופכת לאותה אזהרה כתומה כשההזנה שלהם ישנה מ‑<span dir="ltr"><code>metStaleHours</code></span>, שעתיים: היא מתעדכנת כל 20 דקות). וכשההזנה ישנה ביותר מ‑<span dir="ltr"><code>notamStaleHours</code></span> (6 שעות), שורת **עודכן** הופכת לאזהרה כתומה, *עודכן … — ייתכן שאינו עדכני*, בפאנל וברשימה, כך שהזנה שנתקעה לא נקראת כעדכנית.
  - **רענון חי** — הזנת ה-NOTAM נמשכת מחדש באפליקציה כל ~10 דקות, כך ש-NOTAM שהתפרסם או בוטל
    באמצע ההפעלה מופיע (או נעלם) על המפה, ברשימה ובמונה — ללא רענון דף.
  - **רשימת NOTAM** — כפתור רשימת הטקסט המלא נמצא בקטע **דפיות**. היא נפתחת ממוינת לפי
 diff --git a/Extra-Layers.md b/Extra-Layers.md
-index 8f6fb46..45e37e8 100644
+index 8f6fb46..5ef25ec 100644
 --- a/Extra-Layers.md
 +++ b/Extra-Layers.md
-@@ -105,7 +105,9 @@ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
+@@ -105,7 +105,10 @@ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
    at a future time — one unified slider also drives the wind-effect and wind-field
    look-ahead. Set forward, it points at a fixed Zulu instant and **counts itself
    back toward live as time passes** (+3 h → +2 h → … → now), snapping to live once
 -  now catches up. The panel also shows the feed's last-update time — and when that feed is more
 +  now catches up. Under the **Show NOTAMs** toggle an **Updated** line says when the feed was
 +  fetched — with the layer on or off, so you know how old the list is before turning it on
-+  (**Show AIRMETs** and **Show SIGMETs** carry the same line). When that feed is more
++  (**Show AIRMETs** and **Show SIGMETs** carry the same line, and it turns to the same amber caution
++  once their feed is more than `metStaleHours`, 2 h, old: it refreshes every 20 minutes). When that feed is more
    than `notamStaleHours` (6 h) old, the **Updated** line turns to an amber caution, *Updated … — may
    be out of date*, in the panel and the list, so a feed that has wedged is not read as current.
  - **Live refresh** — the NOTAM feed is re-fetched in-app every ~10 min, so a NOTAM
@@ -301,7 +302,7 @@ index a075a23..8650a01 100644
  ## Attribution
  
 diff --git a/The-Map-he.md b/The-Map-he.md
-index 0f65ca1..0266044 100644
+index 0f65ca1..1011302 100644
 --- a/The-Map-he.md
 +++ b/The-Map-he.md
 @@ -152,7 +152,8 @@ NavAid משתמש ב-[Leaflet](https://leafletjs.com/) להצגת מפות אי
@@ -310,21 +311,22 @@ index 0f65ca1..0266044 100644
    ו[מזג אוויר על הקרקע](Extra-Layers-he#מזג-אוויר-על-הקרקע), כל אחד אותו מתג כמו בתפריט. מתג
 -  משאיר את הרשימה פתוחה, כך שאפשר להפוך כמה בביקור אחד.
 +  משאיר את הרשימה פתוחה, כך שאפשר להפוך כמה בביקור אחד. ל-NOTAM, AIRMET ו-SIGMET מתחת לשם
-+  שורת **עודכן** של ההזנה, כמו בכרטיסים שלהם בתפריט.
++  שורת **עודכן** של ההזנה, כמו בכרטיסים שלהם בתפריט, בכתום כשההזנה אינה עדכנית.
  - שכבה שהמכשיר לא יכול להציג (תנועה בדפדפן), או שאין בה דבר בתוקף (AIRMET או SIGMET שקטים),
    מעומעמת ואומרת למה כשלוחצים. רק שכבה שה-gist הסיר אינה מוצעת.
  - Escape, הקשה מחוץ לרשימה, כפתור החזרה באנדרואיד או הכפתור שוב סוגרים אותה.
 diff --git a/The-Map.md b/The-Map.md
-index ae6e17f..cafd839 100644
+index ae6e17f..626e3a5 100644
 --- a/The-Map.md
 +++ b/The-Map.md
-@@ -105,7 +105,8 @@ list beside the column:
+@@ -105,7 +105,9 @@ list beside the column:
  - **Chart**: the base maps. Picking one switches the map and closes the list.
  - **Overlays**: switches for NOTAMs, airspace, SIGMET, AIRMET, per-leg wind, airfield charts,
    traffic and [surface weather](Extra-Layers#surface-weather), each the same switch as in the
 -  menu. A switch leaves the list open, so several can be flipped in one visit.
 +  menu. A switch leaves the list open, so several can be flipped in one visit. NOTAM, AIRMET and
-+  SIGMET carry their feed's **Updated** time under the name, as their menu cards do.
++  SIGMET carry their feed's **Updated** time under the name, as their menu cards do, amber when the
++  feed is out of date.
  - A layer this device cannot show (traffic in a browser), or with nothing in force (an idle AIRMET
    or SIGMET), is dimmed and says why when pressed. Only a layer the gist removed is left out.
  - Escape, a tap outside, Android Back or the button again closes it.
