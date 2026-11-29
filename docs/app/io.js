@@ -4500,6 +4500,20 @@ function showFlightPlan() {
       String(d.getDate()).padStart(2, '0');
   })();
   etdDate.value = etdStored ? etdStored.date : todayIso;
+  // Today and forward only (asked: "can the date selector only allow today and forward?").
+  // The floor is read again whenever the field is touched, so a plan left open past midnight
+  // gets the new day; in "Times in UTC" the field shows the UTC date, so the floor is UTC's today.
+  const etdDateFloor = () => {
+    const z = typeof etaZulu === 'function' && etaZulu();
+    const n = new Date();
+    const p = v => String(v).padStart(2, '0');
+    etdDate.min = z ? n.getUTCFullYear() + '-' + p(n.getUTCMonth() + 1) + '-' + p(n.getUTCDate())
+      : n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+    return etdDate.min;
+  };
+  etdDateFloor();
+  etdDate.addEventListener('focus', etdDateFloor);
+  etdDate.addEventListener('pointerdown', etdDateFloor);
   const etdPicker = quarterTimePicker('fp-etd-time', etdStored ? etdStored.time : '',
     { allowEmpty: true, label: S.fpEtdTime || 'Departure time (local)' });
   const etdTime = etdPicker.input;
@@ -4601,6 +4615,9 @@ function showFlightPlan() {
     etdTime.value = zulu ? pad2(when.getUTCHours()) + ':' + pad2(when.getUTCMinutes()) : etd.time;
   };
   const onEtd = () => {
+    // A date typed below the floor (the keyboard ignores min) is today.
+    const floor = etdDateFloor();
+    if (etdDate.value && etdDate.value < floor) etdDate.value = floor;
     const zulu = typeof etaZulu === 'function' && etaZulu();
     const m = /^(\d{2}):(\d{2})$/.exec(etdTime.value || '');
     const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(etdDate.value || '');
@@ -12259,6 +12276,22 @@ function showFplDialog(opts) {
       { label: S.fplTime || 'Departure (local)' });
     const timeEl = timePicker.input;
     dateEl.id = 'fpl-date';
+    // Today and forward only, as in the flight plan's departure date. A date already set
+    // earlier (the plan's departure, opened with "Open anyway") stays as it came; only a new
+    // choice is held to the floor.
+    const fplDateFloor = () => {
+      const n = new Date();
+      const p = v => String(v).padStart(2, '0');
+      dateEl.min = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+      return dateEl.min;
+    };
+    fplDateFloor();
+    dateEl.addEventListener('focus', fplDateFloor);
+    dateEl.addEventListener('pointerdown', fplDateFloor);
+    dateEl.addEventListener('change', () => {
+      const floor = fplDateFloor();
+      if (dateEl.value && dateEl.value < floor) dateEl.value = floor;
+    });
     const utcHint = document.createElement('span');
     utcHint.className = 'fpl-inline-hint';
     utcHint.id = 'fpl-utc-hint';
