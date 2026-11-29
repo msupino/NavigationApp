@@ -5997,8 +5997,21 @@ window.refreshGpsLiveButton = refreshGpsLiveButton;
 if (liveBtn) {
   if (!navigator.geolocation) { liveBtn.disabled = true; }
   liveBtn.addEventListener('click', () => {
-    if (gpsLiveOn) stopLiveLocation();
-    else startLiveLocation();
+    if (gpsLiveOn) {
+      stopLiveLocation();
+      // Turning Location off stops Follow me too (asked: "stopping share location should
+      // disable sharing"): with no position going out, a share left on shows whoever has the
+      // link a frozen aircraft as if it were current. Not while the simulator still flies one
+      // -- Follow me carries on from it. A GPS error or a recording ending does not come here,
+      // only the pilot's own press.
+      const F = window.NavAid && NavAid.followMe;
+      const simFlying = typeof simOn !== 'undefined' && simOn;
+      if (F && typeof F.sharing === 'function' && F.sharing() && !simFlying) {
+        F.stop();
+        if (typeof showToast === 'function') showToast(S.followMeStoppedWithLocation || 'Location off: Follow me sharing stopped too.');
+        if (typeof window.refreshFollowMeControl === 'function') window.refreshFollowMeControl();
+      }
+    } else startLiveLocation();
     refreshGpsLiveButton();
   });
   // Nothing else here survives a full page reload -- language switching (lang-select's

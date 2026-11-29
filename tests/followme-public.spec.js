@@ -551,3 +551,25 @@ test('tapping a NavAid pilot opens its inspector, which follows its fixes and go
   await page.evaluate(async (t) => { await NavAid.publicPilots._onMessage(t, new Uint8Array(0)); }, topic);
   await expect(page.locator('#inspector')).toBeHidden();
 });
+
+// Asked: "stopping share location should disable sharing". Turning Location off by its button
+// stops Follow me too, with a note, so a link left open never shows a frozen aircraft as current.
+// The simulator still flying one keeps it going.
+test('turning Location off stops Follow me sharing, and says so', async ({ page }) => {
+  await boot(page);
+  await share(page, false);
+  expect(await page.evaluate(() => NavAid.followMe.sharing())).toBe(true);
+  await page.evaluate(() => { window.gpsLiveOn = true; if (typeof refreshGpsLiveButton === 'function') refreshGpsLiveButton(); });
+  await page.evaluate(() => document.getElementById('gps-live').click());
+  await expect.poll(() => page.evaluate(() => NavAid.followMe.sharing())).toBe(false);
+  await expect(page.locator('.toast, #toast, [role="status"]').filter({ hasText: 'Follow me sharing stopped too' }).first()).toBeVisible();
+});
+
+test('with the simulator flying, turning Location off keeps Follow me sharing', async ({ page }) => {
+  await boot(page);
+  await share(page, false);
+  await page.evaluate(() => { window.gpsLiveOn = true; window.simOn = true; });
+  await page.evaluate(() => document.getElementById('gps-live').click());
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => NavAid.followMe.sharing())).toBe(true);
+});
