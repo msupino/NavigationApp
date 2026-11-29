@@ -229,6 +229,25 @@
     return { state: 'closed', opens: next ? fmtMins(next[0]) : null, approx: !!(next && next[2]), reason: 'window' };
   }
 
-  NS.airfieldHours = { load, entryFor, status, _sunMinutes: sunMinutes, _dayTags: dayTags,
+  // The last landing the published hours allow on the Israel calendar day of `when`: the end of
+  // the last window the field is open in that day, found by stepping back from 23:45 in quarter
+  // hours through status(). { until: 'HH:MM' (Israel local), approx, at: Date } or null -- for a
+  // field with no hours, an H24 one (no end), one shut all day, or a day the rules leave open.
+  // The flight plan with no departure time and the airfield inspector both say it.
+  function lastLanding(icao, af, when, lookup) {
+    if (!(when instanceof Date) || isNaN(when)) return null;
+    const midnight = when.getTime() - local(when).mins * 60000;
+    for (let m = 23 * 60 + 45; m >= 0; m -= 15) {
+      const t = new Date(midnight + m * 60000);
+      const st = status(icao, af, t, lookup);
+      if (!st || st.state !== 'open') continue;
+      if (!/^\d\d:\d\d$/.test(st.until || '')) return null;            // H24: no last landing
+      const [h, mm] = st.until.split(':').map(Number);
+      return { until: st.until, approx: !!st.approx, at: new Date(midnight + (h * 60 + mm) * 60000) };
+    }
+    return null;
+  }
+
+  NS.airfieldHours = { load, entryFor, status, lastLanding, _sunMinutes: sunMinutes, _dayTags: dayTags,
     _setData: j => { data = j; } };
 })();

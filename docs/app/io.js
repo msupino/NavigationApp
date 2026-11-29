@@ -5434,18 +5434,16 @@ function showFlightPlan() {
     if (hrs && hrs.state === 'open' && /^\d\d:\d\d$/.test(hrs.until || '')) {
       closes = etaClock(ilInstant(arrival, hrs.until), zulu);
       closesApprox = !!hrs.approx;
-    } else if (!arrival && dest && /^\d{4}-\d\d-\d\d$/.test(date || '') && typeof fieldHoursAt === 'function') {
+    } else if (!arrival && dest && /^\d{4}-\d\d-\d\d$/.test(date || '')) {
       // No departure time: the day's last published landing -- the end of the last window the
       // field is open in on the plan's date, found by stepping back from midnight. An H24 field
       // has no end and shows none.
-      for (let m = 23 * 60 + 45; m >= 0; m -= 15) {
-        const t = new Date(date + 'T' + String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
-        const st = fieldHoursAt(dest, t);
-        if (!st || st.state !== 'open') continue;
-        if (/^\d\d:\d\d$/.test(st.until || '')) {
-          closes = etaClock(ilInstant(t, st.until), zulu); closesApprox = !!st.approx; lastLanding = true;
-        }
-        break;
+      const AH = window.NavAid && NavAid.airfieldHours;
+      const afD = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(dest) : null;
+      if (AH && typeof AH.lastLanding === 'function' && afD) {
+        const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
+        const ll = AH.lastLanding(afD.name, afD, new Date(date + 'T12:00'), lookup);
+        if (ll) { closes = etaClock(ll.at, zulu); closesApprox = ll.approx; lastLanding = true; }
       }
     }
     const closesTxt = !closes ? '' : lastLanding

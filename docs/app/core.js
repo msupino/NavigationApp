@@ -2965,8 +2965,12 @@ window.S = Object.assign({
   afHoursWithin: 'Within published hours',
   afHoursOutside: 'Outside published hours',
   afHoursAt: function (t) { return 'At ' + t + ' local'; },
-  afHoursUntil: function (t, approx) { return 'until ' + (approx ? 'about ' : '') + t; },
-  afHoursOpens: function (t, approx) { return 'opens ' + (approx ? 'about ' : '') + t; },
+  afHoursUntil: function (t, approx) { return 'until ' + (approx ? '~' : '') + t; },
+  afHoursOpens: function (t, approx) { return 'opens ' + (approx ? '~' : '') + t; },
+  // The day's last landing the published hours allow (airfield-hours.js lastLanding), beside the
+  // verdict when it is not the "until" already shown: Herzliya at 10:00 -- until 14:00, last
+  // landing ~16:54.
+  afHoursLastLanding: function (t, approx) { return 'last landing ' + (approx ? '~' : '') + t; },
   afHoursPpr: 'prior coordination required',
   afHoursShow: 'Show the published hours',
   afHoursHide: 'Hide the published hours',

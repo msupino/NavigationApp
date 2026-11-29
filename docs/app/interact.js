@@ -3693,6 +3693,12 @@ function appendAirfieldHours(body, af) {
       : (S.afHoursOutside || 'Outside published hours'));
     if (st.state === 'open' && st.until && typeof S.afHoursUntil === 'function') bits.push(S.afHoursUntil(st.until, st.approx));
     if (st.state === 'closed' && st.opens && typeof S.afHoursOpens === 'function') bits.push(S.afHoursOpens(st.opens, st.approx));
+    // The day's last landing, unless it is the "until" just said or already past: a pilot
+    // planning the afternoon wants it in the morning (asked: the inspector should show it).
+    if (typeof AH.lastLanding === 'function' && typeof S.afHoursLastLanding === 'function') {
+      const ll = AH.lastLanding(af.name, af, at, lookup);
+      if (ll && ll.at > at && !(st.state === 'open' && st.until === ll.until)) bits.push(S.afHoursLastLanding(ll.until, ll.approx));
+    }
     if (st.state === 'open' && entry.ppr) bits.push(S.afHoursPpr || 'prior coordination required');
     pill.textContent = bits.join(' · ');
     pill.classList.toggle('is-ahead', ahead);
