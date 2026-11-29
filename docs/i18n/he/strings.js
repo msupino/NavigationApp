@@ -1022,7 +1022,7 @@ window.S = {
   freqNotamNote: (ids) => 'נוטאם תדר: ' + (Array.isArray(ids) ? ids.join(', ') : ids),
   freqNotamRowTitle: (id, published) => 'נוטאם ' + id
     + (published ? ' \u00b7 AIP ' + published : ' \u00b7 לא מפורסם ב-AIP'),
-  fplMailTitle: 'תכנית טיסה בנתיבי התובלה הנמוכים',
+  fplMailTitle: 'תוכנית טיסה בנתיבי תובלה נמוכים',
   // "מתימן" reads as "from Yemen": an airfield is named as one ("משדה תימן").
   fplMailDeparture: (place, t, isField) => 'המראה ' + (isField ? 'משדה ' : 'מ') + place + ' ב ' + t + ' זמן מקומי',
   fplMailRoute: (list) => 'נתיב: ' + list,
