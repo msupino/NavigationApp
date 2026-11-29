@@ -1483,6 +1483,10 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   border-radius: 50%; background: #ffffff; transition: inset-inline-start 0.15s;
 }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob { background: var(--navaid-mapbtn-on); }
+/* A feed layer's age under its name (ui.js renderQuickLayers): the menu card's Updated line. */
+.quick-layers .ql-name { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+.quick-layers .ql-sub { font-size: 12px; font-weight: 400; opacity: 0.75; unicode-bidi: plaintext; }
+.quick-layers .ql-sub.ql-stale { opacity: 1; font-weight: 600; color: #ffb74d; }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob::after { inset-inline-start: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .quick-layers .ql-knob, .quick-layers .ql-knob::after { transition: none; }

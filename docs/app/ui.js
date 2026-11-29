@@ -1768,7 +1768,20 @@ function renderQuickLayers(p) {
     t.dataset.for = id;
     const name = document.createElement('span'); name.textContent = quickLayerName(cb);
     const knob = document.createElement('span'); knob.className = 'ql-knob'; knob.setAttribute('aria-hidden', 'true');
-    t.append(name, knob);
+    // A feed's age (NOTAM, AIRMET, SIGMET): the menu card's own Updated line, under the name,
+    // so turning a layer on from here says how old its data is too. Same text, same caution.
+    const upd = document.getElementById(id.replace(/-cb$/, '-updated'));
+    const updTxt = upd && !upd.hidden ? (upd.textContent || '').trim() : '';
+    if (updTxt) {
+      const col = document.createElement('span'); col.className = 'ql-name';
+      const sub = document.createElement('span'); sub.className = 'ql-sub';
+      sub.classList.toggle('ql-stale', upd.classList.contains('notam-stale'));
+      sub.textContent = updTxt;
+      col.append(name, sub);
+      t.append(col, knob);
+    } else {
+      t.append(name, knob);
+    }
     const label = cb.closest('label');
     // Dimmed as the menu dims it: disabled (not on this device), or idle (setLayerIdle: nothing in
     // force), each with the menu's own reason.

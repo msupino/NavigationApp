@@ -39,3 +39,16 @@ test('the SIGMET feed age shows with the layer off too', async ({ page }) => {
   await expect(page.locator('#sigmet-updated')).toBeVisible();
   await expect(page.locator('#sigmet-updated')).toContainText('06:24Z');
 });
+
+// Asked with a screenshot of the map's Layers popover: "if selected from the button, I can't
+// know when it was last updated". The NOTAM switch there carries the same line, under its name.
+test('the Layers popover NOTAM switch says when the feed was updated', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  await page.locator('#edit-col-layers').click();
+  const row = page.locator('#quick-layers .ql-switch[data-for="notam-cb"]');
+  await expect(row.locator('.ql-sub')).toContainText('29/11/2026 06:24Z');
+  expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  // a layer with no feed time keeps its one-line row
+  await expect(page.locator('#quick-layers .ql-switch[data-for="airspace-cb"] .ql-sub')).toHaveCount(0);
+});
