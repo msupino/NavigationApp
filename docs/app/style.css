@@ -10782,11 +10782,13 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
    losing a remembered drag position. They share the width instead of scrolling it: the row used
    to scroll sideways (overflow-x), which hid VOR 2 past the edge of a phone, and made the row a
    scroll container that the plan's column could squeeze to nothing -- with the phone's text
-   enlarged it was 11 px tall, under the fuel figures. Each picker keeps its label whole and its
-   select gives up width (its own text truncates; the list it opens is whole). */
+   enlarged it was 11 px tall, under the fuel figures. Each picker keeps its label whole; where the
+   row is short of room its select gives up width (its own text truncates; the list it opens is
+   whole), and where there is room it keeps its natural width rather than stretching. */
 .fp-vor-row { padding-top: 0; flex-wrap: nowrap; overflow: visible; flex-shrink: 0; }
-.fp-vor-row .fp-vor, .fp-vor-row .fp-vor-2 { margin-left: 0; flex: 1 1 0; min-width: 0; }
-.fp-vor-row .fp-vor select, .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: 0; width: 100%; }
+.fp-vor-row .fp-vor, .fp-vor-row .fp-vor-2 { margin-left: 0; flex: 0 1 auto; min-width: 0; }
+/* Their own width where there is room (a desktop), less only where there is not. */
+.fp-vor-row .fp-vor select, .fp-vor-row .fp-vor-2 select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 /* A picker's label and its MHz never break mid-phrase: on a phone "VOR 2:" became "VOR / 2:". */
 .fp-vor > span, .fp-vor-2 > span { white-space: nowrap; }
 .fp-aircraft .ac-panel { display: contents; }
