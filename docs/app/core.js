@@ -2970,7 +2970,9 @@ window.S = Object.assign({
   // The day's last landing the published hours allow (airfield-hours.js lastLanding), beside the
   // verdict when it is not the "until" already shown: Herzliya at 10:00 -- until 14:00, last
   // landing ~16:54.
-  afHoursLastLanding: function (t, approx, today) { return 'Last landing' + (today ? ' today' : '') + ': ' + (approx ? '~' : '') + t; },
+  afHoursLastLanding: function (t, approx, today, date) {
+    return 'Last landing ' + (today ? 'today, ' : '') + (date || '') + ': ' + (approx ? '~' : '') + t;
+  },
   afHoursPpr: 'prior coordination required',
   afHoursShow: 'Show the published hours',
   afHoursHide: 'Hide the published hours',
