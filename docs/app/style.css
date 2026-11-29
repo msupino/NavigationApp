@@ -10084,6 +10084,12 @@ body.deck-on .modal-back.flight-plan > .modal.wide .fp-scroll {
    a silent one fades. */
 .public-pilot-mark .follow-me-plane path { fill: #7a4fd6; }
 .public-pilot-mark.public-pilot-stale { opacity: 0.45; }
+/* A pilot is tapped to open its inspector (followme.js select): the mark takes the tap though
+   its pane does not, over a hit area of at least 44 px around the smaller icon. */
+.public-pilot-mark { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.public-pilot-mark::before { content: ''; position: absolute; left: 50%; top: 50%;
+  width: max(44px, 100%); height: max(44px, 100%); transform: translate(-50%, -50%); }
+.public-pilot-mark:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 3px; border-radius: 50%; }
 /* Locked (not sharing publicly): dimmed, still there, and its tooltip says why. */
 /* NavAid pilots: Off / See others / Share & see, one segmented control. The chosen one is filled
    in the toolbar's selected blue (#1d6fe0, as a pressed button);
@@ -11293,3 +11299,6 @@ body .satellite-preview-map .leaflet-top,
 body .satellite-preview-map .leaflet-bottom,
 body .satellite-preview-map .leaflet-left,
 body .satellite-preview-map .leaflet-right { padding-top: 0; padding-bottom: 0; padding-left: 0; padding-right: 0; }
+/* A NavAid pilot not heard for a while (followme.js dim threshold): its "last heard" reads as a caution. */
+.insp-row-stale .insp-row-val, .insp-row-stale > :last-child { color: #e0a030; font-weight: 700; }
+body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale > :last-child { color: #9a5b00; }
