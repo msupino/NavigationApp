@@ -10814,6 +10814,14 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
 .fp-vor-row .fp-vor select, .fp-vor-row .fp-vor-2 select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 /* A picker's label and its MHz never break mid-phrase: on a phone "VOR 2:" became "VOR / 2:". */
 .fp-vor > span, .fp-vor-2 > span { white-space: nowrap; }
+/* On a phone the one line had no room: each select shrank to its arrow and only the MHz showed
+   (reported from the APK: "VOR leaves only freq, not station name"). In the deck the plan window
+   scrolls, so the frame-height reason for one line does not apply: a picker that cannot keep its
+   station name readable goes onto its own line, and its select takes the line's free width. */
+body.deck-on .fp-vor-row { flex-wrap: wrap; row-gap: 6px; }
+body.deck-on .fp-vor-row .fp-vor, body.deck-on .fp-vor-row .fp-vor-2 { flex: 1 1 auto; }
+body.deck-on .fp-vor-row .fp-vor select,
+body.deck-on .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: min(9.5em, 100%); }
 .fp-aircraft .ac-panel { display: contents; }
 #ac-panel-home { display: none; }
 .ac-type-row { display: inline-flex; align-items: center; }
