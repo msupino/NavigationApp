@@ -8914,9 +8914,10 @@ body.theme-light .parking-preview { color-scheme: light; }
    letter from letter (reported), and the mail it opens is read in a proportional one anyway. */
 /* The modal text is bold; a whole message in bold reads as shouting. */
 .parking-preview { font-size: 12.5px; font-weight: 400; }
-/* An English body is padded into columns, which line up only in a fixed-width face and only
-   unwrapped -- a long value scrolls sideways rather than breaking its row in two. */
-.parking-preview.is-ltr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; white-space: pre; overflow-x: auto; }
+/* An English body is padded into columns, which line up only in a fixed-width face. Rows that
+   fit keep their columns; a longer one (the opening sentence, a long value) wraps rather than
+   running off the box's edge, where on a phone it was simply out of sight. */
+.parking-preview.is-ltr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
 body.theme-light .parking-form select,
 body.theme-light .parking-form input[type="date"],
 body.theme-light .parking-form input[type="time"],
@@ -10776,11 +10777,16 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
 .fp-aircraft { position: relative; }
 /* The VOR row sits right under the Aircraft row: one separator below both. */
 .fp-aircraft:has(+ .fp-vor-row) { border-bottom: 0; margin-bottom: 0; padding-bottom: 4px; }
-/* The two VOR pickers stay on one line (scroll if they must), rather than wrapping: a wrapped
-   second row made the plan panel taller than the phone's frame, and the position restore then
-   clamped it to the top -- losing a remembered drag position. */
-.fp-vor-row { padding-top: 0; flex-wrap: nowrap; overflow-x: auto; }
-.fp-vor-row .fp-vor, .fp-vor-row .fp-vor-2 { margin-left: 0; flex: 0 0 auto; }
+/* The two VOR pickers stay on one line rather than wrapping: a wrapped second row made the plan
+   panel taller than the phone's frame, and the position restore then clamped it to the top --
+   losing a remembered drag position. They share the width instead of scrolling it: the row used
+   to scroll sideways (overflow-x), which hid VOR 2 past the edge of a phone, and made the row a
+   scroll container that the plan's column could squeeze to nothing -- with the phone's text
+   enlarged it was 11 px tall, under the fuel figures. Each picker keeps its label whole and its
+   select gives up width (its own text truncates; the list it opens is whole). */
+.fp-vor-row { padding-top: 0; flex-wrap: nowrap; overflow: visible; flex-shrink: 0; }
+.fp-vor-row .fp-vor, .fp-vor-row .fp-vor-2 { margin-left: 0; flex: 1 1 0; min-width: 0; }
+.fp-vor-row .fp-vor select, .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: 0; width: 100%; }
 /* A picker's label and its MHz never break mid-phrase: on a phone "VOR 2:" became "VOR / 2:". */
 .fp-vor > span, .fp-vor-2 > span { white-space: nowrap; }
 .fp-aircraft .ac-panel { display: contents; }

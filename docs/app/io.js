@@ -4277,6 +4277,17 @@ function showFlightPlan() {
   // scroll into the map). Swallow wheel on the panel itself, as the tuning panel does; the
   // overscroll-behavior:contain in CSS stops the same chaining from a touch flick.
   box.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+  // A popover opened in the plan (ETD, Columns, Fuel check, the aircraft's figures) hangs below
+  // its button inside this scrolling panel: near the bottom, or with the phone's text enlarged,
+  // it ran past the panel's edge -- the departure's "Times in UTC" and the rest of it out of
+  // sight. Opening one brings it into view. 'toggle' does not bubble, so the panel listens in the
+  // capture phase, which every details inside it passes through.
+  box.addEventListener('toggle', e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+    const menu = d.querySelector(':scope > :not(summary)');
+    if (menu) requestAnimationFrame(() => menu.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }, true);
   // Built by hand rather than by createDraggableModal, so it needs the same announcement the
   // factory gives the others. No aria-modal: this backdrop is deliberately click-through, so
   // the page behind really is not inert.
