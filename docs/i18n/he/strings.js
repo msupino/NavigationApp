@@ -1867,7 +1867,7 @@ window.S = {
   pilotHeading: 'כיוון חרטום',
   pilotLastHeard: 'עדכון אחרון',
   pilotHeardNow: 'עכשיו',
-  pilotHeardMin: function (n) { return 'לפני ' + n + ' דק\''; },
+  pilotHeardMin: function (n) { return 'לפני ' + n + ' דק׳'; },
   trafficStopFollow: 'הפסק מעקב',
   trafficAltitude: 'גובה',
   trafficGroundSpeed: 'מהירות קרקע',
