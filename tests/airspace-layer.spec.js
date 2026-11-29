@@ -159,10 +159,23 @@ test('a restricted area says what it is, when, and what it is for', async ({ pag
   expect(out.rows['Vertical limits']).toMatch(/40000/);
   expect(out.rows.Activity).toMatch(/Training/);
   expect(out.rows.Activity).toMatch(/Military/);
-  expect(out.rows.Hours).toMatch(/Sun 06:15/);
+  // H24 since the AIP amendment of 26 NOV 2026 (it was Sun 06:15 - Fri 10:30), and crossing
+  // it via MERVA is by ATC only.
+  expect(out.rows.Hours).toMatch(/H24/);
   expect(out.rows.Notes).toMatch(/IDF\/AF Training Areas/);
+  expect(out.rows.Notes).toMatch(/MERVA/);
   expect(out.rows.Source).toBe('AIP ENR 5.1');
   expect(out.rows.Size).toMatch(/nm²/);
+});
+
+test('a restricted area with a weekly schedule shows it, and no page furniture in its notes', async ({ page }) => {
+  await boot(page);
+  await turnOn(page);
+  const out = await openArea(page, 'LLR36');
+  expect(out.rows.Hours).toMatch(/Sun 04:00/);
+  expect(out.rows.Notes).toMatch(/Except holiday eve/);
+  // The AIP page's footer and the next page's column header used to run into this note.
+  expect(out.rows.Notes).not.toMatch(/AIRAC|limit \(time of activity|Remarks/);
 });
 
 test('a prohibited area says closed, and an H24 one says it is active now', async ({ page }) => {
