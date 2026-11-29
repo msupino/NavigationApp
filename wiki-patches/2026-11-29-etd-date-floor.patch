@@ -1,0 +1,43 @@
+From ff30783dc6435b5c522da9085385ab5b0837d796 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Sun, 29 Nov 2026 19:02:17 +0000
+Subject: [PATCH] Flight plan: the departure date pickers start at today
+
+---
+ Flight-Plan-he.md | 4 +++-
+ Flight-Plan.md    | 4 +++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index 8adfe4a..923366e 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -67,7 +67,9 @@
+   והשעון השני לצידה. זו **אותה שעת המראה שמשמשת את [טופס הגשת התוכנית](Submit-Flight-Plan-he)**:
+   קובעים אותה כאן והטופס מתחיל ממנה (כל עוד היא מאוחרת ממועד ההגשה המינימלי); משנים אותה שם
+   והתוכנית מתעדכנת. שעת המראה שנשארה מיום קודם הופכת ל**היום** כשהאפליקציה עולה, באותה שעה, כך
+-  שתאריך ישן שהכפתור אינו מציג לעולם אינו נשלח (תאריך שבוחרים תוך כדי עבודה נשאר כפי שנבחר).
++  שתאריך ישן שהכפתור אינו מציג לעולם אינו נשלח (תאריך שבוחרים תוך כדי עבודה נשאר כפי שנבחר). בחירת
++  התאריך מתחילה ב**היום**: ימים קודמים אינם מוצעים, ותאריך מוקדם שמוקלד הופך להיום. כך גם התאריך
++  בטופס הגשת התוכנית.
+ - **שעות ב-UTC** מעביר את כל השעונים — שעת ההמראה שמזינים, ה-ETA והאור האחרון — ל-UTC
+   (<span dir="ltr">07:00Z</span>). שעת ההמראה נשמרת בזמן מקומי בכל מקרה.
+ - **אור אחרון** הוא סוף הדמדומים האזרחיים בערב (השמש 6° מתחת לאופק) בשדה היעד, בתאריך ההמראה,
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index ffb06aa..0f2991b 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -72,7 +72,9 @@ no arrival to judge, so the row gives the destination's **last landing** that da
+   [filing dialog](Submit-Flight-Plan) uses**: set it here and the dialog starts from it (when it is
+   still ahead of the filing lead); change it there and the plan follows. A departure left from an
+   earlier day becomes **today's** when the app starts, same clock time, so an old date the button
+-  does not show is never filed (a date you pick while working stays as picked).
++  does not show is never filed (a date you pick while working stays as picked). The date picker
++  starts at **today**: earlier days are not offered, and an earlier date typed in becomes today.
++  The filing dialog's date does the same.
+ - **Times in UTC** switches every clock — the departure you type, the ETAs, last light — to UTC
+   (`07:00Z`). The departure is stored in local time either way.
+ - **Last light** is the end of evening civil twilight (sun 6° below the horizon) at the
+-- 
+2.43.0
+
