@@ -1,19 +1,13 @@
-// ATC-IL's radio page embedded for native NavAid users. Playback and station selection stay
-// inside the provider's own page so its session and signed stream URLs are created there.
+// ATC-IL's radio page embedded in NavAid. Playback and station selection stay inside the
+// provider's own page so its session and signed stream URLs are created there.
 (function () {
   'use strict';
   const PROVIDER_URL = 'https://www.atc-il.live/';
   const str = (k, fb) => (typeof S !== 'undefined' && S[k]) || fb;
-  const isNativeApp = () => {
-    const cap = window.Capacitor;
-    return !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
-  };
-  // Permit the PR deployment preview on phones so the iframe can be tried before merging.
-  // The production website in a regular browser still has no ATC controls.
-  const isPrPreview = location.hostname === 'navaid.supino.org'
-    && /^\/pr\/\d+(?:\/|$)/.test(location.pathname);
-  const offered = () => (isNativeApp() || isPrPreview)
-    && (typeof tune !== 'function' || tune('featureAtcIlEmbed') !== false);
+  // The gist alone decides, on the website and in the apps alike (asked: "enable on web based on
+  // the gist"). It was native-only, with a PR-preview exception that still named the preview's
+  // old host. Off by default (core.js), so a gist that never arrives does not turn it on.
+  const offered = () => typeof tune === 'function' && tune('featureAtcIlEmbed') === true;
   const modal = document.getElementById('atc-modal');
   const frame = document.getElementById('atc-il-frame');
   const opener = document.getElementById('tool-atc-radio');

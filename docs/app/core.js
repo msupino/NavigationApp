@@ -1266,7 +1266,7 @@ NavAid.tuningDefaults = {
   featureLiveTraffic: { value: false, type: 'bool', label: 'Feature: live ADS-B traffic' },
   // ATC-IL embeds its own controls in the native app. The old direct stream feature remains
   // disabled: the provider page creates its own session and signed stream URLs.
-  featureAtcIlEmbed: { value: true, type: 'bool', label: 'Feature: embedded ATC-IL radio (native app)' },
+  featureAtcIlEmbed: { value: false, type: 'bool', label: 'Feature: embedded ATC-IL radio (web and apps)' },
   featureDensityAltitude: { value: true, type: 'bool', label: 'Feature: density altitude in the airfield panel' },
   defaultShowAirspace: { value: false, type: 'bool', label: 'Default: show airspace areas' },
   airspaceProhibitedColor: { value: '#c0392b', type: 'color', label: 'Prohibited area outline color' },
