@@ -4087,10 +4087,28 @@ function drawTrueRunways(ctx, af, r, blue, halo, lw) {
   return drawRunwayBars(ctx, af.runwayGeom, r, blue, halo, lw, false);
 }
 function drawRunwayBars(ctx, geom, r, blue, halo, lw, chartWidths) {
-  const ends = geom.map(([a1, o1, a2, o2]) => [proj({ lat: a1, lng: o1 }), proj({ lat: a2, lng: o2 })]);
+  let ends = geom.map(([a1, o1, a2, o2]) => [proj({ lat: a1, lng: o1 }), proj({ lat: a2, lng: o2 })]);
   const longest = Math.max(...ends.map(([p, q]) => Math.hypot(q.x - p.x, q.y - p.y)));
-  if (!(longest > r * 3.6)) return false;              // the symbol's full length is 2 x 1.8 r
+  // Zoomed out, the runways stop shrinking at a minimum size instead of collapsing into the
+  // small symbol: the frame shrank with the map to ~25 px and then became a 4 px-wide sliver
+  // (reported: "LLBG blue square resizes with zoom until it's way too small"). Held at that
+  // size about their middle, in their own shape and direction (LLBG's crossing runways stay
+  // crossed). Below airfieldRunwayMinZoom the symbol takes over, as before, for the
+  // country-wide view.
+  const minPx = Number(tune('airfieldRunwayMinPx')) || 40;
+  let k = 1;
+  if (longest < minPx) {
+    if (typeof map !== 'undefined' && map.getZoom && map.getZoom() < (Number(tune('airfieldRunwayMinZoom')) || 10)) return false;
+    if (!(longest > 0)) return false;
+    k = minPx / longest;
+    let cx = 0, cy = 0;
+    for (const [p, q] of ends) { cx += p.x + q.x; cy += p.y + q.y; }
+    cx /= ends.length * 2; cy /= ends.length * 2;
+    const at = (p) => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k });
+    ends = ends.map(([p, q]) => [at(p), at(q)]);
+  }
   const g = geom[0];
+  // From the ends as drawn: held at the minimum size, the width grows with the length.
   const pxPerM = Math.hypot(ends[0][1].x - ends[0][0].x, ends[0][1].y - ends[0][0].y)
     / Math.max(1, haversineM(g[0], g[1], g[2], g[3]));
   ctx.lineJoin = 'miter';
