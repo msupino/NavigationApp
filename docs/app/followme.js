@@ -1763,12 +1763,32 @@
       p.el.style.left = pt.x + 'px';
       p.el.style.top = pt.y + 'px';
     }
+    // Tapping a pilot opens its inspector, as an ADS-B aircraft does (asked: "an inspector for a
+    // NavAid shared location, like ADS-B has"). The pane stays click-through; each mark is a
+    // button of its own, its hit area at least 44 px (CSS) around an icon drawn smaller.
+    function select(id) {
+      if (typeof state === 'undefined' || typeof showInspector !== 'function') return;
+      state.selected = { type: 'pilot', id };
+      showInspector();
+      if (typeof window.draw === 'function') window.draw();       // the app's map redraw
+    }
     function draw(p) {
       if (!p.el) {
         p.el = document.createElement('div');
         p.el.className = 'follow-me-mark public-pilot-mark';
+        p.el.setAttribute('role', 'button');
+        p.el.tabIndex = 0;
+        const id = p.id;
+        // The pane lives in the map's container: without this the map took the press too (a drag
+        // start, a tap on the map that closes the inspector) and the panel shut as it opened.
+        if (typeof L !== 'undefined' && L.DomEvent) { L.DomEvent.disableClickPropagation(p.el); L.DomEvent.disableScrollPropagation(p.el); }
+        p.el.addEventListener('click', (e) => { e.stopPropagation(); select(id); });
+        p.el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(id); }
+        });
         pane().appendChild(p.el);
       }
+      p.el.setAttribute('aria-label', (p.fix.reg || '?') + (typeof S !== 'undefined' && S.pilotMarkLabel ? ' \u00b7 ' + S.pilotMarkLabel : ''));
       const f = p.fix;
       // A little larger zoomed in, a little smaller zoomed out: at zoom 9 as set, ~12% a level,
       // within 80-160%. A fixed size read as too small close in and crowded far out.
@@ -1815,6 +1835,21 @@
       const p = pilots.get(id);
       if (p && p.el) p.el.remove();
       pilots.delete(id);
+      if (followId === id) followId = '';
+      // An open inspector on a pilot that has gone takes itself away (as traffic's does): a last
+      // altitude left on screen would read as current.
+      if (typeof state !== 'undefined' && state.selected && state.selected.type === 'pilot'
+          && state.selected.id === id && typeof showInspector === 'function') showInspector();
+    }
+    // Follow a pilot: the map keeps them in view as their fixes come in, until asked to stop.
+    let followId = '';
+    function toggleFollow(id) {
+      const p = pilots.get(id);
+      if (!p || followId === id) { followId = ''; return false; }
+      followId = id;
+      if (typeof _gpsUserMovedAt === 'number') _gpsUserMovedAt = 0;
+      map.setView([p.fix.lat, p.fix.lng], map.getZoom());
+      return true;
     }
     const MAX_PILOTS = 200;          // a flood of made-up ids must not bury the map
     const MAX_BYTES = 2048;          // a real packet is ~350 bytes; the relay would pass ~1 MB
@@ -1864,9 +1899,16 @@
       // (a clock running behind made a flying aircraft look silent). Only the relay's retained
       // copy -- possibly from a share that ended hours ago -- is aged by its own stamp.
       p.at = retained ? Math.min(now, msg.t) : now;
+      p.id = id;
       pilots.set(id, p);
       draw(p);
       sweep();
+      if (followId === id && (typeof gpsFollowSuspended !== 'function' || !gpsFollowSuspended())) {
+        map.panTo([p.fix.lat, p.fix.lng], { animate: false });
+      }
+      // Its inspector, if open, reads the new fix.
+      if (typeof state !== 'undefined' && state.selected && state.selected.type === 'pilot'
+          && state.selected.id === id && typeof showInspector === 'function') showInspector();
       if (fitPending) { fitPending = false; setTimeout(fitAll, 1500); }
     }
     const onMove = () => { for (const p of pilots.values()) place(p); };
@@ -1919,7 +1961,10 @@
       for (const id of [...pilots.keys()]) remove(id);
     }
     function setKeepSeeing(on) { keepSeeingFor = on && followMeSharing() ? session : null; }
+    const get = (id) => { const p = pilots.get(id); return p && p.fix
+      ? Object.assign({ id, at: p.at, stale: !!(p.el && p.el.classList.contains('public-pilot-stale')) }, p.fix) : null; };
     return { start, stop, running: () => !!client, allowed, unlock, unlocked: () => unlocked,
+      get, toggleFollow, following: () => followId, select,
       keepSeeing: keepingSeeing, setKeepSeeing,
       fitNext: () => { fitPending = true; }, list: () => [...pilots.entries()].map(([id, p]) => ({ id, ...p.fix, stale: !!(p.el && p.el.classList.contains('public-pilot-stale')) })), _onMessage: onMessage, _sweep: sweep };
   }());

@@ -1,4 +1,5 @@
-// The native app embeds ATC-IL's own radio page. Tests stub the remote page and never request audio.
+// NavAid embeds ATC-IL's own radio page where the gist turns it on (featureAtcIlEmbed, off by
+// default) -- on the website and in the apps alike. Tests stub the remote page and never request audio.
 const { test, expect } = require('./_setup');
 
 async function boot(page, lang = 'en') {
@@ -13,13 +14,12 @@ async function boot(page, lang = 'en') {
 
 async function enableNativeEmbed(page) {
   await page.evaluate(() => {
-    window.Capacitor = { isNativePlatform: () => true };
     NavAid.tuning.featureAtcIlEmbed = true;
     refreshAtcRadioFeature();
   });
 }
 
-test('ordinary browsers do not offer or load the ATC radio', async ({ page }) => {
+test('off by default: nothing offered or loaded until the gist turns it on', async ({ page }) => {
   await boot(page);
   await expect(page.locator('#tool-atc-radio')).toBeHidden();
   await page.evaluate(() => window.atcRadio.open());
@@ -27,7 +27,7 @@ test('ordinary browsers do not offer or load the ATC radio', async ({ page }) =>
   await expect(page.locator('#atc-il-frame')).toHaveAttribute('src', 'about:blank');
 });
 
-test('the native app opens ATC-IL in a visible frame with an external fallback', async ({ page }) => {
+test('with the gist on, a plain browser opens ATC-IL in a visible frame with an external fallback', async ({ page }) => {
   await boot(page);
   await enableNativeEmbed(page);
   await page.locator('#tool-atc-radio').click();

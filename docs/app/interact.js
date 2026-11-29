@@ -137,6 +137,12 @@ function normalizeInspectorSelection(sel) {
     return hex && (window.trafficAircraft || []).some(a => a && a.hex === hex)
       ? { type: 'traffic', hex } : null;
   }
+  // A NavAid pilot sharing their position: named by its public id, like an aircraft by its hex.
+  if (sel.type === 'pilot') {
+    const id = String(sel.id || '');
+    const PP = window.NavAid && NavAid.publicPilots;
+    return id && PP && typeof PP.get === 'function' && PP.get(id) ? { type: 'pilot', id } : null;
+  }
   // A coordinate someone typed into the search box. Like an aircraft, it is not an entry in any
   // of our arrays -- it carries its own position -- so it is resolved BEFORE the index guard
   // below, which would throw it away for having no index.
@@ -4799,6 +4805,51 @@ function showInspector() {
       a.textContent = (S.trafficViewOn || 'Open on {site}').split('{site}').join('\u2068' + view.site + '\u2069');
       body.appendChild(a);
     }
+  } else if (state.selected.type === 'pilot') {
+    // A NavAid pilot sharing their position (the NavAid pilots layer), read like an ADS-B
+    // aircraft (asked: "an inspector for a navaid shared location, like ads-b has"). It is what
+    // their own phone sent: nothing here is ours to edit, a missing figure stays missing, and the
+    // panel goes when they stop being heard.
+    const PP = window.NavAid && NavAid.publicPilots;
+    const pf = PP && typeof PP.get === 'function' ? PP.get(state.selected.id) : null;
+    if (!pf) {
+      state.selected = null;
+      insp.classList.add('hidden');
+      clearStoredInspectorSelection();
+      return;
+    }
+    title.value = pf.reg || (S.pilotTitle || 'NavAid pilot');
+    title.readOnly = true;
+    const followBtn = document.createElement('button');
+    followBtn.type = 'button';
+    followBtn.id = 'insp-pilot-follow';
+    followBtn.className = 'insp-btn';
+    const setFollow = () => {
+      const on = typeof PP.following === 'function' && PP.following() === pf.id;
+      followBtn.textContent = on ? (S.trafficStopFollow || 'Stop following') : (S.pilotFollow || 'Follow pilot');
+      followBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      followBtn.classList.toggle('insp-btn-on', on);
+    };
+    setFollow();
+    followBtn.onclick = () => { PP.toggleFollow(pf.id); setFollow(); };
+    body.appendChild(followBtn);
+    body.appendChild(textRow(S.trafficAltitude || 'Altitude',
+      Number.isFinite(pf.af) ? Math.round(pf.af) + ' ' + (S.unitFeet || 'ft') : '\u2014'));
+    body.appendChild(textRow(S.trafficGroundSpeed || 'Ground speed',
+      Number.isFinite(pf.kt) ? Math.round(pf.kt) + ' ' + (S.unitKt || 'kt') : '\u2014'));
+    // As the traffic panel: magnetic first, then true as the phone measured it.
+    const deg3 = d => String((Math.round(d) % 360 + 360) % 360).padStart(3, '0');
+    body.appendChild(textRow(S.trafficTrack || 'Track',
+      Number.isFinite(pf.trk) ? deg3(toMagnetic(pf.trk)) + '\u00b0M \u00b7 ' + deg3(pf.trk) + '\u00b0T' : '\u2014'));
+    if (Number.isFinite(pf.mh)) body.appendChild(textRow(S.pilotHeading || 'Heading', deg3(pf.mh) + '\u00b0M'));
+    // When it was last heard: a silent pilot's position is where they were, not where they are.
+    const ageS = Math.max(0, Math.round((Date.now() - (pf.at || Date.now())) / 1000));
+    const ago = ageS < 60 ? (S.pilotHeardNow || 'just now')
+      : (S.pilotHeardMin ? S.pilotHeardMin(Math.floor(ageS / 60)) : Math.floor(ageS / 60) + ' min ago');
+    const heard = textRow(S.pilotLastHeard || 'Last update', ago);
+    if (pf.stale) heard.classList.add('insp-row-stale');
+    body.appendChild(heard);
+    body.appendChild(coordRow(fmtLatLng(pf.lat, 'N', 'S'), fmtLatLng(pf.lng, 'E', 'W')));
   } else if (state.selected.type === 'coord') {
     // A point that is only a position: typed into the search box, not found in a dataset. It
     // gets an inspector so a coordinate off an exercise or a clearance can be LOOKED at -- where

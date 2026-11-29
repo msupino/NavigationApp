@@ -53,11 +53,12 @@ window.inspectorWhileTrackingOn = inspectorWhileTrackingOn;
 
 function inspectorAllowedNow(sel) {
   if (!gpsTrackingLive()) return true;
-  // Traffic is the exception, and it is the only one: those marks exist ONLY while a fix is
-  // driving the map, so the rule that keeps the panel off the chart in flight would mean
-  // nobody could ever read one. A tap on an aircraft is the pilot asking for it by name.
+  // Traffic is the exception, with NavAid pilots: those marks exist (almost) only while a fix is
+  // driving the map -- other pilots show while you share your own position -- so the rule that
+  // keeps the panel off the chart in flight would mean nobody could ever read one. A tap on an
+  // aircraft is the pilot asking for it by name.
   const s = sel || (typeof state !== 'undefined' && state.selected);
-  if (s && s.type === 'traffic') return true;
+  if (s && (s.type === 'traffic' || s.type === 'pilot')) return true;
   return inspectorWhileTrackingOn();
 }
 
