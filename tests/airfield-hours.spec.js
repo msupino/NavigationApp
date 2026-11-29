@@ -138,7 +138,7 @@ test('the panel shows the AIP hours, the source and the verdict', async ({ page 
   expect(h.lines[0]).toContain('Weekdays: 07:00-14:00');
   expect(h.src).toContain('AIP, amendment 1/26');
   expect(h.src).toContain('check NOTAMs');
-  expect(h.pill).toMatch(/^Within published hours · until 14:00 · last landing ~18:2\d$/);
+  expect(h.pill).toBe('Within published hours · until 14:00');
   expect(h.open).toBe(true);
   // "Within published hours" is not "open": the caveat sits beside the verdict, unfolded.
   const caveat = () => page.evaluate(() => {
@@ -190,7 +190,7 @@ test('in Hebrew: the AIP wording and a Hebrew verdict', async ({ page }) => {
   const h = await readHours(page);
   expect(h.title).toBe('שעות פעילות');
   expect(h.lines[0]).toContain('ימי חול');
-  expect(h.pill).toMatch(/^מחוץ לשעות הפעילות המפורסמות · נפתח ב-16:00 · נחיתה אחרונה בערך 18:2\d$/);
+  expect(h.pill).toBe('מחוץ לשעות הפעילות המפורסמות · נפתח ב-16:00');
   expect(h.closed).toBe(true);
   // Outside the hours there is nothing to qualify.
   expect(await page.evaluate(() => document.querySelector('#insp-body .hours-section .hours-caveat').hidden)).toBe(true);
@@ -206,15 +206,16 @@ test('the verdict follows the time slider', async ({ page }) => {
     m.value = String(v);
     m.dispatchEvent(new Event('input'));
   }, h);
-  // ...and the day's last landing beside it, when it is not the "until" already said.
-  expect((await readHours(page)).pill).toMatch(/^Within published hours · until 14:00 · last landing ~18:2\d$/);
+  // ...and the day's last landing on its own line under it, when it is not the "until" already said.
+  expect((await readHours(page)).pill).toBe('Within published hours · until 14:00');
+  expect(await page.locator('#insp-body .hours-section .hours-last').textContent()).toMatch(/^Last landing( today)?: ~18:2\d$/);
   await slide(5);                                          // 15:00 local: the midday break
   let h = await readHours(page);
-  expect(h.pill).toMatch(/^At 15:00 local · Outside published hours · opens 16:00 · last landing ~18:2\d$/);
+  expect(h.pill).toBe('At 15:00 local · Outside published hours · opens 16:00');
   expect(h.closed).toBe(true);
   await slide(7);                                          // 17:00 local
   h = await readHours(page);
   expect(h.pill).toMatch(/^At 17:00 local · Within published hours · until ~18:2\d$/);
   await slide(0);                                          // back to live
-  expect((await readHours(page)).pill).toMatch(/^Within published hours · until 14:00 · last landing ~18:2\d$/);
+  expect((await readHours(page)).pill).toBe('Within published hours · until 14:00');
 });

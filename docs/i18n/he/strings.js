@@ -1175,7 +1175,7 @@ window.S = {
   afHoursAt: function (t) { return 'ב-' + t + ' שעון ישראל'; },
   afHoursUntil: function (t, approx) { return 'עד ' + (approx ? 'בערך ' : '') + t; },
   afHoursOpens: function (t, approx) { return 'נפתח ' + (approx ? 'בערך ' : '') + 'ב-' + t; },
-  afHoursLastLanding: function (t, approx) { return 'נחיתה אחרונה ' + (approx ? 'בערך ' : '') + t; },
+  afHoursLastLanding: function (t, approx, today) { return 'נחיתה אחרונה' + (today ? ' היום' : '') + ': ' + (approx ? 'בערך ' : '') + t; },
   afHoursPpr: 'נדרש תיאום מוקדם',
   afHoursShow: 'הצג את שעות הפעילות המפורסמות',
   afHoursHide: 'הסתר את שעות הפעילות',
