@@ -1187,6 +1187,9 @@ NavAid.tuningDefaults = {
   // The NOTAM feed is scraped hourly; when its last publish is older than this the app warns
   // the pilot the list may be out of date (the staleness budget the charts monitor uses). 0 = never.
   notamStaleHours: { value: 6, min: 0, max: 168, step: 1, label: 'Warn NOTAMs stale after (hours); 0 = never' },
+  // The SIGMET/AIRMET feed is refreshed every 20 minutes (aviation-data.yml): two hours is six
+  // missed runs, and a warning that old is no longer a picture of the weather.
+  metStaleHours: { value: 2, min: 0, max: 48, step: 1, label: 'Warn SIGMETs/AIRMETs stale after (hours); 0 = never' },
   reverseWarnMs: { value: 10000, min: 1000, max: 30000, step: 500, label: 'Reverse warning (ms)' },
   // How long a toast stays up, from how long it takes to READ. One fixed duration cannot be
   // right for both "Copied" and a three-line explanation of why a control just refused --
@@ -1412,7 +1415,7 @@ NavAid.tuningGroups = [
   { name: 'Live aircraft', keys: ['ownShipColor', 'ownShipHaloColor', 'liveAircraftRadiusPx', 'liveHeadingLineColor', 'liveHeadingTextColor', 'liveHeadingNmTextColor', 'liveHeadingMinTextColor', 'liveHeadingLineWidthPx', 'liveHeadingDashPx', 'liveHeadingDashGapPx', 'liveHeadingTickPx', 'liveHeadingLabelPx', 'liveHeadingLabelGapPx', 'livePredictorTurnMinDegSec', 'livePredictorTurnMaxDegSec', 'livePredictorTurnLineDeg', 'livePredictorTurnMinKt', 'livePredictorTurnHoldSec', 'livePredictorTurnSmoothing', 'livePredictorTurnGentleDegSec', 'livePredictorTurnSignificance', 'livePredictorGyro', 'ownShipHaloWidthPx', 'ownShipStaleAlpha', 'ownShipShadowColor', 'ownShipShadowAlpha', 'ownShipShadowBlurPx', 'ownShipShadowOffsetPx', 'liveHeadingLineAlpha', 'liveHeadingTickAlpha', 'measureLineWidthPx', 'measureDashOnPx', 'measureDashOffPx', 'measureDotRadiusPx', 'measureDotRingWidthPx', 'measureLabelFontPx', 'measureLabelLineHeightPx', 'measureLabelPadXPx', 'measureLabelPadYPx', 'measureLabelGapXPx', 'measureLabelGapYPx'] },
   { name: 'Terrain', keys: ['terrainWarnClearanceFt', 'terrainTintAlpha', 'terrainAlertColor', 'terrainCautionColor', 'terrainLegWarnWidthPx', 'terrainLegWarnAlpha', 'terrainWpWarnRingPx', 'terrainTintMinZoom', 'terrainTintMinCellPx'] },   // msaBufferFt lives in the Navigation group
   { name: 'Vertical profile', keys: ['profileTerrainColor', 'profileMsaColor', 'profileTerrainSamples', 'profileHeadroomFt', 'profileBgColor', 'profileGridColor', 'profileAxisColor', 'profileGroundColor', 'profileTextColor', 'profileNmTextColor', 'profileTimeTextColor', 'profileAreaColor', 'profileLineColor', 'profileSpeedColor', 'profilePlanColor', 'routeProfileHeightPx', 'trackProfileSmoothFixes', 'profileLegend', 'profileExportWidthPx', 'profileExportHeightPx', 'profileTocColor', 'profileMarkerHaloColor', 'profileAxisHeightPx', 'profileYPadPx', 'profileFontPx', 'profileSmallFontPx', 'profileBadgeFontPx', 'profileMessageFontPx', 'profileGridAlpha', 'profileGridXAlpha', 'profileGridWidthPx', 'profileTerrainAlpha', 'profileAreaAlpha', 'profileMsaAlpha', 'profileMsaWidthPx', 'profileMsaDashOnPx', 'profileMsaDashOffPx', 'profileLineWidthPx', 'profileAssumedDashOnPx', 'profileAssumedDashOffPx', 'profilePlanWidthPx', 'profilePlanDashOnPx', 'profilePlanDashOffPx', 'profileSpeedWidthPx', 'profileSpeedDashOnPx', 'profileSpeedDashOffPx', 'profileNoteBgAlpha', 'profileNoteBgHeightPx', 'profileTocDotRadiusPx', 'profileTocLabelGapPx', 'profileTocTickLenPx', 'profileTickLenPx', 'profileAxisRow1Px', 'profileAxisRow2Px', 'profileAxisRow3Px', 'profileWpIdMinGapPx', 'profileLabelGapPx', 'profileCaptionInsetPx', 'profileSpeedLabelInsetPx', 'profileLegendRightInsetPx', 'profileLegendSwatchPx', 'profileLegendGapPx', 'profileLegendPadPx', 'profileMarkerRadiusPx', 'profileMarkerRingWidthPx', 'profileMarkerFontPx', 'profileMarkerTextHaloPx', 'profileMarkerHaloAlpha', 'profileMarkerLabelGapPx', 'profileExportHeaderPx', 'profileExportInsetPx', 'profileExportTitleFontPx', 'profileExportTitleTopPx', 'profileExportSubtitleFontPx', 'profileExportSubtitleTopPx'] },
-  { name: 'SIGMETs', keys: ['sigmetTurbColor', 'sigmetIceColor', 'sigmetMtwColor', 'sigmetVaColor', 'sigmetDustColor', 'sigmetTcColor', 'sigmetDefaultColor', 'sigmetFillAlpha', 'sigmetLineWidthPx', 'sigmetDashOnPx', 'sigmetDashOffPx', 'sigmetLabelFontPx', 'airmetColor', 'airmetDotPx'] },
+  { name: 'SIGMETs', keys: ['sigmetTurbColor', 'sigmetIceColor', 'sigmetMtwColor', 'sigmetVaColor', 'sigmetDustColor', 'sigmetTcColor', 'sigmetDefaultColor', 'sigmetFillAlpha', 'sigmetLineWidthPx', 'sigmetDashOnPx', 'sigmetDashOffPx', 'sigmetLabelFontPx', 'airmetColor', 'airmetDotPx', 'metStaleHours'] },
   { name: 'LSA bubbles', keys: ['lsaLineWidthPx', 'lsaHighlightWidthPx', 'lsaLabelFontPx', 'lsaMetaFontPx', 'lsaLabelMinZoom', 'lsaAreaFillColor', 'lsaAreaFillAlpha', 'lsaWeekendFillColor', 'lsaWeekendFillAlpha', 'lsaHighlightFillAlpha', 'lsaLegendFillAlpha', 'lsaLegendWeekendFillAlpha', 'lsaLegendLineWidthPx'] },
   { name: 'NOTAMs', keys: ['notamColor', 'notamFillAlpha', 'notamLineWidthPx', 'notamRouteWidthPx', 'notamDivertColor', 'featureNotamFreqRows', 'notamDashOnPx', 'notamDashOffPx', 'notamDivertDashOnPx', 'notamDivertDashOffPx', 'notamClosureDashOnPx', 'notamClosureDashOffPx', 'notamClosureExtraWidthPx', 'notamBadgeOffsetPx', 'notamBadgeRadiusPx', 'notamBadgeFillAlpha', 'notamBadgeRingWidthPx', 'notamBadgeFlashRadiusPx', 'notamBadgeFlashWidthPx', 'notamStaleHours'] },
   { name: 'Overlay opacity', keys: ['overlayOpacity'] },
@@ -1773,7 +1776,7 @@ window.S = Object.assign({
   commfailUrl: 'data/commfail.json?v=2',
   worldCountriesUrl: 'data/world-countries.json?v=2',  // country outlines + names, always offline  // published comm-failure entry points per field
   navWpSearchField: 'en',              // which locale label to show/search in results
-  airfieldsUrl: 'data/airfields.json?v=44',  // resolved relative to index.html (docs/)
+  airfieldsUrl: 'data/airfields.json?v=45',  // resolved relative to index.html (docs/)
   airfieldHoursUrl: 'data/airfield-hours.json?v=1',  // published hours (airfield-hours.js)
   airfieldLabelField: 'en',            // which locale label to show on the overlay
   routeTemplatesUrl: 'data/route-templates.json?v=3', // ready-made route templates
@@ -2082,6 +2085,20 @@ window.S = Object.assign({
   fpLocalShort: function (t) { return t + ' local'; },
   qtimeMinute: 'Minutes',
   fpLastLightShort: function (t) { return 'Last light ' + t; },
+  // The destination's published closing time at the arrival (airfield-hours.js): the last
+  // landing the AIP allows, beside last light -- they are different times (Herzliya: twilight
+  // end minus 10 minutes, or 19:30).
+  fpFieldClosesShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
+  // No departure time set, so no arrival to judge: the destination's last published landing on
+  // the plan's date instead (asked: "I don't see the last landing time; dest is LLHZ").
+  // "~": worked out from the sun (twilight, sunset), good to a couple of minutes.
+  fpFieldLastLandingShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
+  fpFieldLastLanding: function (name, t, approx) {
+    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
+  },
+  fpFieldCloses: function (name, t, approx) {
+    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
+  },
   fpEtdTitle: 'Planned take-off time. The ETA column and the last-light check count from it; the flight-plan filing dialog uses the same departure.',
   fpEtdDate: 'Departure date',
   fpEtdTime: 'Departure time (local)',
@@ -2948,8 +2965,12 @@ window.S = Object.assign({
   afHoursWithin: 'Within published hours',
   afHoursOutside: 'Outside published hours',
   afHoursAt: function (t) { return 'At ' + t + ' local'; },
-  afHoursUntil: function (t, approx) { return 'until ' + (approx ? 'about ' : '') + t; },
-  afHoursOpens: function (t, approx) { return 'opens ' + (approx ? 'about ' : '') + t; },
+  afHoursUntil: function (t, approx) { return 'until ' + (approx ? '~' : '') + t; },
+  afHoursOpens: function (t, approx) { return 'opens ' + (approx ? '~' : '') + t; },
+  // The day's last landing the published hours allow (airfield-hours.js lastLanding), beside the
+  // verdict when it is not the "until" already shown: Herzliya at 10:00 -- until 14:00, last
+  // landing ~16:54.
+  afHoursLastLanding: function (t, approx, today) { return 'Last landing' + (today ? ' today' : '') + ': ' + (approx ? '~' : '') + t; },
   afHoursPpr: 'prior coordination required',
   afHoursShow: 'Show the published hours',
   afHoursHide: 'Hide the published hours',

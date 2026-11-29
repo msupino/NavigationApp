@@ -4277,6 +4277,17 @@ function showFlightPlan() {
   // scroll into the map). Swallow wheel on the panel itself, as the tuning panel does; the
   // overscroll-behavior:contain in CSS stops the same chaining from a touch flick.
   box.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+  // A popover opened in the plan (ETD, Columns, Fuel check, the aircraft's figures) hangs below
+  // its button inside this scrolling panel: near the bottom, or with the phone's text enlarged,
+  // it ran past the panel's edge -- the departure's "Times in UTC" and the rest of it out of
+  // sight. Opening one brings it into view. 'toggle' does not bubble, so the panel listens in the
+  // capture phase, which every details inside it passes through.
+  box.addEventListener('toggle', e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+    const menu = d.querySelector(':scope > :not(summary)');
+    if (menu) requestAnimationFrame(() => menu.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }, true);
   // Built by hand rather than by createDraggableModal, so it needs the same announcement the
   // factory gives the others. No aria-modal: this backdrop is deliberately click-through, so
   // the page behind really is not inert.
@@ -5405,11 +5416,61 @@ function showFlightPlan() {
       (S.fpLastLight
         ? S.fpLastLight(name, etaClock(ll.sunset, zulu), etaClock(ll.lastLight, zulu))
         : 'Last light at ' + name + ': ' + etaClock(ll.lastLight, zulu));
+    // The destination's published closing time at the arrival: the last landing its AIP page
+    // allows, which is not last light (Herzliya: twilight end minus 10 min, or 19:30). Local
+    // time, as the hours are published; said only while the field is open at the arrival --
+    // outside its hours is the red finding above.
+    // hrs.until is Israel local time ("16:54"); as an instant (minutes from the arrival, read on
+    // the same Israel clock) it is written by etaClock like every other clock here -- local or
+    // Z, by the plan's UTC switch.
+    // An Israel-local "HH:MM" on the same Israel day as `ref`, as an instant.
+    const ilInstant = (ref, hhmm) => {
+      const il = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit',
+        minute: '2-digit', hourCycle: 'h23' }).format(ref).split(':').map(Number);
+      const [uh, um] = hhmm.split(':').map(Number);
+      return new Date(ref.getTime() + ((uh * 60 + um) - (il[0] * 60 + il[1])) * 60000);
+    };
+    let closes = '', closesApprox = false, lastLanding = false;
+    if (hrs && hrs.state === 'open' && /^\d\d:\d\d$/.test(hrs.until || '')) {
+      closes = etaClock(ilInstant(arrival, hrs.until), zulu);
+      closesApprox = !!hrs.approx;
+    } else if (!arrival && dest && /^\d{4}-\d\d-\d\d$/.test(date || '')) {
+      // No departure time: the day's last published landing -- the end of the last window the
+      // field is open in on the plan's date, found by stepping back from midnight. An H24 field
+      // has no end and shows none.
+      const AH = window.NavAid && NavAid.airfieldHours;
+      const afD = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(dest) : null;
+      if (AH && typeof AH.lastLanding === 'function' && afD) {
+        const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
+        const ll = AH.lastLanding(afD.name, afD, new Date(date + 'T12:00'), lookup);
+        if (ll) { closes = etaClock(ll.at, zulu); closesApprox = ll.approx; lastLanding = true; }
+      }
+    }
+    const closesTxt = !closes ? '' : lastLanding
+      ? (S.fpFieldLastLanding ? S.fpFieldLastLanding(name, closes, closesApprox) : 'Last landing at ' + name + ': ' + closes)
+      : (S.fpFieldCloses ? S.fpFieldCloses(name, closes, closesApprox) : name + ' closes ' + closes);
     // The detail: the times, nothing judged -- the finding is said once, in the line above.
-    lastLightEl.textContent = text;
+    lastLightEl.textContent = text + (closesTxt ? ' \u00b7 ' + closesTxt : '');
     const llShort = S.fpLastLightShort ? S.fpLastLightShort(etaClock(ll.lastLight, zulu))
       : 'Last light ' + etaClock(ll.lastLight, zulu);
     setClockText(lastLightShort, '', llShort, zulu);
+    if (closes) {
+      const c = document.createElement('span');
+      c.className = 'fp-field-closes';
+      c.textContent = ' \u00b7 ' + (lastLanding
+        ? (S.fpFieldLastLandingShort ? S.fpFieldLastLandingShort(closes, closesApprox) : 'Last landing ' + closes)
+        : (S.fpFieldClosesShort ? S.fpFieldClosesShort(closes, closesApprox) : 'Closes ' + closes));
+      // Room for the Z kept in local time too, as setClockText does: the UTC switch moves nothing.
+      const m = !zulu ? /\d\d:\d\d/.exec(c.textContent) : null;
+      if (m) {
+        const ghost = document.createElement('span');
+        ghost.className = 'fp-z-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.textContent = 'Z';
+        c.insertBefore(ghost, c.firstChild.splitText(m.index + 5));
+      }
+      lastLightShort.appendChild(c);
+    }
     lastLightShort.title = lastLightEl.textContent;
   }
 
@@ -8250,7 +8311,7 @@ function plateUrl(filename) {
 // them) and images work in the Android WebView, which has no native PDF
 // renderer. The manifest maps each plate → its page count so the viewer knows
 // how many page PNGs to load; the original PDF stays for download.
-const PLATES_VER = '1';   // bump when plates are re-rendered (busts PNG + manifest cache)
+const PLATES_VER = '2';   // bump when plates are re-rendered (busts PNG + manifest cache)
 let _platesManifest = null, _platesManifestPromise = null;
 function loadPlatesManifest() {
   if (_platesManifest) return Promise.resolve(_platesManifest);

@@ -314,6 +314,14 @@ window.S = {
   fpLocalShort: function (t) { return '\u2066' + t + '\u2069 מקומי'; },
   qtimeMinute: 'דקות',
   fpLastLightShort: function (t) { return 'אור אחרון \u2066' + t + '\u2069'; },
+  fpFieldClosesShort: function (t, approx) { return 'נחיתה אחרונה ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069'; },
+  fpFieldLastLandingShort: function (t, approx) { return 'נחיתה אחרונה ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069'; },
+  fpFieldLastLanding: function (name, t, approx) {
+    return 'נחיתה אחרונה ב-\u2068' + name + '\u2069: ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069 (שעות הפעילות המפורסמות)';
+  },
+  fpFieldCloses: function (name, t, approx) {
+    return 'נחיתה אחרונה ב-\u2068' + name + '\u2069: ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069 (שעות הפעילות המפורסמות)';
+  },
   fpEtdTitle: 'שעת ההמראה המתוכננת. עמודת ה-ETA ובדיקת האור האחרון נספרות ממנה; טופס הגשת תוכנית הטיסה משתמש באותה שעה.',
   fpEtdDate: 'תאריך ההמראה',
   fpEtdTime: 'שעת ההמראה (מקומית)',
@@ -1167,6 +1175,7 @@ window.S = {
   afHoursAt: function (t) { return 'ב-' + t + ' שעון ישראל'; },
   afHoursUntil: function (t, approx) { return 'עד ' + (approx ? 'בערך ' : '') + t; },
   afHoursOpens: function (t, approx) { return 'נפתח ' + (approx ? 'בערך ' : '') + 'ב-' + t; },
+  afHoursLastLanding: function (t, approx, today) { return 'נחיתה אחרונה' + (today ? ' היום' : '') + ': ' + (approx ? 'בערך ' : '') + t; },
   afHoursPpr: 'נדרש תיאום מוקדם',
   afHoursShow: 'הצג את שעות הפעילות המפורסמות',
   afHoursHide: 'הסתר את שעות הפעילות',

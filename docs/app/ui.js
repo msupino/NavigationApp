@@ -1768,7 +1768,20 @@ function renderQuickLayers(p) {
     t.dataset.for = id;
     const name = document.createElement('span'); name.textContent = quickLayerName(cb);
     const knob = document.createElement('span'); knob.className = 'ql-knob'; knob.setAttribute('aria-hidden', 'true');
-    t.append(name, knob);
+    // A feed's age (NOTAM, AIRMET, SIGMET): the menu card's own Updated line, under the name,
+    // so turning a layer on from here says how old its data is too. Same text, same caution.
+    const upd = document.getElementById(id.replace(/-cb$/, '-updated'));
+    const updTxt = upd && !upd.hidden ? (upd.textContent || '').trim() : '';
+    if (updTxt) {
+      const col = document.createElement('span'); col.className = 'ql-name';
+      const sub = document.createElement('span'); sub.className = 'ql-sub';
+      sub.classList.toggle('ql-stale', upd.classList.contains('notam-stale'));
+      sub.textContent = updTxt;
+      col.append(name, sub);
+      t.append(col, knob);
+    } else {
+      t.append(name, knob);
+    }
     const label = cb.closest('label');
     // Dimmed as the menu dims it: disabled (not on this device), or idle (setLayerIdle: nothing in
     // force), each with the menu's own reason.
@@ -8793,7 +8806,9 @@ function refreshNotamListBtn() {
   }
   // The timeline slider only makes sense with the overlay on and data present.
   if (notamControls) notamControls.hidden = !(window.showNotam && have);
-  // Feed freshness, shown in the panel (not just the list modal).
+  // Feed freshness, shown in the panel (not just the list modal) with the layer on or off: the
+  // age of the list is part of deciding whether to show it. It used to sit inside the controls
+  // that show only with the layer on, so a pilot with it off never saw it.
   if (notamUpdatedEl) {
     let txt = '';
     const stale = notamStale();
@@ -8805,6 +8820,7 @@ function refreshNotamListBtn() {
       }
     }
     notamUpdatedEl.textContent = txt;
+    notamUpdatedEl.hidden = !txt;
     notamUpdatedEl.classList.toggle('notam-stale', stale && !!txt);
   }
 }
@@ -9718,7 +9734,7 @@ function loadCircuitOverlays() {
     const co = af.circuit_overlay;
     if (!co) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(circuitImgBase(), co, '6', 'circuit_overlay')
+    buildOverlayLayer(circuitImgBase(), co, '7', 'circuit_overlay')
       .addTo(circuitLayerGroup);
   }
 }
@@ -9753,7 +9769,7 @@ function loadTrainingOverlays() {
     const to = af.training_overlay;
     if (!to) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(trainingImgBase(), to, '5', 'training_overlay')
+    buildOverlayLayer(trainingImgBase(), to, '6', 'training_overlay')
       .addTo(trainingLayerGroup);
   }
 }
@@ -9788,7 +9804,7 @@ function loadCvfrOverlays() {
     const co = af.cvfr_overlay;
     if (!co) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(cvfrImgBase(), co, '5', 'cvfr_overlay')
+    buildOverlayLayer(cvfrImgBase(), co, '6', 'cvfr_overlay')
       .addTo(cvfrLayerGroup);
   }
 }
@@ -9879,7 +9895,7 @@ function loadIfrOverlays() {
   ifrLayerGroup = L.layerGroup();
   const chosen = ifrChosen();
   if (chosen) {
-    buildOverlayLayer(ifrImgBase(), chosen.sheet, '1', 'ifr_overlay').addTo(ifrLayerGroup);
+    buildOverlayLayer(ifrImgBase(), chosen.sheet, '2', 'ifr_overlay').addTo(ifrLayerGroup);
   }
   applyIfrPoints(chosen);
 }
@@ -10000,7 +10016,7 @@ function loadAdcOverlays() {
     const ov = af.adc_overlay;
     if (!ov) continue;
     if (!plateAirfieldAllowed(af.name)) continue;
-    buildOverlayLayer(adcImgBase(), ov, '1', 'adc_overlay').addTo(adcLayerGroup);
+    buildOverlayLayer(adcImgBase(), ov, '2', 'adc_overlay').addTo(adcLayerGroup);
   }
 }
 function applyCommfailOpacity(v) {
@@ -10527,17 +10543,25 @@ try {
   else if (typeof tune === 'function') window.showSigmet = tune('defaultShowSigmet') === true;
 } catch (e) { /* storage unavailable */ }
 const sigmetCb = document.getElementById('sigmet-cb');
-// Feed freshness under each toggle, as the NOTAM layer shows it: while the layer is on.
+// Feed freshness under each toggle, as the NOTAM layer shows it: whenever the feed has loaded,
+// with the layer on or off (the age is part of deciding whether to show it). Older than
+// metStaleHours, it turns into the same amber caution as a stale NOTAM feed.
+function metStale(t) {
+  const h = typeof tune === 'function' ? tune('metStaleHours') : 2;
+  return h > 0 && !!t && !isNaN(t) && (Date.now() - t.getTime()) / 3600000 > h;
+}
 function refreshMetUpdated(kind) {
   const el = document.getElementById(kind + '-updated');
   if (!el) return;
-  const on = kind === 'sigmet' ? window.showSigmet : window.showAirmet;
   const meta = kind === 'sigmet' ? window.sigmetMeta : window.airmetMeta;
   const t = meta && meta.generatedAt ? new Date(meta.generatedAt) : null;
-  const txt = (t && !isNaN(t) && typeof S.notamUpdated === 'function')
+  let txt = (t && !isNaN(t) && typeof S.notamUpdated === 'function')
     ? S.notamUpdated((typeof notamStampUtc === 'function' ? notamStampUtc(t) : t.toISOString().slice(0, 16).replace('T', ' ') + 'Z')) : '';
+  const stale = !!txt && metStale(t);
+  if (stale && S.notamStaleNote) txt += ' \u2014 ' + S.notamStaleNote;
   el.textContent = txt;
-  el.hidden = !(on && txt);
+  el.hidden = !txt;
+  el.classList.toggle('notam-stale', stale);
 }
 window.refreshMetUpdated = refreshMetUpdated;
 function setMetLayer(kind, on) {
@@ -12532,20 +12556,28 @@ function clampInspToViewport() {
   const mapEl = document.getElementById('map');
   let lastWheel = -Infinity;
   let pointerX = 0, pointerY = 0;
+  // A panel over the map: the inspector, and every window and popover -- the flight plan, the
+  // NOTAM list, the charts, the layers popover... (reported: scrolling the flight plan zoomed the
+  // map on a Mac). A trackpad gesture keeps sending wheel samples after the fingers lift; once
+  // the panel under the cursor is gone (closed with Escape mid-scroll, shrunk, re-laid out) the
+  // rest land on the map and zoom it.
+  const PANEL = '#inspector, .modal-back .modal, .modal-back > div, .quick-layers, #toolbar';
+  const onPanel = t => !!(t && t.closest && t.closest(PANEL)) && !mapEl.contains(t);
   // Closing the sheet exposes the map to the same trackpad gesture's remaining samples.
   window.addEventListener('wheel', e => {
     const now = performance.now();
-    if (insp.contains(e.target)) {
+    if (insp.contains(e.target) || onPanel(e.target)) {
       lastWheel = now;
       pointerX = e.clientX; pointerY = e.clientY;
-    } else if (insp.classList.contains('hidden') && mapEl.contains(e.target) && now - lastWheel < 250) {
+    } else if (mapEl.contains(e.target) && now - lastWheel < 250) {
       lastWheel = now;
       e.preventDefault();
       e.stopImmediatePropagation();
     }
   }, { capture: true, passive: false });
+  // The cursor moved onto the map: a new wheel there is the pilot's, and zooms as usual.
   window.addEventListener('pointermove', e => {
-    if (insp.classList.contains('hidden') && mapEl.contains(e.target) &&
+    if (mapEl.contains(e.target) &&
         Math.hypot(e.clientX - pointerX, e.clientY - pointerY) > 8) lastWheel = -Infinity;
     pointerX = e.clientX; pointerY = e.clientY;
   }, { capture: true, passive: true });

@@ -22,7 +22,7 @@ const turnOn = (page) => page.evaluate(async () => {
 test('the dataset is real: 46 areas, closed rings, all inside the country', async ({ page }) => {
   await boot(page);
   const d = await page.evaluate(async () => {
-    const r = await fetch('data/airspace.json?v=2');
+    const r = await fetch('data/airspace.json?v=3');
     return r.json();
   });
   expect(d.areas.length).toBeGreaterThanOrEqual(40);
@@ -49,7 +49,7 @@ test('the dataset is real: 46 areas, closed rings, all inside the country', asyn
 test('circles and arcs survive the trip from prose to geometry', async ({ page }) => {
   await boot(page);
   const out = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=2')).json();
+    const d = await (await fetch('data/airspace.json?v=3')).json();
     const byId = Object.fromEntries(d.areas.map(a => [a.id, a]));
     const R = 6371;
     const km = (a, b) => {
@@ -159,10 +159,23 @@ test('a restricted area says what it is, when, and what it is for', async ({ pag
   expect(out.rows['Vertical limits']).toMatch(/40000/);
   expect(out.rows.Activity).toMatch(/Training/);
   expect(out.rows.Activity).toMatch(/Military/);
-  expect(out.rows.Hours).toMatch(/Sun 06:15/);
+  // H24 since the AIP amendment of 26 NOV 2026 (it was Sun 06:15 - Fri 10:30), and crossing
+  // it via MERVA is by ATC only.
+  expect(out.rows.Hours).toMatch(/H24/);
   expect(out.rows.Notes).toMatch(/IDF\/AF Training Areas/);
+  expect(out.rows.Notes).toMatch(/MERVA/);
   expect(out.rows.Source).toBe('AIP ENR 5.1');
   expect(out.rows.Size).toMatch(/nm²/);
+});
+
+test('a restricted area with a weekly schedule shows it, and no page furniture in its notes', async ({ page }) => {
+  await boot(page);
+  await turnOn(page);
+  const out = await openArea(page, 'LLR36');
+  expect(out.rows.Hours).toMatch(/Sun 04:00/);
+  expect(out.rows.Notes).toMatch(/Except holiday eve/);
+  // The AIP page's footer and the next page's column header used to run into this note.
+  expect(out.rows.Notes).not.toMatch(/AIRAC|limit \(time of activity|Remarks/);
 });
 
 test('a prohibited area says closed, and an H24 one says it is active now', async ({ page }) => {
@@ -251,7 +264,7 @@ test('the panel compares the planned route against the limits', async ({ page })
 test('the four CTRs are there, with their own class and ceiling', async ({ page }) => {
   await boot(page);
   const ctrs = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=2')).json();
+    const d = await (await fetch('data/airspace.json?v=3')).json();
     return d.areas.filter(a => a.kind === 'ctr').map(a => ({
       id: a.id, upper: a.upperFt, lower: a.lowerFt, pts: a.ring.length,
       area: a.areaNm2, source: a.source,
@@ -277,7 +290,7 @@ test('the four CTRs are there, with their own class and ceiling', async ({ page 
 test('a CTR that runs along the border is traced from the border data', async ({ page }) => {
   await boot(page);
   const shape = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=2')).json();
+    const d = await (await fetch('data/airspace.json?v=3')).json();
     const south = d.areas.find(a => a.id === 'LLER-CTR-SOUTH');
     const lats = south.ring.map(p => p[0]);
     const lngs = south.ring.map(p => p[1]);

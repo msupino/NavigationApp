@@ -1483,6 +1483,10 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   border-radius: 50%; background: #ffffff; transition: inset-inline-start 0.15s;
 }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob { background: var(--navaid-mapbtn-on); }
+/* A feed layer's age under its name (ui.js renderQuickLayers): the menu card's Updated line. */
+.quick-layers .ql-name { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+.quick-layers .ql-sub { font-size: 12px; font-weight: 400; opacity: 0.75; unicode-bidi: plaintext; }
+.quick-layers .ql-sub.ql-stale { opacity: 1; font-weight: 600; color: #ffb74d; }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob::after { inset-inline-start: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .quick-layers .ql-knob, .quick-layers .ql-knob::after { transition: none; }
@@ -4341,6 +4345,9 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
 .fp-last-light:empty,
 .fp-last-light-short:empty { display: none; }
 .fp-last-light-short { font-size: 13px; color: #b9b3b3; }
+/* The destination's closing time beside last light (io.js): wraps as one phrase, never "closes"
+   on one line and its time on the next. */
+.fp-field-closes { white-space: nowrap; }
 /* After last light: night, a caution (amber, a moon). Outside the destination's published
    hours: the plan does not work (red, a warning sign). Never colour alone: each has its mark,
    generated in the cells so the CSV still gets a plain clock. */
@@ -5524,6 +5531,8 @@ body.theme-light .insp-frame-head { color: #47505c; }
 .hours-line { font-size: 12px; font-weight: 400; line-height: 1.35; margin: 2px 0; }
 .hours-none { opacity: 0.75; font-style: italic; }
 .hours-caveat { font-size: 11px; opacity: 0.8; margin: 2px 0 0; line-height: 1.3; }
+/* The day's last landing, under the title (interact.js): read with the verdict, not in it. */
+.hours-last { font-size: 12px; font-weight: 600; margin: 3px 0 0; line-height: 1.35; }
 .hours-toggle {
   display: block; background: none; border: 0; padding: 4px 0; min-height: 28px;
   font: inherit; font-size: 12px; font-weight: 600; color: #6fb0ff; cursor: pointer;
@@ -5533,8 +5542,12 @@ body.theme-light .hours-toggle { color: #1d6fe0; }
 .hours-src { font-size: 10.5px; opacity: 0.7; margin-top: 3px; }
 .hours-now {
   font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
-  border: 1px solid currentColor; white-space: normal; text-align: end; max-width: 70%;
+  border: 1px solid currentColor; white-space: nowrap; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis;
 }
+/* A pill does not wrap (a rounded pill over two lines left "14:00" alone on the second): when the
+   verdict is longer than the room beside the title, it takes a row of its own under it. */
+.hours-section > .insp-frame-head { flex-wrap: wrap; gap: 4px 8px; }
 .hours-now.is-open { color: #4caf50; }
 .hours-now.is-closed { color: #e0a030; }
 body.theme-light .hours-now.is-open { color: #1b7a32; }
@@ -8907,9 +8920,10 @@ body.theme-light .parking-preview { color-scheme: light; }
    letter from letter (reported), and the mail it opens is read in a proportional one anyway. */
 /* The modal text is bold; a whole message in bold reads as shouting. */
 .parking-preview { font-size: 12.5px; font-weight: 400; }
-/* An English body is padded into columns, which line up only in a fixed-width face and only
-   unwrapped -- a long value scrolls sideways rather than breaking its row in two. */
-.parking-preview.is-ltr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; white-space: pre; overflow-x: auto; }
+/* An English body is padded into columns, which line up only in a fixed-width face. Rows that
+   fit keep their columns; a longer one (the opening sentence, a long value) wraps rather than
+   running off the box's edge, where on a phone it was simply out of sight. */
+.parking-preview.is-ltr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
 body.theme-light .parking-form select,
 body.theme-light .parking-form input[type="date"],
 body.theme-light .parking-form input[type="time"],
@@ -10769,11 +10783,18 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
 .fp-aircraft { position: relative; }
 /* The VOR row sits right under the Aircraft row: one separator below both. */
 .fp-aircraft:has(+ .fp-vor-row) { border-bottom: 0; margin-bottom: 0; padding-bottom: 4px; }
-/* The two VOR pickers stay on one line (scroll if they must), rather than wrapping: a wrapped
-   second row made the plan panel taller than the phone's frame, and the position restore then
-   clamped it to the top -- losing a remembered drag position. */
-.fp-vor-row { padding-top: 0; flex-wrap: nowrap; overflow-x: auto; }
-.fp-vor-row .fp-vor, .fp-vor-row .fp-vor-2 { margin-left: 0; flex: 0 0 auto; }
+/* The two VOR pickers stay on one line rather than wrapping: a wrapped second row made the plan
+   panel taller than the phone's frame, and the position restore then clamped it to the top --
+   losing a remembered drag position. They share the width instead of scrolling it: the row used
+   to scroll sideways (overflow-x), which hid VOR 2 past the edge of a phone, and made the row a
+   scroll container that the plan's column could squeeze to nothing -- with the phone's text
+   enlarged it was 11 px tall, under the fuel figures. Each picker keeps its label whole; where the
+   row is short of room its select gives up width (its own text truncates; the list it opens is
+   whole), and where there is room it keeps its natural width rather than stretching. */
+.fp-vor-row { padding-top: 0; flex-wrap: nowrap; overflow: visible; flex-shrink: 0; }
+.fp-vor-row .fp-vor, .fp-vor-row .fp-vor-2 { margin-left: 0; flex: 0 1 auto; min-width: 0; }
+/* Their own width where there is room (a desktop), less only where there is not. */
+.fp-vor-row .fp-vor select, .fp-vor-row .fp-vor-2 select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 /* A picker's label and its MHz never break mid-phrase: on a phone "VOR 2:" became "VOR / 2:". */
 .fp-vor > span, .fp-vor-2 > span { white-space: nowrap; }
 .fp-aircraft .ac-panel { display: contents; }
