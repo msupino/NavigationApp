@@ -6542,6 +6542,17 @@ function etdWrite(date, time) {
     }
   } catch (e) { /* private mode */ }
 }
+// A departure left from an earlier day is today's at start-up, same clock time (asked: "date in
+// form had 11/11/26, not sure why"). The plan shows the ETD's time only, so a date set weeks ago
+// stayed invisible -- and the filing dialog, which takes the plan's ETD, filed it: DOF 261111.
+// Only at start-up, never while the pilot works: a date picked in the plan stays as picked.
+(function etdRollStaleDate() {
+  const v = etdRead();
+  if (!v) return;
+  const n = new Date();
+  const today = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+  if (v.date < today) etdWrite(today, v.time);
+})();
 // The departure as an instant, or null.
 function etdInstant(etd) {
   const e = etd === undefined ? etdRead() : etd;

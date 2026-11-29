@@ -29,7 +29,7 @@ test('English session: preamble in English, plan block untouched', async ({ page
 test('Hebrew session: preamble in Hebrew, plan block still English', async ({ page }) => {
   await boot(page, 'he');
   const body = await page.evaluate((r) => fplMailPreamble(r, { depTimeLocal: '11:05' }) + r.text, RES);
-  expect(body).toContain('תכנית טיסה בנתיבי התובלה הנמוכים');
+  expect(body).toContain('תוכנית טיסה בנתיבי תובלה נמוכים');
   expect(body).toContain('זמן מקומי');
   expect(body).toContain('נתיב: ');
   expect(body).toContain('11:35');
