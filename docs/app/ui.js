@@ -12556,20 +12556,28 @@ function clampInspToViewport() {
   const mapEl = document.getElementById('map');
   let lastWheel = -Infinity;
   let pointerX = 0, pointerY = 0;
+  // A panel over the map: the inspector, and every window and popover -- the flight plan, the
+  // NOTAM list, the charts, the layers popover... (reported: scrolling the flight plan zoomed the
+  // map on a Mac). A trackpad gesture keeps sending wheel samples after the fingers lift; once
+  // the panel under the cursor is gone (closed with Escape mid-scroll, shrunk, re-laid out) the
+  // rest land on the map and zoom it.
+  const PANEL = '#inspector, .modal-back .modal, .modal-back > div, .quick-layers, #toolbar';
+  const onPanel = t => !!(t && t.closest && t.closest(PANEL)) && !mapEl.contains(t);
   // Closing the sheet exposes the map to the same trackpad gesture's remaining samples.
   window.addEventListener('wheel', e => {
     const now = performance.now();
-    if (insp.contains(e.target)) {
+    if (insp.contains(e.target) || onPanel(e.target)) {
       lastWheel = now;
       pointerX = e.clientX; pointerY = e.clientY;
-    } else if (insp.classList.contains('hidden') && mapEl.contains(e.target) && now - lastWheel < 250) {
+    } else if (mapEl.contains(e.target) && now - lastWheel < 250) {
       lastWheel = now;
       e.preventDefault();
       e.stopImmediatePropagation();
     }
   }, { capture: true, passive: false });
+  // The cursor moved onto the map: a new wheel there is the pilot's, and zooms as usual.
   window.addEventListener('pointermove', e => {
-    if (insp.classList.contains('hidden') && mapEl.contains(e.target) &&
+    if (mapEl.contains(e.target) &&
         Math.hypot(e.clientX - pointerX, e.clientY - pointerY) > 8) lastWheel = -Infinity;
     pointerX = e.clientX; pointerY = e.clientY;
   }, { capture: true, passive: true });
