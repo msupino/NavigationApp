@@ -88,7 +88,7 @@ test('no departure: the ETA column says so and last light is still shown', async
   // Closed, the popover's row still says the two things that matter.
   await expect(page.locator('details.fp-when summary')).toHaveText('ETD --:--', { useInnerText: true });
   // ...and, for a destination with published hours, its last landing of the day.
-  await expect(page.locator('#fp-last-light-short')).toHaveText(/^Last light \d\d:\d\d( · Last landing (about )?\d\d:\d\d)?$/, { useInnerText: true });
+  await expect(page.locator('#fp-last-light-short')).toHaveText(/^Last light \d\d:\d\d( · Last landing ~?\d\d:\d\d)?$/, { useInnerText: true });
 });
 
 test('ETA is the departure plus the cumulative time, and is remembered', async ({ page }) => {
@@ -512,8 +512,14 @@ test('the UTC switch moves nothing (' + lang + ')', async ({ page }) => {
   await page.evaluate(() => { const a=airfields.find(x=>x.name==='LLHZ'), b=airfields.find(x=>x.name==='LLHA');
     state.waypoints=[{lat:a.lat,lng:a.lng,name:'LLHZ'},{lat:32.5,lng:35.0,name:'MID'},{lat:b.lat,lng:b.lng,name:'LLHA'}]; syncLegs(); draw(); showFlightPlan();
     const all = document.querySelector('.fp-columns-all'); if (all) all.click(); });
+  // The destination's hours arrive asynchronously and add its last landing to the row: measure
+  // once they are in, or the row moves for that reason and not the switch's.
+  await page.waitForFunction(() => window.NavAid && NavAid.airfieldHours && NavAid.airfieldHours.entryFor('LLHA'));
   await page.waitForTimeout(500);
-  const geo = () => page.evaluate(() => [...document.querySelectorAll('.flight-table thead th, details.fp-when summary, #fp-last-light-short, .fp-tools')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
+  // Positions within the panel's content: opening the departure popover scrolls the panel to
+  // bring it into view, which moves everything on screen and is not the switch's doing.
+  const geo = () => page.evaluate(() => { const box = document.querySelector('.modal-back.flight-plan .modal'); const st = box.scrollTop;
+    return [...document.querySelectorAll('.flight-table thead th, details.fp-when summary, #fp-last-light-short, .fp-tools')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + (r.width || r.height ? st : 0)), Math.round(r.width), Math.round(r.height)]; }); });
   const before = await geo();
   await page.locator('details.fp-when summary').click();
   await page.locator('#fp-eta-zulu').check();
@@ -576,8 +582,8 @@ test('the destination\'s published closing time sits beside last light', async (
   await setEtd(page, '2026-11-29', '16:00');
   const short = page.locator('#fp-last-light-short');
   await expect(short).toContainText('Last light');
-  await expect(short.locator('.fp-field-closes')).toContainText(/Closes (about )?16:5\d/);
-  await expect(page.locator('#fp-last-light')).toContainText(/LLHZ closes (about )?16:5\d/);
+  await expect(short.locator('.fp-field-closes')).toContainText(/Last landing ~?16:5\d/);
+  await expect(page.locator('#fp-last-light')).toContainText(/Last landing at LLHZ: ~?16:5\d/);
   // Outside its hours it is the red finding instead, and no closing time is offered.
   await setEtd(page, '2026-11-29', '17:30');
   await expect(page.locator('#fp-dest-closed')).toContainText('outside its published hours');
@@ -596,8 +602,8 @@ test('no departure time: the destination\'s last landing of the day beside last 
   await page.locator('#fp-etd-date').fill('2026-11-29');
   await page.locator('#fp-etd-date').dispatchEvent('change');
   const short = page.locator('#fp-last-light-short');
-  await expect(short.locator('.fp-field-closes')).toContainText(/Last landing (about )?16:5\d/);
-  await expect(page.locator('#fp-last-light')).toContainText(/Last landing at LLHZ: (about )?16:5\d/);
+  await expect(short.locator('.fp-field-closes')).toContainText(/Last landing ~?16:5\d/);
+  await expect(page.locator('#fp-last-light')).toContainText(/Last landing at LLHZ: ~?16:5\d/);
   // An H24 destination has no last landing to give.
   await page.evaluate(() => { const b = airfields.find(a => a.name === 'LLBG'); const w = state.waypoints;
     w[w.length - 1] = { lat: b.lat, lng: b.lng, name: 'LLBG' }; syncLegs(); draw(); });

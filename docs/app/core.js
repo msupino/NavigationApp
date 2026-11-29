@@ -2088,15 +2088,16 @@ window.S = Object.assign({
   // The destination's published closing time at the arrival (airfield-hours.js): the last
   // landing the AIP allows, beside last light -- they are different times (Herzliya: twilight
   // end minus 10 minutes, or 19:30).
-  fpFieldClosesShort: function (t, approx) { return 'Closes ' + (approx ? 'about ' : '') + t; },
+  fpFieldClosesShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
   // No departure time set, so no arrival to judge: the destination's last published landing on
   // the plan's date instead (asked: "I don't see the last landing time; dest is LLHZ").
-  fpFieldLastLandingShort: function (t, approx) { return 'Last landing ' + (approx ? 'about ' : '') + t; },
+  // "~": worked out from the sun (twilight, sunset), good to a couple of minutes.
+  fpFieldLastLandingShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
   fpFieldLastLanding: function (name, t, approx) {
-    return 'Last landing at ' + name + ': ' + (approx ? 'about ' : '') + t + ' (published hours)';
+    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
   },
   fpFieldCloses: function (name, t, approx) {
-    return name + ' closes ' + (approx ? 'about ' : '') + t + ' (published hours)';
+    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
   },
   fpEtdTitle: 'Planned take-off time. The ETA column and the last-light check count from it; the flight-plan filing dialog uses the same departure.',
   fpEtdDate: 'Departure date',
