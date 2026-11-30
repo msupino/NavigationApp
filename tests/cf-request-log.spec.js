@@ -3,7 +3,7 @@
 // tail`). Every request it handles counts against the Workers free plan; past the daily quota those
 // requests fail. cloudflare/_routes.json keeps the asset folders out -- a new top-level folder
 // under docs/ must be listed there (or here, as one the log is meant to see).
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./_setup');
 const fs = require('fs');
 const path = require('path');
 
