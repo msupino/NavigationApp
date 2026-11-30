@@ -756,7 +756,10 @@ html[dir="rtl"] #toolbar {
 }
 #toolbar .navtoggle input { cursor: pointer; margin: 0; }
 #toolbar .navtoggle input[type="range"] { flex: 1; width: 0; min-width: 0; }
-#toolbar #vor-ref-row {
+/* VOR 1 and VOR 2 share one layout -- the label above, the select the row's width. VOR 2 was
+   added later without these rules and sat inline beside its label, under a stacked VOR 1. */
+#toolbar #vor-ref-row,
+#toolbar #vor-ref-row-2 {
   align-items: stretch;
   flex-direction: column;
   gap: 3px;
@@ -2032,7 +2035,8 @@ html[dir="rtl"] .ac-settings-body select {
   text-align: start;
   text-align-last: start;
 }
-#toolbar #vor-ref-row select {
+#toolbar #vor-ref-row select,
+#toolbar #vor-ref-row-2 select {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
