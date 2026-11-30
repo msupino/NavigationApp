@@ -781,6 +781,16 @@ jobs:
         with:
           name: github-pages
           path: artifact
+      # The request-log Function (cloudflare/functions/_middleware.js) and its _routes.json, at the
+      # commit the artifact was built from. See cloudflare/README.md.
+      - name: Check out the Pages Function
+        if: steps.cfg.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.main_sha }}
+          sparse-checkout: cloudflare
+          sparse-checkout-cone-mode: false
+          path: repo
       - name: Prepare the Cloudflare copy
         if: steps.cfg.outputs.skip != 'true'
         run: |
@@ -824,14 +834,18 @@ jobs:
             '/sw.js' '  Cache-Control: no-cache' \
             '/ota/manifest.json' '  Cache-Control: no-cache' \
             > site/_headers
+          # Which paths run the request-log Function; the asset folders stay static (quota).
+          cp repo/cloudflare/_routes.json site/_routes.json
           echo "files: $(find site -type f | wc -l), size: $(du -sh site | cut -f1)"
       - name: Publish to Cloudflare Pages
         if: steps.cfg.outputs.skip != 'true'
         run: |
           set -euo pipefail
           # The production branch of the Pages project is main; every publish here is the
-          # production deployment, main's build alone.
-          npx --yes wrangler@4 pages deploy site --project-name "$PROJECT" --branch main \
+          # production deployment, main's build alone. Run from repo/cloudflare so wrangler bundles
+          # its functions/ folder (the request log) with the static site.
+          cd repo/cloudflare
+          npx --yes wrangler@4 pages deploy ../../site --project-name "$PROJECT" --branch main \
             --commit-hash "${{ needs.build.outputs.main_sha }}" --commit-dirty=true
 
   # Sharded like CI's e2e (see .github/workflows/ci.yml): one runner took ~21 min.
