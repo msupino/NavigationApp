@@ -3993,11 +3993,25 @@ function runwayBearingsDeg(af) {
   }
   return out;
 }
+// Whether the field's symbol carries runway bars: designators, or else its runways' own ends.
+function airfieldHasRunwaySymbol(af) {
+  return runwayBearingsDeg(af).length > 0 || !!(af && Array.isArray(af.runwayGeom) && af.runwayGeom.length);
+}
 // Screen angle (radians) of each runway at this field. Runway designators are magnetic; the
 // direction comes from a projected offset, as for the aircraft symbol, so the bars stay right
 // on a rotated (heading-up) chart.
 function runwayScreenAngles(af, s) {
   const mag = typeof fromMagnetic === 'function' ? fromMagnetic : (d => d);
+  // No designators in the data (10 of the 19 civil fields: LLRS, LLEV, LLFK...): the runways'
+  // own ends give the directions. Without this, zoomed out past the frames, such a field drew
+  // only the small ARP crosshair while its neighbours kept their runway symbol -- "some
+  // airfields disappear on zoom out, some stay".
+  if (!runwayBearingsDeg(af).length && af && Array.isArray(af.runwayGeom) && af.runwayGeom.length) {
+    return af.runwayGeom.map(([a1, o1, a2, o2]) => {
+      const p = proj({ lat: a1, lng: o1 }), q = proj({ lat: a2, lng: o2 });
+      return Math.atan2(q.y - p.y, q.x - p.x);
+    });
+  }
   return runwayBearingsDeg(af).map((deg) => {
     const to = mag(deg) * Math.PI / 180;
     const p2 = proj({ lat: af.lat + Math.cos(to) * 0.02,
@@ -4096,6 +4110,14 @@ function drawRunwayBars(ctx, geom, r, blue, halo, lw, chartWidths) {
   // crossed). Below airfieldRunwayMinZoom the symbol takes over, as before, for the
   // country-wide view.
   const minPx = Number(tune('airfieldRunwayMinPx')) || 40;
+  // Metres to pixels at the map's true scale, before any stretching: the width is drawn from
+  // this, so only the length is held at the minimum. Scaling the width by the same factor made
+  // a short, wide-barred field balloon as the map zoomed out (reported: "some airfields grow
+  // out of proportion to the zoom, LLBG looks ok" -- LLRS's frame was several times its chart
+  // bar's width; LLBG's long runways never needed stretching).
+  const g = geom[0];
+  const pxPerM = Math.hypot(ends[0][1].x - ends[0][0].x, ends[0][1].y - ends[0][0].y)
+    / Math.max(1, haversineM(g[0], g[1], g[2], g[3]));
   let k = 1;
   if (longest < minPx) {
     if (typeof map !== 'undefined' && map.getZoom && map.getZoom() < (Number(tune('airfieldRunwayMinZoom')) || 10)) return false;
@@ -4107,10 +4129,6 @@ function drawRunwayBars(ctx, geom, r, blue, halo, lw, chartWidths) {
     const at = (p) => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k });
     ends = ends.map(([p, q]) => [at(p), at(q)]);
   }
-  const g = geom[0];
-  // From the ends as drawn: held at the minimum size, the width grows with the length.
-  const pxPerM = Math.hypot(ends[0][1].x - ends[0][0].x, ends[0][1].y - ends[0][0].y)
-    / Math.max(1, haversineM(g[0], g[1], g[2], g[3]));
   ctx.lineJoin = 'miter';
   for (let i = 0; i < ends.length; i++) {
     const [p, q] = ends[i];
@@ -4159,7 +4177,7 @@ function drawAirfields() {
       octx.lineWidth = tune('airfieldLabelHaloPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('overlayLabelHaloAlpha'));
       // Clear of the runway outlines, which reach past the ARP.
-      const lx = s.x + (af.type !== 'military' && runwayBearingsDeg(af).length ? r * 1.8 : r) + labelOffset;
+      const lx = s.x + (af.type !== 'military' && airfieldHasRunwaySymbol(af) ? r * 1.8 : r) + labelOffset;
       octx.strokeText(label, lx, s.y);
       octx.fillStyle = tune('airfieldOutlineColor');
       octx.fillText(label, lx, s.y);

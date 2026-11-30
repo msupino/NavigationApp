@@ -44,3 +44,56 @@ test('a short runway (LLHZ, 900 m) is drawn at the minimum size at zoom 10, not 
   expect(z10.ok).toBe(true);
   expect(z10.longest).toBeGreaterThanOrEqual(minPx - 1);
 });
+
+// Reported: "some airfields grow out of proportion to the zoom, LLBG looks ok". Held at the
+// minimum length, a short runway's WIDTH was stretched by the same factor, so a field with a
+// wide chart bar (LLRS) ballooned as the map zoomed out. Only the length is held now: zooming
+// out never makes a frame wider.
+for (const icao of ['LLRS', 'LLHZ']) {
+  test(`${icao}: zooming out narrows its runway frame with the map, never widens it`, async ({ page }) => {
+    await page.goto('?lang=en&nogist');
+    await page.waitForFunction(() => typeof drawRunwayBars === 'function' && Array.isArray(airfields) && airfields.length);
+    const widths = await page.evaluate(([icao, rec]) => {
+      const af = airfields.find(a => a.name === icao);
+      const out = {};
+      for (const chart of [true, false]) {
+        const geom = chart && Array.isArray(af.runwayChart) && af.runwayChart.length ? af.runwayChart : af.runwayGeom;
+        out[chart ? 'chart' : 'true'] = [13, 12, 11, 10].map(z => {
+          map.setView([af.lat, af.lng], z, { animate: false });
+          const ctx = (0, eval)(rec);
+          drawRunwayBars(ctx, geom, tune('airfieldMarkerRadiusPx'), '#1d6fe0', '#fff', 1.5, geom === af.runwayChart);
+          return Math.max(0, ...ctx.rects.map(r => Math.abs(r.h)));
+        });
+      }
+      return out;
+    }, [icao, RECORDER]);
+    for (const [kind, ws] of Object.entries(widths)) {
+      for (let i = 1; i < ws.length; i++) {
+        expect(ws[i], `${icao} ${kind} widths z13..z10 ${JSON.stringify(ws)}`).toBeLessThanOrEqual(ws[i - 1] + 0.5);
+      }
+    }
+    // ...and the chart frame narrows with the map, as LLBG's does: before, it was held at one
+    // pixel size (36 x 13.5 for LLRS from z12 down to z10) while the chart shrank under it.
+    const c = widths.chart;
+    expect(c[3], `${icao} chart widths z13..z10 ${JSON.stringify(c)}`).toBeLessThan(c[1] * 0.6);
+  });
+}
+
+// Asked: "some airfields disappear on zoom out, some stay, make it persistent". Below
+// airfieldRunwayMinZoom the frames give way to the chart symbol; a field with no runway
+// designators in the data (LLRS, LLEV, LLFK...) drew only the small ARP crosshair there, as
+// small as a reporting point, while LLHZ kept its runway bars. Every civil field now keeps them.
+test('zoomed out past the frames, every civil airfield still draws its runway symbol', async ({ page }) => {
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof drawAirfieldSymbol === 'function' && Array.isArray(airfields) && airfields.length);
+  const bare = await page.evaluate((rec) => {
+    map.setView([32.0, 34.85], 9, { animate: false });
+    const r = tune('airfieldMarkerRadiusPx') * symbolZoomScale();
+    return airfields.filter(a => a.type !== 'military').filter(af => {
+      const ctx = (0, eval)(rec);
+      drawAirfieldSymbol(ctx, proj(af), r, af);
+      return ctx.rects.length === 0;
+    }).map(a => a.name);
+  }, RECORDER);
+  expect(bare, 'civil fields drawn without runway bars at zoom 9').toEqual([]);
+});
