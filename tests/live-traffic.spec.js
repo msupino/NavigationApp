@@ -70,7 +70,11 @@ const seen = (page, lat, lon) => page.evaluate(([la, lo]) => {
   return { onMap: x > box.left && x < box.right && y > box.top && y < box.bottom,
     underPanel: x >= i.left && x <= i.right && y >= i.top && y <= i.bottom };
 }, [lat, lon]);
-const asked = (page) => page.evaluate(() => window.__asked || []);
+// Only the traffic requests: the stub is the app's whole native HTTP, and other features ask
+// through it too (the NOTAM feed, whenever its fetch lands -- which raced the 'nothing is
+// asked' check on the deployed site). A traffic request carries the /lat/../lon/../dist/ path.
+const asked = (page) => page.evaluate(() =>
+  (window.__asked || []).filter((u) => /\/lat\/[^/]+\/lon\/[^/]+\/dist\//.test(u)));
 const frameShown = (page) => page.evaluate(() => {
   const f = document.getElementById('traffic-cb').closest('.tb-layer-frame');
   return getComputedStyle(f).display !== 'none';
@@ -122,6 +126,34 @@ test('a browser shows traffic through the relay the gist names', async ({ page }
   expect(relayed[0]).toMatch(/^https:\/\/relay\.navaid\.test\/v2\/lat\/32\.\d+\/lon\/34\.\d+\/dist\/\d+$/);
   // The feed itself is never asked from a browser.
   expect(await asked(page)).toEqual([]);
+});
+
+test('printing removes internet-fed ADS-B and resumes polling when printing ends', async ({ page }) => {
+  await boot(page, { native: false });
+  const relayed = [];
+  await page.route('https://relay.navaid.test/**', (r) => {
+    relayed.push(r.request().url());
+    return r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ ac: AC }) });
+  });
+  await page.evaluate(() => {
+    setTune('trafficWebApiUrl', 'https://relay.navaid.test/v2/lat/{lat}/lon/{lon}/dist/{dist}');
+    setTune('trafficRefreshSec', 60);
+    refreshTrafficFeature();
+    map.setView([32.05, 34.92], 10);
+  });
+  await expect(marks(page)).toHaveCount(2);
+  const requestsBeforePause = relayed.length;
+
+  await page.evaluate(() => { window.__resumePrintTraffic = trafficPauseForPrint(); });
+  await expect(marks(page)).toHaveCount(0);
+  await page.evaluate(() => { trafficRefresh(); map.fire('moveend'); });
+  await page.waitForTimeout(500);
+  expect(relayed).toHaveLength(requestsBeforePause);
+
+  await page.evaluate(() => window.__resumePrintTraffic());
+  await expect(marks(page)).toHaveCount(2);
+  expect(relayed.length).toBeGreaterThan(requestsBeforePause);
 });
 
 test('the gist switch is the only thing that takes it away', async ({ page }) => {

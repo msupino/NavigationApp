@@ -2,15 +2,15 @@
  "_note": "What each plate we ship IS, in the CAA index's own words. Written by scripts/aip-plate-sources.py from a file whose hash matched the index, so every entry is a fact rather than a guess. The title is what survives an amendment: the hash changes, our filename means nothing to the CAA, the title stays.",
  "docs/byop-enr/AD-2.2_LLHA_Haifa.pdf": {
   "title": "AD 2.2 HAIFA - LLHA",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop-enr/AD-2.5_LLBG_Ben-Gurion.pdf": {
   "title": "AD 2.5 TEL-AVIV-BEN-GURION - LLBG",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop-enr/AD-2.7_LLER_Eilat-Ramon.pdf": {
   "title": "AD 2.7 EILAT - ILAN AND ASAF RAMON - LLER",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop-enr/ENR-2.1_FIR-TMA.pdf": {
   "title": "ENR 2.1 FIR, TMA",
@@ -22,7 +22,7 @@
  },
  "docs/byop-enr/ENR-5.1_prohibited-restricted-danger.pdf": {
   "title": "ENR 5.1 Prohibited, restricted and danger areas",
-  "modified": "2025-05-15"
+  "modified": "2026-11-26"
  },
  "docs/byop-enr/ENR-5.2_military-training.pdf": {
   "title": "ENR 5.2 Military exercise and training areas",
@@ -102,7 +102,7 @@
  },
  "docs/byop/LLBG_Ground_Aiport Chart.pdf": {
   "title": "Aerodrome Chart - ICAO",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLBG_Ground_GA Apron.pdf": {
   "title": "Aircraft Parking-docking Chart - ICAO APRON V",
@@ -122,12 +122,11 @@
  },
  "docs/byop/LLBG_SID_12-26-30 (Orlev).pdf": {
   "title": "Standard departure chart instrument (SID) - ICAO RWY 12, 26, 30 ORLEV 1C, 1E, 1F",
-  "modified": "2024-10-31",
-  "stale": true
+  "modified": "2026-11-26"
  },
  "docs/byop/LLBG_SID_12-26-30 (Pidet+Ripud).pdf": {
   "title": "Standard departure chart instrument (SID) - ICAO RWY 12, 26, 30 PIDET 2C, 1E, 1F, RIPUD 1E, 1F",
-  "modified": "2024-10-31"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLBG_SID_12.pdf": {
   "title": "Standard departure chart instrument (SID) - ICAO RWY 12 SALAM 5C, TOMAL 5C, MERVA 3C, SUVAS 2C, DAFNA 2C.pdf",
@@ -135,8 +134,7 @@
  },
  "docs/byop/LLBG_SID_26.pdf": {
   "title": "Standard departure chart instrument (SID) - ICAO RWY 26 SALAM 4E, TOMAL 4E, MERVA 2E, SUVAS 1E, DAFNA 1E",
-  "modified": "2024-10-31",
-  "stale": true
+  "modified": "2026-11-26"
  },
  "docs/byop/LLBG_SID_30.pdf": {
   "title": "Standard departure chart instrument (SID) - ICAO RWY 30 SALAM 4F, TOMAL 4F, SUVAS 1F, DAFNA 1F, MERVA 2F",
@@ -206,7 +204,7 @@
  },
  "docs/byop/LLBS_airport_Annex Alef.pdf": {
   "title": "באר שבע - נספח א' - תרשים המנחת",
-  "modified": "2025-09-30"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLBS_airport_Annex Bet.pdf": {
   "title": "באר שבע - נספח ב' - תרשים ההקפה",
@@ -226,7 +224,7 @@
  },
  "docs/byop/LLER_ADC_3_en.pdf": {
   "title": "AIRCRAFT PARKING CHART - APRON V - ICAO",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLER_ADC_RST_en.pdf": {
   "title": "AIRCRAFT PARKING CHART - APRON R, S, T - ICAO",
@@ -238,7 +236,7 @@
  },
  "docs/byop/LLER_ADC_V1_en.pdf": {
   "title": "AERODROME CHART - ICAO",
-  "modified": "2025-05-15"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLER_APPROACH_ILS 01.pdf": {
   "title": "INSTRUMENT APPROACH CHART- ICAO ILS RWY 01",
@@ -318,7 +316,7 @@
  },
  "docs/byop/LLEY_airport_Chart.pdf": {
   "title": "מנחת עין יהב - LLEY - דפי מלל",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLEY_airport_Circuit.pdf": {
   "title": "עין יהב - נספח ב_ תרשים ההקפה",
@@ -354,15 +352,15 @@
  },
  "docs/byop/LLHA_airport_Annex Bet 2.pdf": {
   "title": "חיפה - נספח ב'-2 תרשים החניה - רחבה N",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLHA_airport_Annex Bet 3.pdf": {
   "title": "חיפה - נספח ב'-3 תרשים החניה - רחבה Z",
-  "modified": "2025-05-15"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLHA_airport_Annex Bet 4.pdf": {
   "title": "חיפה - נספח ב' תרשים החניה",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLHA_airport_Annex Bet.pdf": {
   "title": "חיפה - נספח ב'-1 תרשים החניה - רחבה G",
@@ -390,11 +388,11 @@
  },
  "docs/byop/LLHA_airport_Annex Zayin.pdf": {
   "title": "חיפה - נספח ז' תרשים ההקפה",
-  "modified": "2025-05-15"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLHA_airport_Chart.pdf": {
   "title": "שדה תעופה חיפה - LLHA - דברי מלל",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLHZ_airport_Annex Alef.pdf": {
   "title": "הרצליה - נספח א' - תרשים השדה",
@@ -446,7 +444,7 @@
  },
  "docs/byop/LLHZ_airport_Chart.pdf": {
   "title": "שדה תעופה הרצליה - LLHZ - דברי מלל",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLIB_airport_Annex Alef.pdf": {
   "title": "ראש פינה - נספח א' - תרשים השדה",
@@ -454,7 +452,7 @@
  },
  "docs/byop/LLIB_airport_Annex Bet.pdf": {
   "title": "ראש פינה - נספח ב' - תרשים עמדות חנייה",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLIB_airport_Annex Chet.pdf": {
   "title": "ראש פינה - נספח ח' אזורי דאיה מקומית",
@@ -494,11 +492,11 @@
  },
  "docs/byop/LLIB_airport_Chart.pdf": {
   "title": "שדה תעופה ראש פינה - LLIB - דברי מלל",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLKS_Ground_Diagram.pdf": {
   "title": "קרית שמונה - נספח א' תרשים המנחת",
-  "modified": "2022-04-13"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLKS_airport_CVFR.pdf": {
   "title": "קרית שמונה - נספח ב' הקפה ונתיבי כניסה-יציאה CVFR",
@@ -534,7 +532,7 @@
  },
  "docs/byop/LLMG_airport_Chart.pdf": {
   "title": "מנחת מגידו - LLMG - דפי מלל",
-  "modified": "2025-09-30"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLMG_airport_Circuit.pdf": {
   "title": "מגידו - נספח ב' - תרשים ההקפה",
@@ -558,27 +556,27 @@
  },
  "docs/byop/LLMZ_airport_Chart.pdf": {
   "title": "מנחת מצדה - LLMZ - דפי מלל",
-  "modified": "2026-08-06"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLRS_airport_Annex Alef.pdf": {
   "title": "ראשון לציון - נספח א_ - תרשים המנחת",
   "modified": "2024-10-31"
  },
  "docs/byop/LLRS_airport_Annex Bet.pdf": {
-  "title": "ראשון לציון - נספח ב_ - תרשים הקפה",
-  "modified": "2024-10-31"
+  "title": "ראשון לציון - נספח ב' - תרשים הקפה",
+  "modified": "2026-11-26"
  },
  "docs/byop/LLRS_airport_Annex Daled.pdf": {
   "title": "ראשון לציון - נספח ד' - אזורי אימון והמתנה - אזמ",
-  "modified": "2023-05-17"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLRS_airport_Annex Gimel.pdf": {
   "title": "ראשון לציון - נספח ג' - נתיבי כניסה ויציאה אזמ",
-  "modified": "2023-05-17"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLRS_airport_Annex He.pdf": {
   "title": "ראשון לציון - נספח ה' - כניסה מנתיב התובלה הנמוך מצפון",
-  "modified": "2025-09-30"
+  "modified": "2026-11-26"
  },
  "docs/byop/LLRS_airport_Annex Vav.pdf": {
   "title": "ראשון לציון - נספח ו' - משוח נחיתה למסוקים",
@@ -586,6 +584,6 @@
  },
  "docs/byop/LLRS_airport_Chart.pdf": {
   "title": "מנחת ראשון לציון - LLRS - דפי מלל",
-  "modified": "2025-09-30"
+  "modified": "2026-11-26"
  }
 }

@@ -191,6 +191,7 @@ NavAid.tuningDefaults = {
   plateZoomDoubleTap: { value: 2.5, min: 1.5, max: 6, step: 0.5, label: 'Plate zoom a double tap jumps to' },
   wxStaleAfterMin: { value: 90, min: 15, max: 360, step: 15, label: 'Age before a METAR is flagged old (min)' },
   vorRangeRingColor: { value: '#1d6fe0', type: 'color', label: 'VOR range ring color' },
+  vorRangeRingColor2: { value: '#8e44ad', type: 'color', label: 'VOR 2 range ring color' },
   vorRangeRingAlpha: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'VOR range ring opacity (0-1)' },
   vorRangeRingWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.5, label: 'VOR range ring width (px)' },
   vorRangeRingDashPx: { value: 7, min: 0, max: 30, step: 1, label: 'VOR range ring dash length (px)' },
@@ -278,6 +279,7 @@ NavAid.tuningDefaults = {
   gpsTrackColors: { value: '#e6194b,#3cb44b,#4363d8,#f58231,#911eb4,#008080,#9a6324,#000075',
     type: 'text', label: 'GPS track palette (comma-separated)' },
   satelliteChartOverscale: { value: 1, min: 0, max: 3, step: 1, label: 'Satellite chart overscale levels' },
+  satelliteAtsNativeZoom: { value: 10, min: 6, max: 14, step: 1, label: 'Satellite view: native zoom of the ATS chart image' },
 
   magBaselineZoom: { value: 12, min: 8, max: 18, step: 1, label: 'Magnifier baseline zoom' },
   magMaxExp: { value: 4, min: 1, max: 6, step: 1, label: 'Magnifier max sub-tile exponent' },
@@ -423,6 +425,8 @@ NavAid.tuningDefaults = {
   activityDropZoneDotPx: { value: 1.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring dot (px)' },
   activityDropZoneGapPx: { value: 2.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring gap (px)' },
   airfieldRunwayWidthM: { value: 30, min: 10, max: 80, step: 5, label: 'Airfield runway width when drawn to scale (m)' },
+  airfieldRunwayMinPx: { value: 40, min: 20, max: 120, step: 2, label: 'Airfield runways: smallest drawn length (px) before the symbol' },
+  airfieldRunwayMinZoom: { value: 10, min: 5, max: 14, step: 1, label: 'Airfield runways: below this zoom, the symbol instead' },
   airfieldStrokeWidthPx: { value: 1.5, min: 0.25, max: 8, step: 0.25, label: 'Airfield runway and ARP line width (px)' },
   airfieldLabelFontPx: { value: 11, min: 4, max: 30, step: 1, label: 'Airfield label text size (px)' },
   airfieldLabelOffsetPx: { value: 3, min: 0, max: 40, step: 1, label: 'Airfield label offset (px)' },
@@ -501,6 +505,9 @@ NavAid.tuningDefaults = {
 
   hitWaypointExtraPx: { value: 6, min: 0, max: 40, step: 1, label: 'Waypoint hit extra (px)' },
   hitLegPx: { value: 8, min: 1, max: 60, step: 1, label: 'Leg line hit width (px)' },
+  // Zoomed in, a waypoint disc is far wider than this; outside it, the leg line through the
+  // disc is the leg (interact.js hitWaypointCandidates).
+  hitWaypointCorePx: { value: 26, min: 8, max: 120, step: 1, label: 'Waypoint core over a leg (px)' },
   defaultLegSpeedKt: { value: 90, min: 20, max: 400, step: 5, label: 'Default leg speed (kt)' },
   // Flight-plan filing rules, from AIP Israel א׳-11. Tunable so an AIP amendment can be
   // followed from the gist instead of waiting for a release.
@@ -906,6 +913,7 @@ NavAid.tuningDefaults = {
   altPairFocusDotAlpha: { value: 0.95, min: 0, max: 1, step: 0.05, label: 'Alt-pair focus dot opacity' },
   satellitePreviewWidthPx: { value: 214, min: 120, max: 480, step: 2, label: 'Satellite preview width (px)' },
   satellitePreviewHeightPx: { value: 118, min: 80, max: 360, step: 2, label: 'Satellite preview height (px)' },
+  satellitePreviewMaxWidthPx: { value: 480, min: 120, max: 720, step: 2, label: 'Inspector satellite preview: widest it grows to fill the panel (px)' },
   satelliteMarkerRadiusPx: { value: 7, min: 2, max: 24, step: 1, label: 'Satellite marker radius (px)' },
   satelliteMarkerColor: { value: '#ffda4c', type: 'color', label: 'Satellite marker color' },
   satelliteMarkerWeightPx: { value: 2, min: 0.5, max: 8, step: 0.5, label: 'Satellite marker stroke width (px)' },
@@ -967,6 +975,7 @@ NavAid.tuningDefaults = {
   vorMarkerWidthPx: { value: 2, min: 0.25, max: 8, step: 0.25, label: 'VOR marker stroke width (px)' },
   vorMarkerColor: { value: '#127a7a', type: 'color', label: 'VOR marker color' },
   vorSelectedColor: { value: '#e67e22', type: 'color', label: 'VOR selected (reference) color' },
+  vorSelectedColor2: { value: '#8e44ad', type: 'color', label: 'VOR 2 selected (reference) color' },
   vorLabelFontPx: { value: 10, min: 4, max: 28, step: 1, label: 'VOR label text size (px)' },
   vorRangeRingLabelAlpha: { value: 1, min: 0, max: 1, step: 0.05, label: 'VOR range ring label opacity' },
   reportBadgeRadiusPx: { value: 7, min: 3, max: 20, step: 0.5, label: 'Compulsory-report badge (▲) radius (px)' },
@@ -1181,6 +1190,9 @@ NavAid.tuningDefaults = {
   // The NOTAM feed is scraped hourly; when its last publish is older than this the app warns
   // the pilot the list may be out of date (the staleness budget the charts monitor uses). 0 = never.
   notamStaleHours: { value: 6, min: 0, max: 168, step: 1, label: 'Warn NOTAMs stale after (hours); 0 = never' },
+  // The SIGMET/AIRMET feed is refreshed every 20 minutes (aviation-data.yml): two hours is six
+  // missed runs, and a warning that old is no longer a picture of the weather.
+  metStaleHours: { value: 2, min: 0, max: 48, step: 1, label: 'Warn SIGMETs/AIRMETs stale after (hours); 0 = never' },
   reverseWarnMs: { value: 10000, min: 1000, max: 30000, step: 500, label: 'Reverse warning (ms)' },
   // How long a toast stays up, from how long it takes to READ. One fixed duration cannot be
   // right for both "Copied" and a three-line explanation of why a control just refused --
@@ -1255,13 +1267,9 @@ NavAid.tuningDefaults = {
   // (see traffic.js: a browser cannot read these feeds), so this is the switch that turns
   // it on for everyone flying with the app, without an app release.
   featureLiveTraffic: { value: false, type: 'bool', label: 'Feature: live ADS-B traffic' },
-  // Live ATC audio
-  featureAtcRadio: { value: true, type: 'bool', label: 'Feature: live ATC radio (Herzliya, Haifa)' },
-  // The channel's full name beside the green map button, for this long after it starts; then a
-  // small airfield badge on the button's edge, clear of the chart's middle. 0: always in full.
-  atcNowLabelSec: { value: 4, min: 0, max: 30, step: 1, label: 'ATC radio: show the playing channel in full for (s)' },
-  atcRadioBase: { value: 'https://navaid-atc.marco-956.workers.dev/', type: 'text',
-    label: 'Where the live ATC channels are played from (<base><channel id>)' },
+  // ATC-IL embeds its own controls in the native app. The old direct stream feature remains
+  // disabled: the provider page creates its own session and signed stream URLs.
+  featureAtcIlEmbed: { value: false, type: 'bool', label: 'Feature: embedded ATC-IL radio (web and apps)' },
   featureDensityAltitude: { value: true, type: 'bool', label: 'Feature: density altitude in the airfield panel' },
   defaultShowAirspace: { value: false, type: 'bool', label: 'Default: show airspace areas' },
   airspaceProhibitedColor: { value: '#c0392b', type: 'color', label: 'Prohibited area outline color' },
@@ -1345,7 +1353,7 @@ NavAid.tuningGroups = [
   { name: 'Performance defaults', keys: ['profileClimbFpm', 'profileClimbKt', 'defaultGph', 'defaultTaxiGal', 'defaultReserveMin', 'divertListCount'] },
   { name: 'Altitude inference', keys: ['legAltInferMaxHops', 'legAltInferMaxDistRatio', 'legAltInferMaxExtraNm'] },
   { name: 'Plan card', keys: ['planCardBaseRowPx', 'planCardGripPx', 'planCardBgColor', 'planCardHeaderBgColor', 'planCardTotalBgColor', 'planCardStripeBgColor', 'planCardGridColor', 'planCardTextColor', 'planCardGripColor', 'planCardGripLineColor', 'planCardGripLineWidthPx'] },
-  { name: 'VOR range ring', keys: ['vorRangeRingColor', 'vorRangeRingAlpha', 'vorRangeRingWidthPx', 'vorRangeRingDashPx', 'vorRangeRingGapPx', 'vorRangeRingLabel', 'vorRangeRingSteps', 'vorRangeRingLabelGapPx'] },
+  { name: 'VOR range ring', keys: ['vorRangeRingColor', 'vorRangeRingColor2', 'vorRangeRingAlpha', 'vorRangeRingWidthPx', 'vorRangeRingDashPx', 'vorRangeRingGapPx', 'vorRangeRingLabel', 'vorRangeRingSteps', 'vorRangeRingLabelGapPx'] },
   { name: 'Simulator status', keys: ['simStatusOkColor', 'simStatusErrColor'] },
   { name: 'Overlay labels + flash', keys: ['overlayLabelHaloWidthPx', 'liveHeadingTickHaloColor', 'liveHeadingTickHaloAlpha', 'liveHeadingTickHaloWidthPx', 'notamFlashColor', 'notamBadgeTextColor', 'notamBadgeFontPx'] },
   { name: 'Graph legs review (?graphlegs=1)', keys: ['graphLegArmyColor', 'graphLegAtcColor',
@@ -1361,7 +1369,7 @@ NavAid.tuningGroups = [
   { name: 'Airspace', keys: ['defaultShowAirspace', 'airspaceProhibitedColor', 'airspaceRestrictedColor',
     'airspaceTmaColor', 'airspaceCtrColor', 'airspaceFillAlpha', 'airspaceLineWidthPx', 'airspaceLabelMinZoom',
     'airspaceLabelFontPx'] },
-  { name: 'ATC radio', keys: ['featureAtcRadio', 'atcNowLabelSec', 'atcRadioBase'] },
+  { name: 'ATC radio', keys: ['featureAtcIlEmbed'] },
   { name: 'Live traffic', keys: ['featureLiveTraffic', 'defaultShowTraffic', 'trafficApiUrl', 'trafficViewUrl', 'trafficWebApiUrl', 'trafficRadiusNm',
     'trafficRefreshSec', 'trafficFailsBeforeWarn', 'trafficTimeoutSec', 'trafficStaleSec', 'trafficDropSec', 'trafficIconPx', 'trafficGroundKt', 'trafficGroundBelowFt', 'trafficGroundScale', 'trafficGroundAlpha', 'trafficGroundLabelZoom', 'trafficArrowColor',
     'trafficLabelColor'] },
@@ -1371,7 +1379,7 @@ NavAid.tuningGroups = [
   { name: 'Search', keys: ['searchMaxResults', 'searchMaxVor', 'searchMaxBubbles', 'searchMaxNotams', 'searchMaxAirfields', 'searchMaxNavWp', 'searchMaxRouteWp', 'searchMaxNotes', 'searchNoteLabelChars', 'searchFlashMs', 'searchFlashRadiusPx', 'searchFlashColor',
     'searchFlashWidthPx', 'searchFlashFillAlpha', 'searchFlashPulses'] },
   { name: 'Zoom', keys: ['inspZoomSmallest', 'inspZoomLargest', 'inspZoomStep', 'plateZoomMax', 'plateZoomStep', 'plateZoomDoubleTap', 'wxStaleAfterMin'] },
-  { name: 'Satellite', keys: ['satellitePreviewZoom', 'satelliteExpandedZoom', 'satelliteMinZoom', 'satelliteMaxZoom', 'satelliteChartOverscale', 'satellitePreviewWidthPx', 'satellitePreviewHeightPx', 'satelliteMarkerRadiusPx', 'satelliteMarkerColor', 'satelliteMarkerWeightPx', 'satelliteMarkerAlpha'] },
+  { name: 'Satellite', keys: ['satellitePreviewZoom', 'satelliteExpandedZoom', 'satelliteMinZoom', 'satelliteMaxZoom', 'satelliteChartOverscale', 'satelliteAtsNativeZoom', 'satellitePreviewWidthPx', 'satellitePreviewHeightPx', 'satellitePreviewMaxWidthPx', 'satelliteMarkerRadiusPx', 'satelliteMarkerColor', 'satelliteMarkerWeightPx', 'satelliteMarkerAlpha'] },
   { name: 'Go-to marker', keys: ['gotoMarkerColor', 'gotoMarkerFillColor', 'gotoMarkerRadiusPx', 'gotoMarkerWeightPx', 'gotoMarkerFillAlpha'] },
   { name: 'Map buttons', keys: ['mapCtrlLeftEdgePx', 'mapCtrlRightEdgePx'] },
   { name: 'Map label zoom', keys: ['airfieldLabelMinZoom', 'navWpLabelMinZoom', 'vorLabelMinZoom'] },
@@ -1391,7 +1399,7 @@ NavAid.tuningGroups = [
   { name: 'Distance badges', keys: ['distanceBadgeRadiusPx', 'distanceBadgeBorderPx', 'distanceBadgeFontPx', 'distanceBadgeFillColor'] },
   { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
   { name: 'Chart symbols by zoom', keys: ['symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
-  { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
+  { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldRunwayMinPx', 'airfieldRunwayMinZoom', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
   { name: 'Nav waypoints', keys: ['reportingPointRadiusPx', 'navWaypointStrokeWidthPx', 'navWaypointLabelFontPx', 'navWaypointLabelOffsetPx', 'navWaypointLabelHaloPx', 'navWaypointDotColor'] },
   { name: 'Overlay labels', keys: ['overlayLabelHaloColor', 'overlayLabelHaloAlpha', 'metLabelFontPx', 'metLabelHaloWidthPx', 'metLabelHaloAlpha', 'airspaceLabelHaloColor', 'airspaceLabelHaloAlpha', 'airspaceLabelHaloWidthPx'] },
   { name: 'Frequency changes', keys: ['commCalloutAngleDeg', 'commCalloutAngleReturnDeg', 'commChangeRings', 'commChangeRingRadiusPx', 'commChangeRingWidthPx', 'commChangeRingColor', 'commChangeDot', 'commChangeDotColor', 'commChangeNoteLatOffset', 'commChangeNoteLngOffset', 'commChangeArrowStartGapPx', 'commChangeArrowWidthPx', 'commChangeArrowColor', 'commChangeReturnArrowColor', 'commChangeArrowLineCap', 'commChangeArrowLineJoin', 'commChangeArrowMiterLimit', 'commChangeArrowHaloPx', 'commChangeArrowHaloColor', 'commChangeArrowHaloAlpha', 'commChangeSelectedColor', 'commChangeSelectedAlpha', 'commChangeSelectedWidthAddPx', 'commChangeArrowBoltPx', 'commChangeArrowBoltAngleDeg', 'commChangeArrowBend1Along', 'commChangeArrowBend2Along', 'commChangeNameFontPx', 'commChangeFreqFontPx', 'commChangeTextColor', 'commChangeTextHaloColor', 'commChangeTextHaloAlpha', 'commChangeTextAlong', 'commChangeTextGapPx', 'commChangeNameHaloWidthPx', 'commChangeFreqHaloWidthPx'] },
@@ -1403,14 +1411,14 @@ NavAid.tuningGroups = [
     'fplSignatureInk', 'fplSignatureWidthPx'] },
   { name: 'Google Earth tour', keys: ['kmlTourSecPerFlightMin', 'kmlTourLegMinSec', 'kmlTourLegMaxSec', 'kmlTourMinSegSec', 'kmlUnsetLegAglFt'] },
   { name: 'Gestures', keys: ['touchRotateGesture'] },
-  { name: 'Hit testing', keys: ['hitWaypointExtraPx', 'hitLegPx', 'hitLegLabelMinPx', 'hitCumLabelMinPx'] },
+  { name: 'Hit testing', keys: ['hitWaypointExtraPx', 'hitWaypointCorePx', 'hitLegPx', 'hitLegLabelMinPx', 'hitCumLabelMinPx'] },
   { name: 'Alt pairs', keys: ['altPairFocusColor', 'altPairFocusWidthPx', 'altPairFocusDashOnPx', 'altPairFocusDashOffPx', 'altPairFocusDotRadiusPx', 'altPairFocusDotColor', 'altPairFocusMs', 'altPairFocusLineAlpha', 'altPairFocusDotAlpha'] },
-  { name: 'VOR stations', keys: ['vorMarkerRadiusPx', 'vorMarkerWidthPx', 'vorMarkerColor', 'vorSelectedColor', 'vorLabelFontPx', 'vorRangeRingLabelAlpha'] },
+  { name: 'VOR stations', keys: ['vorMarkerRadiusPx', 'vorMarkerWidthPx', 'vorMarkerColor', 'vorSelectedColor', 'vorSelectedColor2', 'vorLabelFontPx', 'vorRangeRingLabelAlpha'] },
   { name: 'Reporting badges', keys: ['reportBadgeRadiusPx', 'reportBadgeOffsetPx', 'reportBadgeStrokeWidthPx'] },
   { name: 'Live aircraft', keys: ['ownShipColor', 'ownShipHaloColor', 'liveAircraftRadiusPx', 'liveHeadingLineColor', 'liveHeadingTextColor', 'liveHeadingNmTextColor', 'liveHeadingMinTextColor', 'liveHeadingLineWidthPx', 'liveHeadingDashPx', 'liveHeadingDashGapPx', 'liveHeadingTickPx', 'liveHeadingLabelPx', 'liveHeadingLabelGapPx', 'livePredictorTurnMinDegSec', 'livePredictorTurnMaxDegSec', 'livePredictorTurnLineDeg', 'livePredictorTurnMinKt', 'livePredictorTurnHoldSec', 'livePredictorTurnSmoothing', 'livePredictorTurnGentleDegSec', 'livePredictorTurnSignificance', 'livePredictorGyro', 'ownShipHaloWidthPx', 'ownShipStaleAlpha', 'ownShipShadowColor', 'ownShipShadowAlpha', 'ownShipShadowBlurPx', 'ownShipShadowOffsetPx', 'liveHeadingLineAlpha', 'liveHeadingTickAlpha', 'measureLineWidthPx', 'measureDashOnPx', 'measureDashOffPx', 'measureDotRadiusPx', 'measureDotRingWidthPx', 'measureLabelFontPx', 'measureLabelLineHeightPx', 'measureLabelPadXPx', 'measureLabelPadYPx', 'measureLabelGapXPx', 'measureLabelGapYPx'] },
   { name: 'Terrain', keys: ['terrainWarnClearanceFt', 'terrainTintAlpha', 'terrainAlertColor', 'terrainCautionColor', 'terrainLegWarnWidthPx', 'terrainLegWarnAlpha', 'terrainWpWarnRingPx', 'terrainTintMinZoom', 'terrainTintMinCellPx'] },   // msaBufferFt lives in the Navigation group
   { name: 'Vertical profile', keys: ['profileTerrainColor', 'profileMsaColor', 'profileTerrainSamples', 'profileHeadroomFt', 'profileBgColor', 'profileGridColor', 'profileAxisColor', 'profileGroundColor', 'profileTextColor', 'profileNmTextColor', 'profileTimeTextColor', 'profileAreaColor', 'profileLineColor', 'profileSpeedColor', 'profilePlanColor', 'routeProfileHeightPx', 'trackProfileSmoothFixes', 'profileLegend', 'profileExportWidthPx', 'profileExportHeightPx', 'profileTocColor', 'profileMarkerHaloColor', 'profileAxisHeightPx', 'profileYPadPx', 'profileFontPx', 'profileSmallFontPx', 'profileBadgeFontPx', 'profileMessageFontPx', 'profileGridAlpha', 'profileGridXAlpha', 'profileGridWidthPx', 'profileTerrainAlpha', 'profileAreaAlpha', 'profileMsaAlpha', 'profileMsaWidthPx', 'profileMsaDashOnPx', 'profileMsaDashOffPx', 'profileLineWidthPx', 'profileAssumedDashOnPx', 'profileAssumedDashOffPx', 'profilePlanWidthPx', 'profilePlanDashOnPx', 'profilePlanDashOffPx', 'profileSpeedWidthPx', 'profileSpeedDashOnPx', 'profileSpeedDashOffPx', 'profileNoteBgAlpha', 'profileNoteBgHeightPx', 'profileTocDotRadiusPx', 'profileTocLabelGapPx', 'profileTocTickLenPx', 'profileTickLenPx', 'profileAxisRow1Px', 'profileAxisRow2Px', 'profileAxisRow3Px', 'profileWpIdMinGapPx', 'profileLabelGapPx', 'profileCaptionInsetPx', 'profileSpeedLabelInsetPx', 'profileLegendRightInsetPx', 'profileLegendSwatchPx', 'profileLegendGapPx', 'profileLegendPadPx', 'profileMarkerRadiusPx', 'profileMarkerRingWidthPx', 'profileMarkerFontPx', 'profileMarkerTextHaloPx', 'profileMarkerHaloAlpha', 'profileMarkerLabelGapPx', 'profileExportHeaderPx', 'profileExportInsetPx', 'profileExportTitleFontPx', 'profileExportTitleTopPx', 'profileExportSubtitleFontPx', 'profileExportSubtitleTopPx'] },
-  { name: 'SIGMETs', keys: ['sigmetTurbColor', 'sigmetIceColor', 'sigmetMtwColor', 'sigmetVaColor', 'sigmetDustColor', 'sigmetTcColor', 'sigmetDefaultColor', 'sigmetFillAlpha', 'sigmetLineWidthPx', 'sigmetDashOnPx', 'sigmetDashOffPx', 'sigmetLabelFontPx', 'airmetColor', 'airmetDotPx'] },
+  { name: 'SIGMETs', keys: ['sigmetTurbColor', 'sigmetIceColor', 'sigmetMtwColor', 'sigmetVaColor', 'sigmetDustColor', 'sigmetTcColor', 'sigmetDefaultColor', 'sigmetFillAlpha', 'sigmetLineWidthPx', 'sigmetDashOnPx', 'sigmetDashOffPx', 'sigmetLabelFontPx', 'airmetColor', 'airmetDotPx', 'metStaleHours'] },
   { name: 'LSA bubbles', keys: ['lsaLineWidthPx', 'lsaHighlightWidthPx', 'lsaLabelFontPx', 'lsaMetaFontPx', 'lsaLabelMinZoom', 'lsaAreaFillColor', 'lsaAreaFillAlpha', 'lsaWeekendFillColor', 'lsaWeekendFillAlpha', 'lsaHighlightFillAlpha', 'lsaLegendFillAlpha', 'lsaLegendWeekendFillAlpha', 'lsaLegendLineWidthPx'] },
   { name: 'NOTAMs', keys: ['notamColor', 'notamFillAlpha', 'notamLineWidthPx', 'notamRouteWidthPx', 'notamDivertColor', 'featureNotamFreqRows', 'notamDashOnPx', 'notamDashOffPx', 'notamDivertDashOnPx', 'notamDivertDashOffPx', 'notamClosureDashOnPx', 'notamClosureDashOffPx', 'notamClosureExtraWidthPx', 'notamBadgeOffsetPx', 'notamBadgeRadiusPx', 'notamBadgeFillAlpha', 'notamBadgeRingWidthPx', 'notamBadgeFlashRadiusPx', 'notamBadgeFlashWidthPx', 'notamStaleHours'] },
   { name: 'Overlay opacity', keys: ['overlayOpacity'] },
@@ -1771,7 +1779,7 @@ window.S = Object.assign({
   commfailUrl: 'data/commfail.json?v=2',
   worldCountriesUrl: 'data/world-countries.json?v=2',  // country outlines + names, always offline  // published comm-failure entry points per field
   navWpSearchField: 'en',              // which locale label to show/search in results
-  airfieldsUrl: 'data/airfields.json?v=44',  // resolved relative to index.html (docs/)
+  airfieldsUrl: 'data/airfields.json?v=46',  // resolved relative to index.html (docs/)
   airfieldHoursUrl: 'data/airfield-hours.json?v=1',  // published hours (airfield-hours.js)
   airfieldLabelField: 'en',            // which locale label to show on the overlay
   routeTemplatesUrl: 'data/route-templates.json?v=3', // ready-made route templates
@@ -2080,6 +2088,20 @@ window.S = Object.assign({
   fpLocalShort: function (t) { return t + ' local'; },
   qtimeMinute: 'Minutes',
   fpLastLightShort: function (t) { return 'Last light ' + t; },
+  // The destination's published closing time at the arrival (airfield-hours.js): the last
+  // landing the AIP allows, beside last light -- they are different times (Herzliya: twilight
+  // end minus 10 minutes, or 19:30).
+  fpFieldClosesShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
+  // No departure time set, so no arrival to judge: the destination's last published landing on
+  // the plan's date instead (asked: "I don't see the last landing time; dest is LLHZ").
+  // "~": worked out from the sun (twilight, sunset), good to a couple of minutes.
+  fpFieldLastLandingShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
+  fpFieldLastLanding: function (name, t, approx) {
+    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
+  },
+  fpFieldCloses: function (name, t, approx) {
+    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
+  },
   fpEtdTitle: 'Planned take-off time. The ETA column and the last-light check count from it; the flight-plan filing dialog uses the same departure.',
   fpEtdDate: 'Departure date',
   fpEtdTime: 'Departure time (local)',
@@ -2123,6 +2145,7 @@ window.S = Object.assign({
   vorInfoElev: 'DME antenna',
   vorInfoLimits: 'Limits',
   vorInfoOutOfRange: 'This point is {dme} NM out — beyond the published {cov} NM coverage.',
+  vorInCoverage: '{dme} NM — within the published {cov} NM coverage.',
   vorDmeOnlyReadout: function (dme) { return dme + ' NM (DME only)'; },
   searchKindRouteWp: 'on your route',
   searchKindNote: 'note',
@@ -2200,6 +2223,8 @@ window.S = Object.assign({
   tbShowLsa: 'Show LSA bubbles',
   tbShowLsaTitle: 'Overlay LSA airspace areas (bubbles) — shown on the Low Alt layer',
   vorRefLabel: 'VOR Reference',
+  vorRef1Label: 'VOR 1',
+  vorRef2Label: 'VOR 2',
   vorRefNone: '— none —',
   tbShowWind: 'Show per-leg wind effect',
   tbShowWindTitle: 'Show the wind inputs, the per-leg wind arrows, and the wind-corrected readout in the leg inspector',
@@ -2287,6 +2312,12 @@ window.S = Object.assign({
   vorFreq: 'Frequency',
   vorUseRef: 'Use as reference VOR',
   vorRefActive: '✓ Reference VOR (tap to clear)',
+  vorUse1: 'Use as VOR 1',
+  vorUse1Active: '✓ VOR 1 (tap to clear)',
+  vorUse2: 'Use as VOR 2',
+  vorUse2Active: '✓ VOR 2 (tap to clear)',
+  vorReplaces: function(id) { return ' — replaces ' + id; },
+  vorSwapWith: function(id) { return ' — swaps with ' + id; },
   elevation: 'Elevation',
   navHebrew: 'Waypoint name',
   vorFrom: function(id) { return 'From ' + id + ' VOR'; }, // inspector / readout prefix
@@ -2499,6 +2530,11 @@ window.S = Object.assign({
   navLogDate: 'Date',
   navLogFreqs: 'Frequencies',
   navLogVor: 'Reference VOR',
+  navLogVor2: 'VOR 2',
+  fpRadial1: 'Radial 1',
+  fpDme1: 'DME 1',
+  fpRadial2: 'Radial 2',
+  fpDme2: 'DME 2',
   navLogDepFreqs: 'Departure frequencies',
   navLogArrFreqs: 'Arrival frequencies',
   fpFuel: 'Fuel',
@@ -2932,8 +2968,14 @@ window.S = Object.assign({
   afHoursWithin: 'Within published hours',
   afHoursOutside: 'Outside published hours',
   afHoursAt: function (t) { return 'At ' + t + ' local'; },
-  afHoursUntil: function (t, approx) { return 'until ' + (approx ? 'about ' : '') + t; },
-  afHoursOpens: function (t, approx) { return 'opens ' + (approx ? 'about ' : '') + t; },
+  afHoursUntil: function (t, approx) { return 'until ' + (approx ? '~' : '') + t; },
+  afHoursOpens: function (t, approx) { return 'opens ' + (approx ? '~' : '') + t; },
+  // The day's last landing the published hours allow (airfield-hours.js lastLanding), beside the
+  // verdict when it is not the "until" already shown: Herzliya at 10:00 -- until 14:00, last
+  // landing ~16:54.
+  afHoursLastLanding: function (t, approx, today, date) {
+    return 'Last landing ' + (today ? 'today, ' : '') + (date || '') + ': ' + (approx ? '~' : '') + t;
+  },
   afHoursPpr: 'prior coordination required',
   afHoursShow: 'Show the published hours',
   afHoursHide: 'Hide the published hours',
@@ -3281,6 +3323,7 @@ window.S = Object.assign({
   followMeConnecting: 'Follow me: connecting — tap to stop',
   followMeReconnecting: 'Follow me: reconnecting — tap to stop',
   followMeStopping: 'Follow me: stopping — clearing the last position',
+  followMeStoppedWithLocation: 'Location off: Follow me sharing stopped too.',
   followMeStoppingShort: 'Stopping sharing…',
   // Nothing verifies this, and a pilot can type anything -- a callsign, a name, a leg. It is
   // required only so the link means something to whoever opens it, so it asks for an
@@ -3354,6 +3397,23 @@ window.S = Object.assign({
   storageCleared: freedStr => 'Cleared ' + freedStr + ' of cache.',
   storageTrimHint: 'To free more, delete old recordings in Saved routes.',
   storageWipeNote: 'Last resort — erases every route, recording and setting saved on this device.',
+  tbMemory: '📊 Memory',
+  tbMemoryTitle: 'See the live memory this app is using and what is loaded now',
+  memoryBreakdownTitle: 'Loaded now',
+  memoryCatWaypoints: 'Route waypoints',
+  memoryCatLegs: 'Route legs',
+  memoryCatNotes: 'Notes',
+  memoryCatTrack: 'Track fixes (recording)',
+  memoryCatNavWp: 'Reporting points',
+  memoryCatAirfields: 'Airfields',
+  memoryCatVors: 'VOR/DME stations',
+  memoryCatNotams: 'NOTAMs',
+  memoryHeapUnavailable: 'Live memory use is not reported on this device (iPhone and iPad do not expose it).',
+  memoryDeviceNote: gb => 'This device reports about ' + gb + ' GB of RAM.',
+  memoryNote: 'Live figures are the browser’s own estimate and change as memory is reclaimed.',
+  memoryNothingLoaded: 'No route or overlays loaded yet.',
+  memoryRefresh: 'Refresh',
+  memoryHint: 'Nothing here is saved — it is what the running app holds right now.',
   tbCharts: '🗺️ Airport charts',
   tbChartsTitle: 'Browse approach charts for all airfields',
   tbFly: '✈️ Open in Google Earth',
@@ -3605,6 +3665,14 @@ window.S = Object.assign({
   airspaceUnavailable: 'Airspace unavailable',
   trafficTitle: 'Traffic',
   trafficFollow: 'Follow aircraft',
+  // A NavAid pilot's inspector (the NavAid pilots layer): read like an ADS-B aircraft.
+  pilotTitle: 'NavAid pilot',
+  pilotMarkLabel: 'NavAid pilot, open details',
+  pilotFollow: 'Follow pilot',
+  pilotHeading: 'Heading',
+  pilotLastHeard: 'Last update',
+  pilotHeardNow: 'just now',
+  pilotHeardMin: function (n) { return n + ' min ago'; },
   trafficStopFollow: 'Stop following',
   trafficAltitude: 'Altitude',
   trafficGroundSpeed: 'Ground speed',
@@ -3720,8 +3788,9 @@ window.S = Object.assign({
   tbPrintTitle: 'Print or save the framed map + route as a PNG',
   tbMagnifier: '🔍 Magnifying glass (M)',
   atcRadio: 'ATC radio',
-  atcRadioTitle: 'Listen live: Herzliya and Haifa towers, and Pluto West',
-  atcRadioNote: 'Live ATC receivers. One channel at a time.',
+  atcRadioTitle: 'Open the ATC-IL radio page',
+  atcRadioNote: 'Use ATC-IL’s radio controls below. If the player does not load, open ATC-IL separately.',
+  atcOpenProvider: 'Open ATC-IL separately',
   atcTower: 'Tower',
   atcClearance: 'Clearance',
   atcPluto: 'Pluto West',
@@ -4024,8 +4093,10 @@ window.S = Object.assign({
   disclaimerPointOfficial: 'Plan and fly using current official charts, AIP, NOTAM and weather.',
   disclaimerPointData: 'Chart, airspace, NOTAM and weather data here may be incomplete, delayed or wrong.',
   disclaimerPointPic: 'The pilot in command is responsible for the safe conduct of every flight.',
+  disclaimerPointIndependent: 'NavAid is an independent app. It is not affiliated with or endorsed by the Civil Aviation Authority of Israel, the Israel Airports Authority, or any government entity.',
   disclaimerAnalytics: 'This site uses Google Analytics to count anonymous visits, and it sets Google\u2019s cookies. Your routes, positions and flight plans are never sent to it.',
   disclaimerAccept: 'Accept',
+  disclaimerDocBack: 'Back',
   tbPrivacy: 'Privacy',
   tbTerms: 'Terms',
   tbIssues: 'Issues / requests',
@@ -4229,8 +4300,12 @@ var showAirmet = false;     // IMS Tel Aviv FIR AIRMET hazard areas (Extra layer
 // is opt-in from View/Set rather than something a route inherits by surprise.
 var autoRouteCorridors = false;
 var vors = null;            // null = not loaded yet; [] or populated once fetched
-var vorRef = null;          // ident of the selected reference VOR (radial/DME source)
+var vorRef = null;          // ident of the selected reference VOR (radial/DME source) -- VOR1
 var inspectorVorRef = undefined; // undefined = follow vorRef; string/'' = inspector-only ref
+// A second reference VOR, like a cockpit's VOR2 receiver: an independent station the pilot
+// tunes for a fresh radial/DME alongside VOR1. Explicit-only -- unlike VOR1 it does NOT fall
+// back to the nearest usable station, so it reads only the one tuned, blank when out of range.
+var vorRef2 = null;         // ident of the SECOND reference VOR (VOR2)
 var forceSnap = false;      // when on, every click snaps to the
                             // absolute nearest airfield / nav-WP regardless
                             // of click distance (otherwise: 18 px radius).
@@ -5789,6 +5864,11 @@ var vorRingSuppressIdent = null;   // station the pilot un-referenced while it w
 
 function setReferenceVor(ident) {
   const next = ident || null;
+  // One station is at most one reference: taking it as VOR 1 releases it from VOR 2, so the two
+  // never read the same radial/DME. Clearing (next=null) never collides. Guarded so null -> null
+  // cannot recurse.
+  if (next && typeof window.vorRef2 === 'string' && window.vorRef2 === next
+      && typeof setReferenceVor2 === 'function') setReferenceVor2(null);
   window.vorRef = next;
   try {
     if (next) localStorage.setItem('navaid.vorRef', next);
@@ -5808,6 +5888,37 @@ function setReferenceVor(ident) {
     const el = document.getElementById(id);
     if (el) el.value = next || '';
   }
+  // A reference is something Clear map removes, so its dim ("already empty") follows it.
+  if (typeof window.refreshEditColumn === 'function') window.refreshEditColumn();
+  return next;
+}
+
+// VOR2's setter. Like VOR1's but for the second slot: it has no inspector-only override to
+// reset, and it suppresses the SELECTED station's ring the same way when the pilot clears VOR 2
+// on that station -- so the purple ring draws and clears on the press, matching VOR 1.
+function setReferenceVor2(ident) {
+  const next = ident || null;
+  // Same invariant the other way: taking a station as VOR 2 releases it from VOR 1.
+  if (next && typeof window.vorRef === 'string' && window.vorRef === next
+      && typeof setReferenceVor === 'function') setReferenceVor(null);
+  window.vorRef2 = next;
+  try {
+    if (next) localStorage.setItem('navaid.vorRef2', next);
+    else localStorage.removeItem('navaid.vorRef2');
+  } catch (e) { /* storage unavailable */ }
+  // Clearing VOR 2 on the station whose inspector is open means "not this one": suppress its
+  // selection ring too, or the button looks like it did nothing (the ring lingered as a
+  // plain selection ring). Same rule as setReferenceVor.
+  const selIdent = (typeof state !== 'undefined' && state.selected &&
+    state.selected.type === 'vor' && typeof vors !== 'undefined' && vors[state.selected.index])
+    ? vors[state.selected.index].ident : null;
+  window.vorRingSuppressIdent = (!next && selIdent) ? selIdent : null;
+  for (const id of ['vor-ref-select-2', 'fp-vor-select-2']) {
+    const el = document.getElementById(id);
+    if (el) el.value = next || '';
+  }
+  // A reference is something Clear map removes, so its dim ("already empty") follows it.
+  if (typeof window.refreshEditColumn === 'function') window.refreshEditColumn();
   return next;
 }
 
@@ -6257,6 +6368,52 @@ function navStorageFmtBytes(b) {
   return (Math.round(b / (1024 * 1024) * 10) / 10) + ' MB';
 }
 
+// Settings > Memory: what the running app holds in RAM right now -- the live JS heap where the
+// browser reports it, and the counts of the things actually loaded (route, flown track, nav
+// overlays). Separate from Storage, which measures what is SAVED on the device; a pilot who
+// hits a slow or crashing app wants the live picture, not the saved one.
+//
+// performance.memory is a non-standard Chrome/Android-WebView extra. iOS WebKit (every iPhone
+// and iPad, and our iOS app) does not expose it, so heap.available is false there and the
+// window shows a dim "not available on this device" line in its place -- the counts below still
+// work everywhere. The figures are the engine's own estimate and move as GC runs; they are a
+// gauge, not an audit.
+function navMemoryHeap() {
+  try {
+    const m = (typeof performance !== 'undefined' && performance) ? performance.memory : null;
+    if (m && m.jsHeapSizeLimit > 0) {
+      return { available: true, used: m.usedJSHeapSize || 0, limit: m.jsHeapSizeLimit };
+    }
+  } catch (e) { /* no heap readout */ }
+  return { available: false, used: 0, limit: 0 };
+}
+// Total device RAM in GB, when the browser will say (Chrome's navigator.deviceMemory; coarsely
+// rounded by the browser for privacy). 0 when unknown -- the window then omits the line.
+function navMemoryDeviceGb() {
+  try {
+    const g = (typeof navigator !== 'undefined') ? navigator.deviceMemory : 0;
+    return (typeof g === 'number' && g > 0) ? g : 0;
+  } catch (e) { return 0; }
+}
+// The live counts the window lists. Each reads a global the app keeps in memory; a null or
+// missing one (an overlay not loaded yet) counts 0, never throws. These are OBJECT counts, not
+// bytes -- "how much is loaded", which is what the heap figure above cannot break down.
+function navMemoryCounts() {
+  const len = (v) => (Array.isArray(v) ? v.length : 0);
+  const g = (typeof window !== 'undefined') ? window : {};
+  const st = (typeof state !== 'undefined' && state) ? state : {};
+  return {
+    waypoints: len(st.waypoints),
+    legs: len(st.legs),
+    notes: len(st.notes),
+    track: len(typeof gpsTrack !== 'undefined' ? gpsTrack : null),
+    navwp: len(typeof navWP !== 'undefined' ? navWP : null),
+    airfields: len(typeof airfields !== 'undefined' ? airfields : null),
+    vors: len(typeof vors !== 'undefined' ? vors : null),
+    notams: len(g.notams),
+  };
+}
+
 function setAirfieldFreqOverride(key, val) {
   const o = airfieldFreqOverrides();
   if (val) o[key] = val; else delete o[key];
@@ -6386,6 +6543,17 @@ function etdWrite(date, time) {
     }
   } catch (e) { /* private mode */ }
 }
+// A departure left from an earlier day is today's at start-up, same clock time (asked: "date in
+// form had 11/11/26, not sure why"). The plan shows the ETD's time only, so a date set weeks ago
+// stayed invisible -- and the filing dialog, which takes the plan's ETD, filed it: DOF 261111.
+// Only at start-up, never while the pilot works: a date picked in the plan stays as picked.
+(function etdRollStaleDate() {
+  const v = etdRead();
+  if (!v) return;
+  const n = new Date();
+  const today = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+  if (v.date < today) etdWrite(today, v.time);
+})();
 // The departure as an instant, or null.
 function etdInstant(etd) {
   const e = etd === undefined ? etdRead() : etd;

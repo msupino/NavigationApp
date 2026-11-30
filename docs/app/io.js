@@ -673,6 +673,13 @@ function validateRoute(d) {
           if (!l[k]._default) _v(l[k], 'p', 'number', p + '.' + k, errs);
         }
       }
+      if (Object.prototype.hasOwnProperty.call(l, 'vorRef2')) {
+        if (_vKind(l.vorRef2) !== 'string') {
+          errs.push(p + '.vorRef2: expected string, got ' + _vKind(l.vorRef2));
+        } else if (l.vorRef2.length > 8) {
+          errs.push(p + '.vorRef2: expected an ident of at most 8 characters');
+        }
+      }
       if (Object.prototype.hasOwnProperty.call(l, 'vorRef')) {
         if (_vKind(l.vorRef) !== 'string') {
           errs.push(p + '.vorRef: expected string, got ' + _vKind(l.vorRef));
@@ -1210,6 +1217,7 @@ function serializeRoute() {
       // back silently recomputed every Radial/DME against the GLOBAL VOR -- the
       // plan and nav log then showed different navigational values than when saved.
       ...(sanitizeVorRef(l.vorRef) ? { vorRef: sanitizeVorRef(l.vorRef) } : {}),
+      ...(sanitizeVorRef(l.vorRef2) ? { vorRef2: sanitizeVorRef(l.vorRef2) } : {}),
       // Whether the pilot hid this leg's nav kite. Same class of state as the dragged
       // label offsets beside it: their own decision about how the chart should read.
       ...(l.hideKite ? { hideKite: 1 } : {}),
@@ -3341,6 +3349,7 @@ function applyRouteData(d) {
     cumLabelRet: l.cumLabelRet ? _normalizeLegLabel(l.cumLabelRet, legacyAS)
                                : { a: 0, _default: 1, _m: 1 },
     ...(sanitizeVorRef(l.vorRef) ? { vorRef: sanitizeVorRef(l.vorRef) } : {}),
+      ...(sanitizeVorRef(l.vorRef2) ? { vorRef2: sanitizeVorRef(l.vorRef2) } : {}),
     ...(l.hideKite ? { hideKite: 1 } : {}),
       ...(l.showKite ? { showKite: 1 } : {}),
     ...(l.hideDrift ? { hideDrift: 1 } : {}),
@@ -3910,8 +3919,11 @@ function mkAcInput(id, label, title, min, max, step) {
 // exported is exactly what the pilot sees -- hidden columns stay hidden. `table` and
 // `scrollArea` were closed over; they are arguments now, which is the whole change.
 function flightPlanCsv(table, scrollArea) {
+  // No VOR2 tuned: its pair is only dashes, so it stays out of the file (as it is off screen).
+  const skipVor2 = table.classList.contains('vor2-off');
   const visibleHeaders = Array.from(table.querySelectorAll('thead th'))
     .filter(th => !(th.classList && th.classList.contains('fp-col-hidden')))
+    .filter(th => !(skipVor2 && th.classList && th.classList.contains('fp-vor2-col')))
     // data-csv is the stable export name; the visible text may carry units or other
     // wording that must never reach the file.
     .map(th => (th.dataset && th.dataset.csv) || th.textContent || '')
@@ -3936,6 +3948,7 @@ function flightPlanCsv(table, scrollArea) {
     for (const cell of row.children) {
       if (cell.classList && cell.classList.contains('fp-del')) continue;
       if (cell.classList && cell.classList.contains('fp-col-hidden')) continue;
+      if (skipVor2 && cell.classList && cell.classList.contains('fp-vor2-col')) continue;
       const span = Math.max(1, cell.colSpan || 1);
       const input = cell.querySelector('input');
       const radialVal = cell.querySelector('.fp-radial-val');
@@ -4008,10 +4021,11 @@ function exportNavLog(scrollArea) {
       const live = origEls[i];
       const val = live ? live.value : el.value;
       const span = document.createElement('span');
-      if (el.classList.contains('fp-leg-vor')) {
+      if (el.classList.contains('fp-leg-vor') || el.classList.contains('fp-leg-vor2')) {
         // Per-leg VOR picker: print the EFFECTIVE ident (override or the
         // route-wide reference), so each Radial row says which VOR it's from.
-        const ident = val || (typeof vorRef === 'string' && vorRef) || '';
+        const glob = el.classList.contains('fp-leg-vor2') ? vorRef2 : vorRef;
+        const ident = val || (typeof glob === 'string' && glob) || '';
         span.textContent = ident ? ident + ' ' : '';
         span.className = 'nl-vor-ident';
       } else {
@@ -4020,6 +4034,7 @@ function exportNavLog(scrollArea) {
       el.replaceWith(span);
     });
     clone.querySelectorAll('.fp-col-hidden').forEach(el => el.remove());
+    if (t.classList.contains('vor2-off')) clone.querySelectorAll('.fp-vor2-col').forEach(el => el.remove());
     clone.querySelectorAll('[data-fp-col="delete"], .fp-del').forEach(el => el.remove());
     // The delete column has no .fp-del marker in the header / Total rows —
     // it's just an empty trailing cell. Drop it so the table has no stray
@@ -4103,6 +4118,16 @@ function exportNavLog(scrollArea) {
     .map(v => ltr(v.ident) + ' \u2014 ' + esc((lang === 'he' && v.he) ? v.he : v.name) +
               (v.freq ? ' \u2014 ' + ltr(v.freq + ' MHz') : ''))
     .join(' \u00b7 ');
+  const vor2Idents = [];
+  const pushVor2 = id => { if (id && typeof id === 'string' && !vor2Idents.includes(id)) vor2Idents.push(id); };
+  pushVor2(typeof vorRef2 === 'string' ? vorRef2 : null);
+  (state.legs || []).forEach(l => pushVor2(l && l.vorRef2));
+  const vor2Html = vor2Idents
+    .map(id => (typeof vorByIdent === 'function' ? vorByIdent(id) : null))
+    .filter(Boolean)
+    .map(v => ltr(v.ident) + ' \u2014 ' + esc((lang === 'he' && v.he) ? v.he : v.name) +
+              (v.freq ? ' \u2014 ' + ltr(v.freq + ' MHz') : ''))
+    .join(' \u00b7 ');
 
   const ac = (typeof aircraft === 'object' && aircraft) ? aircraft : { gph: tune('defaultGph'), taxiGal: tune('defaultTaxiGal') };
   const today = new Date().toISOString().slice(0, 10);
@@ -4130,6 +4155,7 @@ function exportNavLog(scrollArea) {
         esc(S.tbGph || 'GPH') + ' ' + esc(ac.gph) + ' \u00b7 ' +
         esc(S.tbTaxiGal || 'Taxi/T.O.') + ' ' + esc(ac.taxiGal) + '</div>' +
       (vorHtml ? '<div><b>' + esc(S.navLogVor || 'Reference VOR') + ':</b> ' + vorHtml + '</div>' : '') +
+      (vor2Html ? '<div><b>' + esc(S.navLogVor2 || 'VOR 2') + ':</b> ' + vor2Html + '</div>' : '') +
     '</div>' +
     depFreqHtml +
     tablesHtml +
@@ -4245,6 +4271,23 @@ function showFlightPlan() {
   back._navaidClose = closeFlightPlan;
   const box = document.createElement('div');
   box.className = 'modal wide';
+  // The backdrop is deliberately click-through (pointer-events:none) so the map stays pannable
+  // underneath, but that let a wheel/trackpad scroll over the plan -- once its own scroll hit an
+  // edge -- chain straight to the map's zoom behind it (reported: closing the plan carried the
+  // scroll into the map). Swallow wheel on the panel itself, as the tuning panel does; the
+  // overscroll-behavior:contain in CSS stops the same chaining from a touch flick.
+  box.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+  // A popover opened in the plan (ETD, Columns, Fuel check, the aircraft's figures) hangs below
+  // its button inside this scrolling panel: near the bottom, or with the phone's text enlarged,
+  // it ran past the panel's edge -- the departure's "Times in UTC" and the rest of it out of
+  // sight. Opening one brings it into view. 'toggle' does not bubble, so the panel listens in the
+  // capture phase, which every details inside it passes through.
+  box.addEventListener('toggle', e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+    const menu = d.querySelector(':scope > :not(summary)');
+    if (menu) requestAnimationFrame(() => menu.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }, true);
   // Built by hand rather than by createDraggableModal, so it needs the same announcement the
   // factory gives the others. No aria-modal: this backdrop is deliberately click-through, so
   // the page behind really is not inert.
@@ -4351,7 +4394,7 @@ function showFlightPlan() {
   vorWrap.className = 'fp-vor';
   vorWrap.title = S.tbShowVorTitle || '';
   const vorLbl = document.createElement('span');
-  vorLbl.textContent = (S.fpVorLabel || 'VOR') + ': ';
+  vorLbl.textContent = (S.vorRef1Label || S.fpVorLabel || 'VOR 1') + ': ';
   vorWrap.appendChild(vorLbl);
   const vorSel = document.createElement('select');
   vorSel.id = 'fp-vor-select';
@@ -4383,15 +4426,52 @@ function showFlightPlan() {
   };
   vorWrap.appendChild(vorSel);
   vorWrap.appendChild(vorFreqSpan);
+  // VOR2 beside it: the second reference, feeding the Radial 2 / DME 2 pair.
+  const vor2Wrap = document.createElement('label');
+  vor2Wrap.className = 'fp-vor-2';
+  vor2Wrap.title = S.tbShowVorTitle || '';
+  const vor2Lbl = document.createElement('span');
+  vor2Lbl.textContent = (S.vorRef2Label || 'VOR 2') + ': ';
+  vor2Wrap.appendChild(vor2Lbl);
+  const vor2Sel = document.createElement('select');
+  vor2Sel.id = 'fp-vor-select-2';
+  const vor2FreqSpan = document.createElement('span');
+  vor2FreqSpan.className = 'fp-vor-freq-2';
+  function fillFpVor2Select() {
+    vor2Sel.innerHTML = '';
+    const none = document.createElement('option');
+    none.value = ''; none.textContent = S.vorRefNone || '— none —';
+    vor2Sel.appendChild(none);
+    for (const v of (vors || [])) {
+      const opt = document.createElement('option');
+      opt.value = v.ident;
+      opt.textContent = v.ident + ' · ' + v.name;
+      vor2Sel.appendChild(opt);
+    }
+    vor2Sel.value = vorRef2 || '';
+    const cur = typeof activeVor2 === 'function' ? activeVor2() : null;
+    vor2FreqSpan.textContent = cur ? (typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(cur) : cur.freq) + ' MHz' : '';
+  }
+  vor2Sel.onchange = () => {
+    setReferenceVor2(vor2Sel.value);
+    fillFpVor2Select();
+    draw();
+    refresh();
+    if (retRefresh) retRefresh();
+  };
+  vor2Wrap.appendChild(vor2Sel);
+  vor2Wrap.appendChild(vor2FreqSpan);
   // The reference VOR is the route's, not the aircraft's: a line of its own under the Aircraft row
   // (asked). Styled as that row (fp-aircraft), so both themes, the phone sizes and printing hold.
   const fpVorRow = document.createElement('div');
   fpVorRow.className = 'fp-aircraft fp-vor-row';
   fpVorRow.appendChild(vorWrap);
+  fpVorRow.appendChild(vor2Wrap);
   if (vors === null && typeof loadVors === 'function') {
-    loadVors().then(() => { fillFpVorSelect(); refresh(); if (retRefresh) retRefresh(); });
+    loadVors().then(() => { fillFpVorSelect(); fillFpVor2Select(); refresh(); if (retRefresh) retRefresh(); });
   } else {
     fillFpVorSelect();
+    fillFpVor2Select();
   }
   box.appendChild(fpAircraft);
   box.appendChild(fpVorRow);
@@ -4420,6 +4500,20 @@ function showFlightPlan() {
       String(d.getDate()).padStart(2, '0');
   })();
   etdDate.value = etdStored ? etdStored.date : todayIso;
+  // Today and forward only (asked: "can the date selector only allow today and forward?").
+  // The floor is read again whenever the field is touched, so a plan left open past midnight
+  // gets the new day; in "Times in UTC" the field shows the UTC date, so the floor is UTC's today.
+  const etdDateFloor = () => {
+    const z = typeof etaZulu === 'function' && etaZulu();
+    const n = new Date();
+    const p = v => String(v).padStart(2, '0');
+    etdDate.min = z ? n.getUTCFullYear() + '-' + p(n.getUTCMonth() + 1) + '-' + p(n.getUTCDate())
+      : n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+    return etdDate.min;
+  };
+  etdDateFloor();
+  etdDate.addEventListener('focus', etdDateFloor);
+  etdDate.addEventListener('pointerdown', etdDateFloor);
   const etdPicker = quarterTimePicker('fp-etd-time', etdStored ? etdStored.time : '',
     { allowEmpty: true, label: S.fpEtdTime || 'Departure time (local)' });
   const etdTime = etdPicker.input;
@@ -4521,6 +4615,9 @@ function showFlightPlan() {
     etdTime.value = zulu ? pad2(when.getUTCHours()) + ':' + pad2(when.getUTCMinutes()) : etd.time;
   };
   const onEtd = () => {
+    // A date typed below the floor (the keyboard ignores min) is today.
+    const floor = etdDateFloor();
+    if (etdDate.value && etdDate.value < floor) etdDate.value = floor;
     const zulu = typeof etaZulu === 'function' && etaZulu();
     const m = /^(\d{2}):(\d{2})$/.exec(etdTime.value || '');
     const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(etdDate.value || '');
@@ -4648,8 +4745,14 @@ function showFlightPlan() {
     // Clock time over the leg's To point: departure + cumulative time (#667). After the
     // cumulative pair, so the CSV's leading columns keep their names and their order.
     { key: 'eta', label: S.fpEta || 'ETA', display: S.fpEta || 'ETA' },
-    { key: 'radial', label: baseHeaders[11] || 'Radial', display: dispHeaders[11] || 'Radial', className: 'fp-vor-col' },
-    { key: 'dme', label: baseHeaders[12] || 'DME', display: dispHeaders[12] || 'DME', className: 'fp-vor-col' },
+    // Shown as "Radial 1 / DME 1" now that VOR 2 has its own pair; the export names
+    // (label -> data-csv) stay "Radial" / "DME" -- the CSV header is a contract.
+    { key: 'radial', label: baseHeaders[11] || 'Radial', display: S.fpRadial1 || 'Radial 1', className: 'fp-vor-col' },
+    { key: 'dme', label: baseHeaders[12] || 'DME', display: S.fpDme1 || 'DME 1', className: 'fp-vor-col' },
+    // VOR2's pair: the second reference, explicit-only (no per-leg override, no fallback).
+    // After VOR1's pair so the CSV's existing columns keep their names and their order.
+    { key: 'radial2', label: S.fpRadial2 || 'Radial 2', display: S.fpRadial2 || 'Radial 2', className: 'fp-vor2-col' },
+    { key: 'dme2', label: S.fpDme2 || 'DME 2', display: S.fpDme2 || 'DME 2', className: 'fp-vor2-col' },
   ];
   if (freqActive) fpColumns.push({ key: 'freq', label: S.fpFreq || 'Freq', className: 'fp-freq-col' });
   fpColumns.push({ key: 'delete', label: '', className: 'fp-del-col', control: true });
@@ -4677,7 +4780,7 @@ function showFlightPlan() {
     // is one tap away in the Columns menu, and the totals line above the table always
     // carries distance/ETE/fuel. The full table is 874px wide, so on a 375px phone the
     // columns you actually fly by started off-screen behind a sideways scroll.
-    ? ['from', 'dist', 'speed', 'fuel', 'cumTime', 'eta', 'cumFuel', 'radial', 'dme', 'freq']
+    ? ['from', 'dist', 'speed', 'fuel', 'cumTime', 'eta', 'cumFuel', 'radial', 'dme', 'radial2', 'dme2', 'freq']
     : [];
   let savedFpColumns = fpDefaultHiddenColumns;
   try {
@@ -4784,7 +4887,20 @@ function showFlightPlan() {
   const buildHeadRow = trEl => {
     fpColumns.forEach(col => {
       const th = document.createElement('th');
-      th.textContent = col.display || col.label;
+      // The unit on a line of its own under the name ("Cum. time" / "(mm:ss)"): header cells do
+      // not wrap, and the units made the columns far wider than their numbers -- at 1280 px the
+      // table overran the window by 320 px, Radial, DME, Freq and the row's delete past its edge.
+      // The text is unchanged (the space stays), so anything reading it still reads the same.
+      const headText = String(col.display || col.label || '');
+      const unitM = /^(.+?) (\([^()]+\))$/.exec(headText);
+      if (unitM) {
+        const unit = document.createElement('span');
+        unit.className = 'fp-th-unit';
+        unit.textContent = unitM[2];
+        th.append(unitM[1] + ' ', unit);
+      } else {
+        th.textContent = headText;
+      }
       // The CSV header row is scraped from these cells, so carry the stable export
       // name explicitly. Without it, rewording a title silently rewrote the exported
       // file's header and broke anything keyed on the old name.
@@ -4852,38 +4968,62 @@ function showFlightPlan() {
   const etaCells = [];                  // leg index -> clock time over the To point
   const cumFuelCells = [];            // leg index -> cumulative fuel (gal)
   const radialCells = [];              // leg index -> VOR radial cell (To wp)
+  const radial2Cells = [];             // leg index -> VOR 2 radial value span
+  const dme2Cells = [];                // leg index -> VOR 2 DME cell
   const dmeCells = [];                 // leg index -> VOR DME cell (To wp)
   const legRows = [];                  // leg index -> forward table row
   const seqCells = [];                 // leg index -> visible sequence number
-  // Radial (magnetic) + DME of a waypoint from the selected reference VOR.
-  // Per-leg override (leg.vorRef) wins over the global reference VOR.
-  const legVorSelects = [];             // { sel, leg } for every Radial cell
-  function legVorObj(leg) {
-    return (leg && leg.vorRef && typeof vorByIdent === 'function' ? vorByIdent(leg.vorRef) : null)
-      || (typeof activeVor === 'function' ? activeVor() : null);
+  // Radial (magnetic) + DME of a waypoint from a reference VOR. Each pair -- VOR 1 on
+  // leg.vorRef, VOR 2 on leg.vorRef2 -- has a per-leg override that wins over its global
+  // reference. VOR 2 stays explicit-only: no nearest-station fallback behind either.
+  const legVorSelects = [];             // { sel, leg, key } for every Radial / Radial 2 cell
+  const globalVor = key => (key === 'vorRef2'
+    ? (typeof activeVor2 === 'function' ? activeVor2() : null)
+    : (typeof activeVor === 'function' ? activeVor() : null));
+  const globalVorIdent = key => (key === 'vorRef2' ? vorRef2 : vorRef);
+  function legVorObj(leg, key) {
+    const k = key || 'vorRef';
+    return (leg && leg[k] && typeof vorByIdent === 'function' ? vorByIdent(leg[k]) : null)
+      || globalVor(k);
   }
-  function anyVorActive() {
-    return !!(typeof activeVor === 'function' && activeVor()) ||
-      state.legs.some((l, i) => l && l.vorRef &&
+  function anyVorActive(key) {
+    const k = key || 'vorRef';
+    return !!globalVor(k) ||
+      state.legs.some((l, i) => l && l[k] &&
         (typeof legDirVisible !== 'function' || legDirVisible(i)));
   }
-  function vorCells(wp, leg) {
-    const v = legVorObj(leg);
+  function vorCells(wp, leg, key) {
+    const v = legVorObj(leg, key);
     const empty = S.fpVorRadialEmpty || '—';
     if (!v || !wp) return [empty, empty];
     const rd = vorRadialDme(v, wp.lat, wp.lng);
     return rd ? ['R-' + rd.radial, rd.dme] : [empty, empty];
   }
-  // A Radial cell carries a per-leg VOR picker (default = global reference)
-  // plus the radial value; the DME cell stays plain text. Returns the value
-  // span so refresh() can update it.
-  function radialCellWithPicker(legIdx) {
+  const vor2Cells = (wp, leg) => vorCells(wp, leg, 'vorRef2');
+  // Retuning a leg's VOR carries forward, like a receiver that stays tuned: the legs after it
+  // that were on the same station follow, up to the first leg tuned to something else (a later
+  // retune holds). `step` is the table's flying order: +1 out, -1 on the return.
+  function propagateLegVor(legIdx, value, step, key) {
+    const k = key || 'vorRef';
+    const legs = state.legs;
+    if (!legs[legIdx]) return;
+    const was = legs[legIdx][k] || null;
+    for (let j = legIdx; j >= 0 && j < legs.length; j += step) {
+      if (!legs[j]) break;
+      if (j !== legIdx && (legs[j][k] || null) !== was) break;
+      if (value) legs[j][k] = value; else delete legs[j][k];
+    }
+  }
+  // A Radial cell carries a per-leg VOR picker (default = that pair's global reference) plus
+  // the radial value; the DME cell stays plain text. Returns the value span for refresh().
+  function radialCellWithPicker(legIdx, step, key) {
+    const k = key || 'vorRef';
     const td = planCell('');
-    td.classList.add('fp-vor-col');
+    td.classList.add(k === 'vorRef2' ? 'fp-vor2-col' : 'fp-vor-col');
     const sel = document.createElement('select');
-    sel.className = 'fp-leg-vor';
+    sel.className = k === 'vorRef2' ? 'fp-leg-vor2' : 'fp-leg-vor';
     sel.onchange = () => {
-      if (state.legs[legIdx]) state.legs[legIdx].vorRef = sanitizeVorRef(sel.value);
+      propagateLegVor(legIdx, sanitizeVorRef(sel.value), step || 1, k);
       refresh();
       if (retRefresh) retRefresh();
       // A per-leg VOR is a route edit: it has to reach the working-route snapshot and
@@ -4895,22 +5035,34 @@ function showFlightPlan() {
     val.className = 'fp-radial-val';
     td.appendChild(sel);
     td.appendChild(val);
-    legVorSelects.push({ sel, leg: legIdx });
+    legVorSelects.push({ sel, leg: legIdx, key: k });
     return { td, val };
   }
+  // VOR 2's pair, with its own per-leg picker like VOR 1's. No leg index = a totals row.
+  function vor2PlanCells(legIdx, step) {
+    if (legIdx === undefined) {
+      const r = planCell(''); r.classList.add('fp-vor2-col');
+      const d = planCell(''); d.classList.add('fp-vor2-col');
+      return { r, d, val: null };
+    }
+    const radial = radialCellWithPicker(legIdx, step, 'vorRef2');
+    const d = planCell(''); d.classList.add('fp-vor2-col');
+    return { r: radial.td, d, val: radial.val };
+  }
   function fillLegVorSelects() {
-    for (const { sel, leg } of legVorSelects) {
+    for (const { sel, leg, key } of legVorSelects) {
       sel.innerHTML = '';
       const def = document.createElement('option');
       def.value = '';
-      def.textContent = (vorRef ? vorRef : (S.vorRefNone || '—'));
+      const g = globalVorIdent(key);
+      def.textContent = (g ? g : (S.vorRefNone || '—'));
       sel.appendChild(def);
       for (const v of (vors || [])) {
         const o = document.createElement('option');
         o.value = v.ident; o.textContent = v.ident;
         sel.appendChild(o);
       }
-      sel.value = (state.legs[leg] && state.legs[leg].vorRef) || '';
+      sel.value = (state.legs[leg] && state.legs[leg][key]) || '';
     }
   }
   let totDistCell, totTimeCell, totFuelCell, totCumTimeCell, totCumFuelCell, totEtaCell;
@@ -4997,6 +5149,10 @@ function showFlightPlan() {
     dmeCells[i] = dmeCell;
     dmeCell.classList.add('fp-vor-col');
     tr.appendChild(fpCell('dme', dmeCell));
+    const v2c = vor2PlanCells(i, 1);
+    radial2Cells[i] = v2c.val; dme2Cells[i] = v2c.d;
+    tr.appendChild(fpCell('radial2', v2c.r));
+    tr.appendChild(fpCell('dme2', v2c.d));
     if (freqActive) {
       const freqCell = planCell(legFreqText(i));
       freqCell.classList.add('fp-freq-col');
@@ -5201,6 +5357,7 @@ function showFlightPlan() {
   trF.appendChild(fpCell('eta', totEtaCell));
   const totRadial = planCell(''); totRadial.classList.add('fp-vor-col'); trF.appendChild(fpCell('radial', totRadial));
   const totDme = planCell(''); totDme.classList.add('fp-vor-col'); trF.appendChild(fpCell('dme', totDme));
+  { const t2 = vor2PlanCells(); trF.appendChild(fpCell('radial2', t2.r)); trF.appendChild(fpCell('dme2', t2.d)); }
   if (freqActive) { const tf2 = planCell(''); tf2.classList.add('fp-freq-col'); trF.appendChild(fpCell('freq', tf2)); }
   trF.appendChild(fpCell('delete', planCell('')));        // Delete column (empty)
   tfoot.appendChild(trF);
@@ -5289,11 +5446,61 @@ function showFlightPlan() {
       (S.fpLastLight
         ? S.fpLastLight(name, etaClock(ll.sunset, zulu), etaClock(ll.lastLight, zulu))
         : 'Last light at ' + name + ': ' + etaClock(ll.lastLight, zulu));
+    // The destination's published closing time at the arrival: the last landing its AIP page
+    // allows, which is not last light (Herzliya: twilight end minus 10 min, or 19:30). Local
+    // time, as the hours are published; said only while the field is open at the arrival --
+    // outside its hours is the red finding above.
+    // hrs.until is Israel local time ("16:54"); as an instant (minutes from the arrival, read on
+    // the same Israel clock) it is written by etaClock like every other clock here -- local or
+    // Z, by the plan's UTC switch.
+    // An Israel-local "HH:MM" on the same Israel day as `ref`, as an instant.
+    const ilInstant = (ref, hhmm) => {
+      const il = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit',
+        minute: '2-digit', hourCycle: 'h23' }).format(ref).split(':').map(Number);
+      const [uh, um] = hhmm.split(':').map(Number);
+      return new Date(ref.getTime() + ((uh * 60 + um) - (il[0] * 60 + il[1])) * 60000);
+    };
+    let closes = '', closesApprox = false, lastLanding = false;
+    if (hrs && hrs.state === 'open' && /^\d\d:\d\d$/.test(hrs.until || '')) {
+      closes = etaClock(ilInstant(arrival, hrs.until), zulu);
+      closesApprox = !!hrs.approx;
+    } else if (!arrival && dest && /^\d{4}-\d\d-\d\d$/.test(date || '')) {
+      // No departure time: the day's last published landing -- the end of the last window the
+      // field is open in on the plan's date, found by stepping back from midnight. An H24 field
+      // has no end and shows none.
+      const AH = window.NavAid && NavAid.airfieldHours;
+      const afD = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(dest) : null;
+      if (AH && typeof AH.lastLanding === 'function' && afD) {
+        const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
+        const ll = AH.lastLanding(afD.name, afD, new Date(date + 'T12:00'), lookup);
+        if (ll) { closes = etaClock(ll.at, zulu); closesApprox = ll.approx; lastLanding = true; }
+      }
+    }
+    const closesTxt = !closes ? '' : lastLanding
+      ? (S.fpFieldLastLanding ? S.fpFieldLastLanding(name, closes, closesApprox) : 'Last landing at ' + name + ': ' + closes)
+      : (S.fpFieldCloses ? S.fpFieldCloses(name, closes, closesApprox) : name + ' closes ' + closes);
     // The detail: the times, nothing judged -- the finding is said once, in the line above.
-    lastLightEl.textContent = text;
+    lastLightEl.textContent = text + (closesTxt ? ' \u00b7 ' + closesTxt : '');
     const llShort = S.fpLastLightShort ? S.fpLastLightShort(etaClock(ll.lastLight, zulu))
       : 'Last light ' + etaClock(ll.lastLight, zulu);
     setClockText(lastLightShort, '', llShort, zulu);
+    if (closes) {
+      const c = document.createElement('span');
+      c.className = 'fp-field-closes';
+      c.textContent = ' \u00b7 ' + (lastLanding
+        ? (S.fpFieldLastLandingShort ? S.fpFieldLastLandingShort(closes, closesApprox) : 'Last landing ' + closes)
+        : (S.fpFieldClosesShort ? S.fpFieldClosesShort(closes, closesApprox) : 'Closes ' + closes));
+      // Room for the Z kept in local time too, as setClockText does: the UTC switch moves nothing.
+      const m = !zulu ? /\d\d:\d\d/.exec(c.textContent) : null;
+      if (m) {
+        const ghost = document.createElement('span');
+        ghost.className = 'fp-z-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.textContent = 'Z';
+        c.insertBefore(ghost, c.firstChild.splitText(m.index + 5));
+      }
+      lastLightShort.appendChild(c);
+    }
     lastLightShort.title = lastLightEl.textContent;
   }
 
@@ -5302,6 +5509,7 @@ function showFlightPlan() {
     // any per-leg override is set.
     fillLegVorSelects();
     table.classList.toggle('no-vor', !anyVorActive());
+    table.classList.toggle('vor2-off', !anyVorActive('vorRef2'));
     let td = 0, th = 0, tf = 0;
     const ac = aircraft;
     const visibleIndexes = typeof legDirVisibleIndexes === 'function'
@@ -5333,6 +5541,11 @@ function showFlightPlan() {
         const rc = vorCells(A, state.legs[i]); // radial/DME to the leg's start
         radialCells[i].textContent = rc[0];
         dmeCells[i].textContent = rc[1];
+      }
+      if (radial2Cells[i]) {
+        const rc2 = vor2Cells(A, state.legs[i]);
+        radial2Cells[i].textContent = rc2[0];
+        dme2Cells[i].textContent = rc2[1];
       }
       const dur = prof && prof.legs[i] ? prof.legs[i].timeH
         : (state.legs[i].flightSpeed > 0 ? dist / state.legs[i].flightSpeed : 0);
@@ -5444,6 +5657,8 @@ function showFlightPlan() {
     const rCumFuelCells = [];
     const rRadialCells = [];
     const rDmeCells = [];
+    const rRadial2Cells = [];
+    const rDme2Cells = [];
     let rTotDistCell, rTotTimeCell, rTotFuelCell, rTotCumTimeCell, rTotCumFuelCell;
 
     for (let i = 0; i < state.legs.length; i++) {
@@ -5515,13 +5730,17 @@ function showFlightPlan() {
       tr.appendChild(fpCell('cumFuel', cumFuelCell));
       // The return is a flight of its own, with no departure time here: no ETA.
       tr.appendChild(fpCell('eta', planCell('')));
-      const radial = radialCellWithPicker(ri);
+      const radial = radialCellWithPicker(ri, -1);
       rRadialCells[i] = radial.val;
       tr.appendChild(fpCell('radial', radial.td));
       const dmeCell = planCell('');
       rDmeCells[i] = dmeCell;
       dmeCell.classList.add('fp-vor-col');
       tr.appendChild(fpCell('dme', dmeCell));
+      const rv2 = vor2PlanCells(ri, -1);
+      rRadial2Cells[i] = rv2.val; rDme2Cells[i] = rv2.d;
+      tr.appendChild(fpCell('radial2', rv2.r));
+      tr.appendChild(fpCell('dme2', rv2.d));
       if (freqActive) {
         const freqCell = planCell(legFreqText(ri));
         freqCell.classList.add('fp-freq-col');
@@ -5556,6 +5775,7 @@ function showFlightPlan() {
     rtrF.appendChild(fpCell('eta', planCell('')));
     const rTotRadial = planCell(''); rTotRadial.classList.add('fp-vor-col'); rtrF.appendChild(fpCell('radial', rTotRadial));
     const rTotDme = planCell(''); rTotDme.classList.add('fp-vor-col'); rtrF.appendChild(fpCell('dme', rTotDme));
+    { const rt2 = vor2PlanCells(); rtrF.appendChild(fpCell('radial2', rt2.r)); rtrF.appendChild(fpCell('dme2', rt2.d)); }
     if (freqActive) { const rtf = planCell(''); rtf.classList.add('fp-freq-col'); rtrF.appendChild(fpCell('freq', rtf)); }
     rtrF.appendChild(fpCell('delete', planCell('')));        // Delete column (empty)
     rtfoot.appendChild(rtrF);
@@ -5565,6 +5785,7 @@ function showFlightPlan() {
     retRefresh = function () {
       if (state.legs.length !== rDistCells.length) { closeFlightPlan(); return; }
       rtable.classList.toggle('no-vor', !anyVorActive());
+      rtable.classList.toggle('vor2-off', !anyVorActive('vorRef2'));
       let td = 0, th = 0, tf = 0;
       const retTaxi = aircraft && aircraft.taxiGal && isAirport(state.waypoints[state.waypoints.length - 1]) ? aircraft.taxiGal : 0;
       if (retTaxi) tf = retTaxi;
@@ -5579,6 +5800,11 @@ function showFlightPlan() {
           const rc = vorCells(A, state.legs[ri]); // radial/DME to leg start
           rRadialCells[i].textContent = rc[0];
           rDmeCells[i].textContent = rc[1];
+        }
+        if (rRadial2Cells[i]) {
+          const rc2 = vor2Cells(A, state.legs[ri]);
+          rRadial2Cells[i].textContent = rc2[0];
+          rDme2Cells[i].textContent = rc2[1];
         }
         const dur = state.legs[ri].outboundSpeed > 0 ? dist / state.legs[ri].outboundSpeed : 0;
         // The same physical leg, flown back: the CTR gate applies to the return direction
@@ -6935,7 +7161,12 @@ function printHtmlPage(html) {
     return;
   }
   const old = document.getElementById('navaid-print-frame');
-  if (old) old.remove();
+  if (old) {
+    if (typeof old.__navaidPrintCleanup === 'function') old.__navaidPrintCleanup();
+    else old.remove();
+  }
+  const resumeTraffic = typeof window.trafficPauseForPrint === 'function'
+    ? window.trafficPauseForPrint() : () => {};
   const frame = document.createElement('iframe');
   frame.id = 'navaid-print-frame';
   frame.setAttribute('aria-hidden', 'true');
@@ -6948,11 +7179,17 @@ function printHtmlPage(html) {
   doc.close();
   const w = frame.contentWindow;
   let cleaned = false;
-  const cleanup = () => { if (!cleaned) { cleaned = true; frame.remove(); } };
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    frame.remove();
+    resumeTraffic();
+  };
+  frame.__navaidPrintCleanup = cleanup;
   // A beat for the fonts and layout, as the tab version had.
   setTimeout(() => {
     try { w.addEventListener('afterprint', () => setTimeout(cleanup, 500)); } catch (e) { /* */ }
-    try { w.focus(); w.print(); } catch (e) { /* */ }
+    try { w.focus(); w.print(); } catch (e) { cleanup(); }
     setTimeout(cleanup, 120000);
   }, 300);
 }
@@ -6965,7 +7202,12 @@ function openPrintWindow(blobs, paperWmm, paperHmm) {
   }
   const urls = list.map(b => URL.createObjectURL(b));
   const old = document.getElementById('navaid-print-frame');
-  if (old) old.remove();
+  if (old) {
+    if (typeof old.__navaidPrintCleanup === 'function') old.__navaidPrintCleanup();
+    else old.remove();
+  }
+  const resumeTraffic = typeof window.trafficPauseForPrint === 'function'
+    ? window.trafficPauseForPrint() : () => {};
   const frame = document.createElement('iframe');
   frame.id = 'navaid-print-frame';
   frame.setAttribute('aria-hidden', 'true');
@@ -6979,7 +7221,9 @@ function openPrintWindow(blobs, paperWmm, paperHmm) {
     cleaned = true;
     urls.forEach(u => URL.revokeObjectURL(u));
     frame.remove();
+    resumeTraffic();
   };
+  frame.__navaidPrintCleanup = cleanup;
   const sized = (paperWmm && paperHmm)
     ? `@page{size:${paperWmm}mm ${paperHmm}mm;margin:0}img{width:${paperWmm}mm;height:${paperHmm}mm;display:block}`
     : `@page{margin:0}img{max-width:100%;display:block}`;
@@ -6993,9 +7237,10 @@ function openPrintWindow(blobs, paperWmm, paperHmm) {
   const w = frame.contentWindow;
   const imgs = [...doc.querySelectorAll('img')];
   let left = imgs.length;
+  if (!left) { cleanup(); return; }
   const go = () => {
     try { w.addEventListener('afterprint', () => setTimeout(cleanup, 500)); } catch (e) { /* */ }
-    try { w.focus(); w.print(); } catch (e) { /* */ }
+    try { w.focus(); w.print(); } catch (e) { cleanup(); }
     setTimeout(cleanup, 120000);        // a print dialog left open, or a browser without afterprint
   };
   imgs.forEach((img, i) => {
@@ -8029,6 +8274,7 @@ function restoreRoute() {
     cumLabelRet: l.cumLabelRet ? _normalizeLegLabel(l.cumLabelRet, legacyAS)
                                : { a: 0, _default: 1, _m: 1 },
     ...(sanitizeVorRef(l.vorRef) ? { vorRef: sanitizeVorRef(l.vorRef) } : {}),
+      ...(sanitizeVorRef(l.vorRef2) ? { vorRef2: sanitizeVorRef(l.vorRef2) } : {}),
     ...(l.hideKite ? { hideKite: 1 } : {}),
       ...(l.showKite ? { showKite: 1 } : {}),
     ...(l.hideDrift ? { hideDrift: 1 } : {}),
@@ -8095,7 +8341,7 @@ function plateUrl(filename) {
 // them) and images work in the Android WebView, which has no native PDF
 // renderer. The manifest maps each plate → its page count so the viewer knows
 // how many page PNGs to load; the original PDF stays for download.
-const PLATES_VER = '1';   // bump when plates are re-rendered (busts PNG + manifest cache)
+const PLATES_VER = '2';   // bump when plates are re-rendered (busts PNG + manifest cache)
 let _platesManifest = null, _platesManifestPromise = null;
 function loadPlatesManifest() {
   if (_platesManifest) return Promise.resolve(_platesManifest);
@@ -8418,6 +8664,13 @@ function createDraggableModal(titleText, className, onClose, options = {}) {
   const back = document.createElement('div');
   back.className = options.nonBlocking ? 'modal-back flight-plan' : 'modal-back';
   if (options.chartKind) back.dataset.chartModal = options.chartKind;
+  // The airport charts/plates viewer is a full window over the map; opening it dismisses the
+  // point inspector rather than stacking on it (same as the legend key). The freq-table and
+  // altitude-pairs panels are deliberately companions of the open inspector -- you edit a leg's
+  // altitude in the inspector and watch the pairs chart refresh -- so they leave it alone.
+  if (options.chartKind === 'airport-charts' && typeof window.closeInspectorIfOpen === 'function') {
+    window.closeInspectorIfOpen();
+  }
   const box = document.createElement('div');
   box.className = className || 'modal wide';
   // Say what this is. Three hand-built windows (the SIGWX and PWX viewers, the offline
@@ -9388,6 +9641,124 @@ function showStorageModal() {
   modal.show();
 }
 window.showStorageModal = showStorageModal;
+
+// Settings > Memory: the running app's live RAM picture -- the JS heap where the browser
+// reports it, then the counts of what is loaded. It mirrors the Storage window's look (bar +
+// used-of line + breakdown) and reuses its CSS, but reads nothing persistent: a Refresh button
+// re-measures in place, since the heap moves under GC while the window is open. See
+// navMemoryHeap / navMemoryCounts in core.js for the platform note (no heap on iOS WebKit).
+function showMemoryModal() {
+  const fmt = (b) => (typeof navStorageFmtBytes === 'function' ? navStorageFmtBytes(b) : (b + ' B'));
+  // Same bidi guard as the Storage window: a number+unit run ("41 MB", "63%") isolated so the
+  // Hebrew line keeps the figures in order instead of reflowing them under RTL.
+  const ltr = (txt) => {
+    const s = document.createElement('span');
+    s.dir = 'ltr';
+    s.style.unicodeBidi = 'isolate';
+    s.textContent = txt;
+    return s;
+  };
+  const modal = createDraggableModal(S.tbMemory || 'Memory', 'modal');
+  const body = document.createElement('div');
+  body.className = 'storage-modal-body';
+  modal.box.appendChild(body);
+
+  function render() {
+    body.textContent = '';
+    const heap = (typeof navMemoryHeap === 'function') ? navMemoryHeap() : { available: false };
+    const counts = (typeof navMemoryCounts === 'function') ? navMemoryCounts() : {};
+
+    if (heap.available && heap.limit > 0) {
+      const pct = Math.min(100, Math.round(heap.used / heap.limit * 100));
+      // Same bar as Storage: fills and turns amber then red as the heap nears its ceiling.
+      // Colour is never the only signal -- the figure and percent say the same.
+      const bar = document.createElement('div');
+      bar.className = 'storage-bar';
+      const fill = document.createElement('div');
+      fill.className = 'storage-bar-fill' + (pct >= 90 ? ' is-full' : pct >= 70 ? ' is-high' : '');
+      fill.style.width = pct + '%';
+      bar.appendChild(fill);
+      body.appendChild(bar);
+
+      const usedLine = document.createElement('div');
+      usedLine.className = 'storage-used';
+      usedLine.appendChild(ltr(fmt(heap.used)));
+      usedLine.appendChild(document.createTextNode(' ' + (S.storageOf || 'of') + ' '));
+      usedLine.appendChild(ltr(fmt(heap.limit)));
+      usedLine.appendChild(document.createTextNode(' · '));
+      usedLine.appendChild(ltr(pct + '%'));
+      body.appendChild(usedLine);
+    } else {
+      // Dim, never hide: on iOS WebKit there is no heap readout, so the slot stays and says so
+      // rather than vanishing and leaving the window looking broken.
+      const na = document.createElement('p');
+      na.className = 'storage-note memory-heap-na';
+      na.textContent = S.memoryHeapUnavailable || 'Live memory is not reported on this device.';
+      body.appendChild(na);
+    }
+
+    const devGb = (typeof navMemoryDeviceGb === 'function') ? navMemoryDeviceGb() : 0;
+    const note = document.createElement('p');
+    note.className = 'storage-note';
+    note.textContent = (devGb > 0 && typeof S.memoryDeviceNote === 'function')
+      ? S.memoryDeviceNote(devGb) : (S.memoryNote || '');
+    body.appendChild(note);
+
+    // Breakdown: what is loaded in RAM now, each row shown only when it holds something. These
+    // are counts, not bytes -- right-aligned tabular so they line up like the Storage sizes.
+    const rows = [
+      ['waypoints', S.memoryCatWaypoints], ['legs', S.memoryCatLegs],
+      ['notes', S.memoryCatNotes], ['track', S.memoryCatTrack],
+      ['navwp', S.memoryCatNavWp], ['airfields', S.memoryCatAirfields],
+      ['vors', S.memoryCatVors], ['notams', S.memoryCatNotams],
+    ].filter(([k]) => (counts[k] || 0) > 0);
+    const h = document.createElement('div');
+    h.className = 'storage-breakdown-title';
+    h.textContent = S.memoryBreakdownTitle || '';
+    body.appendChild(h);
+    if (rows.length) {
+      const list = document.createElement('div');
+      list.className = 'storage-breakdown';
+      rows.forEach(([k, label]) => {
+        const row = document.createElement('div');
+        row.className = 'storage-row';
+        const name = document.createElement('span');
+        name.className = 'storage-row-name';
+        name.textContent = label || k;
+        const val = ltr(String(counts[k]));
+        val.className = 'storage-row-size';
+        row.appendChild(name);
+        row.appendChild(val);
+        list.appendChild(row);
+      });
+      body.appendChild(list);
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'storage-hint';
+      empty.textContent = S.memoryNothingLoaded || '';
+      body.appendChild(empty);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'storage-actions';
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.className = 'storage-clear-btn';
+    refresh.textContent = S.memoryRefresh || 'Refresh';
+    refresh.onclick = () => render();
+    actions.appendChild(refresh);
+    body.appendChild(actions);
+
+    const hint = document.createElement('p');
+    hint.className = 'storage-hint';
+    hint.textContent = S.memoryHint || '';
+    body.appendChild(hint);
+  }
+
+  render();
+  modal.show();
+}
+window.showMemoryModal = showMemoryModal;
 
 function altitudePairSegmentsForChart() {
   if (legAltitudeDataset && Array.isArray(legAltitudeDataset.segments)) {
@@ -11918,6 +12289,22 @@ function showFplDialog(opts) {
       { label: S.fplTime || 'Departure (local)' });
     const timeEl = timePicker.input;
     dateEl.id = 'fpl-date';
+    // Today and forward only, as in the flight plan's departure date. A date already set
+    // earlier (the plan's departure, opened with "Open anyway") stays as it came; only a new
+    // choice is held to the floor.
+    const fplDateFloor = () => {
+      const n = new Date();
+      const p = v => String(v).padStart(2, '0');
+      dateEl.min = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+      return dateEl.min;
+    };
+    fplDateFloor();
+    dateEl.addEventListener('focus', fplDateFloor);
+    dateEl.addEventListener('pointerdown', fplDateFloor);
+    dateEl.addEventListener('change', () => {
+      const floor = fplDateFloor();
+      if (dateEl.value && dateEl.value < floor) dateEl.value = floor;
+    });
     const utcHint = document.createElement('span');
     utcHint.className = 'fpl-inline-hint';
     utcHint.id = 'fpl-utc-hint';

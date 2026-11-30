@@ -150,8 +150,11 @@ test('the AIRMET and SIGMET toggles say when their feed was updated, as the NOTA
     setMetLayer('airmet', true); setMetLayer('sigmet', true);
     return { off, on: ['airmet', 'sigmet'].map(k => { const e = document.getElementById(k + '-updated'); return e.hidden ? null : e.textContent; }) };
   });
-  expect(got.off).toEqual([true, true]);
-  expect(got.on).toEqual(['Updated 02/10/2026 21:25Z', 'Updated 02/10/2026 21:20Z']);
+  // Shown with the layer off as well (the feed's age is part of deciding to turn it on), and
+  // a feed this old (October) carries the stale caution past metStaleHours.
+  expect(got.off).toEqual([false, false]);
+  expect(got.on[0]).toMatch(/^Updated 02\/10\/2026 21:25Z( \u2014 may be out of date)?$/);
+  expect(got.on[1]).toMatch(/^Updated 02\/10\/2026 21:20Z( \u2014 may be out of date)?$/);
 });
 
 // A neighbouring FIR's warning whose area runs far beyond the region (Jeddah: thunderstorms N of

@@ -505,3 +505,71 @@ test('Share & see during a private share goes public on the spot, with no dialog
   await expect.poll(() => mode(page)).toBe('share');
   await expect.poll(() => page.evaluate(() => NavAid.publicPilots.running())).toBe(true);
 });
+
+// Asked: "an inspector for a NavAid shared location, like ADS-B has". Tapping a pilot opens a
+// read-only panel -- registration, altitude, speed, track, heading, last heard, position -- with
+// Follow; it follows the next fix, and goes when the pilot stops being heard.
+test('tapping a NavAid pilot opens its inspector, which follows its fixes and goes with it', async ({ page }) => {
+  await boot(page);
+  const topic = await page.evaluate(async () => {
+    const F = NavAid.followMe, P = NavAid.publicPilots;
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    window.__k = { signKey: pair.privateKey, verifyB64: F._b64url.from(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))) };
+    const t = 'navaid/public/v1/' + await F._publicIdForKey(window.__k.verifyB64);
+    // Sharing shows our own position, and the panel normally stays shut while it does; a pilot,
+    // like an ADS-B aircraft, is the exception -- they show only while you share (gps.js).
+    map.setView([32.1, 34.9], 10, { animate: false });
+    await P._onMessage(t, await F._publicPacket(window.__k, { reg: '4X-CDO', lat: 32.1, lng: 34.9, af: 3500, kt: 105, mh: 40, trk: 45, t: Date.now() - 1000 }));
+    return t;
+  });
+  const mark = page.locator('.public-pilot-mark');
+  await expect(mark).toHaveAttribute('role', 'button');
+  const box = await mark.boundingBox();
+  expect(Math.max(box.width, box.height)).toBeGreaterThan(0);
+  // The hit area is at least 44 px whatever the icon's size.
+  const hit = await mark.evaluate(el => { const s = getComputedStyle(el, '::before'); return [parseFloat(s.width), parseFloat(s.height)]; });
+  expect(Math.min(...hit)).toBeGreaterThanOrEqual(44);
+  await mark.click();
+  await expect(page.locator('#inspector')).toBeVisible();
+  await expect(page.locator('#insp-title')).toHaveValue('4X-CDO');
+  const rows = await page.locator('#insp-body').innerText();
+  expect(rows).toMatch(/3500 ft/);
+  expect(rows).toMatch(/105 kt/);
+  expect(rows).toMatch(/°M · 045°T/);
+  expect(rows).toMatch(/Last update/);
+  // Follow, then a new fix: the panel reads it and the map keeps the pilot in view.
+  await page.locator('#insp-pilot-follow').click();
+  await expect(page.locator('#insp-pilot-follow')).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(async (t) => {
+    const F = NavAid.followMe;
+    await NavAid.publicPilots._onMessage(t, await F._publicPacket(window.__k, { reg: '4X-CDO', lat: 32.3, lng: 35.0, af: 4500, kt: 110, mh: 40, trk: 45, t: Date.now() }));
+  }, topic);
+  await expect(page.locator('#insp-body')).toContainText('4500 ft');
+  const c = await page.evaluate(() => map.getCenter());
+  expect(Math.abs(c.lat - 32.3)).toBeLessThan(0.01);
+  // The pilot stops sharing: the panel goes.
+  await page.evaluate(async (t) => { await NavAid.publicPilots._onMessage(t, new Uint8Array(0)); }, topic);
+  await expect(page.locator('#inspector')).toBeHidden();
+});
+
+// Asked: "stopping share location should disable sharing". Turning Location off by its button
+// stops Follow me too, with a note, so a link left open never shows a frozen aircraft as current.
+// The simulator still flying one keeps it going.
+test('turning Location off stops Follow me sharing, and says so', async ({ page }) => {
+  await boot(page);
+  await share(page, false);
+  expect(await page.evaluate(() => NavAid.followMe.sharing())).toBe(true);
+  await page.evaluate(() => { window.gpsLiveOn = true; if (typeof refreshGpsLiveButton === 'function') refreshGpsLiveButton(); });
+  await page.evaluate(() => document.getElementById('gps-live').click());
+  await expect.poll(() => page.evaluate(() => NavAid.followMe.sharing())).toBe(false);
+  await expect(page.locator('.toast, #toast, [role="status"]').filter({ hasText: 'Follow me sharing stopped too' }).first()).toBeVisible();
+});
+
+test('with the simulator flying, turning Location off keeps Follow me sharing', async ({ page }) => {
+  await boot(page);
+  await share(page, false);
+  await page.evaluate(() => { window.gpsLiveOn = true; window.simOn = true; });
+  await page.evaluate(() => document.getElementById('gps-live').click());
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => NavAid.followMe.sharing())).toBe(true);
+});

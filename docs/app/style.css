@@ -59,10 +59,12 @@ body.measuring #map .leaflet-pane * { cursor: crosshair; }
 #map.leaflet-dragging .leaflet-grab { cursor: grabbing; }
 /* Flight-plan VOR Radial/DME columns collapse when no reference VOR is set. */
 .flight-table.no-vor .fp-vor-col { display: none; }
+/* VOR2's Radial/DME pair: off until a second reference is tuned. */
+.flight-table.vor2-off .fp-vor2-col { display: none; }
 .flight-table .fp-col-hidden { display: none !important; }
-.fp-vor { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
-.fp-vor-freq { color: #9ad; font-size: 12px; }
-.fp-leg-vor { font-size: 10px; max-width: 56px; margin-inline-end: 3px; vertical-align: middle;
+.fp-vor, .fp-vor-2 { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+.fp-vor-freq, .fp-vor-freq-2 { color: #9ad; font-size: 12px; }
+.fp-leg-vor, .fp-leg-vor2 { font-size: 10px; max-width: 56px; margin-inline-end: 3px; vertical-align: middle;
   background: #2f2b2b; color: #e8e8e8; border: 1px solid #443f3f; border-radius: 3px; }
 .fp-radial-val { white-space: nowrap; }
 
@@ -754,7 +756,10 @@ html[dir="rtl"] #toolbar {
 }
 #toolbar .navtoggle input { cursor: pointer; margin: 0; }
 #toolbar .navtoggle input[type="range"] { flex: 1; width: 0; min-width: 0; }
-#toolbar #vor-ref-row {
+/* VOR 1 and VOR 2 share one layout -- the label above, the select the row's width. VOR 2 was
+   added later without these rules and sat inline beside its label, under a stacked VOR 1. */
+#toolbar #vor-ref-row,
+#toolbar #vor-ref-row-2 {
   align-items: stretch;
   flex-direction: column;
   gap: 3px;
@@ -1481,6 +1486,10 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   border-radius: 50%; background: #ffffff; transition: inset-inline-start 0.15s;
 }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob { background: var(--navaid-mapbtn-on); }
+/* A feed layer's age under its name (ui.js renderQuickLayers): the menu card's Updated line. */
+.quick-layers .ql-name { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+.quick-layers .ql-sub { font-size: 12px; font-weight: 400; opacity: 0.75; unicode-bidi: plaintext; }
+.quick-layers .ql-sub.ql-stale { opacity: 1; font-weight: 600; color: #ffb74d; }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob::after { inset-inline-start: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .quick-layers .ql-knob, .quick-layers .ql-knob::after { transition: none; }
@@ -1564,12 +1573,15 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 }
 .leaflet-control.zulu-clock.dragging { cursor: grabbing; }
 /* Fixed (gist zuluClockMovable off): in the readout stack left of the zoom buttons, always in the
-   slot above the VOR line -- it does not move when that line comes and goes (asked). The wind and
-   SIGMET lines step up past it, so nothing lands on it. Nothing to drag. */
+   slot above the VOR readout -- it does not move when that readout comes and goes (asked). The slot
+   is sized for the TWO-line readout (VOR 1 + VOR 2): at the one-line height the second line ran
+   under the clock. The wind and SIGMET lines step up past it, so nothing lands on it. */
 .leaflet-bottom.leaflet-right .leaflet-control.zulu-clock.zulu-fixed {
   position: absolute;
-  right: var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear));
-  bottom: var(--navaid-zulu-fixed-bottom, 70px);
+  /* 8px more than the readouts below it: at this height the clock sits level with the zoom
+     "+", and the shared clearance left it touching that button. */
+  right: calc(var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear)) + 8px);
+  bottom: var(--navaid-zulu-fixed-bottom, 82px);
   top: auto;              /* the Hebrew top-left default sets these */
   left: auto;
   margin: 0;
@@ -1577,8 +1589,8 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   cursor: default;
   touch-action: auto;
 }
-body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .wind-readout { bottom: 100px; }
-body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .sigmet-readout { bottom: 120px; }
+body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .wind-readout { bottom: 112px; }
+body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .sigmet-readout { bottom: 134px; }
 
 /* GPS recording indicator: a red REC pill with a pulsing white dot, pinned to the top corner
    only while a track records. It was a 30px dark square with a red dot that faded to a quarter
@@ -1724,6 +1736,32 @@ html[dir="rtl"] .leaflet-control.zulu-clock {
 .leaflet-bottom.leaflet-right .vor-readout {
   bottom: 46px;
 }
+/* VOR2's readout line, tinted to echo its distinct map highlight (vorSelectedColor2). A light
+   purple so it reads on the dark readout box in both themes. */
+.vor-readout .vor-readout-2 { color: #c89be0; }
+body.theme-light .vor-readout .vor-readout-2 { color: #7d3ca5; }
+/* Every readout line ends in a fixed-width status slot: a tick within the station's published
+   coverage, a caution triangle beyond it (the line also dims). Same size either way, so the box
+   keeps one width as a point crosses a ring. Shape carries the meaning, not colour alone. */
+/* Each line is a row whose status glyph is pushed to the box's far edge, so the glyphs share one
+   column whatever the text widths -- belt and braces with the padded distance (a 4-letter ident
+   or a line from another source must not push its glyph out of line). Tabular figures keep
+   every digit one width; pre keeps the figure-space padding. */
+.vor-readout { font-variant-numeric: tabular-nums; white-space: pre; }
+.vor-readout > div { display: flex; align-items: center; justify-content: space-between; gap: 3px; }
+.vor-readout .vor-readout-warn { opacity: 0.6; }
+.vor-readout .vor-readout-mark {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  margin-inline-start: 1px;
+}
+.vor-readout .vor-readout-mark .nav-icon { width: 13px; height: 13px; }
+.vor-readout .vor-readout-mark.is-ok { color: #6cc98a; }
+.vor-readout .vor-readout-mark.is-warn { color: #e6b84d; }
+body.theme-light .vor-readout .vor-readout-mark.is-ok { color: #2e8b57; }
+body.theme-light .vor-readout .vor-readout-mark.is-warn { color: #b5791a; }
 .leaflet-bottom.leaflet-right .wind-readout {
   bottom: 66px;
 }
@@ -1997,7 +2035,8 @@ html[dir="rtl"] .ac-settings-body select {
   text-align: start;
   text-align-last: start;
 }
-#toolbar #vor-ref-row select {
+#toolbar #vor-ref-row select,
+#toolbar #vor-ref-row-2 select {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -2282,14 +2321,14 @@ body.theme-light .resize-grip {
    with no ↻ keep a gap the size of one, so their field lines up with the fields that have it. */
 .row input[type="number"].row-num-narrow { width: 78px; }
 .row > input.row-num-narrow:last-child { margin-inline-end: 30px; }
-.vor-radial-row {
+.vor-radial-row, .vor-radial-row-2 {
   justify-content: flex-start;
   /* "VOR Reference" + picker + readout outgrow a default-width inspector: the controls
      then take a line of their own, at the far edge, instead of pushing the readout out. */
   flex-wrap: wrap;
   gap: 4px 10px;
 }
-.vor-radial-row label {
+.vor-radial-row label, .vor-radial-row-2 label {
   flex: 0 0 auto;
   white-space: nowrap;
   unicode-bidi: isolate;
@@ -2306,7 +2345,7 @@ body.theme-light .resize-grip {
   min-width: 0;
   margin-inline-start: auto;
 }
-.vor-radial-row select {
+.vor-radial-row select, .vor-radial-row-2 select {
   /* A fixed 58px fit the VOR idents (2-3 letters: "BGN", "NAT") this control mostly
      shows, but clipped the "— none —" / "— ללא —" placeholder option, which is much
      longer -- reported live as a stray "א —" (the placeholder's own trailing letters,
@@ -2324,7 +2363,10 @@ body.theme-light .resize-grip {
   flex-shrink: 0;
 }
 .row .val.vor-radial-val {
-  min-width: 92px;
+  /* Wide enough for the longest reading ("R-360° / 999.9 NM"), so VOR 1's and VOR 2's
+     rows keep one readout width and their pickers line up -- at 92px a "6.1 NM" fitted
+     while a "55.5 NM" overflowed, and the second row's picker shifted sideways. */
+  min-width: max(92px, 17ch);
   direction: ltr;
   text-align: right;
   white-space: nowrap;
@@ -3118,7 +3160,10 @@ body.printing-plan .ac-custom { display: none !important; }
   }
   body.printing-plan .flight-table {
     width: 100%;
-    table-layout: fixed;
+    /* Sized by content, not by fixed per-position widths: those were pinned with nth-child
+       for the original 14 columns, so a hidden or added column (VOR 2's pair, Freq) shifted
+       them and the last columns got ~0% -- each value printed one character per line. */
+    table-layout: auto;
     margin: 0 0 12px;
     color: #111;
     background: #fff;
@@ -3144,8 +3189,14 @@ body.printing-plan .ac-custom { display: none !important; }
     border: 1px solid #555;
     text-align: start;
     vertical-align: top;
+    /* Figures never break: "R-234" or "13:50" split per character is unreadable. */
+    white-space: nowrap;
+  }
+  /* Only the waypoint names may wrap, and only between words. */
+  body.printing-plan .flight-table .fp-col-from,
+  body.printing-plan .flight-table .fp-col-to {
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   body.printing-plan .flight-table th {
     position: static;
@@ -3160,7 +3211,7 @@ body.printing-plan .ac-custom { display: none !important; }
   body.printing-plan .flight-table td:last-child:empty {
     display: none !important;
   }
-  body.printing-plan .flight-table .fp-vor-col {
+  body.printing-plan .flight-table:not(.no-vor) .fp-vor-col {
     display: table-cell !important;
     font-size: inherit;
     padding: 1px 2px;
@@ -3168,26 +3219,16 @@ body.printing-plan .ac-custom { display: none !important; }
   body.printing-plan .flight-table .fp-col-hidden {
     display: none !important;
   }
-  body.printing-plan .flight-table .fp-vor-col select {
+  body.printing-plan .flight-table .fp-vor-col select,
+  body.printing-plan .flight-table .fp-vor2-col select {
     display: none !important;
   }
-  /* # From To Hdg Dist Speed Alt Time Fuel Cum.time Cum.fuel ETA Radial DME */
-  body.printing-plan .flight-table th:nth-child(1) { width: 3%; }
-  body.printing-plan .flight-table th:nth-child(2),
-  body.printing-plan .flight-table th:nth-child(3) { width: 9%; }
-  body.printing-plan .flight-table th:nth-child(4),
-  body.printing-plan .flight-table th:nth-child(5),
-  body.printing-plan .flight-table th:nth-child(6) { width: 6%; }
-  body.printing-plan .flight-table th:nth-child(7),
-  body.printing-plan .flight-table th:nth-child(8),
-  body.printing-plan .flight-table th:nth-child(9),
-  body.printing-plan .flight-table th:nth-child(11) { width: 7%; }
-  body.printing-plan .flight-table th:nth-child(10) { width: 8%; }
-  body.printing-plan .flight-table th:nth-child(12) { width: 6%; }
-  body.printing-plan .flight-table th:nth-child(13) { width: 9%; }
-  body.printing-plan .flight-table th:nth-child(14) { width: 6%; }
+  body.printing-plan .flight-table .fp-vor2-col {
+    font-size: inherit;
+    padding: 1px 2px;
+  }
   body.printing-plan .fp-radial-val {
-    white-space: normal;
+    white-space: nowrap;
   }
   body.printing-plan .plan-name,
   body.printing-plan .plan-num {
@@ -3273,7 +3314,13 @@ body.printing-plan .ac-custom { display: none !important; }
   /* Flight-plan table is wider than a phone — scroll sideways instead of
      truncating columns. With the narrow default column set (see io.js) plus these
      tighter metrics the flown-by numbers fit without any sideways scroll at all. */
-  .fp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  /* Contained sideways only: overflow-x makes the box a scroller on both axes, and a two-axis
+     contain swallowed every vertical swipe that began on the legs table (the table is as tall as
+     its content, so it had nothing to scroll and might not pass it on). Reported from the APK:
+     "I can only scroll once in the flight plan, next scrolls are ignored" -- the first swipe
+     started above the table, the next ones on it. The panel itself still contains, so nothing
+     reaches the map. */
+  .fp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; overscroll-behavior-y: auto; }
   .fp-scroll table { font-size: 12px; }
   .fp-scroll th,
   .fp-scroll td { padding: 3px 4px; }
@@ -3456,15 +3503,14 @@ body.theme-light .modal.sim-modal #sim-url { border-color: #c6ccd6; background: 
   background: #2e7d32;
   border-color: #2e7d32;
 }
-/* Live ATC radio (atc-radio.js): the same small window as the simulator's. One row per
-   channel -- name, frequency, the state line under them, and Listen / Stop at the row's end
-   (44px, the app's blue; pressed it is the stop). A channel on the air gets a green state. */
+/* ATC-IL radio page embedded in the native app. */
 .modal.atc-modal {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-width: 260px;
-  max-width: min(380px, 92vw);
+  width: min(900px, 94vw);
+  max-width: 94vw;
+  max-height: calc(100dvh - 24px);
 }
 .modal.atc-modal > .sim-modal-title { margin: 0 0 2px; }
 .modal.atc-modal > .atc-note {
@@ -3472,79 +3518,40 @@ body.theme-light .modal.sim-modal #sim-url { border-color: #c6ccd6; background: 
   color: var(--muted);
   font: 400 13px/1.45 system-ui, sans-serif;
 }
-.atc-list { display: grid; gap: 8px; }
-.atc-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "name btn" "state btn";
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+.atc-il-frame {
+  display: block;
+  width: 100%;
+  height: min(72dvh, 720px);
+  min-height: 320px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 8px;
+  background: #1c1e22;
 }
-body.theme-light .atc-row { border-color: #d5dae2; }
-.atc-row .atc-name { grid-area: name; font: 600 15px/1.3 system-ui, sans-serif; }
-.atc-row .atc-state { grid-area: state; min-height: 1.2em; font: 400 12px/1.3 system-ui, sans-serif; color: var(--muted); }
-.atc-row.is-live .atc-state { color: #3ecf83; font-weight: 600; }
-body.theme-light .atc-row.is-live .atc-state { color: #1e7d45; }
-.atc-row .atc-play {
-  grid-area: btn;
-  min-width: 84px;
+.atc-open-provider {
+  align-self: flex-start;
   min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   padding: 0 12px;
-  font: 700 14px/1 system-ui, sans-serif;
   color: #fff;
   background: #1d6fe0;
   border: 1px solid #1d6fe0;
   border-radius: 8px;
-  cursor: pointer;
+  text-decoration: none;
+  font: 700 14px/1 system-ui, sans-serif;
 }
-.atc-row .atc-play:hover { background: #195fc2; border-color: #195fc2; }
-.atc-row .atc-play[aria-pressed="true"],
-.atc-row .atc-play[aria-pressed="true"]:hover { background: #2e7d32; border-color: #2e7d32; }
-.atc-row .atc-play:focus-visible { outline: 3px solid #3d8bfd; outline-offset: 2px; }
-/* In the airfield's window: a small round play button beside the frequency it plays.
-   32px drawn, a 44px touch area around it. Blue ring idle, blue fill connecting (pulsing),
-   green fill live, red ring when the channel would not start. */
-.atc-inline { display: inline-flex; align-items: center; flex-shrink: 0; margin-inline-start: 6px; }
-.atc-inline .atc-play {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  color: #5aa2ff;
-  background: transparent;
-  border: 2px solid #1d6fe0;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+.atc-open-provider:hover { background: #195fc2; border-color: #195fc2; }
+.atc-open-provider:focus-visible { outline: 3px solid #3d8bfd; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .modal.atc-modal {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 14px;
+  }
+  .atc-il-frame { height: 68dvh; min-height: 280px; }
 }
-.atc-inline .atc-play::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
-.atc-inline .atc-play svg { width: 16px; height: 16px; fill: currentColor; }
-.atc-inline .atc-play:hover { background: rgba(29, 111, 224, 0.18); }
-.atc-inline .atc-play:focus-visible { outline: 3px solid #3d8bfd; outline-offset: 2px; }
-.atc-inline .atc-play[aria-pressed="true"] { color: #fff; background: #1d6fe0; }
-.atc-inline.is-live .atc-play,
-.atc-inline.is-live .atc-play:hover { color: #fff; background: #2e7d32; border-color: #2e7d32; }
-.atc-inline.is-connecting .atc-play { animation: atc-pulse 1.1s ease-in-out infinite; }
-.atc-inline.is-offline .atc-play { color: #e5534b; border-color: #e5534b; }
-body.theme-light .atc-inline .atc-play { color: #1d6fe0; }
-body.theme-light .atc-inline .atc-play[aria-pressed="true"],
-body.theme-light .atc-inline.is-live .atc-play { color: #fff; }
-body.theme-light .atc-inline.is-offline .atc-play { color: #c62828; border-color: #c62828; }
-/* The other frequency rows keep the button's space, so every input stays in one column. */
-.comm-section.has-atc .row:not(:has(.atc-inline)) > .val:has(input) { padding-inline-end: 38px; }
-/* English: the button leads the value box (next to the label), so its gap and the reserved space
-   on rows without one sit at the start. */
-.atc-inline.atc-inline-lead { margin-inline-start: 0; margin-inline-end: 6px; }
-/* A frequency value -- play button, frequency box, reset -- is one line, always. As an inline span
-   its parts wrapped onto three lines at the inspector's larger text sizes; the box gives up width
-   first (it holds six characters), the label keeps its word. */
+/* Keep a frequency input and its reset control together in the inspector. */
 .row > .val:has(> .charts-freq-input) {
   display: inline-flex;
   align-items: center;
@@ -3561,54 +3568,10 @@ body.theme-light .atc-inline.is-offline .atc-play { color: #c62828; border-color
    "קלירנס" stood at different places (reported). In Hebrew the free space is on the box's right. */
 html[dir="rtl"] .row:has(> .val > .charts-freq-input) > .val { margin-left: 0; margin-right: auto; }
 .row > .val > .charts-freq-input { flex: 0 1 96px; min-width: 76px; }
-.row > .val > .commchange-freq-reset,
-.row > .val > .atc-inline { flex: 0 0 auto; }
-html:not([dir="rtl"]) .comm-section.has-atc .row:not(:has(.atc-inline)) > .val:has(input) { padding-inline-end: 0; padding-inline-start: 38px; }
-@keyframes atc-pulse { 50% { opacity: 0.55; } }
-@media (prefers-reduced-motion: reduce) { .atc-inline.is-connecting .atc-play { animation: none; } }
-/* On-map launcher: a round button in the bottom-right control column (with zoom and the
-   assistant launcher). Neutral at rest; green and gently pulsing while a channel plays, the
-   same "live" language as the inline airfield buttons. */
-/* Reserve the slot whether or not the button shows, so the gist turning the feature on (after
-   first paint) fills it without shifting the column -- the strict CLS budget needs this. */
+.row > .val > .commchange-freq-reset { flex: 0 0 auto; }
+/* Reserve the slot so the native-only feature gate never shifts the control column after paint. */
 .atc-fab-control { position: relative; min-width: 44px; min-height: 44px; margin-bottom: 8px !important; }
-/* What is playing: a label to the left of the green button (the column is on the right in both
-   languages). Absolute, so it never moves the column; not a target -- the button stops. */
-.atc-fab-now {
-  position: absolute;
-  right: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-  max-width: 46vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 5px 10px;
-  font: 600 13px/1.2 system-ui, sans-serif;
-  color: #fff;
-  background: rgba(20, 18, 18, 0.92);
-  border: 1px solid #2e7d32;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-}
-.atc-fab-now[hidden] { display: none; }
-/* After atcNowLabelSec: only the airfield, on the button's lower edge, at the screen edge -- the
-   full label had sat across the chart's middle (reported). Still absolute: the column never moves. */
-.atc-fab-now.atc-fab-now-badge {
-  right: auto;
-  left: 50%;
-  top: auto;
-  bottom: -7px;
-  transform: translateX(-50%);
-  max-width: 64px;
-  padding: 1px 5px;
-  font: 700 10px/1.25 system-ui, sans-serif;
-  border-radius: 8px;
-  border-color: #fff;
-  background: var(--navaid-mapbtn-live, #1f8a4c);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-}
+/* On-map opener for the embedded ATC-IL page. */
 .atc-fab {
   display: flex;
   align-items: center;
@@ -3651,6 +3614,8 @@ html:not([dir="rtl"]) .comm-section.has-atc .row:not(:has(.atc-inline)) > .val:h
   pointer-events: auto;
   position: absolute;
   margin: 0;
+  /* Keep the plan's own scroll from chaining to the click-through map behind it. */
+  overscroll-behavior: contain;
 }
 /* Chart modals reuse the flight plan's non-blocking backdrop so the map stays pannable
    underneath, and inherited its 2000 with it — below the inspector (2320). Opening the
@@ -4236,7 +4201,8 @@ body.theme-light .route-template-path { color: #1f252c; }
 body.theme-light .route-template-description,
 body.theme-light .route-template-empty { color: #647184; }
 /* Per-leg VOR override dropdown in the flight-plan table — was dark on light. */
-body.theme-light .fp-leg-vor {
+body.theme-light .fp-leg-vor,
+body.theme-light .fp-leg-vor2 {
   color: #1f252c;
   background: #fff;
   border-color: #b8c0cc;
@@ -4389,6 +4355,9 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
 .fp-last-light:empty,
 .fp-last-light-short:empty { display: none; }
 .fp-last-light-short { font-size: 13px; color: #b9b3b3; }
+/* The destination's closing time beside last light (io.js): wraps as one phrase, never "closes"
+   on one line and its time on the next. */
+.fp-field-closes { white-space: nowrap; }
 /* After last light: night, a caution (amber, a moon). Outside the destination's published
    hours: the plan does not work (red, a warning sign). Never colour alone: each has its mark,
    generated in the cells so the CSV still gets a plain clock. */
@@ -4590,6 +4559,16 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
   font-weight: 600;
 }
 .flight-table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+.flight-table th { vertical-align: bottom; }
+/* Desktop: 6 px a side, not 10 -- with up to 18 columns the padding alone was 360 px of the row. */
+body:not(.deck-on) .flight-table th,
+body:not(.deck-on) .flight-table td { padding-left: 6px; padding-right: 6px; }
+/* And a header name may break at a space ("Cum." / "fuel") when the table is short of room; the
+   cells under it never do. The point names fit LLBS / P12 / a 6-letter fix in 6.5em. */
+body:not(.deck-on) .flight-table th { white-space: normal; }
+body:not(.deck-on) .flight-table .plan-name { width: 6.5em; }
+body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3px; }
+.flight-table th .fp-th-unit { display: block; font-weight: 400; opacity: 0.8; }
 .plan-name {
   width: 7.4em;               /* 96px at 13px text, and it grows with a larger phone font */
   font: inherit;
@@ -4615,6 +4594,12 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
   padding: 2px 5px;
 }
 .plan-num:focus { outline: 1px solid #1d6fe0; }
+/* An empty field shows its placeholder ("Unknown" / "לא ידוע"); the number spinner's reserved
+   width cut it to "Unknow" on desktop. No spinner while it is empty -- it comes back with a value. */
+.plan-num:placeholder-shown::-webkit-inner-spin-button,
+.plan-num:placeholder-shown::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* A placeholder is a hint, not a value: regular weight, so "Unknown" fits where the bold took 72 px. */
+.plan-num::placeholder { font-weight: 400; }
 .flight-table tfoot td {
   font-weight: 700;
   border-top: 2px solid #443f3f;
@@ -5240,11 +5225,7 @@ body.theme-light .msa-low .val { color: #c0392b; }
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
 }
-/* The play slot: always there (empty when the station is not one NavAid plays), so the
-   frequencies line up whether or not a row has a button -- the airfield rows do the same. */
 .commchange-option-tune { flex: 0 0 auto; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 8px; }
-.commchange-option-play { flex: 0 0 32px; display: inline-flex; justify-content: center; align-items: center; }
-.commchange-option-play > .atc-inline { margin-inline-start: 0; }
 .commchange-template {
   margin-top: -3px;
   font-size: 11px;
@@ -5343,10 +5324,26 @@ body.theme-light .msa-low .val { color: #c0392b; }
 .map-time[hidden] { display: none !important; }
 /* Nothing time-dependent is switched on: the clock stays put and says so by going quiet,
    rather than vanishing and leaving the pilot to wonder where it went. */
-.map-time.idle { opacity: 0.45; }
+/* Idle: dim, never hide. 0.45 over the whole strip sank the bare slider pill into the chart
+   until it read as gone; 0.6 keeps it plainly there. The slider is disabled, not just greyed,
+   so a dimmed control a pilot can still drag cannot move a look-ahead no layer is reading. */
+.map-time.idle { opacity: 0.6; }
 .map-time.idle #map-time-slider { filter: grayscale(1); }
+/* Keep the track's pill and shadow on the disabled slider -- some engines drop a range's
+   background when it is disabled, which is what left it a faint line on the map. */
+.map-time input[type="range"]:disabled {
+  cursor: not-allowed;
+  background: var(--navaid-ctrl-bg);
+  box-shadow: var(--navaid-ctrl-shadow);
+}
 .map-time input[type="range"] {
-  flex: 0 1 420px;
+  /* Grow to fill AND shrink to nothing (min-width:0): the strip then always exactly fills its
+     padded box, so the readout sits pinned at the dock-side edge and grows INWARD into the
+     slider (never out into the legend dock), and the Now button stays pinned at the far edge.
+     With the readout reserved to its widest below, neither the slider nor Now moves as the hour
+     label changes -- at any width (reported: the Now button moved on a cross-midnight scrub). */
+  flex: 1 1 420px;
+  min-width: 0;
   max-width: 420px;
   accent-color: #0b6fb8;
   background: var(--navaid-ctrl-bg);
@@ -5358,6 +5355,18 @@ body.theme-light .msa-low .val { color: #c0392b; }
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  /* FIX the readout to the width of its widest form -- the cross-midnight readout with its date
+     prefix ("+14h · 11-23 03:00Z", ~132px) -- as a hard box (min == max), not just a floor. A
+     min-width alone still let the box GROW when a device's font rendered the text a hair wider
+     than it measures here, and the centred strip then re-centred and nudged the Now button
+     (reported on desktop). A fixed box can never grow, so the Now button and the slider hold at
+     every width and on every font; overflow is clipped (centred, so symmetric) as a last resort,
+     with ~12px of headroom here before that bites. The grow-and-shrink slider absorbs the box on
+     the inline strip, so the legend dock stays clear. */
+  min-width: 9rem;
+  max-width: 9rem;
+  overflow: hidden;
+  text-align: center;
   padding: 4px 8px;
   border-radius: var(--navaid-ctrl-radius);
   background: var(--navaid-ctrl-bg);
@@ -5548,6 +5557,8 @@ body.theme-light .insp-frame-head { color: #47505c; }
 .hours-line { font-size: 12px; font-weight: 400; line-height: 1.35; margin: 2px 0; }
 .hours-none { opacity: 0.75; font-style: italic; }
 .hours-caveat { font-size: 11px; opacity: 0.8; margin: 2px 0 0; line-height: 1.3; }
+/* The day's last landing, under the title (interact.js): read with the verdict, not in it. */
+.hours-last { font-size: 12px; font-weight: 600; margin: 3px 0 0; line-height: 1.35; }
 .hours-toggle {
   display: block; background: none; border: 0; padding: 4px 0; min-height: 28px;
   font: inherit; font-size: 12px; font-weight: 600; color: #6fb0ff; cursor: pointer;
@@ -5557,8 +5568,12 @@ body.theme-light .hours-toggle { color: #1d6fe0; }
 .hours-src { font-size: 10.5px; opacity: 0.7; margin-top: 3px; }
 .hours-now {
   font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
-  border: 1px solid currentColor; white-space: normal; text-align: end; max-width: 70%;
+  border: 1px solid currentColor; white-space: nowrap; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis;
 }
+/* A pill does not wrap (a rounded pill over two lines left "14:00" alone on the second): when the
+   verdict is longer than the room beside the title, it takes a row of its own under it. */
+.hours-section > .insp-frame-head { flex-wrap: wrap; gap: 4px 8px; }
 .hours-now.is-open { color: #4caf50; }
 .hours-now.is-closed { color: #e0a030; }
 body.theme-light .hours-now.is-open { color: #1b7a32; }
@@ -7703,9 +7718,9 @@ html[data-theme="light"] #insp-body .insp-actions {
   .leaflet-bottom.leaflet-right .wind-readout { bottom: 100px; }
   .leaflet-bottom.leaflet-right .sigmet-readout { bottom: 126px; }
   /* The fixed Zulu clock: always above the VOR line's slot; wind and SIGMET step up past it. */
-  .leaflet-bottom.leaflet-right .zulu-clock.zulu-fixed { --navaid-zulu-fixed-bottom: 104px; }
-  body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .wind-readout { bottom: 134px; }
-  body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .sigmet-readout { bottom: 160px; }
+  .leaflet-bottom.leaflet-right .zulu-clock.zulu-fixed { --navaid-zulu-fixed-bottom: 118px; }
+  body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .wind-readout { bottom: 150px; }
+  body:not(.deck-on) .leaflet-bottom.leaflet-right:has(.zulu-clock.zulu-fixed) .sigmet-readout { bottom: 176px; }
   /* ...and while editing, the six DMS fields were a 22px-tall row. Grow the fields
      vertically only: the row is already 196px wide on a 375px screen, so widening
      them would push it off the edge. */
@@ -8931,9 +8946,10 @@ body.theme-light .parking-preview { color-scheme: light; }
    letter from letter (reported), and the mail it opens is read in a proportional one anyway. */
 /* The modal text is bold; a whole message in bold reads as shouting. */
 .parking-preview { font-size: 12.5px; font-weight: 400; }
-/* An English body is padded into columns, which line up only in a fixed-width face and only
-   unwrapped -- a long value scrolls sideways rather than breaking its row in two. */
-.parking-preview.is-ltr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; white-space: pre; overflow-x: auto; }
+/* An English body is padded into columns, which line up only in a fixed-width face. Rows that
+   fit keep their columns; a longer one (the opening sentence, a long value) wraps rather than
+   running off the box's edge, where on a phone it was simply out of sight. */
+.parking-preview.is-ltr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
 body.theme-light .parking-form select,
 body.theme-light .parking-form input[type="date"],
 body.theme-light .parking-form input[type="time"],
@@ -9159,6 +9175,19 @@ body.deck-on .leaflet-bottom { margin-bottom: calc(var(--navaid-deck-bar-h, 52px
    zoom and the dial in the right-hand column; column-reverse + the reversed DOM order keep
    the top-to-bottom order). On a tall phone the column fits and nothing moves. direction is
    pinned LTR because the corner is physically right in Hebrew too. */
+/* On a short screen (a Samsung flip, split-screen, a landscape phone) the bottom-right control
+   column is a button or two too tall and wraps: a lone audio-alerts (voice) button spilled into a
+   second column LEFT of north-up (reported). Tighten the controls' vertical spacing there to
+   reclaim ~40px, so the stack stays a single right-edge column down to ~560px tall. Shorter than
+   that it still wraps, but two or more together rather than orphaning one. */
+@media (max-height: 680px) {
+  body.deck-on .leaflet-bottom.leaflet-right > .leaflet-control { margin-bottom: 0 !important; }
+  /* Less gap above the column too (the strip + a smaller pad), and drop the map attribution out
+     of the column's height so a non-control line does not push the stack into a second column --
+     it stays pinned at the corner. */
+  body.deck-on .leaflet-bottom.leaflet-right { --navaid-col-top: calc(var(--navaid-deck-strip-h, 46px) + 2px); }
+  body.deck-on .leaflet-bottom.leaflet-right > .leaflet-control-attribution { position: absolute; bottom: 0; right: 0; margin: 0 !important; }
+}
 body.deck-on .leaflet-bottom.leaflet-right {
   --navaid-col-top: calc(var(--navaid-deck-strip-h, 46px) + 8px);
   display: flex;
@@ -9515,6 +9544,18 @@ body:not(.deck-on) .leaflet-bottom { padding-bottom: env(safe-area-inset-bottom,
     max-height: calc(100% - var(--navaid-toolbar-bottom, 58px));
     overflow-y: auto;
   }
+
+  /* The docked inspector (and the export panel that floats opposite it) are NOT modals, so the
+     rule above does not reach them. They anchor to --navaid-inspector-default-top (96 px), which
+     on a tablet with the desktop menubar is under the bar -- and on an iPad the bar wraps onto
+     two rows, so its header (the leg title, the +/- zoom and the x close) hid behind it
+     (reported). Drop an UNDRAGGED inspector to the bar's measured bottom when that is lower. A
+     dragged panel sets its top inline and wins over this; a mouse desktop (fine pointer) centres
+     clear of the bar and is untouched. */
+  html.menubar body:not(.deck-on) #inspector,
+  html.menubar body:not(.deck-on) .modal-back.export-place > .modal.export-floating {
+    top: max(var(--navaid-inspector-default-top, 96px), calc(var(--navaid-toolbar-bottom, 58px) + 8px));
+  }
 }
 
 /* The safety acknowledgement. Deliberately plain: it is read once, and the only thing on it
@@ -9530,6 +9571,52 @@ body:not(.deck-on) .leaflet-bottom { padding-bottom: env(safe-area-inset-bottom,
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.62);
+}
+/* Terms / Privacy opened from the notice, layered ABOVE it (3200) so the acknowledgement
+   stays mounted underneath; a slim bar with a Back button, then the page in an iframe. */
+.disclaimer-doc-back {
+  position: fixed;
+  inset: 0;
+  z-index: 3300;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+.disclaimer-doc-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  background: #15191e;
+  color: #fff;
+}
+.disclaimer-doc-close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #1d6fe0;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.disclaimer-doc-close:focus-visible {
+  outline: 3px solid #9ec5ff;
+  outline-offset: 2px;
+}
+.disclaimer-doc-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.disclaimer-doc-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  background: #fff;
 }
 .modal.disclaimer-modal {
   max-width: min(460px, 92vw);
@@ -10007,6 +10094,7 @@ body.deck-on .modal-back.flight-plan > .modal.wide .fp-scroll {
   flex: none;
   min-height: auto;
   overflow-y: visible;
+  overscroll-behavior-y: auto;          /* vertical swipes on the table scroll the window */
 }
 /* And the Save / My routes pair there is one compact line: the route's name is in the title
    above the plan, not needed again under Save. */
@@ -10017,12 +10105,22 @@ body.deck-on .modal-back.flight-plan > .modal.wide .fp-scroll {
 /* Share dialog: the Public option, and its plain statement of what everyone gets to see. */
 .follow-me-public { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; cursor: pointer; }
 .follow-me-public input { margin-top: 3px; flex: 0 0 auto; }
+/* An empty identifier: the reason under the field (ui.js askFollowMeCode); Share is dimmed. */
+.follow-me-ask-err { font-size: 12px; font-weight: 600; color: #e0a030; margin: 4px 0 6px; line-height: 1.35; }
+body.theme-light .follow-me-ask-err { color: #9a5b00; }
+.follow-me-ask-actions .follow-me-ask-ok:disabled { opacity: 0.45; cursor: not-allowed; }
 .follow-me-public span { display: flex; flex-direction: column; gap: 2px; }
 .follow-me-public small { opacity: 0.75; font-size: 12px; line-height: 1.3; }
 /* Public NavAid pilots: other pilots' aircraft, a shade apart from the one being followed;
    a silent one fades. */
 .public-pilot-mark .follow-me-plane path { fill: #7a4fd6; }
 .public-pilot-mark.public-pilot-stale { opacity: 0.45; }
+/* A pilot is tapped to open its inspector (followme.js select): the mark takes the tap though
+   its pane does not, over a hit area of at least 44 px around the smaller icon. */
+.public-pilot-mark { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.public-pilot-mark::before { content: ''; position: absolute; left: 50%; top: 50%;
+  width: max(44px, 100%); height: max(44px, 100%); transform: translate(-50%, -50%); }
+.public-pilot-mark:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 3px; border-radius: 50%; }
 /* Locked (not sharing publicly): dimmed, still there, and its tooltip says why. */
 /* NavAid pilots: Off / See others / Share & see, one segmented control. The chosen one is filled
    in the toolbar's selected blue (#1d6fe0, as a pressed button);
@@ -10722,8 +10820,28 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
 .fp-aircraft { position: relative; }
 /* The VOR row sits right under the Aircraft row: one separator below both. */
 .fp-aircraft:has(+ .fp-vor-row) { border-bottom: 0; margin-bottom: 0; padding-bottom: 4px; }
-.fp-vor-row { padding-top: 0; }
-.fp-vor-row .fp-vor { margin-left: 0; }
+/* The two VOR pickers stay on one line rather than wrapping: a wrapped second row made the plan
+   panel taller than the phone's frame, and the position restore then clamped it to the top --
+   losing a remembered drag position. They share the width instead of scrolling it: the row used
+   to scroll sideways (overflow-x), which hid VOR 2 past the edge of a phone, and made the row a
+   scroll container that the plan's column could squeeze to nothing -- with the phone's text
+   enlarged it was 11 px tall, under the fuel figures. Each picker keeps its label whole; where the
+   row is short of room its select gives up width (its own text truncates; the list it opens is
+   whole), and where there is room it keeps its natural width rather than stretching. */
+.fp-vor-row { padding-top: 0; flex-wrap: nowrap; overflow: visible; flex-shrink: 0; }
+.fp-vor-row .fp-vor, .fp-vor-row .fp-vor-2 { margin-left: 0; flex: 0 1 auto; min-width: 0; }
+/* Their own width where there is room (a desktop), less only where there is not. */
+.fp-vor-row .fp-vor select, .fp-vor-row .fp-vor-2 select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+/* A picker's label and its MHz never break mid-phrase: on a phone "VOR 2:" became "VOR / 2:". */
+.fp-vor > span, .fp-vor-2 > span { white-space: nowrap; }
+/* On a phone the one line had no room: each select shrank to its arrow and only the MHz showed
+   (reported from the APK: "VOR leaves only freq, not station name"). In the deck the plan window
+   scrolls, so the frame-height reason for one line does not apply: a picker that cannot keep its
+   station name readable goes onto its own line, and its select takes the line's free width. */
+body.deck-on .fp-vor-row { flex-wrap: wrap; row-gap: 6px; }
+body.deck-on .fp-vor-row .fp-vor, body.deck-on .fp-vor-row .fp-vor-2 { flex: 1 1 auto; }
+body.deck-on .fp-vor-row .fp-vor select,
+body.deck-on .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: min(9.5em, 100%); }
 .fp-aircraft .ac-panel { display: contents; }
 #ac-panel-home { display: none; }
 .ac-type-row { display: inline-flex; align-items: center; }
@@ -11191,3 +11309,35 @@ body.deck-on .ac-settings-body select, body.deck-on .ac-settings-body input[type
 #insp-body .rwy-dims-row > label { margin-inline-end: 10px; }
 #insp-body .rwy-dims-row .val { text-align: right; }
 html[dir="rtl"] #insp-body .rwy-dims-row .val { text-align: left; }
+
+/* The waypoint zoom view (.satellite-preview-map) is a second Leaflet map, and the deck's rules for
+   the MAIN map's corners reached into it: the bottom margin for the deck bar, the 12-button flex
+   column and the phone lift of the bottom-left corner. On a phone that stacked zoom, the dial, the
+   reset and the credit line up the middle of a 480 px map, over the place being looked at
+   (reported). Its controls sit in its own corners, as on the desktop. Last in the file on purpose:
+   the main-map rules it undoes are spread through it, and source order settles the ties. */
+body .satellite-preview-map .leaflet-bottom { margin-bottom: 0; padding-bottom: 0; }
+body .satellite-preview-map .leaflet-bottom.leaflet-left { bottom: 0; }
+body.deck-on .satellite-preview-map .leaflet-bottom.leaflet-right {
+  display: block;
+  max-height: none;
+}
+
+/* Phone: a taller zoom view and a compact layer picker. The controls stay the upright 44 px column
+   in the bottom-right corner (the owner chose it over a row along the bottom); the extra height
+   gives the map more room around it. */
+body.deck-on .satellite-preview-map { height: min(68dvh, 640px); }
+body.deck-on .satellite-preview-map .satellite-layer-control { padding: 2px; }
+body.deck-on .satellite-preview-map .satellite-layer-select { font-size: 14px; min-height: 40px; }
+
+/* The zoom view's map sits inside a dialog, never against a screen edge, so the safe-area padding
+   the main map's corners take (.leaflet-top etc., "the unsafe edges") is not its to keep. In the
+   Android app, drawn edge to edge, the status bar's inset pushed the layer picker ~55 px down into
+   the map (reported). */
+body .satellite-preview-map .leaflet-top,
+body .satellite-preview-map .leaflet-bottom,
+body .satellite-preview-map .leaflet-left,
+body .satellite-preview-map .leaflet-right { padding-top: 0; padding-bottom: 0; padding-left: 0; padding-right: 0; }
+/* A NavAid pilot not heard for a while (followme.js dim threshold): its "last heard" reads as a caution. */
+.insp-row-stale .insp-row-val, .insp-row-stale > :last-child { color: #e0a030; font-weight: 700; }
+body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale > :last-child { color: #9a5b00; }

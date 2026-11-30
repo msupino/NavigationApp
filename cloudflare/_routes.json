@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "description": "Which requests run functions/_middleware.js (the tail log). Asset folders are served straight from the static files, so they never count against the Workers request quota. /sw.js and /ota/manifest.json stay static too: _headers (their no-cache) does not apply to a Function's response.",
+  "include": [
+    "/*"
+  ],
+  "exclude": [
+    "/app/*",
+    "/data/*",
+    "/i18n/*",
+    "/assets/*",
+    "/relief/*",
+    "/legacy/*",
+    "/superpowers/*",
+    "/byop/*",
+    "/byop-enr/*",
+    "/adc-img/*",
+    "/ats-img/*",
+    "/circuit-img/*",
+    "/commfail-img/*",
+    "/cvfr-img/*",
+    "/heli-img/*",
+    "/ifr-img/*",
+    "/training-img/*",
+    "/favicon.svg",
+    "/manifest.json",
+    "/sw.js",
+    "/ota/manifest.json"
+  ]
+}
