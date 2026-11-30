@@ -12,7 +12,7 @@ const { execFileSync } = require('child_process');
 
 const root = join(__dirname, '..');
 
-test('cvfr-sheets.py: its selftest passes (gone, replaced, newer, HTML 200, unreachable)', () => {
+test('cvfr-sheets.py: its selftest passes (gone, replaced, newer, unreachable)', () => {
   const out = execFileSync('python3', [join(root, 'scripts/cvfr-sheets.py'), '--selftest'], { encoding: 'utf8' });
   expect(out.trim()).toBe('ok');
 });
