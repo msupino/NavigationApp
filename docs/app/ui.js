@@ -2489,6 +2489,62 @@ window.fitRouteSummary = fitRouteSummary;
 })();
 addEventListener('resize', publishLegendDockWidth);
 
+// The route totals pill (bottom left) and the readouts stacked above the coordinates (bottom
+// right) are placed independently; on a phone they meet. Reported with a screenshot: "VOR hides
+// totals of route" -- the two-line VOR readout sat on the pill's right half. Whenever a readout
+// box overlaps the pill sideways, the pill lifts just clear of it (and of any readout above that
+// one it then meets); with no overlap it stays where the dock puts it. A transform, so nothing
+// else in the dock moves -- the key's button keeps its corner.
+const ROUTE_SUMMARY_READOUT_GAP = 6;
+function liftRouteSummaryClearOfReadouts() {
+  const pill = document.getElementById('route-summary');
+  if (!pill) return;
+  const was = parseFloat(pill.dataset.lift || '0') || 0;
+  const r = pill.getClientRects().length ? pill.getBoundingClientRect() : null;
+  let lift = 0;
+  if (r && r.width) {
+    const boxes = [...document.querySelectorAll('.leaflet-control-container .leaflet-bottom.leaflet-right > *')]
+      .filter(el => el.getClientRects().length)
+      .map(el => el.getBoundingClientRect())
+      .filter(b => b.width && b.height && b.left < r.right && b.right > r.left)
+      .sort((a, b) => b.bottom - a.bottom);
+    // Unlifted position, then step up past each readout it would overlap, lowest first.
+    const top0 = r.top + was, bottom0 = r.bottom + was;
+    for (const b of boxes) {
+      const top = top0 - lift, bottom = bottom0 - lift;
+      if (bottom > b.top - ROUTE_SUMMARY_READOUT_GAP && top < b.bottom + ROUTE_SUMMARY_READOUT_GAP) {
+        lift = bottom0 - (b.top - ROUTE_SUMMARY_READOUT_GAP);
+      }
+    }
+  }
+  lift = Math.max(0, Math.round(lift));
+  if (lift === was) return;
+  pill.dataset.lift = String(lift);
+  pill.style.transform = lift ? 'translateY(' + (-lift) + 'px)' : '';
+}
+window.liftRouteSummaryClearOfReadouts = liftRouteSummaryClearOfReadouts;
+(function watchReadoutsForRouteSummary() {
+  let queued = false;
+  const later = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; liftRouteSummaryClearOfReadouts(); });
+  };
+  const watch = () => {
+    const corner = document.querySelector('.leaflet-control-container .leaflet-bottom.leaflet-right');
+    const pill = document.getElementById('route-summary');
+    if (!corner || !pill) return false;
+    const mo = new MutationObserver(later);
+    mo.observe(corner, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    mo.observe(pill, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(pill);
+    addEventListener('resize', later);
+    later();
+    return true;
+  };
+  if (!watch()) addEventListener('load', watch, { once: true });
+})();
+
 // The key opens and closes from the button (or Escape, or Android Back -- backButtonStep). Closed
 // until asked for: it is the same six symbols every flight, and the totals stay out beside the
 // button either way. The choice is kept on this device.
