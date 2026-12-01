@@ -4,14 +4,49 @@ import { pathToFileURL } from 'node:url';
 
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'));
 
-function retainCompleteCandidate({ candidateFile, liveFile, entries, filter, hasPng }) {
+// How long a chart the new run no longer lists stays published. IMS starts each run at its
+// next valid time, so a run issued at 08:11 local lists 12:00Z onward and the 06:00Z chart --
+// the one in force -- vanished with the previous run (the user, Dec 1: "why old wx charts are
+// gone?"). The previous run's chart for a valid time up to this many hours ago is kept until a
+// newer valid time takes over. PWX steps are 3-6 h apart.
+export const CARRY_HOURS = 6;
+
+// 'dd/mm/yyyy' + 'HH:MM' (Zulu) -> ms, or NaN.
+export function validMs(day, valid) {
+  const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(day || '');
+  const t = /^(\d{2}):(\d{2})$/.exec(valid || '');
+  if (!d || !t) return NaN;
+  return Date.UTC(+d[3], +d[2] - 1, +d[1], +t[1], +t[2]);
+}
+
+// The previous run's entries for valid times the new run does not list and that are still
+// current (valid no more than CARRY_HOURS ago, not in the future: a future time the new run
+// dropped is not ours to keep). Each keeps its own model run; times sort chronologically.
+function carryTimes(newTimes, oldTimes, oldRun, now, hasPng) {
+  const key = t => (t.day || '') + ' ' + (t.valid || '');
+  const have = new Set(newTimes.map(key));
+  const carried = (oldTimes || []).filter(t => {
+    const ms = validMs(t.day, t.valid);
+    return !have.has(key(t)) && ms <= now && now - ms <= CARRY_HOURS * 3600000 && hasPng(t.png);
+  }).map(t => ({ ...t, run: t.run || oldRun || undefined }));
+  return [...carried, ...newTimes].sort((a, b) => {
+    const x = validMs(a.day, a.valid), y = validMs(b.day, b.valid);
+    return (Number.isFinite(x) && Number.isFinite(y)) ? x - y : 0;
+  });
+}
+
+function retainCompleteCandidate({ candidateFile, liveFile, entries, filter, hasPng, carry }) {
   const candidate = readJson(candidateFile);
   const expected = entries(candidate).length;
   const kept = filter(candidate);
   const actual = entries(kept).length;
   if (expected > 0 && actual === expected) {
-    writeFileSync(liveFile, JSON.stringify(kept, null, 1));
-    return { status: 'updated', expected, actual };
+    let out = kept;
+    if (carry && existsSync(liveFile)) {
+      try { out = carry(kept, readJson(liveFile)); } catch (e) { out = kept; }
+    }
+    writeFileSync(liveFile, JSON.stringify(out, null, 1));
+    return { status: 'updated', expected, actual, carried: entries(out).length - actual };
   }
   if (!existsSync(liveFile)) {
     throw new Error(`Incomplete candidate (${actual}/${expected}) and no last-good manifest: ${liveFile}`);
@@ -40,7 +75,7 @@ function walkPngs(dir, out = []) {
 }
 
 export { reportStatus };
-export function finalizeImsManifests(rootDir, pwxCandidateFile, sigwxCandidateFile) {
+export function finalizeImsManifests(rootDir, pwxCandidateFile, sigwxCandidateFile, now = Date.now()) {
   const has = png => existsSync(join(rootDir, png));
   const pwxFile = join(rootDir, 'ims/pwx.json');
   const sigwxFile = join(rootDir, 'ims/sigwx.json');
@@ -53,6 +88,10 @@ export function finalizeImsManifests(rootDir, pwxCandidateFile, sigwxCandidateFi
     filter: doc => ({ ...doc, levels: doc.levels
       .map(level => ({ ...level, times: level.times.filter(time => has(time.png)) }))
       .filter(level => level.times.length) }),
+    carry: (doc, live) => ({ ...doc, levels: doc.levels.map(level => {
+      const old = (live.levels || []).find(l => l.level === level.level);
+      return old ? { ...level, times: carryTimes(level.times, old.times, live.run, now, has) } : level;
+    }) }),
   });
   const sigwx = retainCompleteCandidate({
     candidateFile: sigwxCandidateFile,
@@ -60,6 +99,7 @@ export function finalizeImsManifests(rootDir, pwxCandidateFile, sigwxCandidateFi
     hasPng: has,
     entries: doc => doc.times,
     filter: doc => ({ ...doc, times: doc.times.filter(time => has(time.png)) }),
+    carry: (doc, live) => ({ ...doc, times: carryTimes(doc.times, live.times, live.run, now, has) }),
   });
 
   const finalPwx = readJson(pwxFile);
