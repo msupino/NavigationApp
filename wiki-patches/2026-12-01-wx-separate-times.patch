@@ -1,4 +1,4 @@
-From 021cd97c46a19352c27736f5d93136d88515a5e3 Mon Sep 17 00:00:00 2001
+From 0da3b714e5190139b7a40ebcd971f4a4a6a8d6d2 Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
 Date: Tue, 1 Dec 2026 07:18:41 +0000
 Subject: [PATCH] Weather charts: own Valid time per chart; wind/temp hours in
@@ -10,7 +10,7 @@ Subject: [PATCH] Weather charts: own Valid time per chart; wind/temp hours in
  2 files changed, 16 insertions(+), 8 deletions(-)
 
 diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
-index 65e01c6..84c140a 100644
+index 65e01c6..feb71c7 100644
 --- a/Extra-Layers-he.md
 +++ b/Extra-Layers-he.md
 @@ -198,13 +198,16 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
@@ -18,7 +18,7 @@ index 65e01c6..84c140a 100644
    ברירת מחדל **FL030**.
  - **זמן תוקף** — נבחר אוטומטית לזמן הקרוב ל**עכשיו (זולו)**; נשמר במעבר בין גבהים.
 -  הרשימה (משותפת עם SIGWX) מתרעננת חי: זמני תוקף חדשים מתווספים והבחירה האוטומטית מתקדמת
-+  לרוח/טמפרטורה יש רשימת **זמן תוקף** משלה (מתחת ל**הצג רוח/טמפרטורה**, מוצגת גם כשהמפה כבויה), נפרדת מזו של SIGWX,
++  לרוח/טמפרטורה יש רשימת **זמן תוקף** משלה (מעל **הצג רוח/טמפרטורה**, מוצגת גם כשהמפה כבויה), נפרדת מזו של SIGWX,
 +  כי שתי ההזנות אינן מפרסמות את אותן שעות: כל רשימה מציגה רק את המפות שלה. הרשימה מתרעננת חי: זמני תוקף חדשים מתווספים והבחירה האוטומטית מתקדמת
    ככל שזמן הזולו חולף — ללא רענון דף — בעוד זמן שבחרת בעצמך נשמר, ומשוחרר רק אם פג מההזנה.
  - **שקיפות** קבועה על 60% לשתי מפות מזג האוויר (רוח/טמפרטורה ו-SIGWX); אין לה מחוון בתפריט.
@@ -37,13 +37,13 @@ index 65e01c6..84c140a 100644
  
  מתג **הצג SIGWX** מציג מעל המפה את מפת מזג האוויר המשמעותי (גובה נמוך) לפי זמן
 -תוקף (גם נבחר אוטומטית לזמן הקרוב).
-+תוקף (גם נבחר אוטומטית לזמן הקרוב). ל-SIGWX יש רשימת **זמן תוקף** משלה מתחת למתג (מוצגת גם כשהמפה כבויה), עם מפות
++תוקף (גם נבחר אוטומטית לזמן הקרוב). ל-SIGWX יש רשימת **זמן תוקף** משלה מעל המתג (מוצגת גם כשהמפה כבויה), עם מפות
 +SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליון הקרוב לשעה.
  
  - המפה מפוצלת לשניים: **מסגרת המפה** ממוקמת גאוגרפית מעל ישראל (מיושרת לשדות
    LLHA, LLBS ו-LLIB), ו**המקרא** — כותרת זמן התוקף מעל טבלת מזג האוויר, בלי הנייר
 diff --git a/Extra-Layers.md b/Extra-Layers.md
-index f712e37..10af141 100644
+index f712e37..47becb1 100644
 --- a/Extra-Layers.md
 +++ b/Extra-Layers.md
 @@ -224,16 +224,18 @@ the map.
@@ -53,7 +53,7 @@ index f712e37..10af141 100644
 -  period is kept when you switch level. The dropdown (shared with SIGWX) refreshes
 -  live: newly published valid times are added and the auto-selection advances as
 +  period is kept when you switch level. Wind/temp has its **own Valid time** dropdown
-+  (under **Show wind/temp**, shown with the chart on or off), separate from SIGWX's, since the two feeds do not publish the
++  (above **Show wind/temp**, shown with the chart on or off), separate from SIGWX's, since the two feeds do not publish the
 +  same hours: each lists only its own charts. It refreshes live: newly published valid times are added and the auto-selection advances as
    Zulu passes — no page reload — while a time you pick yourself is left alone, and
    is only released if it ages out of the feed.
@@ -75,7 +75,7 @@ index f712e37..10af141 100644
  Toggle **Show SIGWX** to overlay the IMS low-level significant-weather
 -prog-chart on the map by valid time (also auto-set to nearest now).
 +prog-chart on the map by valid time (also auto-set to nearest now). SIGWX has its **own
-+Valid time** dropdown under the toggle (shown with the chart on or off), listing only SIGWX charts; the map clock moves both
++Valid time** dropdown above the toggle (shown with the chart on or off), listing only SIGWX charts; the map clock moves both
 +charts to the sheet nearest the hour.
  
  - The chart is split into two: the **map frame** is georeferenced over Israel
