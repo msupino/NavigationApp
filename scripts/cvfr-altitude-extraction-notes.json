@@ -647,6 +647,16 @@
       "evidence": "Ben Gurion/PARDS direct north-south route shows 1200 on the line. Treat both directions as 1200; nearby PARDS-area arrows belong to adjacent branches."
     },
     {
+      "segment": "LLMZ-ZOHAR",
+      "from": "LLMZ",
+      "to": "ZOHAR",
+      "inboundAltitude": 3500,
+      "outboundAltitude": 4000,
+      "status": "candidate",
+      "chart": "CVFR South 2/25 (2 Oct 2025)",
+      "evidence": "The landing leg Masada-Neve Zohar runs straight through MMORR. The tags on that line are 3500 southbound and 4000 northbound, the same pair LLMZ-MMORR and MMORR-ZOHAR carry, so this leg takes them too (2/25)."
+    },
+    {
       "segment": "LLRS-NTAIM",
       "from": "LLRS",
       "to": "NTAIM",

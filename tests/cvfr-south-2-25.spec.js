@@ -1,8 +1,8 @@
 // @ts-check
 // The South CVFR route data was re-read against the CAA's sheet 2/25 (2 Oct 2025), which replaced
 // 1/23. scripts/cvfr-sign-check.py lists the legs whose yellow altitude tags disagree with the
-// graph; these five were wrong on both editions (a double-ended tag read as an arrow, a
-// neighbouring leg's tag, two rows seeded from an airway table) or were still a placeholder.
+// graph; four were wrong on both editions (a double-ended tag read as an arrow, a neighbouring
+// leg's tag, two rows seeded from an airway table) and two were still placeholders.
 // Data only: no browser, no network.
 const { test, expect } = require('./_setup');
 const { readFileSync } = require('fs');
@@ -26,6 +26,7 @@ const READ = [
   ['LLHB', 'NASIH', 2000, 2000],     // one tag pointed at both ends
   ['LLOV', 'SIZFN', 3500, 3000],
   ['LLER', 'SAMAR', 3000, 2500],     // was an unknown placeholder
+  ['LLMZ', 'ZOHAR', 3500, 4000],     // was an unknown placeholder; runs straight through MMORR
 ];
 
 for (const [a, b, there, back] of READ) {

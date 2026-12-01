@@ -36,6 +36,8 @@ Things the 2/25 South pass taught:
   carry one each; reading them as arrows had given them a different altitude for the return.
 - A yellow oval with a small arrow at MYTAR, MMORR and ZOHAR is a holding pattern, not a leg's
   tag. The checker skips it.
+- A leg that runs straight through another point (LLMZ-ZOHAR through MMORR) takes the tags on
+  that line, which its two shorter legs also carry.
 - A changed distance label is not proof the leg moved. 2/25 prints LLNV-DIMON as 7.8 (1/23:
   8.7, our coordinates 8.76) and ARRAD-LLNV as 9.5 (1/23 and our coordinates: 10.1). Keep
   `chartDistanceNm` unless the endpoints moved; `tests/route-graph.spec.js` holds it within

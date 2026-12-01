@@ -260,7 +260,8 @@ def selftest():
     ok = len(found) == 2 and len(ovals) == 1
     arrow, both = found if ok else ({}, {})
     ok = ok and arrow['dx'] > 0.9 and not arrow['both'] and both['both']
-    ovals[0]['val'] = 4000 if ovals else None
+    if ovals:
+        ovals[0]['val'] = 4000
     ok = ok and edge_tags(ovals, (200, 45), (380, 45)) == ([], [])                       # oval: ignored
     ok = ok and tag_value(arrow, [('30', 85, 60), ('00', 115, 60)]) == 3000
     ok = ok and tag_value(arrow, [('35', 85, 60), ('00', 115, 60), ('7', 300, 10)]) == 3500

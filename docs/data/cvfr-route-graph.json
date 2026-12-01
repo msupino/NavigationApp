@@ -4730,12 +4730,12 @@
       },
       {
         "to": "LLMZ",
-        "inboundAltitude": null,
-        "outboundAltitude": null,
+        "inboundAltitude": 4000,
+        "outboundAltitude": 3500,
         "distanceNm": 10.74,
         "chartDistanceNm": 10.7,
-        "status": "unknown",
-        "source": "missing link on a published route: Masada to Neve Zohar -- the leg flown when the route LANDS at Masada, distinct from the ENGDI-MMORR-ZOHAR overflight. Distance computed from our own coordinates; altitudes not read from the chart yet."
+        "status": "candidate",
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026: MMORR lies on this line, and its tags (3500 southbound, 4000 northbound) are the ones LLMZ-MMORR and MMORR-ZOHAR carry"
       },
       {
         "to": "MMORR",
@@ -4979,12 +4979,12 @@
       },
       {
         "to": "ZOHAR",
-        "inboundAltitude": null,
-        "outboundAltitude": null,
+        "inboundAltitude": 3500,
+        "outboundAltitude": 4000,
         "distanceNm": 10.74,
         "chartDistanceNm": 10.7,
-        "status": "unknown",
-        "source": "missing link on a published route: Masada to Neve Zohar -- the leg flown when the route LANDS at Masada, distinct from the ENGDI-MMORR-ZOHAR overflight. Distance computed from our own coordinates; altitudes not read from the chart yet."
+        "status": "candidate",
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026: MMORR lies on this line, and its tags (3500 southbound, 4000 northbound) are the ones LLMZ-MMORR and MMORR-ZOHAR carry"
       }
     ],
     "LLNV": [
