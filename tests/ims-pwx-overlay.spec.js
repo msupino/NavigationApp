@@ -30,7 +30,7 @@ const MANIFEST = {
 
 async function boot(page, { withManifest, manifest } = { withManifest: true }) {
   await page.route(PNG_RE, r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
-  // Keep the shared #wx-time dropdown deterministic — the SIGWX feed also
+  // Keep the shared #ims-pwx-time dropdown deterministic — the SIGWX feed also
   // populates it, so stub it out in this PWX-focused spec.
   await page.route(/ims-data\/ims\/sigwx\.json/, r => r.fulfill({ status: 404, body: '' }));
   await page.route(/ims-data\/ims\/sigwx\.json/, r => r.fulfill({ status: 404, body: '' }));
@@ -55,7 +55,7 @@ test('manifest reveals the control and populates levels', async ({ page }) => {
   const levels = await page.locator('#ims-pwx-level option').allTextContents();
   expect(levels).toEqual(['FL030', 'FL180']);   // lowest altitude first (default)
   // Times follow the selected level.
-  const times = await page.locator('#wx-time option').allTextContents();
+  const times = await page.locator('#ims-pwx-time option').allTextContents();
   expect(times.length).toBe(2);
   expect(times[0]).toContain('12:00');
   // Model run time (from the chart filename) shown in the control.
@@ -81,9 +81,9 @@ test('changing the level keeps the selected valid time', async ({ page }) => {
   await page.locator('#ims-pwx-cb').check();
   // Selected by LABEL: the option value carries the day too ("21/06/2026|18:00"), because
   // PWX and SIGWX can offer the same clock time on different days.
-  await page.locator('#wx-time').selectOption({ label: '21/06/2026 18:00Z' });
+  await page.locator('#ims-pwx-time').selectOption({ label: '21/06/2026 18:00Z' });
   await page.locator('#ims-pwx-level').selectOption('50');      // switch FL (FL180 also has 18:00)
-  expect(await page.locator('#wx-time').inputValue()).toContain('18:00');
+  expect(await page.locator('#ims-pwx-time').inputValue()).toContain('18:00');
   await expect(page.locator('.leaflet-overlay-pane img.leaflet-image-layer'))
     .toHaveAttribute('src', /ims\/pwx\/50\/1800\.png/);
 });
@@ -92,14 +92,14 @@ test('overlay on/off + selection persists across reload', async ({ page }) => {
   await boot(page);
   await page.locator('#ims-pwx-cb').check();
   await page.locator('#ims-pwx-level').selectOption('50');
-  await page.locator('#wx-time').selectOption({ label: '21/06/2026 18:00Z' });
+  await page.locator('#ims-pwx-time').selectOption({ label: '21/06/2026 18:00Z' });
   await expect(page.locator('.leaflet-overlay-pane img.leaflet-image-layer')).toHaveCount(1);
   await page.reload();
   await page.waitForFunction(() => document.getElementById('ims-pwx') && !document.getElementById('ims-pwx').hidden);
   // Restored: toggle on, same level/time, overlay re-added.
   await expect(page.locator('#ims-pwx-cb')).toBeChecked();
   expect(await page.locator('#ims-pwx-level').inputValue()).toBe('50');
-  expect(await page.locator('#wx-time').inputValue()).toContain('18:00');
+  expect(await page.locator('#ims-pwx-time').inputValue()).toContain('18:00');
   await expect(page.locator('.leaflet-overlay-pane img.leaflet-image-layer'))
     .toHaveAttribute('src', /ims\/pwx\/50\/1800\.png/);
 });
@@ -204,7 +204,7 @@ test('the model-run readout follows the selected chart', async ({ page }) => {
   await page.locator('#ims-pwx-cb').check();
   await page.locator('#ims-pwx-level').selectOption('90');
   const pick = v => page.evaluate(v => {
-    const s = document.getElementById('wx-time');
+    const s = document.getElementById('ims-pwx-time');
     const o = [...s.options].find(o => o.textContent.includes(v));
     s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true }));
   }, v);

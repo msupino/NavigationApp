@@ -49,7 +49,49 @@ export function makeFetchJson({ fetchImpl = fetch, delay = sleep } = {}) {
   };
 }
 
+// Chronological: 'dd/mm/yyyy' + 'HH:MM'. By valid alone tomorrow's 00:00 sorted first.
+const chrono = (a, b) => {
+  const k = t => String(t.day || '').split('/').reverse().join('') + t.valid;
+  return k(a).localeCompare(k(b));
+};
 const abs = f => (f.startsWith('http') ? f : IMS + f);
+
+// IMS lists only its newest PWX run, and each run starts at its NEXT valid time: the run
+// issued 08:11 lists 12:00Z onward, so the 03:00Z and 06:00Z charts in force vanished from the
+// list (Dec 1: "cant get the 6am Z from ims ?", "get 3am as well"). The older runs' PDFs stay
+// on the server under their own run stamp, so a valid hour up to BACKFILL_HOURS ago that the
+// newest run skips is taken from the latest earlier run (12 h apart) that has it.
+export const BACKFILL_HOURS = 6;
+const PWX_HOURS = [0, 3, 6, 12, 18];
+const RUN_STEP_H = 12;
+const stamp = d => d.toISOString().replace(/[-:T]/g, '').slice(0, 12);       // YYYYMMDDHHMM
+const fromStamp = s => Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12));
+const ddmmyyyy = d => [d.getUTCDate(), d.getUTCMonth() + 1].map(n => String(n).padStart(2, '0')).join('/') + '/' + d.getUTCFullYear();
+const hhmm = d => String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+
+// Is there a PDF at this URL? IMS answers some missing files with an empty HTML 200, so only
+// a PDF content type counts. One byte is fetched; nothing throws.
+export function makeProbePdf({ fetchImpl = fetch } = {}) {
+  return async url => {
+    try {
+      const r = await fetchImpl(url, { headers: { ...UA, Range: 'bytes=0-0' }, signal: AbortSignal.timeout(20000) });
+      return r.ok && /pdf/i.test(r.headers.get('content-type') || '');
+    } catch (e) { return false; }
+  };
+}
+
+// The valid hours, newest last, from BACKFILL_HOURS ago up to now.
+function recentSlots(nowMs) {
+  const out = [];
+  for (let back = 1; back >= 0; back--) {
+    const day = new Date(nowMs - back * 86400000);
+    for (const h of PWX_HOURS) {
+      const t = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h);
+      if (t <= nowMs && nowMs - t <= BACKFILL_HOURS * 3600000) out.push(new Date(t));
+    }
+  }
+  return out;
+}
 
 // The sanitiser collapses every run of unsafe characters to one '-', so two different
 // source PDFs can reduce to the same name -- and then one silently overwrites the other,
@@ -74,7 +116,8 @@ function makeSourceStem() {
 // Every manifest entry gets exactly one download job, so an incomplete download is the only
 // way a candidate can come up short. `out` is the path relative to the ims-data root, i.e.
 // the manifest's `png` prefixed with the clone directory.
-export async function buildImsChartJobs({ fetchJson, now = () => new Date(), log = console.error } = {}) {
+export async function buildImsChartJobs({ fetchJson, probePdf = null, now = () => new Date(),
+  log = console.error } = {}) {
   const get = fetchJson || makeFetchJson();
   const sourceStem = makeSourceStem();
   const jobs = [];
@@ -100,8 +143,32 @@ export async function buildImsChartJobs({ fetchJson, now = () => new Date(), log
       entry.times.push({ valid: t, day: times[t].day || '', png });
       jobs.push({ url: abs(f), out: 'ims/' + png, mode: 'pwx' });
     }
-    entry.times.sort((a, b) => a.valid.localeCompare(b.valid));
+    entry.times.sort(chrono);
     if (entry.times.length) pwx.levels.push(entry);
+  }
+  // Backfill the hours in force that the newest run skips (see BACKFILL_HOURS). Only with a
+  // probe: the CLI passes one; tests pass a stub, so they never reach ims.gov.il.
+  if (probePdf && /^\d{12}$/.test(pwx.run)) {
+    const runMs = fromStamp(pwx.run);
+    for (const entry of pwx.levels) {
+      const have = new Set(entry.times.map(t => t.day + ' ' + t.valid));
+      for (const slot of recentSlots(now().getTime())) {
+        const day = ddmmyyyy(slot), valid = hhmm(slot);
+        if (have.has(day + ' ' + valid)) continue;
+        for (const back of [1, 2]) {
+          const run = stamp(new Date(runMs - back * RUN_STEP_H * 3600000));
+          if (fromStamp(run) > slot.getTime()) continue;     // a run cannot forecast its past
+          const f = `/sites/default/files/ims_data/map_images/PWX/PWX_${run}_${entry.level}_${stamp(slot)}.pdf`;
+          if (!(await probePdf(abs(f)))) continue;
+          const png = `ims/pwx/${entry.level}/${sourceStem(f)}.png`;
+          entry.times.push({ valid, day, png, run });
+          jobs.push({ url: abs(f), out: 'ims/' + png, mode: 'pwx' });
+          log('pwx backfill:', entry.level, day, valid, 'from run', run);
+          break;
+        }
+      }
+      entry.times.sort(chrono);
+    }
   }
   pwx.levels.sort((a, b) => Number(a.level) - Number(b.level));
 
@@ -146,5 +213,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error('usage: build-ims-chart-jobs.mjs <pwx.json> <sigwx.json> <jobs.tsv>');
     process.exit(2);
   }
-  await writeImsChartJobs({ pwxFile, sigwxFile, jobsFile });
+  await writeImsChartJobs({ pwxFile, sigwxFile, jobsFile, probePdf: makeProbePdf() });
 }
