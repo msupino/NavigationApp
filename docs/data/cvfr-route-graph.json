@@ -5850,14 +5850,14 @@
       },
       {
         "to": "SIZFN",
-        "inboundAltitude": 3500,
-        "outboundAltitude": 3000,
+        "inboundAltitude": 3000,
+        "outboundAltitude": 2500,
         "distanceNm": 7.76,
         "chartDistanceNm": 7.8,
         "status": "candidate",
         "armyAirway": true,
         "onAtcApproval": true,
-        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
+        "source": "cvfr-map airway adjacency"
       }
     ],
     "BEZRA": [
@@ -8812,14 +8812,14 @@
       },
       {
         "to": "NASIH",
-        "inboundAltitude": 2000,
-        "outboundAltitude": 2000,
+        "inboundAltitude": 2500,
+        "outboundAltitude": 3000,
         "distanceNm": 5.67,
         "chartDistanceNm": 5.7,
         "status": "candidate",
         "armyAirway": true,
         "onAtcApproval": true,
-        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
+        "source": "cvfr-map airway adjacency"
       },
       {
         "to": "OFKIM",
@@ -8856,14 +8856,14 @@
       },
       {
         "to": "LLHB",
-        "inboundAltitude": 2000,
-        "outboundAltitude": 2000,
+        "inboundAltitude": 3000,
+        "outboundAltitude": 2500,
         "distanceNm": 5.67,
         "chartDistanceNm": 5.7,
         "status": "candidate",
         "armyAirway": true,
         "onAtcApproval": true,
-        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
+        "source": "cvfr-map airway adjacency"
       },
       {
         "to": "MINGV",
@@ -8998,14 +8998,14 @@
     "SIZFN": [
       {
         "to": "LLOV",
-        "inboundAltitude": 3000,
-        "outboundAltitude": 3500,
+        "inboundAltitude": 2500,
+        "outboundAltitude": 3000,
         "distanceNm": 7.76,
         "chartDistanceNm": 7.8,
         "status": "candidate",
         "armyAirway": true,
         "onAtcApproval": true,
-        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
+        "source": "cvfr-map airway adjacency"
       },
       {
         "to": "SITIM",

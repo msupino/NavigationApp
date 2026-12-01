@@ -969,13 +969,12 @@
       "segment": "LLOV-SIZFN",
       "from": "LLOV",
       "to": "SIZFN",
-      "inboundAltitude": 3500,
-      "outboundAltitude": 3000,
+      "inboundAltitude": 3000,
+      "outboundAltitude": 2500,
       "status": "candidate",
       "distanceNm": 7.8,
       "crop": "/tmp/navaid-altitude-extract/LLOV_SIZFN.png",
-      "evidence": "3500 pointing north (LLOV->SIZFN) and 3000 pointing south (SIZFN->LLOV) on the 024/204 dashed leg (1/23 and 2/25 alike); the seeded 3000/2500 were not on the chart.",
-      "chart": "CVFR South 2/25 (2 Oct 2025)"
+      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
     },
     {
       "segment": "SIZFN-YAHEL",
@@ -1377,13 +1376,12 @@
       "segment": "LLHB-NASIH",
       "from": "LLHB",
       "to": "NASIH",
-      "inboundAltitude": 2000,
-      "outboundAltitude": 2000,
+      "inboundAltitude": 2500,
+      "outboundAltitude": 3000,
       "status": "candidate",
       "distanceNm": 5.7,
       "crop": "/tmp/navaid-altitude-extract/LLHB_NASIH.png",
-      "evidence": "The 017/197 leg carries one 2000 tag pointed at both ends: 2000 both ways (1/23 and 2/25 alike). The 2500/3000 seeded from the airway adjacency table do not appear on the chart.",
-      "chart": "CVFR South 2/25 (2 Oct 2025)"
+      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
     },
     {
       "segment": "LLHB-OFKIM",

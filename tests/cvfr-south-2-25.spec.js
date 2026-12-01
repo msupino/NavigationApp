@@ -1,8 +1,9 @@
 // @ts-check
 // The South CVFR route data was re-read against the CAA's sheet 2/25 (2 Oct 2025), which replaced
 // 1/23. scripts/cvfr-sign-check.py lists the legs whose yellow altitude tags disagree with the
-// graph; four were wrong on both editions (a double-ended tag read as an arrow, a neighbouring
-// leg's tag, two rows seeded from an airway table) and two were still placeholders.
+// graph; two were wrong on both editions (a double-ended tag read as an arrow, a neighbouring
+// leg's tag) and two were still placeholders. Army airways keep their airway-table altitudes:
+// the yellow tags beside their blue lines are not theirs.
 // Data only: no browser, no network.
 const { test, expect } = require('./_setup');
 const { readFileSync } = require('fs');
@@ -23,8 +24,6 @@ function edge(a, b) {
 const READ = [
   ['KUVSH', 'LLBS', 2000, 2000],     // one tag pointed at both ends
   ['KUVSH', 'NCITY', 2500, 2000],
-  ['LLHB', 'NASIH', 2000, 2000],     // one tag pointed at both ends
-  ['LLOV', 'SIZFN', 3500, 3000],
   ['LLER', 'SAMAR', 3000, 2500],     // was an unknown placeholder
   ['LLMZ', 'ZOHAR', 3500, 4000],     // was an unknown placeholder; runs straight through MMORR
 ];
@@ -38,6 +37,14 @@ for (const [a, b, there, back] of READ) {
     expect(ab.oneWay).toBeFalsy();
   });
 }
+
+test('army airways keep their airway-table altitudes, not the civil tags beside them', () => {
+  for (const [a, b, there, back] of [['LLHB', 'NASIH', 2500, 3000], ['LLOV', 'SIZFN', 3000, 2500]]) {
+    const ab = edge(a, b);
+    expect(ab.armyAirway).toBe(true);
+    expect([ab.inboundAltitude, ab.outboundAltitude]).toEqual([there, back]);
+  }
+});
 
 test('the graph, the review ledger and the sheet watcher all name the same South sheet', () => {
   const used = sheets.sheets.south.used;

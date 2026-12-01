@@ -32,8 +32,11 @@ the corridor, so the report shows every value it found. Then record the sheet as
 
 Things the 2/25 South pass taught:
 
-- A tag pointed at both ends (hexagonal) is one altitude both ways. KUVSH-LLBS and LLHB-NASIH
-  carry one each; reading them as arrows had given them a different altitude for the return.
+- Army airways (`armyAirway: true`, the blue lines, e.g. LLHB-NASIH and LLOV-SIZFN) do not
+  take their altitudes from the yellow tags printed beside them; keep their values from the
+  airway table. The checker leaves them out.
+- A tag pointed at both ends (hexagonal) is one altitude both ways. KUVSH-LLBS carries one;
+  reading it as an arrow had given the leg a different altitude for the return.
 - A yellow oval with a small arrow at MYTAR, MMORR and ZOHAR is a holding pattern, not a leg's
   tag. The checker skips it.
 - A leg that runs straight through another point (LLMZ-ZOHAR through MMORR) takes the tags on

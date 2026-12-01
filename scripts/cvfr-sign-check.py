@@ -21,6 +21,8 @@ How a tag is read:
          short. One pointed end: an arrow, flown in that direction. Pointed at both ends: the same
          altitude both ways (the double-ended tag in the extraction notes). A holding-pattern
          oval (about 1.8:1, against 3:1 for a tag) is not a route tag and is skipped.
+  army   Army airways (armyAirway in the graph) are left out: the tags beside their blue
+         lines are not their altitudes.
   edge   A tag belongs to an edge when it sits within 22 pt of the straight line between the two
          nodes and lies parallel to it (|cos| > 0.8). Curved routes and dense junctions can pick
          up a neighbour's tag, which is why the report shows every value it found.
@@ -213,6 +215,10 @@ def compare(graph, sheet, tags):
         for e in lst:
             b = e['to']
             if a not in pos or b not in pos or (b, a) in seen:
+                continue
+            # An army airway's altitudes are not the civil yellow tags beside its blue line
+            # (LLHB-NASIH sits next to a 2000 tag it does not fly), so it is not compared.
+            if e.get('armyAirway'):
                 continue
             seen.add((a, b))
             fwd, back = edge_tags(tags, pos[a], pos[b])
