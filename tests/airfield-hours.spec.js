@@ -219,3 +219,24 @@ test('the verdict follows the time slider', async ({ page }) => {
   await slide(0);                                          // back to live
   expect((await readHours(page)).pill).toBe('Within published hours · until 14:00');
 });
+
+// Reported: "בתוך שעות הפעילות המפורסמות · עד ..." -- the verdict was cut off with an ellipsis,
+// hiding the part a pilot reads it for. It now wraps inside the panel; nothing is clipped.
+for (const lang of ['he', 'en']) {
+  test(`the hours verdict wraps instead of being cut off (${lang}, desktop panel)`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await boot(page, lang, '2026-12-02T12:30:00Z');
+    await open(page, 'LLMG');
+    await page.waitForFunction(() => { const p = document.querySelector('#insp-body .hours-now'); return p && !p.hidden; });
+    const m = await page.evaluate(() => {
+      const p = document.querySelector('#insp-body .hours-now');
+      const cs = getComputedStyle(p);
+      return { scroll: p.scrollWidth, client: p.clientWidth, ellipsis: cs.textOverflow, ws: cs.whiteSpace,
+        right: p.getBoundingClientRect().right, panelRight: p.closest('.hours-section').getBoundingClientRect().right };
+    });
+    expect(m.scroll).toBeLessThanOrEqual(m.client + 1);
+    expect(m.ellipsis).not.toBe('ellipsis');
+    expect(m.ws).not.toBe('nowrap');
+    expect(m.right).toBeLessThanOrEqual(m.panelRight + 1);
+  });
+}
