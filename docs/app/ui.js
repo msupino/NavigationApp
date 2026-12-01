@@ -14888,31 +14888,16 @@ const NavWxTime = (function () {
 }());
 
 
-// Shared opacity for the IMS weather-chart overlays — one #wx-opacity slider
-// fades both the wind/temp (PWX) and SIGWX overlays. Single owner: seeds the
-// default / persisted value, drives the label + reset, and notifies both
-// overlays on change.
+// Opacity of the IMS weather-chart overlays (wind/temp PWX and SIGWX). There is no slider in
+// the menu: the value is the gist tunable wxOpacity (default 0.6), read at the point of use, so
+// a value pushed from the gist applies on the next draw. onChange stays for the overlays'
+// wiring; nothing in the page fires it now.
 const NavWxOpacity = (function () {
-  const KEY = 'navaid.wxOpacity';
-  const DEFAULT = 0.6;
-  const sel = document.getElementById('wx-opacity');
-  const valEl = document.getElementById('wx-opacity-val');
-  const reset = document.getElementById('wx-opacity-reset');
-  const value = () => { const v = sel ? parseFloat(sel.value) : NaN; return isNaN(v) ? DEFAULT : v; };
-  const label = () => { if (valEl) valEl.textContent = Math.round(value() * 100) + '%'; };
-  if (sel) {
-    let v = DEFAULT;
-    try { const s = parseFloat(lsGet(KEY)); if (!isNaN(s)) v = s; } catch (e) {}
-    sel.value = String(v); label();
-    sel.addEventListener('input', () => { try { localStorage.setItem(KEY, sel.value); } catch (e) {} label(); });
-  }
-  if (reset && sel) reset.addEventListener('click', () => {
-    sel.value = String(DEFAULT);
-    try { localStorage.setItem(KEY, String(DEFAULT)); } catch (e) {}
-    label();
-    sel.dispatchEvent(new Event('input'));
-  });
-  return { value, onChange: fn => { if (sel) sel.addEventListener('input', fn); } };
+  const value = () => {
+    const v = (typeof tune === 'function') ? Number(tune('wxOpacity')) : NaN;
+    return Number.isFinite(v) && v > 0 ? v : 0.6;
+  };
+  return { value, onChange: () => {} };
 })();
 
 // The shared valid-time selector is the union of the PWX and SIGWX feeds. A time can
