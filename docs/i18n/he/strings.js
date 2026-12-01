@@ -40,7 +40,7 @@ window.S = {
   tbImsPwxLevel: 'גובה',
   tbImsPwxTime: 'זמן תוקף',
   tbWxTime: 'זמן תוקף',
-  tbWxTimeTitle: 'זמן תוקף (זולו) — משותף למפות רוח/טמפ׳ ו-SIGWX',
+  tbWxTimeTitle: 'זמן תוקף (זולו) של מפה זו',
   tbImsPwxOpacity: 'בהירות סימנים',
   tbImsPwxOpacityReset: 'אפס שקיפות',
   tbImsPwxRun: 'ריצת מודל',

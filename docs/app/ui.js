@@ -14281,9 +14281,12 @@ function imsNearestTimeIndex(times) {
   }
   return best;
 }
-// Shared valid-time dropdown for the IMS weather-chart overlays. Wind/temp (PWX)
-// and significant-weather (SIGWX) are both IMS products issued for the same
-// 00/03/06/12/18Z valid times, so one #wx-time dropdown drives both.
+// Valid-time dropdowns for the IMS weather-chart overlays. Wind/temp (PWX) and
+// significant-weather (SIGWX) each have their own (#ims-pwx-time, #sigwx-time): the feeds do
+// not publish the same hours, and one shared dropdown kept landing on an hour only one of
+// them had, stamping the other "unavailable" (the user, Dec 1: "the time selector should
+// show for both charts", then chose separate selectors). makeWxTime builds one; NavWxTime
+// is the pair, for the map clock, which moves both.
 //
 // The option value carries the DAY as well as the valid time ("05/08/2026|18:00"), because
 // the two feeds do not always offer the same days: deduping on the valid string alone let
@@ -14303,9 +14306,7 @@ function wxOptionEpoch(day, valid) {
   return Date.UTC(Y, M, D, +v[1], +v[2]);
 }
 
-const NavWxTime = (function () {
-  const KEY = 'navaid.wxTime';
-  const sel = document.getElementById('wx-time');
+function makeWxTime(sel, KEY) {
   // The pilot's own choice, which nothing may override. Everything else is a default the
   // dropdown is still free to improve as more options arrive: PWX and SIGWX are fetched
   // independently, so seeding once off whichever answered first made RESPONSE ORDER decide
@@ -14597,6 +14598,39 @@ const NavWxTime = (function () {
     onChange: fn => { if (typeof fn === 'function') subs.push(fn); },
   };
   return api;
+}
+// The one shared dropdown kept its pick under navaid.wxTime. Hand it to both, once, so a
+// pilot's earlier choice survives the split, then drop it.
+(function migrateWxTime() {
+  try {
+    const old = lsGet('navaid.wxTime');
+    if (!old) return;
+    for (const k of ['navaid.wxTime.pwx', 'navaid.wxTime.sigwx']) if (!lsGet(k)) localStorage.setItem(k, old);
+    localStorage.removeItem('navaid.wxTime');
+  } catch (e) { /* storage unavailable */ }
+}());
+const NavWxTimePwx = makeWxTime(document.getElementById('ims-pwx-time'), 'navaid.wxTime.pwx');
+const NavWxTimeSigwx = makeWxTime(document.getElementById('sigwx-time'), 'navaid.wxTime.sigwx');
+// The pair, as the map clock sees it: scrubbing and Now move both, and "off live" / the
+// sheet on screen are about the charts that are switched on.
+const NavWxTime = (function () {
+  const parts = [{ t: NavWxTimePwx, cb: 'ims-pwx-cb' }, { t: NavWxTimeSigwx, cb: 'sigwx-ov-cb' }];
+  const on = p => { const c = document.getElementById(p.cb); return !!(c && c.checked); };
+  // "21/06/2026 06:00Z", or both when they differ ("… 06:00Z · … 12:00Z").
+  const text = () => {
+    const shown = parts.filter(on).map(p => p.t.text()).filter(Boolean);
+    return Array.from(new Set(shown)).join(' \u00b7 ');
+  };
+  return {
+    pwx: NavWxTimePwx,
+    sigwx: NavWxTimeSigwx,
+    offLive: () => parts.some(p => on(p) && p.t.offLive()),
+    live: () => { for (const p of parts) p.t.live(); return text(); },
+    followInstant: ms => { for (const p of parts) p.t.followInstant(ms); return text(); },
+    text,
+    onChange: fn => { for (const p of parts) p.t.onChange(fn); },
+    poll: () => Promise.all(parts.map(p => p.t.poll())),   // for tests: re-read both feeds now
+  };
 })();
 
 // --- The map's own clock ----------------------------------------------------
@@ -14772,9 +14806,7 @@ const NavWxTime = (function () {
   // Say which sheet is on screen, reading the shared dropdown rather than moving it.
   function showCharts() {
     if (!charts) return;
-    const sel = document.getElementById('wx-time');
-    const picked = (chartsOn() && sel && sel.selectedIndex >= 0)
-      ? (sel.options[sel.selectedIndex].textContent || '') : '';
+    const picked = chartsOn() ? NavWxTime.text() : '';
     charts.hidden = !picked;
     if (picked) {
       // Label and timestamp are separate runs: "מפות" beside "09/09/2026 18:00Z" ran
@@ -14926,7 +14958,7 @@ const NavWxAvailability = (function () {
     // WHICH valid time has no chart. "Unavailable" alone reads as "this layer is broken",
     // when what it means is "not for the hour you are looking at" -- and the hour is the one
     // thing a pilot can act on, by picking another from the same dropdown.
-    const when = (typeof NavWxTime !== 'undefined' && NavWxTime.text) ? NavWxTime.text() : '';
+    const timeOf = key => (typeof NavWxTime !== 'undefined' && NavWxTime[key]) ? NavWxTime[key].text() : '';
     const keys = ['pwx', 'sigwx'].filter(key => missing.has(key));
     el.replaceChildren(...keys.map(key => {
       const line = document.createElement('span');
@@ -14938,6 +14970,7 @@ const NavWxAvailability = (function () {
       const name = document.createElement('bdi');
       name.textContent = labels[key]();
       line.appendChild(name);
+      const when = timeOf(key);
       if (when) {
         line.appendChild(document.createTextNode(' \u00b7 '));
         const at = document.createElement('bdi');
@@ -14975,7 +15008,7 @@ const NavWxAvailability = (function () {
   const cb = document.getElementById('ims-pwx-cb');
   const controls = document.getElementById('ims-pwx-controls');
   const levelSel = document.getElementById('ims-pwx-level');
-  const timeSel = document.getElementById('wx-time');   // shared with SIGWX
+  const timeSel = document.getElementById('ims-pwx-time');   // this chart's own valid time
   if (!box || !cb || !levelSel || !timeSel || typeof map === 'undefined') return;
 
   let manifest = null;
@@ -14985,7 +15018,7 @@ const NavWxAvailability = (function () {
   const currentLevel = () => (manifest && manifest.levels.find(l => l.level === levelSel.value)) || null;
   const currentTime = () => {
     const lv = currentLevel();
-    return lv && lv.times.find(t => NavWxTime.match(t));
+    return lv && lv.times.find(t => NavWxTimePwx.match(t));
   };
 
   function removeLayer() {
@@ -15074,22 +15107,22 @@ const NavWxAvailability = (function () {
     el.style.transform = deg ? (base + ' rotate(' + deg + 'deg)') : base;
   }
   map.on('move zoom zoomend viewreset', applyRotation);
-  // Merge this level's valid times into the shared #wx-time dropdown (deduped;
+  // Merge this level's valid times into the #ims-pwx-time dropdown (deduped;
   // does not clear SIGWX's options). The selection persists in the element.
   // `force` = the pilot just changed level, so landing on a renderable time outranks a
   // pinned one. Only ever moves the shared selection while this overlay is actually on.
   // What this overlay can draw, for prefer(): the level currently selected, and only while
   // the overlay is actually on the map.
-  const drawer = NavWxTime.drawing(
+  const drawer = NavWxTimePwx.drawing(
     () => !!(cb && cb.checked),
     () => { const lv = currentLevel(); return (lv && Array.isArray(lv.times)) ? lv.times : []; });
   function fillTimes(force) {
     const lv = currentLevel();
     if (!lv) return;
-    NavWxTime.ensure(lv.times);
+    NavWxTimePwx.ensure(lv.times);
     // ...then make sure the selection is one THIS level publishes, or the overlay would be
     // removed on a level change despite valid charts being available at the new level.
-    if (cb.checked) NavWxTime.prefer(lv.times, force, drawer);
+    if (cb.checked) NavWxTimePwx.prefer(lv.times, force, drawer);
   }
 
   // Persist the on/off + selections so a reload keeps the overlay as it was.
@@ -15114,7 +15147,7 @@ const NavWxAvailability = (function () {
     updateLayer(); persist();
   });
   levelSel.addEventListener('change', () => { fillTimes(true); updateLayer(); persist(); });
-  NavWxTime.onChange(e => {
+  NavWxTimePwx.onChange(e => {
     updateLayer();
     // A re-seed is not a pilot pin, so it must not be written back as one.
     if (!e || !e.programmatic) persist();
@@ -15124,7 +15157,7 @@ const NavWxAvailability = (function () {
 
   // Apply a (re-)fetched manifest. `first` restores the saved selection only on the
   // initial load; a later re-poll must not drag the pilot's choice around. Returns the
-  // {add, avail} time lists NavWxTime.poll uses (add = the selected level's times, the ones
+  // {add, avail} time lists NavWxTimePwx.poll uses (add = the selected level's times, the ones
   // that belong in the dropdown now; avail = every level's times, so a pinned time at any
   // level still counts as available and is not treated as gone).
   function ingest(m, first) {
@@ -15158,7 +15191,7 @@ const NavWxAvailability = (function () {
         }
       } catch (e) { /* storage unavailable */ }
     }
-    // The shared #wx-time dropdown was seeded to now (Zulu) by NavWxTime.
+    // #ims-pwx-time was seeded to now (Zulu) by NavWxTimePwx.
     updateLayer();
     // Show the model run time (cropped off the chart's bottom band).
     showRun();
@@ -15181,7 +15214,7 @@ const NavWxAvailability = (function () {
       .catch(() => heldTimes());   // no ims-data branch yet / offline → keep the list we have
   }
   fetchPwx(true);
-  NavWxTime.register(() => fetchPwx(false));
+  NavWxTimePwx.register(() => fetchPwx(false));
 })();
 
 // --- IMS SIGWX significant-weather charts (in-app image viewer) ------
@@ -15563,7 +15596,7 @@ window.makeImageZoomable = makeImageZoomable;
   const box = document.getElementById('sigwx-ov');
   const cb = document.getElementById('sigwx-ov-cb');
   const controls = document.getElementById('sigwx-ov-controls');
-  const timeSel = document.getElementById('wx-time');   // shared with wind/temp
+  const timeSel = document.getElementById('sigwx-time');   // this chart's own valid time
   if (!box || !cb || !timeSel || typeof map === 'undefined' || typeof L === 'undefined') return;
   // Three panels of the 1755x1240 IMS chart: the full-width title/valid-time
   // HEADER strip, the left MAP frame, and the right weather TABLE. The MAP and
@@ -15765,9 +15798,9 @@ window.makeImageZoomable = makeImageZoomable;
     });
   }
   function currentTime() {
-    // Resolve by valid string — the shared #wx-time dropdown's option order is
+    // Resolve by valid string — the #sigwx-time dropdown's option order is
     // not this manifest's array order.
-    return manifest && manifest.times.find(t => NavWxTime.match(t));
+    return manifest && manifest.times.find(t => NavWxTimeSigwx.match(t));
   }
   function boundsFrom(B, latOff, lngOff, latSc, lngSc) {
     const cLat = (B.s + B.n) / 2, cLng = (B.w + B.e) / 2;
@@ -15927,20 +15960,19 @@ window.makeImageZoomable = makeImageZoomable;
       return out.data;
     });
   }
-  const drawer = NavWxTime.drawing(
+  const drawer = NavWxTimeSigwx.drawing(
     () => !!(cb && cb.checked),
     () => (manifest && Array.isArray(manifest.times)) ? manifest.times : []);
-  // Merge into the shared #wx-time dropdown (deduped; does not clear PWX's
-  // options).
+  // Merge into the #sigwx-time dropdown (deduped).
   function fillTimes() {
     if (!manifest) return;
-    NavWxTime.ensure(manifest.times);
+    NavWxTimeSigwx.ensure(manifest.times);
     // ...and then claim a time this feed actually publishes, exactly as PWX does. The two
     // feeds do not carry the same hours -- PWX runs three-hourly from the latest model run,
     // SIGWX publishes the prog charts, and the nearest time in the UNION is regularly one
     // only PWX has. Seeding there left this overlay drawing nothing and showing its
     // "unavailable" watermark over a chart it was perfectly able to draw an hour later.
-    if (cb.checked) NavWxTime.prefer(manifest.times, false, drawer);
+    if (cb.checked) NavWxTimeSigwx.prefer(manifest.times, false, drawer);
   }
   const KEY = 'navaid.sigwxOv';
   const persist = () => {
@@ -15957,7 +15989,7 @@ window.makeImageZoomable = makeImageZoomable;
     updateLayer();
     persist();
   });
-  NavWxTime.onChange(e => {
+  NavWxTimeSigwx.onChange(e => {
     updateLayer();
     if (!e || !e.programmatic) persist();     // a re-seed is not a pilot pin
   });
@@ -15965,7 +15997,7 @@ window.makeImageZoomable = makeImageZoomable;
   NavWxOpacity.onChange(() => updateLayer());
 
   // Apply a (re-)fetched manifest. `first` restores persisted state only on the initial
-  // load. Returns {add, avail} for NavWxTime.poll (SIGWX offers one flat time list, so the
+  // load. Returns {add, avail} for NavWxTimeSigwx.poll (SIGWX offers one flat time list, so the
   // two are identical). A re-poll's redraw is driven by poll()'s notify → onChange below.
   function ingest(m, first) {
     if (!m || !Array.isArray(m.times)) return null;
@@ -15979,7 +16011,7 @@ window.makeImageZoomable = makeImageZoomable;
       // Restore persisted state.
       let saved = null;
       try { saved = JSON.parse(lsGet(KEY) || 'null'); } catch (e) { /* */ }
-      // The shared #wx-time dropdown was seeded to now (Zulu) by NavWxTime.
+      // #sigwx-time was seeded to now (Zulu) by NavWxTimeSigwx.
       if (saved && saved.on) {
         cb.checked = true;
         controls.hidden = false;
@@ -16005,7 +16037,7 @@ window.makeImageZoomable = makeImageZoomable;
       .catch(() => heldTimes());   // manifest unreachable → keep the list we have
   }
   fetchSigwx(true);
-  NavWxTime.register(() => fetchSigwx(false));
+  NavWxTimeSigwx.register(() => fetchSigwx(false));
 })();
 
 // --- Default layer visibility ---------------------------------------------
