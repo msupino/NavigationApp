@@ -9,12 +9,41 @@ created in memory by the app.
 
 - North chart: `CVFR North 2025`
   `https://www.gov.il/BlobFolder/generalpage/idcunim-2025/he/%D7%91'-03%20CVFR%20%D7%A6%D7%A4%D7%95%D7%A0%D7%99-.pdf`
-- South chart: `CVFR South 2023`
-  `https://www.gov.il/BlobFolder/generalpage/updates-2023/he/aip_CVFR_South_2023.pdf`
+- South chart: `CVFR South 2/25` (2 Oct 2025; it replaced 1/23, May 2023)
+  `https://www.gov.il/BlobFolder/guide/aip/he/aip_%D7%91%27-03%20CVFR%20%D7%93%D7%A8%D7%95%D7%9E%D7%99.pdf`
 - `scripts/cvfr-sheets.json` records these two as the copies in use; the `CVFR sheets` workflow
   (`.github/workflows/cvfr-sheets.yml`) opens an issue when the CAA posts a newer sheet.
 - Point coordinates come from `docs/data/cvfr-route-graph.json` (`nodes`) and
   `docs/data/airfields.json`. Do not duplicate point coordinates in edge records.
+
+## A New Edition
+
+When the `CVFR sheets` workflow opens its issue, start with the sign checker:
+
+    python3 scripts/cvfr-sign-check.py new-sheet.pdf          # legs that disagree
+    python3 scripts/cvfr-sign-check.py new-sheet.pdf --all    # every leg on the sheet
+
+It places the graph's nodes on the sheet from the sheet's own graticule, finds each yellow tag,
+takes its value from the PDF text and its direction from its shape, and lists the legs whose
+tags disagree with `docs/data/cvfr-route-graph.json`. Look at every listed leg by eye before
+changing it: on curved routes and in dense junctions a neighbouring leg's tag can land inside
+the corridor, so the report shows every value it found. Then record the sheet as `used` in
+`scripts/cvfr-sheets.json`.
+
+Things the 2/25 South pass taught:
+
+- A tag pointed at both ends (hexagonal) is one altitude both ways. KUVSH-LLBS and LLHB-NASIH
+  carry one each; reading them as arrows had given them a different altitude for the return.
+- A yellow oval with a small arrow at MYTAR, MMORR and ZOHAR is a holding pattern, not a leg's
+  tag. The checker skips it.
+- A changed distance label is not proof the leg moved. 2/25 prints LLNV-DIMON as 7.8 (1/23:
+  8.7, our coordinates 8.76) and ARRAD-LLNV as 9.5 (1/23 and our coordinates: 10.1). Keep
+  `chartDistanceNm` unless the endpoints moved; `tests/route-graph.spec.js` holds it within
+  0.6 NM of the coordinates.
+- Edition changes that need no graph edit still matter to read: 2/25 drops the one-way arrow
+  on LLHB-TZHOT (now a double-ended 2000) and prints tags 1/23 left off (MYTAR->SOKET 4000,
+  ENGDI->LLMZ 3500), and the EILOT and OVDA VOR/DME are gone from the sheet
+  (`docs/data/vor.json` already reflects that).
 
 ## Direction Convention
 

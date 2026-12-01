@@ -12,8 +12,8 @@
     {
       "id": "south",
       "region": "south",
-      "title": "CVFR South 2023",
-      "url": "https://www.gov.il/BlobFolder/generalpage/updates-2023/he/aip_CVFR_South_2023.pdf"
+      "title": "CVFR South 2/25 (2 Oct 2025)",
+      "url": "https://www.gov.il/BlobFolder/guide/aip/he/aip_%D7%91%27-03%20CVFR%20%D7%93%D7%A8%D7%95%D7%9E%D7%99.pdf"
     }
   ],
   "directionConvention": {
@@ -514,6 +514,16 @@
       "evidence": "Altitude pair was selected from same-route yellow CVFR altitude arrows in the segment crop and sign-sheet review. Verify the crop before promoting this row from candidate to reviewed."
     },
     {
+      "segment": "LLER-SAMAR",
+      "from": "LLER",
+      "to": "SAMAR",
+      "inboundAltitude": 3000,
+      "outboundAltitude": 2500,
+      "status": "candidate",
+      "evidence": "First chart read of this placeholder: 3000 toward SAMAR, 2500 toward LLER, on the same leg (2/25).",
+      "chart": "CVFR South 2/25 (2 Oct 2025)"
+    },
+    {
       "segment": "LLEY-ZOFAR",
       "from": "LLEY",
       "to": "ZOFAR",
@@ -595,22 +605,24 @@
       "from": "KUVSH",
       "to": "LLBS",
       "inboundAltitude": 2000,
-      "outboundAltitude": 2500,
+      "outboundAltitude": 2000,
       "status": "candidate",
       "distanceNm": 2.7,
       "crop": "/tmp/navaid-altitude-extract/KUVSH_LLBS.png",
-      "evidence": "Beer Sheba cluster. Use the LLBS/KUVSH route context: 2000 toward LLBS and 2500 back toward KUVSH; ignore overlapping NCITY/OMMER labels."
+      "evidence": "One tag on this leg: a 2000 pointed at both ends, so 2000 both ways (1/23 and 2/25 alike). The 2500 read before was the LLBS-NCITY tag under the 3.5 NM dashed leg.",
+      "chart": "CVFR South 2/25 (2 Oct 2025)"
     },
     {
       "segment": "KUVSH-NCITY",
       "from": "KUVSH",
       "to": "NCITY",
       "inboundAltitude": 2500,
-      "outboundAltitude": 3000,
+      "outboundAltitude": 2000,
       "status": "candidate",
       "distanceNm": 2.2,
       "crop": "/tmp/navaid-altitude-extract/KUVSH_NCITY.png",
-      "evidence": "Beer Sheba cluster. Use the KUVSH/NCITY direct connector pair: 2500 toward NCITY and 3000 back toward KUVSH; nearby 2000 labels belong to KUVSH/LLBS and adjacent branches."
+      "evidence": "Two tags parallel to the 034/214 leg: 2500 pointing NE (KUVSH->NCITY) and 2000 pointing SW (NCITY->KUVSH). The 3000 read before belongs to NCITY-OMMER (1/23 and 2/25 alike).",
+      "chart": "CVFR South 2/25 (2 Oct 2025)"
     },
     {
       "segment": "LAHAV-SOKET",
@@ -947,12 +959,13 @@
       "segment": "LLOV-SIZFN",
       "from": "LLOV",
       "to": "SIZFN",
-      "inboundAltitude": 3000,
-      "outboundAltitude": 2500,
+      "inboundAltitude": 3500,
+      "outboundAltitude": 3000,
       "status": "candidate",
       "distanceNm": 7.8,
       "crop": "/tmp/navaid-altitude-extract/LLOV_SIZFN.png",
-      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
+      "evidence": "3500 pointing north (LLOV->SIZFN) and 3000 pointing south (SIZFN->LLOV) on the 024/204 dashed leg (1/23 and 2/25 alike); the seeded 3000/2500 were not on the chart.",
+      "chart": "CVFR South 2/25 (2 Oct 2025)"
     },
     {
       "segment": "SIZFN-YAHEL",
@@ -1354,12 +1367,13 @@
       "segment": "LLHB-NASIH",
       "from": "LLHB",
       "to": "NASIH",
-      "inboundAltitude": 2500,
-      "outboundAltitude": 3000,
+      "inboundAltitude": 2000,
+      "outboundAltitude": 2000,
       "status": "candidate",
       "distanceNm": 5.7,
       "crop": "/tmp/navaid-altitude-extract/LLHB_NASIH.png",
-      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
+      "evidence": "The 017/197 leg carries one 2000 tag pointed at both ends: 2000 both ways (1/23 and 2/25 alike). The 2500/3000 seeded from the airway adjacency table do not appear on the chart.",
+      "chart": "CVFR South 2/25 (2 Oct 2025)"
     },
     {
       "segment": "LLHB-OFKIM",

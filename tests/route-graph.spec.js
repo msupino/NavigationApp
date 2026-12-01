@@ -257,7 +257,8 @@ test('the data census matches what the maintainer last signed off', () => {
     // chart and missing from the graph; found with the ?graphlegs=1 review overlay.
     // commChange 52 -> 51: ZASHD is not a frequency-change point on the CVFR chart (reported, #2598).
     // +1 segment: SHARO <-> PELEG, 2000 westbound (SHARO -> PELEG) / 1500 eastbound (PELEG -> SHARO).
-    cvfr: { layerNodes: 172, activeNodes: 170, segments: 273, commChange: 51, unknown: 6 },
+    // unknown 6 -> 5: LLER <-> SAMAR read off the South sheet 2/25 (3000 toward SAMAR, 2500 back).
+    cvfr: { layerNodes: 172, activeNodes: 170, segments: 273, commChange: 51, unknown: 5 },
     heli: { layerNodes: 209, activeNodes: 209, segments: 85, commChange: 0, unknown: 38 },
     // +9 nodes / +12 segments / +12 unknowns: GORAL, TAALL, MACHR and the six airstrips
     // from the second capture (#1485) -- the first census update under the new mechanism.
