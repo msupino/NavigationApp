@@ -2,7 +2,7 @@
 // The CVFR North and South sheets are not in the AIP index that aip-updates.py compares, so a
 // new edition went unnoticed: the South data and the CVFR (AIP) tiles were made from update
 // 1/23 (May 2023) while the CAA had posted 2/25. scripts/cvfr-sheets.py watches the sheets by
-// URL, and the cvfr-sheets job in aip-updates.yml turns its exit code into one issue.
+// URL, and the cvfr-sheets.yml workflow turns its exit code into one issue.
 // No network here: the script's own selftest stubs every probe.
 const { test, expect } = require('./_setup');
 const { readFileSync, writeFileSync, mkdtempSync } = require('fs');
@@ -33,10 +33,10 @@ test('cvfr-sheets.json: both sheets name the copy our data was made from', () =>
 // GITHUB_OUTPUT. The issue steps key off it, so a pipe that swallowed the exit code (tee's
 // status is always 0) would leave the job silent forever.
 function runProbeStep(code) {
-  const wf = readFileSync(join(root, '.github/workflows/aip-updates.yml'), 'utf8');
+  const wf = readFileSync(join(root, '.github/workflows/cvfr-sheets.yml'), 'utf8');
   const marker = 'python3 scripts/cvfr-sheets.py --md /tmp/cvfr.md | tee';
   const at = wf.indexOf(marker);
-  expect(at, 'the cvfr-sheets job still runs the script through tee').toBeGreaterThan(0);
+  expect(at, 'the cvfr-sheets workflow still runs the script through tee').toBeGreaterThan(0);
   const outAt = wf.indexOf('>> "$GITHUB_OUTPUT"', at);
   const block = wf.slice(at, wf.indexOf('\n', outAt)).split('\n').map(l => l.trim()).join('\n');
   const dir = mkdtempSync(join(tmpdir(), 'cvfrstep-'));
@@ -51,7 +51,7 @@ function runProbeStep(code) {
 }
 
 for (const code of [0, 1, 2]) {
-  test(`aip-updates.yml cvfr-sheets: script exit ${code} reaches the issue steps`, () => {
+  test(`cvfr-sheets.yml: script exit ${code} reaches the issue steps`, () => {
     expect(runProbeStep(code)).toBe('changed=' + code);
   });
 }

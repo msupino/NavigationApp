@@ -11,8 +11,8 @@ created in memory by the app.
   `https://www.gov.il/BlobFolder/generalpage/idcunim-2025/he/%D7%91'-03%20CVFR%20%D7%A6%D7%A4%D7%95%D7%A0%D7%99-.pdf`
 - South chart: `CVFR South 2023`
   `https://www.gov.il/BlobFolder/generalpage/updates-2023/he/aip_CVFR_South_2023.pdf`
-- `scripts/cvfr-sheets.json` records these two as the copies in use; the `cvfr-sheets` job
-  (`.github/workflows/aip-updates.yml`) opens an issue when the CAA posts a newer sheet.
+- `scripts/cvfr-sheets.json` records these two as the copies in use; the `CVFR sheets` workflow
+  (`.github/workflows/cvfr-sheets.yml`) opens an issue when the CAA posts a newer sheet.
 - Point coordinates come from `docs/data/cvfr-route-graph.json` (`nodes`) and
   `docs/data/airfields.json`. Do not duplicate point coordinates in edge records.
 

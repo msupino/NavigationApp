@@ -8,12 +8,6 @@ name: AIP updates
 # the app, the bell). Sorted by what it touches: airfield hours pages, charts we ship, CVFR
 # sheets, the rest.
 #
-# The CVFR North and South sheets are not in that index: the CAA posts them as separate PDFs,
-# a new edition under a new URL. The cvfr-sheets job watches them by URL against
-# scripts/cvfr-sheets.json and keeps ONE open issue for it ("CVFR sheet update"): opened and
-# assigned the first time, edited plus a comment only when what it reports changes, so a sheet
-# nobody has refreshed yet does not open a new issue every day.
-#
 # Yesterday's index lives in the Actions cache, saved under a new key every run and restored
 # from the newest. If it is ever evicted the run records a fresh baseline and says nothing,
 # rather than reporting the whole AIP as new.
@@ -84,51 +78,3 @@ jobs:
             echo 'Check what we ship with `python3 scripts/aip-drift.py`. Opened by the `AIP updates` workflow.'
           } > /tmp/body.md
           gh issue create --title "$TITLE" --body-file /tmp/body.md --assignee "${{ github.repository_owner }}"
-
-  cvfr-sheets:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Probe the CVFR sheets
-        id: probe
-        run: |
-          set +e
-          python3 scripts/cvfr-sheets.py --md /tmp/cvfr.md | tee /tmp/cvfr.txt
-          echo "changed=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
-          { echo '### CVFR sheets'; echo '```'; cat /tmp/cvfr.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Open or update the issue for the owner
-        if: steps.probe.outputs.changed == '1'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TITLE='CVFR sheet update'
-          {
-            echo 'The CAA'"'"'s CVFR chart sheets differ from the copies NavAid'"'"'s CVFR data and CVFR (AIP) tiles were made from:'
-            echo
-            cat /tmp/cvfr.md
-            echo
-            echo 'Opened by the `AIP updates` workflow (job `cvfr-sheets`). It closes when nothing is left to report.'
-          } > /tmp/body.md
-          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
-                -q "[.[] | select(.title == \"$TITLE\")][0].number // empty")
-          if [ -z "$N" ]; then
-            gh issue create --title "$TITLE" --body-file /tmp/body.md --assignee "${{ github.repository_owner }}"
-          elif [ "$(gh issue view "$N" --json body -q .body)" != "$(cat /tmp/body.md)" ]; then
-            gh issue edit "$N" --body-file /tmp/body.md
-            gh issue comment "$N" --body 'What this reports has changed; the description above is current.'
-          fi
-
-      - name: Close the issue once the sheets match
-        if: steps.probe.outputs.changed == '0'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TITLE='CVFR sheet update'
-          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
-                -q "[.[] | select(.title == \"$TITLE\")][0].number // empty")
-          [ -z "$N" ] || gh issue close "$N" --comment 'The CVFR sheets match `scripts/cvfr-sheets.json` again.'
