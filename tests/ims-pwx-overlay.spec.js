@@ -180,24 +180,17 @@ test('rotation tune rotates the overlay image', async ({ page }) => {
   expect(t).toMatch(/rotate\(5deg\)/);
 });
 
-test('opacity reset restores the default opacity', async ({ page }) => {
+// The chart-opacity slider is gone from the Weather charts menu (the user, Dec 1: "hide this
+// opacity, keep default and override in gist", default 60% ("keep it 60")). The overlays take the gist
+// tunable wxOpacity instead, and a value stored by the old slider no longer applies.
+test('weather-chart opacity: no slider, 60% by default, set from the gist', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('navaid.wxOpacity', '0.3'); } catch (e) {} });
   await boot(page);
+  expect(await page.locator('#wx-opacity').count()).toBe(0);
   await page.locator('#ims-pwx-cb').check();
-  const r = await page.evaluate(() => {
-    const s = document.getElementById('wx-opacity');
-    const def = s.value;
-    s.value = '0.3'; s.dispatchEvent(new Event('input'));
-    const mid = document.querySelector('.leaflet-overlay-pane img.leaflet-image-layer').style.opacity;
-    const midLabel = document.getElementById('wx-opacity-val').textContent;
-    document.getElementById('wx-opacity-reset').click();
-    return { def, after: s.value,
-      midOp: parseFloat(mid), midLabel,
-      resetLabel: document.getElementById('wx-opacity-val').textContent,
-      resetOp: parseFloat(document.querySelector('.leaflet-overlay-pane img.leaflet-image-layer').style.opacity) };
-  });
-  expect(r.midOp).toBeCloseTo(0.3, 2);        // slider drove the overlay
-  expect(r.midLabel).toBe('30%');             // value shown as percent
-  expect(r.after).toBe(r.def);                // reset restored the slider
-  expect(r.resetLabel).toBe(Math.round(parseFloat(r.def) * 100) + '%');
-  expect(r.resetOp).toBeCloseTo(parseFloat(r.def), 2);  // and the overlay
+  const op = () => page.evaluate(() =>
+    parseFloat(document.querySelector('.leaflet-overlay-pane img.leaflet-image-layer').style.opacity));
+  expect(await op()).toBeCloseTo(0.6, 2);
+  await page.evaluate(() => { setTune('wxOpacity', 0.45); NavAid.refreshImsPwx(); });
+  expect(await op()).toBeCloseTo(0.45, 2);
 });

@@ -182,7 +182,9 @@ test('Submit with no departure set opens the departure, not the filing dialog', 
 });
 
 test('Submit with a passed departure asks: set a new time (the default) ...', async ({ page }) => {
-  await boot(page, { date: '2020-01-01', time: '09:00' });
+  // A date stored before start-up is rolled to today (etdRollStaleDate), keeping the time, so the
+  // time must be one that has passed at any hour the suite runs: 09:00 failed every run before 09:00.
+  await boot(page, { date: '2020-01-01', time: '00:01' });
   await openFlightPlan(page);
   await page.locator('#fpl-open').click();
   const ask = page.locator('.fpl-etd-ask');
