@@ -4720,7 +4720,14 @@ window.parseSearchLatLng = parseSearchLatLng;
 function searchPhraseMatches(phrase) {
   const p = String(phrase || '').trim();
   if (!/\s/.test(p)) return false;
-  const up = p.toUpperCase();
+  return searchNameContains(p);
+}
+window.searchPhraseMatches = searchPhraseMatches;
+
+// True when some point's name (Hebrew, English or code) contains this text.
+function searchNameContains(text) {
+  const up = String(text || '').trim().toUpperCase();
+  if (!up) return false;
   const has = (s) => s != null && String(s).toUpperCase().indexOf(up) >= 0;
   const lists = [
     typeof navWP !== 'undefined' ? navWP : null,
@@ -4729,13 +4736,24 @@ function searchPhraseMatches(phrase) {
   ];
   return lists.some(l => Array.isArray(l) && l.some(w => w && (has(w.he) || has(w.en) || has(w.name))));
 }
-window.searchPhraseMatches = searchPhraseMatches;
+
+// A leg is written with a dash between its points -- "LLOV–SIZFN" in our notes and PRs,
+// "LLOV-SIZFN" when typed -- and that searched as one unknown word. A dash between points now
+// reads as a space, so it finds what "LLOV SIZFN" finds. A name that has a dash in it
+// ("Beer-Sheba", אילת-רמון) is kept whole. Coordinates are read from the raw text instead.
+const SEARCH_DASH = /\s*[-\u2010-\u2015\u2212]+\s*/g;
+function searchQueryText(raw) {
+  const s = String(raw || '').trim();
+  if (!/[-\u2010-\u2015\u2212]/.test(s) || searchNameContains(s)) return s;
+  return s.replace(SEARCH_DASH, ' ').trim();
+}
+window.searchQueryText = searchQueryText;
 
 function runSearch() {
   // Leading and trailing spaces mean nothing. A trailing one used to mean "token accepted"
   // and closed the dropdown -- but a phone keyboard's autocomplete and dictation add a space
   // after every word, so "SHARO " showed nothing and Enter had nothing to take (reported).
-  const qRaw = wpSearch.value.trim();
+  const qRaw = searchQueryText(wpSearch.value);
   let multi = /\s/.test(qRaw);
   let lastToken = multi ? (qRaw.split(/\s+/).pop() || '') : qRaw;
   // A name with spaces in it is searched whole, as one query (see searchPhraseMatches).
@@ -4743,7 +4761,7 @@ function runSearch() {
   if (multi && !lastToken) { closeSearch(); return; }
   // A coordinate is read whole -- it has spaces in it, and the token logic below would see
   // "N32 30 E035 00" as a route of four waypoints.
-  const coord = parseSearchLatLng(qRaw);
+  const coord = parseSearchLatLng(wpSearch.value);
   if (coord) { showCoordinateHit(coord); return; }
   const q = lastToken.toUpperCase();
   if (!q) { closeSearch(); return; }
@@ -4907,7 +4925,7 @@ function runSearch() {
         // Replace just the last token with the canonical code — keeps the
         // typed route in a single stable identifier set. Trailing
         // space primes the next autocomplete.
-        const parts = wpSearch.value.split(/\s+/);
+        const parts = searchQueryText(wpSearch.value).split(/\s+/);
         parts[parts.length - 1] = w.name;
         wpSearch.value = parts.join(' ') + ' ';
         wpSearch.focus();
@@ -5004,9 +5022,10 @@ wpSearch.addEventListener('keydown', e => {
     // name with spaces in it (searchPhraseMatches), which takes its first hit like any name.
     // A single token with trailing whitespace must still let Enter pick
     // the highlighted dropdown suggestion.
-    if (raw.split(/\s+/).filter(Boolean).length >= 2 && !searchPhraseMatches(raw)) {
+    const route = searchQueryText(raw);
+    if (route.split(/\s+/).filter(Boolean).length >= 2 && !searchPhraseMatches(route)) {
       e.preventDefault();
-      buildRouteFromQuery(raw);
+      buildRouteFromQuery(route);
       return;
     }
     const first = wpResults.querySelector('.wp-search-item');

@@ -107,8 +107,9 @@ def markdown(findings):
         label = {'gone': 'no longer served', 'replaced': 'changed in place',
                  'newer': 'newer sheet posted'}[what]
         lines.append('- **%s: %s**: %s  \n  %s' % (name, label, detail, url))
-    lines += ['', 'To refresh: re-read the CVFR data from the new sheet (`scripts/cvfr-altitude-extraction.md`), '
-              'rebuild the CVFR (AIP) tiles (`scripts/build-cvfr-tiles.py`), then record the sheet as `used` in '
+    lines += ['', 'To refresh: run `scripts/cvfr-sign-check.py` on the new sheet to list the legs whose printed '
+              'altitudes disagree with `docs/data/cvfr-route-graph.json`, check each one by eye '
+              '(`scripts/cvfr-altitude-extraction.md`), then record the sheet as `used` in '
               '`scripts/cvfr-sheets.json` (url, edition, size, modified).']
     return '\n'.join(lines)
 
