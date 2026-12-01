@@ -754,12 +754,13 @@
           <label class="navtoggle" data-i18n-title="tbImsPwxTitle">
             <input type="checkbox" id="ims-pwx-cb"> <span data-i18n="tbImsPwx"></span>
           </label>
+          <!-- Each chart has its own valid time (the feeds do not publish the same hours),
+               shown whether or not the chart is on: picking the hour comes first. -->
+          <label class="navtoggle tb-wx-time" data-i18n-title="tbWxTimeTitle">
+            <span data-i18n="tbWxTime"></span>
+            <select id="ims-pwx-time" data-i18n-aria="tbWxTime"></select>
+          </label>
           <div id="ims-pwx-controls" hidden>
-            <!-- Each chart has its own valid time: the feeds do not publish the same hours. -->
-            <label class="navtoggle tb-wx-time" data-i18n-title="tbWxTimeTitle">
-              <span data-i18n="tbWxTime"></span>
-              <select id="ims-pwx-time" data-i18n-aria="tbWxTime"></select>
-            </label>
             <label class="navtoggle"><select id="ims-pwx-level" data-i18n-aria="tbImsPwxLevel"></select></label>
             <div id="ims-pwx-run" style="font-size:10px;opacity:0.75"></div>
           </div>
@@ -772,12 +773,11 @@
           <label class="navtoggle" data-i18n-title="tbSigwxOverlayTitle">
             <input type="checkbox" id="sigwx-ov-cb"> <span data-i18n="tbSigwxOverlay"></span>
           </label>
-          <div id="sigwx-ov-controls" hidden>
-            <label class="navtoggle tb-wx-time" data-i18n-title="tbWxTimeTitle">
-              <span data-i18n="tbWxTime"></span>
-              <select id="sigwx-time" data-i18n-aria="tbWxTime"></select>
-            </label>
-          </div>
+          <label class="navtoggle tb-wx-time" data-i18n-title="tbWxTimeTitle">
+            <span data-i18n="tbWxTime"></span>
+            <select id="sigwx-time" data-i18n-aria="tbWxTime"></select>
+          </label>
+          <div id="sigwx-ov-controls" hidden></div>
           <div id="sigwx-ov-status" class="wind-fetch-status" style="display:none"></div>
         </div>
         </div>

@@ -239,3 +239,18 @@ test('the named hour follows the dropdown', async ({ page }) => {
   await expect(watermark(page)).toContainText('22/06/2026 00:00Z');
   await expect(watermark(page)).not.toContainText('18:00Z');
 });
+
+// "time selector shouldnt depend on checkbox": each dropdown shows once its feed has loaded,
+// with the chart on or off -- the hour is picked first.
+test('each Valid time row is there with its chart off', async ({ page }) => {
+  await boot(page);
+  const hiddenBy = id => page.evaluate(id => {
+    for (let el = document.getElementById(id); el; el = el.parentElement)
+      if (el.hidden) return el.id || el.className;
+    return null;
+  }, id);
+  expect(await page.evaluate(() => [document.getElementById('ims-pwx-cb').checked,
+    document.getElementById('sigwx-ov-cb').checked])).toEqual([false, false]);
+  expect(await hiddenBy('ims-pwx-time')).toBeNull();
+  expect(await hiddenBy('sigwx-time')).toBeNull();
+});

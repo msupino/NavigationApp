@@ -3939,7 +3939,7 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 .route-library-filter-select,
 .route-profile-compare-sel,
 #ims-pwx-controls select,
-#sigwx-ov-controls select,
+.tb-wx-time select,
 .charts-freq-filter-sel,
 #export-vor-select,
 #export-layer-select,
@@ -3964,7 +3964,7 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 #export-layer-select { font-size: 13px; }
 .sigwx-modal .sigwx-time { font-size: 13px; }
 #ims-pwx-controls select,
-#sigwx-ov-controls select { font-size: 11px; }   /* the size of every other toolbar select */
+.tb-wx-time select { font-size: 11px; }   /* the size of every other toolbar select */
 .route-library-group-body { display: flex; flex-direction: column; gap: 6px; }
 .route-library-corrupt {
   margin: 0 0 8px;
@@ -6593,7 +6593,7 @@ body.theme-light .route-profile-expand,
 body.theme-light .route-library-filter-select,
 body.theme-light .route-profile-compare-sel,
 body.theme-light #ims-pwx-controls select,
-body.theme-light #sigwx-ov-controls select,
+body.theme-light .tb-wx-time select,
 body.theme-light .charts-freq-filter-sel,
 body.theme-light #export-vor-select,
 body.theme-light #export-layer-select,
