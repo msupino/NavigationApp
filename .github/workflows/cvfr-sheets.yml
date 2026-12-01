@@ -1,0 +1,70 @@
+name: CVFR sheets
+
+# The CVFR North and South chart sheets are not in the AIP index that aip-updates.yml compares:
+# the CAA posts them as separate PDFs on gov.il, a new edition under a new URL. This watches
+# them by URL against scripts/cvfr-sheets.json (scripts/cvfr-sheets.py) and keeps ONE open
+# issue, "CVFR sheet update": opened and assigned the first time (the assignment is what
+# notifies), edited plus a comment only when what it reports changes, so a sheet nobody has
+# refreshed yet does not open a new issue every day. Closed once the sheets match again.
+
+on:
+  schedule:
+    - cron: '53 4 * * *'     # daily, after aip-updates.yml (04:41)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: cvfr-sheets
+  cancel-in-progress: false
+
+jobs:
+  cvfr-sheets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Probe the CVFR sheets
+        id: probe
+        run: |
+          set +e
+          python3 scripts/cvfr-sheets.py --md /tmp/cvfr.md | tee /tmp/cvfr.txt
+          echo "changed=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          { echo '### CVFR sheets'; echo '```'; cat /tmp/cvfr.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the issue for the owner
+        if: steps.probe.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE='CVFR sheet update'
+          {
+            echo 'The CAA'"'"'s CVFR chart sheets differ from the copies NavAid'"'"'s CVFR data and CVFR (AIP) tiles were made from:'
+            echo
+            cat /tmp/cvfr.md
+            echo
+            echo 'Opened by the `CVFR sheets` workflow. It closes when nothing is left to report.'
+          } > /tmp/body.md
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+                -q "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -z "$N" ]; then
+            gh issue create --title "$TITLE" --body-file /tmp/body.md --assignee "${{ github.repository_owner }}"
+          elif [ "$(gh issue view "$N" --json body -q .body)" != "$(cat /tmp/body.md)" ]; then
+            gh issue edit "$N" --body-file /tmp/body.md
+            gh issue comment "$N" --body 'What this reports has changed; the description above is current.'
+          fi
+
+      - name: Close the issue once the sheets match
+        if: steps.probe.outputs.changed == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE='CVFR sheet update'
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+                -q "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          [ -z "$N" ] || gh issue close "$N" --comment 'The CVFR sheets match `scripts/cvfr-sheets.json` again.'
