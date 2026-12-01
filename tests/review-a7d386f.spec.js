@@ -55,10 +55,11 @@ test('a feed that answers second does not take the drawn chart away', async ({ p
       { valid: '00:00', day: '22/06/2026', png: 'ims/sigwx/new.png' }] },
     sigwxDelayMs: 600,
   });
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 2);
+  // Each chart has its own valid time now: SIGWX arriving fills #sigwx-time only.
+  await page.waitForFunction(() => document.querySelectorAll('#sigwx-time option').length === 1);
   await page.waitForTimeout(150);
   const r = await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('ims-pwx-time');
     const imgs = Array.from(document.querySelectorAll('.leaflet-image-layer'),
       i => i.getAttribute('src') || '');
     return { selected: sel.value, imgs };
@@ -72,10 +73,10 @@ test('a feed that answers second does not take the drawn chart away', async ({ p
     'PWX stopped drawing the only chart its level publishes').toBe(true);
 });
 
-test('when the selector does move, the overlay follows it', async ({ page }) => {
+test('with no hour in common, each chart draws its own', async ({ page }) => {
   await page.addInitScript(() => {
-    // BOTH overlays on, and the two feeds share no hour at all -- so there is no pool of
-    // commonly drawable times to seed within and the dropdown falls back to nearest-now.
+    // BOTH overlays on, and the two feeds share no hour at all. With one shared dropdown one
+    // of them was always "unavailable"; with a valid time each, both draw.
     try { localStorage.setItem('navaid.sigwxOv', JSON.stringify({ on: true, valid: '' })); }
     catch (e) {}
   });
@@ -85,28 +86,15 @@ test('when the selector does move, the overlay follows it', async ({ page }) => 
         { valid: '18:00', day: '21/06/2026', png: 'ims/pwx/90/old.png' }] }] },
     sigwx: { generatedAt: '2026-06-21T18:00:00Z', times: [
       { valid: '00:00', day: '22/06/2026', png: 'ims/sigwx/new.png' }] },
-    // Long enough to leave a window in which PWX has painted and SIGWX has not answered:
-    // the assertion below is about a chart being TAKEN DOWN, not one that was never there.
-    sigwxDelayMs: 2500,
+    sigwxDelayMs: 600,
   });
-  // PWX answers first and draws its only chart -- so the assertion below is about something
-  // being taken down, not about it never having been there.
+  await page.waitForFunction(() => document.querySelectorAll('#sigwx-time option').length === 1);
+  expect(await page.evaluate(() => document.getElementById('ims-pwx-time').value)).toBe('21/06/2026|18:00');
+  expect(await page.evaluate(() => document.getElementById('sigwx-time').value)).toBe('22/06/2026|00:00');
   await expect.poll(() => page.evaluate(() =>
     Array.from(document.querySelectorAll('.leaflet-image-layer'),
-      i => i.getAttribute('src') || '').some(src => /old\.png/.test(src))))
-    .toBe(true);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 2);
-  await expect.poll(() => page.evaluate(() => document.getElementById('wx-time').value))
-    .toBe('22/06/2026|00:00');
-  // The overlay must FOLLOW the selector. PWX's level has no 00:00 chart, so the honest
-  // outcome is that it stops drawing; what it must never do is keep painting the 18:00
-  // chart under a label that now says 00:00 -- a weather chart six hours from what it
-  // claims. Only a real `change` event used to refresh it, and a re-seed fires none.
-  await expect.poll(() => page.evaluate(() =>
-    Array.from(document.querySelectorAll('.leaflet-image-layer'),
-      i => i.getAttribute('src') || '').some(src => /old\.png/.test(src))),
-  { message: 'PWX still painting the 18:00 chart after the selector moved to 00:00' })
-    .toBe(false);
+      i => i.getAttribute('src') || '').some(src => /old\.png/.test(src)))).toBe(true);
+  await expect(page.locator('#weather-unavailable-watermark')).toBeHidden();
 });
 
 test('a re-seed does not write itself back as the pilot\'s pinned choice', async ({ page }) => {
@@ -119,13 +107,15 @@ test('a re-seed does not write itself back as the pilot\'s pinned choice', async
       { valid: '00:00', day: '22/06/2026', png: 'ims/sigwx/new.png' }] },
     sigwxDelayMs: 400,
   });
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('#ims-pwx-time option').length === 2
+    && document.querySelectorAll('#sigwx-time option').length === 1);
   const stored = await page.evaluate(() => {
-    try { return localStorage.getItem('navaid.wxTime'); } catch (e) { return 'ERR'; }
+    try { return [localStorage.getItem('navaid.wxTime.pwx'), localStorage.getItem('navaid.wxTime.sigwx')]; }
+    catch (e) { return 'ERR'; }
   });
   // Only a real change persists the choice; otherwise the app's own default would harden
   // into a pin the pilot never made, and later re-seeds would stop improving it.
-  expect(stored).toBeNull();
+  expect(stored).toEqual([null, null]);
 });
 
 // --- the simulator session -----------------------------------------------------------

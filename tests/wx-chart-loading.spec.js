@@ -86,7 +86,7 @@ test('changing the valid time shows the loading banner again', async ({ page }) 
   // Scrub to the other valid time: a different PNG, so the banner must come back.
   const g2 = gate(); current = g2;
   await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('ims-pwx-time');
     const other = Array.from(sel.options).find(o => o.value !== sel.value);
     sel.value = other.value;
     sel.dispatchEvent(new Event('change'));

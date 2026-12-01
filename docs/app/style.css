@@ -3939,6 +3939,7 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 .route-library-filter-select,
 .route-profile-compare-sel,
 #ims-pwx-controls select,
+#sigwx-ov-controls select,
 .charts-freq-filter-sel,
 #export-vor-select,
 #export-layer-select,
@@ -3962,7 +3963,8 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 #export-vor-select,
 #export-layer-select { font-size: 13px; }
 .sigwx-modal .sigwx-time { font-size: 13px; }
-#ims-pwx-controls select { font-size: 11px; }   /* the size of every other toolbar select */
+#ims-pwx-controls select,
+#sigwx-ov-controls select { font-size: 11px; }   /* the size of every other toolbar select */
 .route-library-group-body { display: flex; flex-direction: column; gap: 6px; }
 .route-library-corrupt {
   margin: 0 0 8px;
@@ -6591,6 +6593,7 @@ body.theme-light .route-profile-expand,
 body.theme-light .route-library-filter-select,
 body.theme-light .route-profile-compare-sel,
 body.theme-light #ims-pwx-controls select,
+body.theme-light #sigwx-ov-controls select,
 body.theme-light .charts-freq-filter-sel,
 body.theme-light #export-vor-select,
 body.theme-light #export-layer-select,
@@ -11341,3 +11344,7 @@ body .satellite-preview-map .leaflet-right { padding-top: 0; padding-bottom: 0; 
 /* A NavAid pilot not heard for a while (followme.js dim threshold): its "last heard" reads as a caution. */
 .insp-row-stale .insp-row-val, .insp-row-stale > :last-child { color: #e0a030; font-weight: 700; }
 body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale > :last-child { color: #9a5b00; }
+
+/* Each weather chart's own "Valid time" row: the label stays on one line beside its select. */
+#toolbar .tb-group-box .navtoggle.tb-wx-time { align-items: center; }
+#toolbar .tb-wx-time > span { white-space: nowrap; }
