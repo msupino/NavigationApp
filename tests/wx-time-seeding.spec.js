@@ -250,7 +250,7 @@ test('a pinned SIGWX-only time is not dragged away by PWX on load', async ({ pag
 const addOption = (page, id, value) => page.evaluate(([id, value]) => {
   const sel = document.getElementById(id);
   const o = document.createElement('option');
-  o.value = value; o.textContent = value.replace('|', ' ') + 'Z';
+  o.value = value; o.textContent = value.split('|').join(' ') + 'Z';
   sel.appendChild(o);
   sel.value = value; sel.dispatchEvent(new Event('change'));
 }, [id, value]);

@@ -74,7 +74,7 @@ const drawn = page => page.evaluate(() => Array.from(document.querySelectorAll('
 const addOption = (page, id, v) => page.evaluate(([id, v]) => {
   const sel = document.getElementById(id);
   const o = document.createElement('option');
-  o.value = v; o.textContent = v.replace('|', ' ') + 'Z';
+  o.value = v; o.textContent = v.split('|').join(' ') + 'Z';
   sel.appendChild(o);
   sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true }));
 }, [id, v]);
