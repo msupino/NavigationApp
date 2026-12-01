@@ -36,6 +36,17 @@ for (const typed of ['LLOV–SIZFN', 'LLOV-SIZFN', 'LLOV — SIZFN', 'llov−siz
   });
 }
 
+// Three points, all dashes or dashes mixed with spaces: every dash is a separator.
+for (const typed of ['LLOV–SIZFN–SITIM', 'LLOV-SIZFN-SITIM', 'LLOV–SIZFN SITIM', 'LLOV - SIZFN — SITIM']) {
+  test(`Enter on "${typed}" builds LLOV SIZFN SITIM`, async ({ page }) => {
+    await boot(page);
+    await page.fill('#wp-search', typed);
+    await page.locator('#wp-search').press('Enter');
+    await page.waitForFunction(() => state.waypoints.length === 3);
+    expect(await page.evaluate(() => state.waypoints.map(w => w.name))).toEqual(['LLOV', 'SIZFN', 'SITIM']);
+  });
+}
+
 test('the dropdown completes the point after the dash, as after a space', async ({ page }) => {
   await boot(page);
   await page.fill('#wp-search', 'LLOV–SIZF');
