@@ -1,5 +1,5 @@
 {
-  "_about": "The two CAA CVFR chart sheets NavAid's CVFR data was read from (scripts/cvfr-altitude-extraction.md) and the CVFR (AIP) tiles are built from (scripts/build-cvfr-tiles.py). They are not in the AIP index aip-updates.py compares, so scripts/cvfr-sheets.py watches them by URL. 'used' is the copy our data came from: when a sheet is re-read from a newer edition, update it here (url, edition, size, modified). 'watch' are other places the CAA has posted sheets; {year} is tried for this year and next.",
+  "_about": "The two CAA CVFR chart sheets NavAid's CVFR data was read from (scripts/cvfr-altitude-extraction.md). They are not in the AIP index aip-updates.py compares, so scripts/cvfr-sheets.py watches them by URL. 'used' is the copy our data came from: when a sheet is re-read from a newer edition (scripts/cvfr-sign-check.py lists the legs whose printed altitudes disagree with the graph), update it here (url, edition, size, modified). 'watch' are other places the CAA has posted sheets; {year} is tried for this year and next.",
   "sheets": {
     "north": {
       "name": "CVFR North",
@@ -17,10 +17,10 @@
     "south": {
       "name": "CVFR South",
       "used": {
-        "url": "https://www.gov.il/BlobFolder/generalpage/updates-2023/he/aip_CVFR_South_2023.pdf",
-        "edition": "1/23 (18 May 2023)",
-        "size": 8194956,
-        "modified": "2023-05-18"
+        "url": "https://www.gov.il/BlobFolder/guide/aip/he/aip_%D7%91%27-03%20CVFR%20%D7%93%D7%A8%D7%95%D7%9E%D7%99.pdf",
+        "edition": "2/25 (2 Oct 2025)",
+        "size": 8697353,
+        "modified": "2026-11-29"
       },
       "watch": [
         "https://www.gov.il/BlobFolder/guide/aip/he/aip_%D7%91%27-03%20CVFR%20%D7%93%D7%A8%D7%95%D7%9E%D7%99.pdf",

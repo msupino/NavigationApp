@@ -1,7 +1,7 @@
 // @ts-check
 // The CVFR North and South sheets are not in the AIP index that aip-updates.py compares, so a
-// new edition went unnoticed: the South data and the CVFR (AIP) tiles were made from update
-// 1/23 (May 2023) while the CAA had posted 2/25. scripts/cvfr-sheets.py watches the sheets by
+// new edition went unnoticed: the South route data was read from update 1/23 (May 2023) while
+// the CAA had posted 2/25. scripts/cvfr-sheets.py watches the sheets by
 // URL, and the cvfr-sheets.yml workflow turns its exit code into one issue.
 // No network here: the script's own selftest stubs every probe.
 const { test, expect } = require('./_setup');

@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           TITLE='CVFR sheet update'
           {
-            echo 'The CAA'"'"'s CVFR chart sheets differ from the copies NavAid'"'"'s CVFR data and CVFR (AIP) tiles were made from:'
+            echo 'The CAA'"'"'s CVFR chart sheets differ from the copies NavAid'"'"'s CVFR route data was read from:'
             echo
             cat /tmp/cvfr.md
             echo

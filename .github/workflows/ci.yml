@@ -212,6 +212,7 @@ jobs:
         run: |
           python3 -m pip install -r scripts/requirements-georef.txt
           python3 -m unittest scripts/test_georef_plate.py
+          python3 scripts/cvfr-sign-check.py --selftest
 
       - name: JS syntax check (node --check)
         run: |
