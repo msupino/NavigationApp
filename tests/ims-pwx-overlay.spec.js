@@ -28,14 +28,14 @@ const MANIFEST = {
   ],
 };
 
-async function boot(page, { withManifest } = { withManifest: true }) {
+async function boot(page, { withManifest, manifest } = { withManifest: true }) {
   await page.route(PNG_RE, r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   // Keep the shared #wx-time dropdown deterministic — the SIGWX feed also
   // populates it, so stub it out in this PWX-focused spec.
   await page.route(/ims-data\/ims\/sigwx\.json/, r => r.fulfill({ status: 404, body: '' }));
   await page.route(/ims-data\/ims\/sigwx\.json/, r => r.fulfill({ status: 404, body: '' }));
   await page.route(MANIFEST_RE, r => withManifest
-    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MANIFEST) })
+    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(manifest || MANIFEST) })
     : r.fulfill({ status: 404, body: '' }));
   // Keep the "view" toolbar section expanded so the control is interactable.
   await page.addInitScript(() => { try { localStorage.setItem('navaid.sec.weather', '1'); } catch (e) {} });
@@ -193,4 +193,23 @@ test('weather-chart opacity: no slider, 60% by default, set from the gist', asyn
   expect(await op()).toBeCloseTo(0.6, 2);
   await page.evaluate(() => { setTune('wxOpacity', 0.45); NavAid.refreshImsPwx(); });
   expect(await op()).toBeCloseTo(0.45, 2);
+});
+
+// A chart kept from the previous run (scripts/finalize-ims-manifests.mjs) names its own run; the
+// readout under the level picker follows the selected chart, not the manifest's newest run.
+test('the model-run readout follows the selected chart', async ({ page }) => {
+  const m = JSON.parse(JSON.stringify(MANIFEST));
+  m.levels[1].times[0].run = '202606210211';             // FL030 12:00 kept from the earlier run
+  await boot(page, { withManifest: true, manifest: m });
+  await page.locator('#ims-pwx-cb').check();
+  await page.locator('#ims-pwx-level').selectOption('90');
+  const pick = v => page.evaluate(v => {
+    const s = document.getElementById('wx-time');
+    const o = [...s.options].find(o => o.textContent.includes(v));
+    s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true }));
+  }, v);
+  await pick('12:00');
+  await expect(page.locator('#ims-pwx-run')).toContainText('21/06 02:11Z');
+  await pick('18:00');
+  await expect(page.locator('#ims-pwx-run')).toContainText('21/06 09:12Z');
 });
