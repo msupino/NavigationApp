@@ -15003,7 +15003,20 @@ const NavWxAvailability = (function () {
     statusEl.style.display = on ? '' : 'none';
     if (on) statusEl.textContent = S.wxChartLoading || 'Loading chart…';
   };
+  // The model run under the chart. A chart the new run no longer lists is kept from the run
+  // before (scripts/finalize-ims-manifests.mjs carries the one still in force) and names its
+  // own run, so the readout follows the selected chart, not the manifest's newest run.
+  function showRun() {
+    const runEl = document.getElementById('ims-pwx-run');
+    if (!runEl || !manifest) return;
+    const t = currentTime();
+    const r = (t && t.run) || manifest.run || '';
+    if (!/^\d{12}$/.test(r)) return;
+    runEl.textContent = (S.tbImsPwxRun || 'Model run') + ': ' +
+      r.slice(6, 8) + '/' + r.slice(4, 6) + ' ' + r.slice(8, 10) + ':' + r.slice(10, 12) + 'Z';
+  }
   function updateLayer() {
+    showRun();
     if (!cb.checked || !manifest) {
       removeLayer();
       showLoading(false);
@@ -15148,12 +15161,7 @@ const NavWxAvailability = (function () {
     // The shared #wx-time dropdown was seeded to now (Zulu) by NavWxTime.
     updateLayer();
     // Show the model run time (cropped off the chart's bottom band).
-    const runEl = document.getElementById('ims-pwx-run');
-    if (runEl && /^\d{12}$/.test(m.run || '')) {
-      const r = m.run;
-      runEl.textContent = (S.tbImsPwxRun || 'Model run') + ': ' +
-        r.slice(6, 8) + '/' + r.slice(4, 6) + ' ' + r.slice(8, 10) + ':' + r.slice(10, 12) + 'Z';
-    }
+    showRun();
     box.hidden = false;          // reveal the control now that data exists
     const cur = currentLevel();
     return {
