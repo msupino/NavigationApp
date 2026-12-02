@@ -64,30 +64,33 @@ jobs:
               const cfg = await (await fetch(CONFIG_URL)).json();
               if (cfg && cfg.notamWorkerUrl) WORKER = cfg.notamWorkerUrl;
             } catch (e) { console.error('config gist fetch failed, using default relay:', e.message); }
-            let arr;
+            // The relay returns 502 (not a challenge page) when the source is unavailable, and
+            // parseIaaNotams refuses a degraded list (too few NOTAMs, or too few parsed). Both are
+            // retried; if every attempt fails, keep last-good so generatedAt does NOT refresh and
+            // charts-monitor sees the feed go stale.
+            // The relay caches per fromDate bucket for 5 min, so a degraded answer would be served
+            // again on retry: each attempt passes its own fromDate to get a fresh upstream read.
             const RETRIES = 3, RETRY_MS = 10_000;
+            let parsed;
             for (let attempt = 1; attempt <= RETRIES; attempt++) {
+              const tag = ` (attempt ${attempt}/${RETRIES})`;
               try {
-                const res = await fetch(WORKER, { headers: { accept: 'application/json' } });
-                if (!res.ok) {
-                  console.error(`relay HTTP ${res.status} (attempt ${attempt}/${RETRIES})`);
-                  if (attempt < RETRIES) { await new Promise(r => setTimeout(r, RETRY_MS)); continue; }
-                  return;
-                }
-                arr = await res.json();
+                const url = new URL(WORKER);
+                url.searchParams.set('fromDate', new Date().toISOString());
+                const res = await fetch(url, { headers: { accept: 'application/json' } });
+                if (!res.ok) throw new Error('relay HTTP ' + res.status);
+                parsed = IAA.parseIaaNotams(await res.json());
                 break;
               } catch (e) {
-                console.error(`relay fetch failed: ${e.message} (attempt ${attempt}/${RETRIES})`);
-                if (attempt < RETRIES) { await new Promise(r => setTimeout(r, RETRY_MS)); continue; }
-                return;
+                if (attempt < RETRIES) {
+                  console.error(e.message + tag + '; retrying.');
+                  await new Promise(r => setTimeout(r, RETRY_MS));
+                } else {
+                  console.error('::error::' + e.message + tag + ' -- keeping last-good.');
+                  return;
+                }
               }
             }
-            // The relay returns 502 (not a challenge page) when the source is unavailable, caught above.
-            // parseIaaNotams refuses a degraded list (too few NOTAMs, or too few parsed): keep
-            // last-good so generatedAt does NOT refresh and charts-monitor sees the feed go stale.
-            let parsed;
-            try { parsed = IAA.parseIaaNotams(arr); }
-            catch (e) { console.error('::error::' + e.message + ' -- keeping last-good.'); return; }
             out.notams = parsed.notams;
             out.detailOk = parsed.detailOk;
             out.detailTotal = parsed.detailTotal;
