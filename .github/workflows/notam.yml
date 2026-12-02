@@ -65,11 +65,23 @@ jobs:
               if (cfg && cfg.notamWorkerUrl) WORKER = cfg.notamWorkerUrl;
             } catch (e) { console.error('config gist fetch failed, using default relay:', e.message); }
             let arr;
-            try {
-              const res = await fetch(WORKER, { headers: { accept: 'application/json' } });
-              if (!res.ok) { console.error('relay HTTP ' + res.status); return; }
-              arr = await res.json();
-            } catch (e) { console.error('relay fetch failed:', e.message); return; }
+            const RETRIES = 3, RETRY_MS = 10_000;
+            for (let attempt = 1; attempt <= RETRIES; attempt++) {
+              try {
+                const res = await fetch(WORKER, { headers: { accept: 'application/json' } });
+                if (!res.ok) {
+                  console.error(`relay HTTP ${res.status} (attempt ${attempt}/${RETRIES})`);
+                  if (attempt < RETRIES) { await new Promise(r => setTimeout(r, RETRY_MS)); continue; }
+                  return;
+                }
+                arr = await res.json();
+                break;
+              } catch (e) {
+                console.error(`relay fetch failed: ${e.message} (attempt ${attempt}/${RETRIES})`);
+                if (attempt < RETRIES) { await new Promise(r => setTimeout(r, RETRY_MS)); continue; }
+                return;
+              }
+            }
             // The relay returns 502 (not a challenge page) when the source is unavailable, caught above.
             // parseIaaNotams refuses a degraded list (too few NOTAMs, or too few parsed): keep
             // last-good so generatedAt does NOT refresh and charts-monitor sees the feed go stale.
