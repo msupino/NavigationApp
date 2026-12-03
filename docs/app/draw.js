@@ -3320,6 +3320,24 @@ function drawAirways() {
 }
 window.drawAirways = drawAirways;
 
+// Which segments a tap at latlng lands on, nearest first: within airwayHitPx of the line on
+// screen. Gated on the toggle -- a hidden airway is not something anyone tapped.
+function airwaysAtLatLng(latlng) {
+  if (!showAirways || !airways || !latlng) return [];
+  const p = proj(latlng);
+  const tol = tune('airwayHitPx');
+  const out = [];
+  airways.segments.forEach((s, i) => {
+    const a = proj(airways.points[s.from]), b = proj(airways.points[s.to]);
+    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+    const d = Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    if (d <= tol) out.push({ i, d });
+  });
+  return out.sort((x, y) => x.d - y.d).map(h => h.i);
+}
+window.airwaysAtLatLng = airwaysAtLatLng;
+
 // LSA airspace areas ("bubbles") overlay — filled rings drawn under the
 // waypoints. Layer-aware via fetchLayerData('areas'): the Low Alt layer has
 // data/lsa-areas.json; layers without an areas file simply draw nothing.

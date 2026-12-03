@@ -1,0 +1,93 @@
+// @ts-check
+// Tapping an airway segment opens its AIP row: track each way, distance, the band it may be
+// flown in, flight levels, who controls it, and its conditions. Where the AIP prints no
+// minimum en-route altitude, the panel says so in words -- never "0 ft", never a blank.
+const { test, expect } = require('./_setup');
+
+async function boot(page, lang = 'en') {
+  await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
+  await page.goto('?lang=' + lang + '&nogist');
+  await page.waitForFunction(() => typeof draw === 'function' && typeof loadAirways === 'function');
+  await page.evaluate(async () => {
+    const cb = document.getElementById('airways-cb');
+    cb.checked = true;
+    cb.dispatchEvent(new Event('change', { bubbles: true }));
+    await loadAirways();
+  });
+}
+
+const segIndex = (page, route, from, to) => page.evaluate(([r, f, t]) =>
+  airways.segments.findIndex(s => s.route === r && s.from === f && s.to === t), [route, from, to]);
+
+// Open the inspector on one segment and read it back as { title, rows, text }.
+const open = (page, index) => page.evaluate((i) => {
+  state.selected = { type: 'airway', index: i };
+  showInspector();
+  const rows = {};
+  for (const r of document.querySelectorAll('#insp-body .row')) {
+    const l = r.querySelector('label'), v = r.querySelector('.val');
+    if (l && v) rows[l.textContent.trim()] = v.textContent.trim();
+  }
+  return { title: document.getElementById('insp-title').value, rows,
+    text: document.getElementById('insp-body').textContent };
+}, index);
+
+test('a tap on J10 NAT–ADLOD opens that segment', async ({ page }) => {
+  await boot(page);
+  const at = await page.evaluate(() => {
+    const s = airways.segments.find(x => x.route === 'J10' && x.from === 'NAT' && x.to === 'ADLOD');
+    const a = airways.points[s.from], b = airways.points[s.to];
+    // a quarter of the way along: clear of the midpoint label and of the end points
+    const m = { lat: a.lat + (b.lat - a.lat) * 0.25, lng: a.lng + (b.lng - a.lng) * 0.25 };
+    map.setView([m.lat, m.lng], 10, { animate: false });
+    draw();
+    const p = map.latLngToContainerPoint([m.lat, m.lng]);
+    const r = map.getContainer().getBoundingClientRect();
+    return { x: r.left + p.x, y: r.top + p.y };
+  });
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#insp-title')).toHaveValue('J10 NAT–ADLOD');
+  const body = await page.locator('#insp-body').textContent();
+  for (const want of ['138°', '318°', '24.2', '6000', 'FL370', 'odd', 'even']) expect(body).toContain(want);
+});
+
+test('H11 says one way, and only its own track', async ({ page }) => {
+  await boot(page);
+  const out = await open(page, await segIndex(page, 'H11', 'NAT', 'DAFNA'));
+  expect(out.text).toContain('One way');
+  expect(out.text).toContain('284°');
+  expect(out.text).not.toContain('104°');
+});
+
+test('no printed MEA reads "not published"', async ({ page }) => {
+  await boot(page);
+  const i = await page.evaluate(() => airways.segments.findIndex(s => s.mea === null));
+  expect(i).toBeGreaterThanOrEqual(0);
+  const out = await open(page, i);
+  expect(out.rows['Minimum en-route altitude']).toBe('not published');
+  expect(out.text).not.toMatch(/\b0 ft\b/);
+});
+
+test('an airway under a hidden layer is not tappable', async ({ page }) => {
+  await boot(page);
+  const hits = await page.evaluate(() => {
+    const s = airways.segments.find(x => x.route === 'J10' && x.from === 'NAT');
+    const a = airways.points[s.from], b = airways.points[s.to];
+    const m = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+    map.setView([m.lat, m.lng], 10, { animate: false });
+    const on = airwaysAtLatLng(m).length;
+    window.showAirways = false;
+    return { on, off: airwaysAtLatLng(m).length };
+  });
+  expect(hits.on).toBeGreaterThan(0);
+  expect(hits.off).toBe(0);
+});
+
+test('in Hebrew the numbers stay left-to-right', async ({ page }) => {
+  await boot(page, 'he');
+  const out = await open(page, await segIndex(page, 'J10', 'NAT', 'ADLOD'));
+  const limits = Object.values(out.rows).find(v => v.includes('FL370'));
+  expect(limits).toBeTruthy();
+  expect(limits).toContain('⁨');
+  expect(limits).toContain('⁩');
+});
