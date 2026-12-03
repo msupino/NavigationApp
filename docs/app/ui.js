@@ -10641,7 +10641,7 @@ if (airspaceCb) {
   };
 }
 
-// --- Airways (AIP ENR 3.1) toggle (IFR layers) ---
+// --- Airways (AIP ENR 3.1) toggle (Airspace group) ---
 const AIRWAYS_KEY = 'navaid.showAirways';
 try {
   const stored = lsGet(AIRWAYS_KEY);

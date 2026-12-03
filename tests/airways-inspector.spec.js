@@ -91,3 +91,20 @@ test('in Hebrew the numbers stay left-to-right', async ({ page }) => {
   expect(limits).toContain('⁨');
   expect(limits).toContain('⁩');
 });
+
+test('a selected segment comes back after a reload', async ({ page }) => {
+  // No localStorage.clear() init script here: it would run again on the reload.
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof loadAirways === 'function');
+  await page.evaluate(async () => {
+    const cb = document.getElementById('airways-cb');
+    if (!cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+    await loadAirways();
+    const i = airways.segments.findIndex(s => s.route === 'J10' && s.from === 'NAT' && s.to === 'ADLOD');
+    state.selected = { type: 'airway', index: i };
+    showInspector();
+    persistInspectorSelection();
+  });
+  await page.reload();
+  await expect(page.locator('#insp-title')).toHaveValue('J10 NAT–ADLOD', { timeout: 10000 });
+});

@@ -3481,7 +3481,7 @@ window.S = Object.assign({
   tbHeliOpacityReset: 'Reset opacity',
   tbShowIfr: 'Show IFR chart',
   tbShowAirways: 'Airways (IFR)',
-  tbShowAirwaysTitle: 'ATS routes from the AIP (ENR 3.1): each airway segment with its designator, and at closer zoom its lower–upper limits and minimum en-route altitude. Dashed segments are conditional — only by ATC or at published times.',
+  tbShowAirwaysTitle: 'ATS routes from the AIP (ENR 3.1): each airway segment with its designator, and at closer zoom its lower–upper limits. Tap a segment for its tracks, levels and unit. Dashed segments are conditional — only by ATC or at published times.',
   tbShowIfrTitle: 'Lay one instrument chart on the map — an ILS or RNP approach, a SID, a STAR. Only the sheets the CAA draws to scale, with a graticule to place them by, are offered; the schematic ones stay in Charts, where they read properly.',
   tbIfrSheet: 'Which chart',
   tbIfrOpacity: 'Chart opacity',
@@ -4319,7 +4319,7 @@ var showAirfields = true;   // Israeli airfields overlay (default on)
 var showVorStations = true; // VOR/DME station overlay (default on)
 var showLsaBubbles = true;  // LSA airspace bubbles overlay (Low Alt layer; default on)
 var showAirspace = false;   // prohibited / restricted / TMA from the AIP (Extra layers)
-var showAirways = false;    // ATS routes from the AIP ENR 3.1 (IFR layers)
+var showAirways = false;    // ATS routes from the AIP ENR 3.1 (Airspace group)
 var showAirmet = false;     // IMS Tel Aviv FIR AIRMET hazard areas (Extra layers)
 // Auto-route on the MAP: adding a reporting point extends the route along the published
 // corridor between it and the previous point, instead of a straight line. CVFR only for

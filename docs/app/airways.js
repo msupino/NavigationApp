@@ -38,6 +38,8 @@ async function _fetchAirways() {
     return AIRWAYS_EMPTY;
   }
   _airwaysLoad = null;
+  // A stored segment selection waits for this dataset, like every other loader's.
+  if (typeof retryPendingInspectorSelection === 'function') retryPendingInspectorSelection();
   return airways;
 }
 window.loadAirways = loadAirways;
