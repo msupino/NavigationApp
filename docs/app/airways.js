@@ -125,7 +125,7 @@ function airwayInspectorRows(s, body) {
   // First-strong isolates keep each figure left-to-right inside a Hebrew line.
   const fsi = (x) => '\u2068' + x + '\u2069';
   const flText = (d) => (d.fl === 'odd' ? (S.airwayOdd || 'odd') : (S.airwayEven || 'even'))
-    + (d.when && d.when !== 'H24' ? ' — ' + d.when : '');
+    + (d.when && d.when !== 'H24' ? ' — ' + fsi(d.when) : '');
   const way = (from, to, trk, d) => body.appendChild(textRow(from + ' → ' + to,
     fsi(trk + '°') + ' · ' + (S.airwayFlSeries || 'Flight levels') + ' ' + flText(d)));
   if (s.forward) way(s.from, s.to, s.trackMag, s.forward);

@@ -108,3 +108,10 @@ test('a selected segment comes back after a reload', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#insp-title')).toHaveValue('J10 NAT–ADLOD', { timeout: 10000 });
 });
+
+test('in Hebrew a printed condition stays one left-to-right run', async ({ page }) => {
+  await boot(page, 'he');
+  const out = await open(page, await segIndex(page, 'J10', 'NAT', 'ADLOD'));
+  const row = Object.values(out.rows).find(v => v.includes('Only By ATC'));
+  expect(row).toMatch(/⁨[^⁩]*Only By ATC[^⁨]*⁩/);
+});
