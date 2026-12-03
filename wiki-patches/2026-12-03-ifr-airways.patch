@@ -1,0 +1,79 @@
+From f9a058e39aa31b40013a512503339a8c04e73c46 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Thu, 3 Dec 2026 11:32:07 +0000
+Subject: [PATCH] Extra layers: Airways (IFR) from AIP ENR 3.1, with the
+ segment inspector
+
+---
+ Extra-Layers-he.md | 19 +++++++++++++++++++
+ Extra-Layers.md    | 24 ++++++++++++++++++++++++
+ 2 files changed, 43 insertions(+)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index feb71c7..ef902ac 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -503,6 +503,25 @@ CVFR — הנתיבים לחזרה לשדה לאחר תקלת קשר. מחוון
+ הוא מסרב במקום לנחש: ל-LLP20 אין קואורדינטות מודפסות כלל והוא מושמט בשמו, וגבול העובר לאורך
+ גבול מדיני מדווח ולא מומצא. הריצו אותו מחדש אחרי עדכון AIRAC ועדכנו את <span dir="ltr"><code>?v=</code></span> ב-<span dir="ltr"><code>loadAirspace()</code></span>.
+ 
++## נתיבי ATS (IFR)
++
++**שכבות נוספות ← נתיבי ATS (IFR)**, לצד המרחב האווירי, מצייר את 44 נתיבי ה-ATS של
++**ENR 3.1** ב-AIP — 125 קטעים — בכחול: מקווקו כשהקטע **מותנה** (באישור בקרה בלבד, או בשעות
++שפורסמו), ועם חץ כשהוא **חד-כיווני**. הסימונים (<span dir="ltr"><code>J10</code></span>, <span dir="ltr"><code>L53</code></span>…) מופיעים מהגדלה 8,
++וגבולות הגובה התחתון–העליון של כל קטע (<span dir="ltr">6000–FL370</span>) מהגדלה 10. כבוי כברירת מחדל;
++נשמר ומסונכרן כמו שאר השכבות.
++
++הקשה על קטע פותחת ב[חלונית המידע](Inspector-he) את שורת ה-ENR 3.1 שלו: הכיוון וסדרת
++**רמות טיסה** (אי-זוגיות / זוגיות, עם התנאי אם יש) **לכל כיוון** שבו מותר לטוס בו,
++**חד-כיווני** כשזה המצב, מרחק, **גבולות גובה**, **רוחב הנתיב**, **יחידת בקרה** ותדרים,
++**סיווג מרחב**, RNP וההערות של הנתיב. ENR 3.1 אינו מפרסם גובה מזערי בנתיב, ולכן השורה
++**גובה מזערי בנתיב** אומרת **לא פורסם** ולא מספר שאיש לא הדפיס.
++
++הנתונים הם <span dir="ltr"><code>docs/data/ats-airways.json</code></span>, שנבנה על ידי <span dir="ltr"><code>scripts/extract-ats-routes.py</code></span> מתוך
++<span dir="ltr"><code>docs/byop-enr/ENR-3.1_ATS-routes.pdf</code></span>. כל נקודה נבדקת מול גרף נתיבי ה-ATS; טעויות
++הקואורדינטות הבודדות ב-AIP רשומות בשמן, וכל אי-התאמה אחרת עוצרת את הבנייה. שני קטעים
++שקצותיהם אינם על אף מפה (<span dir="ltr">Y143 VURDI–RAHAT</span>, <span dir="ltr">Y84 RAHAT–SOKET</span>) הושמטו.
++
+ ## הסרת שכבה מהמפה (✕)
+ 
+ כל שכבה שהמפה מציירת — הקפה, גיליון CVFR, תרשים מכשירים או מפת ATS — נושאת **✕** קטן בפינה
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 47becb1..16b0fd7 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -575,6 +575,30 @@ Tunables: `defaultShowAirspace`, `airspaceProhibitedColor`, `airspaceRestrictedC
+ `airspaceTmaColor`, `airspaceFillAlpha`, `airspaceLineWidthPx`, `airspaceLabelMinZoom`,
+ `airspaceLabelFontPx`.
+ 
++## Airways (IFR)
++
++**Extra layers → Airways (IFR)**, beside the airspace, draws the 44 ATS routes of the AIP's
++**ENR 3.1** — 125 segments — in blue: dashed where the segment is **conditional** (only by
++ATC, or at published times), with an arrow where it is **one-way**. Designators (`J10`,
++`L53`…) appear from zoom 8, and each segment's lower–upper limits (`6000–FL370`) from zoom 10.
++Off by default; remembered and synced like the other layers.
++
++Tap a segment and the [Inspector](Inspector) reads its ENR 3.1 row: the track and
++flight-level series (odd / even, with any condition) **each way** it may be flown, *One way*
++where it is, distance, limits, lateral limits, controlling unit and frequencies, class, RNP
++and the route's remarks. ENR 3.1 prints no minimum en-route altitude, so the row says
++**not published** rather than a number nobody printed.
++
++The data is `docs/data/ats-airways.json`, built by `scripts/extract-ats-routes.py` from
++`docs/byop-enr/ENR-3.1_ATS-routes.pdf`. Every point is checked against the ATS route graph;
++the few coordinate misprints in the AIP are listed by name, and any other disagreement stops
++the build. Two segments whose ends are on no chart (Y143 VURDI–RAHAT, Y84 RAHAT–SOKET) are
++left out.
++
++Tunables: `defaultShowAirways`, `airwayColor`, `airwayLineWidthPx`, `airwayConditionalDashPx`,
++`airwayConditionalGapPx`, `airwayArrowPx`, `airwayArrowLabelOffsetPx`, `airwayLabelMinZoom`,
++`airwayLimitsMinZoom`, `airwayHitPx`.
++
+ ## Putting a layer away (✕)
+ 
+ Every overlay the map draws — a circuit, a CVFR sheet, an instrument chart, the ATS
+-- 
+2.43.0
+
