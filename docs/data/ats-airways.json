@@ -1,0 +1,3980 @@
+{
+ "version": 1,
+ "source": "CAAI AIP ENR 3.1 ATS routes, read by scripts/extract-ats-routes.py from docs/byop-enr/ENR-3.1_ATS-routes.pdf. Values as printed; a row the reader could not place is left out, never guessed.",
+ "edition": "AIRAC AMDT 001/2025",
+ "extraPoints": {
+  "BGN": {
+   "lat": 32.01306,
+   "lng": 34.87528,
+   "kind": "VOR/DME"
+  },
+  "MZD": {
+   "lat": 31.33167,
+   "lng": 35.39167,
+   "kind": "VOR/DME"
+  },
+  "NAT": {
+   "lat": 32.33389,
+   "lng": 34.96889,
+   "kind": "VOR/DME"
+  },
+  "RALNA": {
+   "lat": 31.9325,
+   "lng": 35.5425,
+   "kind": "waypoint"
+  },
+  "ROP": {
+   "lat": 32.9825,
+   "lng": 35.57278,
+   "kind": "VOR/DME"
+  },
+  "ZFR": {
+   "lat": 30.55889,
+   "lng": 35.16194,
+   "kind": "VOR/DME"
+  }
+ },
+ "routes": {
+  "H11": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "North - westbound traffic only",
+   "points": [
+    "NAT",
+    "DAFNA"
+   ],
+   "skipped": []
+  },
+  "H14": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "NAT",
+    "PIDET",
+    "YOSEF",
+    "MERVA"
+   ],
+   "skipped": []
+  },
+  "J10": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "H24; Only By ATC; 10 000 - FL370",
+    "H24; Only By ATC; 4 000",
+    "H24; Only By ATC; 5 000"
+   ],
+   "remarks": "{Minimum ROC 500 ft/min & ROD 1000 ft/min. If unable to comply, notify ATC in advance } {Strategic lateral offset procedure (1 NM eastbound) is applicable for all northbound traffic between ESHEL and SIVAK\\ASSIF. see AIP ENR 1.3 (article 2.3). If unable, advise ATC} {In the last 1000 ft during climb and decent, vertical speed should not exceed 1000 ft/min.} {Formation flight, aerial photography flights and calibration flights only by prior approval from South Control ATC Manager} {Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1} Point/Segment Remarks: (5) For flights to/from LLER and LLOV Altitudes 28 000 – 29 000 Available. For flights to/from LLNV altitude 11 000 -12 000 Available. (6) CDR1 16 000 - FL370 Sun 23:00 (22:00) - Mon 03:30 (02:30) Mon 23:00 (22:00) - Tue 03:30 (02:30) Tue 23:00 (22:00) - Wed 03:30 (02:30) Wed 23:00 (22:00) - Thu 03:30 (02:30) Thu 23:00 (22:00) - Fri 03:30 (02:30) Fri 12:00 (11:00) - SUN 04:30 (03:30) HOL-1 12:00 (11:00) - HOL+1 04:30 (03:30)",
+   "points": [
+    "NAT",
+    "ADLOD",
+    "GOBRI",
+    "TOMAL",
+    "SIVAK",
+    "AMMIT",
+    "MZD",
+    "MALUQ",
+    "SUKOT",
+    "KINAR",
+    "ZFR",
+    "SHAYO",
+    "SHANI",
+    "NURIT",
+    "RASAF",
+    "ESHEL",
+    "EILOT",
+    "NALSO"
+   ],
+   "skipped": []
+  },
+  "J11": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC; 7 000 - 9 000"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "BGN",
+    "MESIL",
+    "KANER",
+    "NAT"
+   ],
+   "skipped": []
+  },
+  "J14": {
+   "rnp": "RNAV 5",
+   "usage": [],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "ZACCI",
+    "MEGID",
+    "BARZI",
+    "ROP"
+   ],
+   "skipped": []
+  },
+  "J15": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC; 6 000 - 7 000"
+   ],
+   "remarks": "",
+   "points": [
+    "NAT",
+    "RAPIV",
+    "ATLIT"
+   ],
+   "skipped": []
+  },
+  "L53": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "11 000 - 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM",
+    "11 000 - 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000",
+    "14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000 - 13",
+    "14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 9 000 - 13",
+    "14 000- 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000 - 13",
+    "6 000 - FL600 OJAC FIR"
+   ],
+   "remarks": "{For over flights see GEN 1.2} {Westbound traffic only} Regarding public holidays, times will be as follows: From the day before public holiday eve at 15:00 (14:00) until day after public holiday at 06:00 (05:00). (10) Altitude 28 000/FL280 available H24 Westbound, Only For over flights from: 1. Airports within Amman FIR (excluding: OJAI, OJAM, OJMS,OJHF & OJKA); 2. OR LLER & LLOV; 3. OR Military Flights. 4. OR Flights between AD within OBBB/OMAE FIR, and AD within LCCC/LGGG FIR. (11) CDR 1: 16 000 – FL 275 & FL 295 – FL 325: SUN 23:00(22:00) – MON 03:30(02:30) MON 23:00(22:00) – TUE 03:30(02:30) TUE 23:00(22:00) – WED 03:30(02:30) WED 23:00(22:00) – THU 03:30(02:30) THU 23:00(22:00) – FRI 03:30(02:30) FRI 12:00(11:00) – SUN 04:30(03:30) HOL-1 12:00 (11:00) - HOL+1 04:30 (03:30) & FL 325 – FL 600: SUN 21:00(20:00) – MON 05:00(04:00) MON 21:00(20:00) – TUE 05:00(04:00) TUE 21:00(20:00) – WED 05:00(04:00) WED 21:00(20:00) – THU 05:00(04:00) THU 15:00(14:00) – SUN 06:00(05:00) HOL-1 15:00 (14:00) - HOL+1 06:00 (05:00) (12) CDR 1: 17 000 – FL 275 & FL 295 – FL 325: SUN 23:00(22:00) – MON 03:30(02:30) MON 23:00(22:00) – TUE 03:30(02:30) TUE 23:00(22:00) – WED 03:30(02:30) WED 23:00(22:00) – THU 03:30(02:30) THU 23:00(22:00) – FRI 03:30(02:30) FRI 12:00(11:00) – SUN 04:30(03:30) HOL-1 12:00 (11:00) - HOL+1 04:30 (03:30) & FL 325 – FL 600: SUN 21:00(20:00) – MON 05:00(04:00) MON 21:00(20:00) – TUE 05:00(04:00) TUE 21:00(20:00) – WED 05:00(04:00) WED 21:00(20:00) – THU 05:00(04:00) THU 15:00(14:00) – SUN 06:00(05:00) HOL-1 15:00 (14:00) - HOL+1 06:00 (05:00) (13) For continuation refer to AIP of JORDAN.",
+   "points": [
+    "MUVIN",
+    "TALMI",
+    "GOBRI",
+    "ITERO",
+    "YOGGA",
+    "BGN",
+    "ORLEV",
+    "TAPUZ",
+    "PURLA",
+    "SUVAS"
+   ],
+   "skipped": []
+  },
+  "L609": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "{Eastbound traffic only}",
+   "points": [
+    "KONFO",
+    "VOLFO",
+    "DONAG",
+    "ODEDI",
+    "NIKUV",
+    "GEFEN",
+    "MZD"
+   ],
+   "skipped": []
+  },
+  "N131": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "DIVLA",
+    "MERVA"
+   ],
+   "skipped": []
+  },
+  "N134": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "11 000 - 15 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM",
+    "11 000 - 15 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000",
+    "14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000 - 13",
+    "5 000 - 8 000 Available H24; 14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 9 000 - 13",
+    "6 000 - FL600 OJAC FIR"
+   ],
+   "remarks": "{For over flights see GEN 1.2} Regarding public holidays times will be as follows: From the day before public holiday eve at 15:00 (14:00) until day after public holiday at 06:00 (05:00). (11) Decend from KEREN FL 330 to GODED FL 290 available H24 Eastbound, Only For over-flights to: 1. Airports within Amman FIR (excluding: OJAI, OJAM, OJMS,OJHF & OJKA); 2. OR LLER & LLOV; 3. OR Military Flights. 4. OR Flights between AD within LCCC/LGGG FIR and AD within OBBB/OMAE FIR. (12) Altitude 29 000/FL 290 available H24Eastbound, Only For over-flights to: 1. Airports within Amman FIR (excluding: OJAI, OJAM, OJMS,OJHF & OJKA); 2. OR LLER & LLOV; 3. OR Military Flights. 4. OR Flights between AD within LCCC/LGGG FIR and AD within OBBB/OMAE FIR. (13) CDR 1 17 000 – FL 275 & FL 295 – FL325 SUN 23:00(22:00) – MON 03:30(02:30) MON 23:00(22:00) – TUE 03:30(02:30) TUE 23:00(22:00) – WED 03:30(02:30) WED 23:00(22:00) – THU 03:30(02:30) THU 23:00(22:00) – FRI 03:30(02:30) FRI 12:00(11:00) – SUN 04:30(03:30) HOL-1 12:00 (11:00) - HOL+1 04:30 (03:30) & FL 325 – FL 600 SUN 21:00(20:00) – MON 05:00(04:00) MON 21:00(20:00) – TUE 05:00(04:00) TUE 21:00(20:00) – WED 05:00(04:00) WED 21:00(20:00) – THU 05:00(04:00) THU 15:00(14:00) – SUN 06:00(05:00) HOL-1 15:00 (14:00) - HOL+1 06:00 (05:00) (14) Bidirectional below ALT 10 500 ft. Eastbound above 10 500 ft. For continuation refer to AIP of JORDAN.",
+   "points": [
+    "KEREN",
+    "VOLFO",
+    "GODED",
+    "MESIL",
+    "ORPAZ",
+    "ADLOD",
+    "SALAM",
+    "RALNA"
+   ],
+   "skipped": []
+  },
+  "P42": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC; FL375 - FL600"
+   ],
+   "remarks": "{Northbound traffic only} (3) CDR1 12 000 - FL370 FRI 10:30 (09:30) - SUN 06:15 (05:15) HOL-1 10:30 (09:30) - HOL+1 06:15 (05:15) . (4) For FPL purposes plan to cross MERVA no later than 06:00 (05:00) on SUN or day after holiday.",
+   "points": [
+    "TAPUZ",
+    "MERVA"
+   ],
+   "skipped": []
+  },
+  "P68": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC; 3 000 - 4 000; 6 000 - FL260"
+   ],
+   "remarks": "",
+   "points": [
+    "GALIM",
+    "ZAHAV",
+    "MERVA"
+   ],
+   "skipped": []
+  },
+  "Q1": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "YOSEF",
+    "SUVAS"
+   ],
+   "skipped": []
+  },
+  "Q2": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "For traffic to/from LLHS, LLNV (Military AD) only. Prior authorization from IAF required.",
+    "For traffic to/from LLHS, LLNV (Military AD) only. Prior authorization from IAF required.; Only By ATC; Eastbound Traffic"
+   ],
+   "remarks": "",
+   "points": [
+    "NILVI",
+    "SUVAS"
+   ],
+   "skipped": []
+  },
+  "Q17": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "CDR 1: FRI 12:00(11:00) - SUN 03:00(02:00); HOL-1 12:00(11:00) - HOL+1"
+   ],
+   "remarks": "",
+   "points": [
+    "ZAHAV",
+    "ATLIT",
+    "ZACCI",
+    "ADLOD"
+   ],
+   "skipped": []
+  },
+  "Q28": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "3 000 For southbound traffic only"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "ATLIT",
+    "GALIM"
+   ],
+   "skipped": []
+  },
+  "Q30": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "CDR 1 ; 8 000 - FL370; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL- 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic; Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic",
+    "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic",
+    "Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic",
+    "Only By ATC; Northbound traffic"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.3-2 table 2.5} {Minimum ROC 500 ft/min & ROD 1000 ft/min. If unable to comply, notify ATC in advance } {Strategic lateral offset procedure is applicable for all northbound traffic. see AIP ENR 1.3 (article 2.3). If unable, advise ATC} {In the last 1000 ft during climb and decent, vertical speed should not exceed 1000 ft/min.} {Formation flight, aerial photography flights and calibration flights only by prior approval from South Control ATC Manager}",
+   "points": [
+    "BGN",
+    "BIRIM",
+    "BEXOM",
+    "ODEDI",
+    "BOFIR",
+    "BOGER",
+    "GEVES",
+    "NURIT"
+   ],
+   "skipped": []
+  },
+  "Q31": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic",
+    "Only By ATC; Northbound traffic"
+   ],
+   "remarks": "",
+   "points": [
+    "BOGER",
+    "SHAYO"
+   ],
+   "skipped": []
+  },
+  "Q32": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic",
+    "Only By ATC; Northbound traffic"
+   ],
+   "remarks": "",
+   "points": [
+    "BOGER",
+    "YELAD",
+    "ZFR"
+   ],
+   "skipped": []
+  },
+  "Q163": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "{Westbound traffic only}",
+   "points": [
+    "MALUQ",
+    "TILFA",
+    "MIRTA",
+    "FIKER",
+    "YOLCO",
+    "SUVAS"
+   ],
+   "skipped": []
+  },
+  "T232": {
+   "rnp": "RNAV 5 ",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "DIVLA",
+    "JILET"
+   ],
+   "skipped": []
+  },
+  "T80": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "{Minimum ROC 500 ft/min & ROD 1000 ft/min. If unable to comply, notify ATC in advance } {Strategic lateral offset procedure is applicable for all northbound traffic. see AIP ENR 1.3 (article 2.3). If unable, advise ATC} {In the last 1000 ft during climb and decent, vertical speed should not exceed 1000 ft/min.} {Formation flight, aerial photography flights and calibration flights only by prior approval from South Control ATC Manager} {Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "ASSIF",
+    "NIKUV",
+    "MIRTA",
+    "OBAKO"
+   ],
+   "skipped": []
+  },
+  "T84": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   ],
+   "remarks": "{Minimum ROC 500 ft/min & ROD 1000 ft/min. If unable to comply, notify ATC in advance } {Strategic lateral offset procedure is applicable for all northbound traffic. see AIP ENR 1.3 (article 2.3). If unable, advise ATC} {In the last 1000 ft during climb and decent, vertical speed should not exceed 1000 ft/min.} {Formation flight, aerial photography flights and calibration flights only by prior approval from South Control ATC Manager} {Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "ASSIF",
+    "NEOMI",
+    "MZD"
+   ],
+   "skipped": []
+  },
+  "T85": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   ],
+   "remarks": "{Minimum ROC 500 ft/min & ROD 1000 ft/min. If unable to comply, notify ATC in advance } {Strategic lateral offset procedure is applicable for all northbound traffic. see AIP ENR 1.3 (article 2.3). If unable, advise ATC} {In the last 1000 ft during climb and decent, vertical speed should not exceed 1000 ft/min.} {Formation flight, aerial photography flights and calibration flights only by prior approval from South Control ATC Manager} {Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "ASSIF",
+    "GEFEN",
+    "TILFA",
+    "OBAKO"
+   ],
+   "skipped": []
+  },
+  "T94": {
+   "rnp": "RNAV 5",
+   "usage": [],
+   "remarks": "{Minimum ROC 500 ft/min & ROD 1000 ft/min. If unable to comply, notify ATC in advance } {Strategic lateral offset procedure is applicable for all northbound traffic. see AIP ENR 1.3 (article 2.3). If unable, advise ATC} {In the last 1000 ft during climb and decent, vertical speed should not exceed 1000 ft/min.} {Formation flight, aerial photography flights and calibration flights only by prior approval from South Control ATC Manager} {Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1} (1) CDR1 Fri 12:00 (11:00) - Sun 04:00 (03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00)",
+   "points": [
+    "MZD",
+    "OBAKO",
+    "ZFR"
+   ],
+   "skipped": []
+  },
+  "T99": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "VOLFO",
+    "YOSEF",
+    "RAPIV",
+    "GAFAZ",
+    "SALAM",
+    "TALMI",
+    "TOMAL"
+   ],
+   "skipped": []
+  },
+  "W13": {
+   "rnp": "RNAV 5 only",
+   "usage": [],
+   "remarks": "{Northbound traffic only} (2) CDR1 12 000 - FL375: Sun/HOL+1 05:15 (04:15) - Fri/HOL-1 10:30 (09:30) & FL375 - FL600 Sun 21:00 (20:00) - Mon 05:00 (04:00) Mon 21:00 (20:00) - Tue 05:00 (04:00) Tue 21:00 (20:00) - Wed 05:00 (04:00) Wed 21:00 (20:00) - Thu 05:00 (04:00) Thu 15:00 (14:00) - Fri 10:30 (09:30)",
+   "points": [
+    "TAPUZ",
+    "JILET",
+    "DAFNA"
+   ],
+   "skipped": []
+  },
+  "Y142": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "For traffic to LLNV (Military AD) only. Prior authorization from IAF required"
+   ],
+   "remarks": "",
+   "points": [
+    "MZD",
+    "ARANI",
+    "VURDI"
+   ],
+   "skipped": []
+  },
+  "Y143": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "For traffic from LLNV (Military AD) only. Prior authorization from IAF required",
+    "For traffic to/from LLNV (Military AD) only. Prior authorization from IAF required"
+   ],
+   "remarks": "",
+   "points": [
+    "VURDI",
+    "RAHAT",
+    "SOKET",
+    "VURDI",
+    "ENOKO",
+    "SUKOT"
+   ],
+   "skipped": [
+    [
+     "VURDI",
+     "RAHAT"
+    ]
+   ]
+  },
+  "Y155": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "For Traffic to LLNV (Military AD) only. Prior authirization from IAF required"
+   ],
+   "remarks": "",
+   "points": [
+    "MALUQ",
+    "ARANI"
+   ],
+   "skipped": []
+  },
+  "Y156": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "For traffic from LLNV (Military AD) only. Prior authorization from IAF required"
+   ],
+   "remarks": "",
+   "points": [
+    "ENOKO",
+    "MALUQ"
+   ],
+   "skipped": []
+  },
+  "Y62": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "AMMIT",
+    "TILFA"
+   ],
+   "skipped": []
+  },
+  "Y63": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "GEFEN",
+    "AMMIT"
+   ],
+   "skipped": []
+  },
+  "Y64": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "AMMIT",
+    "MIRTA"
+   ],
+   "skipped": []
+  },
+  "Y65": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "NIKUV",
+    "AMMIT"
+   ],
+   "skipped": []
+  },
+  "Y82": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "JIRAF",
+    "YELAD",
+    "KINAR"
+   ],
+   "skipped": []
+  },
+  "Y83": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "JIRAF",
+    "ZFR"
+   ],
+   "skipped": []
+  },
+  "Y84": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "note (1), see AIP"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "ASSIF",
+    "BOFIR",
+    "FIKER",
+    "RAHAT",
+    "SOKET"
+   ],
+   "skipped": [
+    [
+     "RAHAT",
+     "SOKET"
+    ]
+   ]
+  },
+  "Y85": {
+   "rnp": "RNAV 5 only",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "GALIM",
+    "BARZI"
+   ],
+   "skipped": []
+  },
+  "Y335": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC; 6 000 - 9 000"
+   ],
+   "remarks": "{For traffic to LLOV (military AD) only, Prior authorization from IAF required} {Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "NURIT",
+    "OVDAS"
+   ],
+   "skipped": []
+  },
+  "Y690": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "For traffic to LLOV (Military AD) only. Prior authorization from IAF required"
+   ],
+   "remarks": "{Cruising levels do not comply with ICAO SARPS, see ENR 1.7-2 table 5-1}",
+   "points": [
+    "BOFIR",
+    "BOKEF",
+    "MIRTA"
+   ],
+   "skipped": []
+  },
+  "Z17": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "GOBRI",
+    "BETYO",
+    "DIVLA",
+    "PURLA"
+   ],
+   "skipped": []
+  },
+  "Z85": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "TALMI",
+    "ADLOD",
+    "GAFAZ"
+   ],
+   "skipped": []
+  },
+  "Z91": {
+   "rnp": "RNAV 5",
+   "usage": [
+    "Only By ATC"
+   ],
+   "remarks": "",
+   "points": [
+    "KONFO",
+    "VETEK",
+    "NAT",
+    "SALAM"
+   ],
+   "skipped": []
+  }
+ },
+ "segments": [
+  {
+   "route": "H11",
+   "from": "NAT",
+   "to": "DAFNA",
+   "distanceNm": 39.6,
+   "trackMag": 284,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A,C} (1) Only By ATC"
+  },
+  {
+   "route": "H14",
+   "from": "NAT",
+   "to": "PIDET",
+   "distanceNm": 15.0,
+   "trackMag": 316,
+   "reverseTrackMag": 136,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class C} (1) Only By ATC"
+  },
+  {
+   "route": "H14",
+   "from": "PIDET",
+   "to": "YOSEF",
+   "distanceNm": 5.5,
+   "trackMag": 316,
+   "reverseTrackMag": 136,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A,C} (1) Only By ATC"
+  },
+  {
+   "route": "H14",
+   "from": "YOSEF",
+   "to": "MERVA",
+   "distanceNm": 13.9,
+   "trackMag": 316,
+   "reverseTrackMag": 136,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A,C} (1) Only By ATC"
+  },
+  {
+   "route": "J10",
+   "from": "NAT",
+   "to": "ADLOD",
+   "distanceNm": 24.2,
+   "trackMag": 138,
+   "reverseTrackMag": 318,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 10 000 - FL370"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 10 000 - FL370"
+   },
+   "oneWay": false,
+   "unit": "6 000 – 9 000: Ben-Gurion TMA 10 000 – FL370: Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C - 6 000 – 10 000 A - 11 000 – FL370",
+   "remarks": "6 000 – 9 000: Ben-Gurion TMA ; Freq: 119.500 MHz 10 000 – FL370: Tel-Aviv ACC Freq: 121.400 MHz {Class C - 6 000 – 10 000 A - 11 000 – FL370} (1) H24 (2) Only By ATC; 10 000 - FL370"
+  },
+  {
+   "route": "J10",
+   "from": "ADLOD",
+   "to": "GOBRI",
+   "distanceNm": 10.8,
+   "trackMag": 138,
+   "reverseTrackMag": 318,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "6 000 – 10 000: Ben-Gurion TMA 11 000 – 37 000: Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C - 6 000 – 10 000 A - 11 000 – FL370",
+   "remarks": "6 000 – 10 000: Ben-Gurion TMA ; Freq: 119.500 MHz 11 000 – 37 000: Tel-Aviv ACC ; Freq: 121.400 MHz {Class C - 6 000 – 10 000 A - 11 000 – FL370} (1) H24 (5)(6)"
+  },
+  {
+   "route": "J10",
+   "from": "GOBRI",
+   "to": "TOMAL",
+   "distanceNm": 9.1,
+   "trackMag": 138,
+   "reverseTrackMag": 318,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "6 000 – 10 000: Ben-Gurion TMA 11 000 – FL370: Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C - 6 000 – 10 000 A - 11 000 – FL370",
+   "remarks": "6 000 – 10 000: Ben-Gurion TMA ; Freq: 119.500 MHz 11 000 – FL370: Tel-Aviv ACC ; Freq: 121.400 MHz {Class C - 6 000 – 10 000 A - 11 000 – FL370} (1) H24 (5)(6)"
+  },
+  {
+   "route": "J10",
+   "from": "TOMAL",
+   "to": "SIVAK",
+   "distanceNm": 2.0,
+   "trackMag": 187,
+   "reverseTrackMag": 7,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "6 000 – 10 000: Ben-Gurion TMA 11 000 – FL370: Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C - 6 000 – 10 000 A - 11 000 – FL370",
+   "remarks": "6 000 – 10 000: Ben-Gurion TMA ; Freq: 119.500 MHz 11 000 – FL370: Tel-Aviv ACC ; Freq: 121.400 MHz {Class C - 6 000 – 10 000 A - 11 000 – FL370} (1) H24 (5)(6)"
+  },
+  {
+   "route": "J10",
+   "from": "SIVAK",
+   "to": "AMMIT",
+   "distanceNm": 5.3,
+   "trackMag": 186,
+   "reverseTrackMag": 6,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24 (3) Only By ATC; 5 000"
+  },
+  {
+   "route": "J10",
+   "from": "AMMIT",
+   "to": "MZD",
+   "distanceNm": 17.7,
+   "trackMag": 186,
+   "reverseTrackMag": 6,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24 (3) Only By ATC; 5 000"
+  },
+  {
+   "route": "J10",
+   "from": "MZD",
+   "to": "MALUQ",
+   "distanceNm": 16.0,
+   "trackMag": 180,
+   "reverseTrackMag": 360,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24 (3) Only By ATC; 5 000"
+  },
+  {
+   "route": "J10",
+   "from": "MALUQ",
+   "to": "SUKOT",
+   "distanceNm": 6.0,
+   "trackMag": 180,
+   "reverseTrackMag": 360,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24 (3) Only By ATC; 5 000"
+  },
+  {
+   "route": "J10",
+   "from": "SUKOT",
+   "to": "KINAR",
+   "distanceNm": 7.3,
+   "trackMag": 180,
+   "reverseTrackMag": 360,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24 (3) Only By ATC; 5 000"
+  },
+  {
+   "route": "J10",
+   "from": "KINAR",
+   "to": "ZFR",
+   "distanceNm": 25.0,
+   "trackMag": 198,
+   "reverseTrackMag": 18,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24 (3) Only By ATC; 5 000"
+  },
+  {
+   "route": "J10",
+   "from": "ZFR",
+   "to": "SHAYO",
+   "distanceNm": 14.0,
+   "trackMag": 185,
+   "reverseTrackMag": 5,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 5 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24 (3) Only By ATC; 5 000"
+  },
+  {
+   "route": "J10",
+   "from": "SHAYO",
+   "to": "SHANI",
+   "distanceNm": 6.2,
+   "trackMag": 184,
+   "reverseTrackMag": 4,
+   "upper": "FL370",
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 4 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 4 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A - at altitude 5 000 and above C - Below altitude 5 000",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A - at altitude 5 000 and above C - Below altitude 5 000} (1) H24 (4) Only By ATC; 4 000"
+  },
+  {
+   "route": "J10",
+   "from": "SHANI",
+   "to": "NURIT",
+   "distanceNm": 9.6,
+   "trackMag": 185,
+   "reverseTrackMag": 5,
+   "upper": "FL370",
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24; Only By ATC; 4 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24; Only By ATC; 4 000"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A - At altitude 5 000 and above C - Below altitude 5 000",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A - At altitude 5 000 and above C - Below altitude 5 000} (1) H24 (4) Only By ATC; 4 000"
+  },
+  {
+   "route": "J10",
+   "from": "NURIT",
+   "to": "RASAF",
+   "distanceNm": 10.7,
+   "trackMag": 185,
+   "reverseTrackMag": 5,
+   "upper": "FL370",
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Above altitude 4 000: South ACC At altitude 4 000 and below: Eilat-Ramon TWR",
+   "freq": [
+    "120.900",
+    "134.875",
+    "119.000"
+   ],
+   "class": "A - At altitude 5 000 and above C - Below altitude 5 000 and above altitude 4 000 D - At altitude 4 000 and below",
+   "remarks": "Above altitude 4 000: South ACC Freq: 120.900 MHz / 134.875 MHz At altitude 4 000 and below: Eilat-Ramon TWR Freq: 119.000 MHz {Class A - At altitude 5 000 and above C - Below altitude 5 000 and above altitude 4 000 D - At altitude 4 000 and below} (1) H24"
+  },
+  {
+   "route": "J10",
+   "from": "RASAF",
+   "to": "ESHEL",
+   "distanceNm": 4.3,
+   "trackMag": 185,
+   "reverseTrackMag": 5,
+   "upper": "FL370",
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Above ALT 6 000: South ACC ALT 6 000 and below: Eilat-Ramon TWR",
+   "freq": [
+    "120.900",
+    "134.875",
+    "119.000"
+   ],
+   "class": "A - Above ALT 6 000 D - ALT 6 000 and below",
+   "remarks": "Above ALT 6 000: South ACC Freq: 120.900 MHz / 134.875 MHz ALT 6 000 and below: Eilat-Ramon TWR Freq: 119.000 MHz {Class A - Above ALT 6 000 D - ALT 6 000 and below} (1) H24"
+  },
+  {
+   "route": "J10",
+   "from": "ESHEL",
+   "to": "EILOT",
+   "distanceNm": 13.0,
+   "trackMag": 185,
+   "reverseTrackMag": 5,
+   "upper": "FL370",
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Above ALT 6 000: South ACC ALT 6 000 and below: Eilat Ramon TWR",
+   "freq": [
+    "120.900",
+    "134.875",
+    "119.000"
+   ],
+   "class": "A - Above ALT 6 000 D - 6 000 and below",
+   "remarks": "Above ALT 6 000: South ACC Freq: 120.900 MHz / 134.875 MHz ALT 6 000 and below: Eilat Ramon TWR Freq: 119.000 MHz {Class A - Above ALT 6 000 D - 6 000 and below} (1) H24"
+  },
+  {
+   "route": "J10",
+   "from": "EILOT",
+   "to": "NALSO",
+   "distanceNm": 6.7,
+   "trackMag": 225,
+   "reverseTrackMag": 45,
+   "upper": "FL370",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) H24"
+  },
+  {
+   "route": "J11",
+   "from": "BGN",
+   "to": "MESIL",
+   "distanceNm": 6.0,
+   "trackMag": 8,
+   "reverseTrackMag": 188,
+   "upper": 9000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC; 7 000 - 9 000"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC; 7 000 - 9 000"
+   },
+   "oneWay": false,
+   "unit": "Ben-Gurion TMA",
+   "freq": [
+    "119.500"
+   ],
+   "class": "C",
+   "remarks": "Ben-Gurion TMA ; Freq: 119.500 MHz {Class C} (1) Only By ATC; 7 000 - 9 000"
+  },
+  {
+   "route": "J11",
+   "from": "MESIL",
+   "to": "KANER",
+   "distanceNm": 6.0,
+   "trackMag": 10,
+   "reverseTrackMag": 190,
+   "upper": 9000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC; 7 000 - 9 000"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC; 7 000 - 9 000"
+   },
+   "oneWay": false,
+   "unit": "Ben-Gurion TMA",
+   "freq": [
+    "119.500"
+   ],
+   "class": "C",
+   "remarks": "Ben-Gurion TMA ; Freq: 119.500 MHz {Class C} (1) Only By ATC; 7 000 - 9 000"
+  },
+  {
+   "route": "J11",
+   "from": "KANER",
+   "to": "NAT",
+   "distanceNm": 7.8,
+   "trackMag": 9,
+   "reverseTrackMag": 189,
+   "upper": 9000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC; 7 000 - 9 000"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC; 7 000 - 9 000"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) Only By ATC; 7 000 - 9 000"
+  },
+  {
+   "route": "J14",
+   "from": "ZACCI",
+   "to": "MEGID",
+   "distanceNm": 14.4,
+   "trackMag": 40,
+   "reverseTrackMag": 220,
+   "upper": 6000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) H24"
+  },
+  {
+   "route": "J14",
+   "from": "MEGID",
+   "to": "BARZI",
+   "distanceNm": 19.6,
+   "trackMag": 40,
+   "reverseTrackMag": 220,
+   "upper": 6000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) H24 Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) H24"
+  },
+  {
+   "route": "J14",
+   "from": "BARZI",
+   "to": "ROP",
+   "distanceNm": 8.9,
+   "trackMag": 5,
+   "reverseTrackMag": 185,
+   "upper": 5000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Rosh-Pina TWR",
+   "freq": [
+    "118.450"
+   ],
+   "class": "C",
+   "remarks": "Rosh-Pina TWR Freq: 118.450 MHz {Class C} (1) H24"
+  },
+  {
+   "route": "J15",
+   "from": "NAT",
+   "to": "RAPIV",
+   "distanceNm": 15.3,
+   "trackMag": 348,
+   "reverseTrackMag": 168,
+   "upper": 7000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC; 6 000 - 7 000"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC; 6 000 - 7 000"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (2) Only By ATC; 6 000 - 7 000"
+  },
+  {
+   "route": "J15",
+   "from": "RAPIV",
+   "to": "ATLIT",
+   "distanceNm": 6.7,
+   "trackMag": 348,
+   "reverseTrackMag": 168,
+   "upper": 5000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) H24"
+  },
+  {
+   "route": "L53",
+   "from": "MUVIN",
+   "to": "TALMI",
+   "distanceNm": 2.2,
+   "trackMag": 282,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "6 000 - FL600 OJAC FIR"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "",
+   "freq": [],
+   "class": "",
+   "remarks": "(5) 6 000 - FL600 OJAC FIR (13)"
+  },
+  {
+   "route": "L53",
+   "from": "TALMI",
+   "to": "GOBRI",
+   "distanceNm": 6.8,
+   "trackMag": 284,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "11 000 - 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "6 000 – 10 000 Ben-Gurion TMA 11 000 – FL600 Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C: 6 000 - 10 000 A: 11 000 - FL600",
+   "remarks": "6 000 – 10 000 Ben-Gurion TMA Freq: 119.500 MHz 11 000 – FL600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 6 000 - 10 000 ; A: 11 000 - FL600} (1) 11 000 - 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (10)(11)"
+  },
+  {
+   "route": "L53",
+   "from": "GOBRI",
+   "to": "ITERO",
+   "distanceNm": 7.4,
+   "trackMag": 284,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "11 000 - 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "6 000 – 10 000 Ben-Gurion TMA 11 000 – FL600 Tel-Aviv ACC Ben-Gurion DEP",
+   "freq": [
+    "119.500",
+    "121.400",
+    "120.500"
+   ],
+   "class": "C: 6 000 - 10 000 A: 11 000 - FL600 C: 6 000 - 9 000",
+   "remarks": "6 000 – 10 000 Ben-Gurion TMA Freq: 119.500 MHz 11 000 – FL600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 6 000 - 10 000 A: 11 000 - FL600} (1) 11 000 - 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (10)(11) 6 000 – 9 000 Ben-Gurion DEP Freq: 120.500 MHz 11 000 – FL600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 6 000 - 9 000 A: 11 000 - FL600} (1) 11 000 - 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (6) Only By ATC; 10 000 (10)(11)"
+  },
+  {
+   "route": "L53",
+   "from": "ITERO",
+   "to": "YOGGA",
+   "distanceNm": 8.0,
+   "trackMag": 284,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "14 000- 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000 - 13"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "6 000 – 9 000 Ben-Gurion DEP 14 000 – FL600 Tel-Aviv ACC",
+   "freq": [
+    "120.500",
+    "121.400"
+   ],
+   "class": "C: 6 000 - 9 000 A: 14 000 - FL600",
+   "remarks": "6 000 – 9 000 Ben-Gurion DEP Freq: 120.500 MHz 14 000 – FL600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 6 000 - 9 000 A: 14 000 - FL600} (2) 14 000- 15 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (7) Only By ATC; 10 000 - 13 000 (10)(11)"
+  },
+  {
+   "route": "L53",
+   "from": "YOGGA",
+   "to": "BGN",
+   "distanceNm": 6.4,
+   "trackMag": 284,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000 - 13"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "5 000 – 9 000 Ben-Gurion DEP 11 000 – FL600 Tel-Aviv ACC",
+   "freq": [
+    "120.500",
+    "121.400"
+   ],
+   "class": "C: 5 000 - 9 000 A: 14 000 - FL600",
+   "remarks": "5 000 – 9 000 Ben-Gurion DEP Freq: 120.500 MHz 11 000 – FL600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 5 000 - 9 000 A: 14 000 - FL600} (3) 14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (7) Only By ATC; 10 000 - 13 000 (10)(12)"
+  },
+  {
+   "route": "L53",
+   "from": "BGN",
+   "to": "ORLEV",
+   "distanceNm": 12.2,
+   "trackMag": 269,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 9 000 - 13"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "5 000 – 8 000 Ben-Gurion DEP 14 000 – FL600 Tel-Aviv ACC",
+   "freq": [
+    "120.500",
+    "121.400"
+   ],
+   "class": "C: 5 000 - 8 000 A: 14 000 - FL600",
+   "remarks": "5 000 – 8 000 Ben-Gurion DEP Freq: 120.500 MHz 14 000 – FL600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 5 000 - 8 000 A: 14 000 - FL600} (3) 14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (8) Only By ATC; 9 000 - 13 000 (10)(12)"
+  },
+  {
+   "route": "L53",
+   "from": "ORLEV",
+   "to": "TAPUZ",
+   "distanceNm": 5.8,
+   "trackMag": 269,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 9 000 - 13"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "5 000 – 8 000 Ben-Gurion DEP 14 000 – FL600 Tel-Aviv ACC",
+   "freq": [
+    "120.500",
+    "121.400"
+   ],
+   "class": "C: 5 000 - 8 000 A: 14 000 - FL600",
+   "remarks": "5 000 – 8 000 Ben-Gurion DEP Freq: 120.500 MHz 14 000 – FL600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 5 000 - 8 000 A: 14 000 - FL600} (3) 14 000 - 16 000 Available H24 only for flights from OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (8) Only By ATC; 9 000 - 13 000 (10)(12)"
+  },
+  {
+   "route": "L53",
+   "from": "TAPUZ",
+   "to": "PURLA",
+   "distanceNm": 15.0,
+   "trackMag": 269,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A,C} (9) H24"
+  },
+  {
+   "route": "L53",
+   "from": "PURLA",
+   "to": "SUVAS",
+   "distanceNm": 14.1,
+   "trackMag": 296,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A,C} (9) H24"
+  },
+  {
+   "route": "L609",
+   "from": "KONFO",
+   "to": "VOLFO",
+   "distanceNm": 6.0,
+   "trackMag": 149,
+   "reverseTrackMag": null,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A,C}"
+  },
+  {
+   "route": "L609",
+   "from": "VOLFO",
+   "to": "DONAG",
+   "distanceNm": 32.0,
+   "trackMag": 134,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": "FL240",
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "L609",
+   "from": "DONAG",
+   "to": "ODEDI",
+   "distanceNm": 25.2,
+   "trackMag": 134,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 24000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "L609",
+   "from": "ODEDI",
+   "to": "NIKUV",
+   "distanceNm": 14.4,
+   "trackMag": 119,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 18000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "L609",
+   "from": "NIKUV",
+   "to": "GEFEN",
+   "distanceNm": 8.2,
+   "trackMag": 119,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "L609",
+   "from": "GEFEN",
+   "to": "MZD",
+   "distanceNm": 7.5,
+   "trackMag": 119,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "N131",
+   "from": "DIVLA",
+   "to": "MERVA",
+   "distanceNm": 31.0,
+   "trackMag": 338,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "11 000 - FL 600 Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "11 000 - FL 600 Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "N134",
+   "from": "KEREN",
+   "to": "VOLFO",
+   "distanceNm": 5.0,
+   "trackMag": 111,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A,C} (11)"
+  },
+  {
+   "route": "N134",
+   "from": "VOLFO",
+   "to": "GODED",
+   "distanceNm": 23.1,
+   "trackMag": 112,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "5 000 - 8 000 Available H24; 14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 9 000 - 13"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "5 000 - FL 600 Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A,C",
+   "remarks": "5 000 - FL 600 Tel-Aviv ACC Freq: 121.400 MHz {Class A,C} (2) 5 000 - 8 000 Available H24 (5) 14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (8) Only By ATC; 9 000 - 13 000 (11)(13)"
+  },
+  {
+   "route": "N134",
+   "from": "GODED",
+   "to": "MESIL",
+   "distanceNm": 17.0,
+   "trackMag": 96,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "5 000 - 8 000 Available H24; 14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 9 000 - 13"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "5 000 - 8 000 Ben-Gurion TMA 14 000 - FL 600 Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C: 5000 - 8000 A: 14000 - FL600",
+   "remarks": "5 000 - 8 000 Ben-Gurion TMA Freq: 119.500 MHz 14 000 - FL 600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 5000 - 8000 A: 14000 - FL600} (2) 5 000 - 8 000 Available H24 (5) 14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (8) Only By ATC; 9 000 - 13 000 (12)(13)"
+  },
+  {
+   "route": "N134",
+   "from": "MESIL",
+   "to": "ORPAZ",
+   "distanceNm": 15.2,
+   "trackMag": 104,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000 - 13"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "6 000 - 9 000 Ben-Gurion TMA 14 000 - FL 600 Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C: 6000 - 9000 A: 14000 - FL600",
+   "remarks": "6 000 - 9 000 Ben-Gurion TMA Freq: 119.500 MHz 14 000 - FL 600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 6000 - 9000 A: 14000 - FL600} (5) 14 000 - 16 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (7) Only By ATC; 10 000 - 13 000 (12)(13)"
+  },
+  {
+   "route": "N134",
+   "from": "ORPAZ",
+   "to": "ADLOD",
+   "distanceNm": 3.7,
+   "trackMag": 104,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "11 000 - 15 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM; Only By ATC; 10 000"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "6 000 - 9 000 Ben-Gurion TMA 11 000 - FL 600 Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C: 6000 - 9000 A: 11000 - FL600",
+   "remarks": "6 000 - 9 000 Ben-Gurion TMA Freq: 119.500 MHz 11 000 - FL 600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 6000 - 9000 A: 11000 - FL600} (3) 11 000 - 15 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (10) Only By ATC; 10 000 (12)(13)"
+  },
+  {
+   "route": "N134",
+   "from": "ADLOD",
+   "to": "SALAM",
+   "distanceNm": 14.2,
+   "trackMag": 104,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "11 000 - 15 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "6 000 - 10 000 Ben-Gurion TMA 11 000 - FL 600 Tel-Aviv ACC",
+   "freq": [
+    "119.500",
+    "121.400"
+   ],
+   "class": "C: 6000 - 10000 A: 11000 - FL600",
+   "remarks": "6 000 - 10 000 Ben-Gurion TMA Freq: 119.500 MHz 11 000 - FL 600 Tel-Aviv ACC Freq: 121.400 MHz {Class C: 6000 - 10000 A: 11000 - FL600} (3) 11 000 - 15 000 Available H24 only for flights to OJAI/ OJAM/OJMS/OJHF/OJKA/ LLNV/LLRM (12)(13)"
+  },
+  {
+   "route": "N134",
+   "from": "SALAM",
+   "to": "RALNA",
+   "distanceNm": 1.3,
+   "trackMag": 87,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "6 000 - FL600 OJAC FIR"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "6 000 - FL600 OJAC FIR"
+   },
+   "oneWay": false,
+   "unit": "",
+   "freq": [],
+   "class": "",
+   "remarks": "(6) 6 000 - FL600 OJAC FIR (14)"
+  },
+  {
+   "route": "P42",
+   "from": "TAPUZ",
+   "to": "MERVA",
+   "distanceNm": 44.9,
+   "trackMag": 356,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 12000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC; FL375 - FL600"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (2) Only By ATC; FL375 - FL600 (3)(4)"
+  },
+  {
+   "route": "P68",
+   "from": "GALIM",
+   "to": "ZAHAV",
+   "distanceNm": 8.0,
+   "trackMag": 257,
+   "reverseTrackMag": 77,
+   "upper": "FL260",
+   "lower": 3000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC; 3 000 - 4 000; 6 000 - FL260"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC; 3 000 - 4 000; 6 000 - FL260"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class C} (1) Only By ATC; 3 000 - 4 000; 6 000 - FL260"
+  },
+  {
+   "route": "P68",
+   "from": "ZAHAV",
+   "to": "MERVA",
+   "distanceNm": 13.6,
+   "trackMag": 257,
+   "reverseTrackMag": 77,
+   "upper": "FL260",
+   "lower": 3000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC; 3 000 - 4 000; 6 000 - FL260"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC; 3 000 - 4 000; 6 000 - FL260"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class C} (1) Only By ATC; 3 000 - 4 000; 6 000 - FL260"
+  },
+  {
+   "route": "Q1",
+   "from": "YOSEF",
+   "to": "SUVAS",
+   "distanceNm": 44.9,
+   "trackMag": 230,
+   "reverseTrackMag": null,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Q2",
+   "from": "NILVI",
+   "to": "SUVAS",
+   "distanceNm": 15.6,
+   "trackMag": 329,
+   "reverseTrackMag": 149,
+   "upper": 29000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to/from LLHS, LLNV (Military AD) only. Prior authorization from IAF required."
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to/from LLHS, LLNV (Military AD) only. Prior authorization from IAF required.; Only By ATC; Eastbound Traffic"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC Military ACC",
+   "freq": [
+    "121.400",
+    "122.90"
+   ],
+   "class": "C",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz Military ACC Freq: 122.90 MHz {Class C} (1) For traffic to/from LLHS, LLNV (Military AD) only. Prior authorization from IAF required. (2) Only By ATC; Eastbound Traffic"
+  },
+  {
+   "route": "Q17",
+   "from": "ZAHAV",
+   "to": "ATLIT",
+   "distanceNm": 8.8,
+   "trackMag": 138,
+   "reverseTrackMag": 318,
+   "upper": 5000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (2) H24"
+  },
+  {
+   "route": "Q17",
+   "from": "ATLIT",
+   "to": "ZACCI",
+   "distanceNm": 18.8,
+   "trackMag": 152,
+   "reverseTrackMag": 332,
+   "upper": 10000,
+   "lower": 4000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1: FRI 12:00(11:00) - SUN 03:00(02:00); HOL-1 12:00(11:00) - HOL+1"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "CDR 1: FRI 12:00(11:00) - SUN 03:00(02:00); HOL-1 12:00(11:00) - HOL+1"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) CDR 1: FRI 12:00(11:00) - SUN 03:00(02:00); HOL-1 12:00(11:00) - HOL+1 03:00(02:00)"
+  },
+  {
+   "route": "Q17",
+   "from": "ZACCI",
+   "to": "ADLOD",
+   "distanceNm": 25.8,
+   "trackMag": 152,
+   "reverseTrackMag": 332,
+   "upper": 10000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1: FRI 12:00(11:00) - SUN 03:00(02:00); HOL-1 12:00(11:00) - HOL+1"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "CDR 1: FRI 12:00(11:00) - SUN 03:00(02:00); HOL-1 12:00(11:00) - HOL+1"
+   },
+   "oneWay": false,
+   "unit": "Ben-Gurion TMA",
+   "freq": [
+    "119.500"
+   ],
+   "class": "C",
+   "remarks": "Ben-Gurion TMA Freq: 119.500 MHz {Class C} (1) CDR 1: FRI 12:00(11:00) - SUN 03:00(02:00); HOL-1 12:00(11:00) - HOL+1 03:00(02:00)"
+  },
+  {
+   "route": "Q28",
+   "from": "ATLIT",
+   "to": "GALIM",
+   "distanceNm": 8.5,
+   "trackMag": 13,
+   "reverseTrackMag": 193,
+   "upper": 5000,
+   "lower": 3000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "3 000 For southbound traffic only"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) 3 000 For southbound traffic only"
+  },
+  {
+   "route": "Q30",
+   "from": "BGN",
+   "to": "BIRIM",
+   "distanceNm": 10.2,
+   "trackMag": 147,
+   "reverseTrackMag": 327,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; Northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "5 000 - 9 000 Ben-Gurion TMA 10 000 – FL370: Tel-Aviv ACC",
+   "freq": [
+    "120.500",
+    "121.400"
+   ],
+   "class": "C - 5 000 – 9 000 A - 10 000 – FL370",
+   "remarks": "5 000 - 9 000 Ben-Gurion TMA Freq: 120.500 MHz 10 000 – FL370: Tel-Aviv ACC Freq: 121.400 MHz {Class C - 5 000 – 9 000 A - 10 000 – FL370} (1) CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic (3) Only By ATC; Northbound traffic"
+  },
+  {
+   "route": "Q30",
+   "from": "BIRIM",
+   "to": "BEXOM",
+   "distanceNm": 4.6,
+   "trackMag": 147,
+   "reverseTrackMag": 327,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; 8 000 - FL370; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL- 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic; Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC MHZ",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHZ {Class A} (2) CDR 1 ; 8 000 - FL370; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL- 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic (4) Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+  },
+  {
+   "route": "Q30",
+   "from": "BEXOM",
+   "to": "ODEDI",
+   "distanceNm": 12.2,
+   "trackMag": 201,
+   "reverseTrackMag": 21,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; 8 000 - FL370; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL- 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic; Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (2) CDR 1 ; 8 000 - FL370; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL- 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic (4) Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+  },
+  {
+   "route": "Q30",
+   "from": "ODEDI",
+   "to": "BOFIR",
+   "distanceNm": 2.4,
+   "trackMag": 201,
+   "reverseTrackMag": 21,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; 8 000 - FL370; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL- 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic; Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (2) CDR 1 ; 8 000 - FL370; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL- 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic (4) Only By ATC; 5 000 - 7 000 Southbound traffic; 5 000 - FL370 northbound traffic"
+  },
+  {
+   "route": "Q30",
+   "from": "BOFIR",
+   "to": "BOGER",
+   "distanceNm": 38.4,
+   "trackMag": 175,
+   "reverseTrackMag": 355,
+   "upper": "FL370",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; Northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic (3) Only By ATC; Northbound traffic"
+  },
+  {
+   "route": "Q30",
+   "from": "BOGER",
+   "to": "GEVES",
+   "distanceNm": 29.4,
+   "trackMag": 165,
+   "reverseTrackMag": 345,
+   "upper": "FL370",
+   "lower": 8000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; Northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic (3) Only By ATC; Northbound traffic"
+  },
+  {
+   "route": "Q30",
+   "from": "GEVES",
+   "to": "NURIT",
+   "distanceNm": 23.1,
+   "trackMag": 165,
+   "reverseTrackMag": 345,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; Northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 4:00(03:00); Southbound traffic (3) Only By ATC; Northbound traffic"
+  },
+  {
+   "route": "Q31",
+   "from": "BOGER",
+   "to": "SHAYO",
+   "distanceNm": 38.2,
+   "trackMag": 156,
+   "reverseTrackMag": 336,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; Northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic (2) Only By ATC; Northbound traffic"
+  },
+  {
+   "route": "Q32",
+   "from": "BOGER",
+   "to": "YELAD",
+   "distanceNm": 6.1,
+   "trackMag": 142,
+   "reverseTrackMag": 322,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; Northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic (2) Only By ATC; Northbound traffic"
+  },
+  {
+   "route": "Q32",
+   "from": "YELAD",
+   "to": "ZFR",
+   "distanceNm": 20.6,
+   "trackMag": 142,
+   "reverseTrackMag": 322,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; Northbound traffic"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; Open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00); Southbound traffic (2) Only By ATC; Northbound traffic"
+  },
+  {
+   "route": "Q163",
+   "from": "MALUQ",
+   "to": "TILFA",
+   "distanceNm": 4.8,
+   "trackMag": 297,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Q163",
+   "from": "TILFA",
+   "to": "MIRTA",
+   "distanceNm": 12.7,
+   "trackMag": 297,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Q163",
+   "from": "MIRTA",
+   "to": "FIKER",
+   "distanceNm": 16.0,
+   "trackMag": 296,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 18000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Q163",
+   "from": "FIKER",
+   "to": "YOLCO",
+   "distanceNm": 40.0,
+   "trackMag": 310,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": "FL240",
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Q163",
+   "from": "YOLCO",
+   "to": "SUVAS",
+   "distanceNm": 19.9,
+   "trackMag": 310,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": "FL240",
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T232",
+   "from": "DIVLA",
+   "to": "JILET",
+   "distanceNm": 12.2,
+   "trackMag": 277,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T80",
+   "from": "ASSIF",
+   "to": "NIKUV",
+   "distanceNm": 16.5,
+   "trackMag": 191,
+   "reverseTrackMag": 11,
+   "upper": "FL370",
+   "lower": 8000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T80",
+   "from": "NIKUV",
+   "to": "MIRTA",
+   "distanceNm": 9.7,
+   "trackMag": 191,
+   "reverseTrackMag": 11,
+   "upper": "FL370",
+   "lower": 8000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T80",
+   "from": "MIRTA",
+   "to": "OBAKO",
+   "distanceNm": 19.3,
+   "trackMag": 138,
+   "reverseTrackMag": 318,
+   "upper": "FL370",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T84",
+   "from": "ASSIF",
+   "to": "NEOMI",
+   "distanceNm": 10.0,
+   "trackMag": 156,
+   "reverseTrackMag": 336,
+   "upper": "FL370",
+   "lower": 8000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00)"
+  },
+  {
+   "route": "T84",
+   "from": "NEOMI",
+   "to": "MZD",
+   "distanceNm": 16.0,
+   "trackMag": 156,
+   "reverseTrackMag": 336,
+   "upper": "FL370",
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00)"
+  },
+  {
+   "route": "T85",
+   "from": "ASSIF",
+   "to": "GEFEN",
+   "distanceNm": 20.5,
+   "trackMag": 169,
+   "reverseTrackMag": 349,
+   "upper": "FL370",
+   "lower": 8000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00)"
+  },
+  {
+   "route": "T85",
+   "from": "GEFEN",
+   "to": "TILFA",
+   "distanceNm": 11.6,
+   "trackMag": 169,
+   "reverseTrackMag": 349,
+   "upper": "FL370",
+   "lower": 8000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00)"
+  },
+  {
+   "route": "T85",
+   "from": "TILFA",
+   "to": "OBAKO",
+   "distanceNm": 8.6,
+   "trackMag": 169,
+   "reverseTrackMag": 349,
+   "upper": "FL370",
+   "lower": 8000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) CDR 1 ; open from FRI 12:00(11:00) - SUN 04:00(03:00) HOL-1 12:00(11:00) - HOL+1 04:00(03:00)"
+  },
+  {
+   "route": "T94",
+   "from": "MZD",
+   "to": "OBAKO",
+   "distanceNm": 16.4,
+   "trackMag": 189,
+   "reverseTrackMag": 9,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1)"
+  },
+  {
+   "route": "T94",
+   "from": "OBAKO",
+   "to": "ZFR",
+   "distanceNm": 31.3,
+   "trackMag": 189,
+   "reverseTrackMag": 9,
+   "upper": "FL370",
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 6.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1)"
+  },
+  {
+   "route": "T99",
+   "from": "VOLFO",
+   "to": "YOSEF",
+   "distanceNm": 32.0,
+   "trackMag": 56,
+   "reverseTrackMag": null,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T99",
+   "from": "YOSEF",
+   "to": "RAPIV",
+   "distanceNm": 11.0,
+   "trackMag": 89,
+   "reverseTrackMag": 269,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T99",
+   "from": "RAPIV",
+   "to": "GAFAZ",
+   "distanceNm": 18.3,
+   "trackMag": 89,
+   "reverseTrackMag": 269,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T99",
+   "from": "GAFAZ",
+   "to": "SALAM",
+   "distanceNm": 39.4,
+   "trackMag": 158,
+   "reverseTrackMag": null,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "T99",
+   "from": "SALAM",
+   "to": "TALMI",
+   "distanceNm": 6.4,
+   "trackMag": 181,
+   "reverseTrackMag": 1,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (2) H24"
+  },
+  {
+   "route": "T99",
+   "from": "TALMI",
+   "to": "TOMAL",
+   "distanceNm": 5.2,
+   "trackMag": 186,
+   "reverseTrackMag": 6,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "H24"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "oneWay": false,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (2) H24"
+  },
+  {
+   "route": "W13",
+   "from": "TAPUZ",
+   "to": "JILET",
+   "distanceNm": 17.7,
+   "trackMag": 348,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 12000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (2)"
+  },
+  {
+   "route": "W13",
+   "from": "JILET",
+   "to": "DAFNA",
+   "distanceNm": 18.3,
+   "trackMag": 310,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 12000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "H24"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (2)"
+  },
+  {
+   "route": "Y142",
+   "from": "MZD",
+   "to": "ARANI",
+   "distanceNm": 11.1,
+   "trackMag": 232,
+   "reverseTrackMag": null,
+   "upper": 10000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "For traffic to LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (1) For traffic to LLNV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y142",
+   "from": "ARANI",
+   "to": "VURDI",
+   "distanceNm": 9.0,
+   "trackMag": 252,
+   "reverseTrackMag": null,
+   "upper": 10000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "For traffic to LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (1) For traffic to LLNV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y143",
+   "from": "RAHAT",
+   "to": "SOKET",
+   "distanceNm": 8.1,
+   "trackMag": 128,
+   "reverseTrackMag": 308,
+   "upper": 7000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to/from LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to/from LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (1) For traffic to/from LLNV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y143",
+   "from": "SOKET",
+   "to": "VURDI",
+   "distanceNm": 9.9,
+   "trackMag": 128,
+   "reverseTrackMag": 308,
+   "upper": 10000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to/from LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to/from LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (1) For traffic to/from LLNV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y143",
+   "from": "VURDI",
+   "to": "ENOKO",
+   "distanceNm": 10.0,
+   "trackMag": 116,
+   "reverseTrackMag": null,
+   "upper": 10000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic from LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (2) For traffic from LLNV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y143",
+   "from": "ENOKO",
+   "to": "SUKOT",
+   "distanceNm": 8.4,
+   "trackMag": 103,
+   "reverseTrackMag": null,
+   "upper": 10000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic from LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (2) For traffic from LLNV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y155",
+   "from": "MALUQ",
+   "to": "ARANI",
+   "distanceNm": 9.2,
+   "trackMag": 290,
+   "reverseTrackMag": null,
+   "upper": 10000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "For Traffic to LLNV (Military AD) only. Prior authirization from IAF required"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (1) For Traffic to LLNV (Military AD) only. Prior authirization from IAF required"
+  },
+  {
+   "route": "Y156",
+   "from": "ENOKO",
+   "to": "MALUQ",
+   "distanceNm": 9.2,
+   "trackMag": 63,
+   "reverseTrackMag": null,
+   "upper": 10000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic from LLNV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Military ACC",
+   "freq": [
+    "122.900"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 122.900 MHz {Class C} (1) For traffic from LLNV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y62",
+   "from": "AMMIT",
+   "to": "TILFA",
+   "distanceNm": 26.2,
+   "trackMag": 194,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Y63",
+   "from": "GEFEN",
+   "to": "AMMIT",
+   "distanceNm": 16.3,
+   "trackMag": 31,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Y64",
+   "from": "AMMIT",
+   "to": "MIRTA",
+   "distanceNm": 26.2,
+   "trackMag": 222,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Y65",
+   "from": "NIKUV",
+   "to": "AMMIT",
+   "distanceNm": 18.4,
+   "trackMag": 57,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 10000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "South ACC",
+   "freq": [
+    "120.900",
+    "134.875"
+   ],
+   "class": "A",
+   "remarks": "South ACC Freq: 120.900 MHz / 134.875 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Y82",
+   "from": "JIRAF",
+   "to": "YELAD",
+   "distanceNm": 13.9,
+   "trackMag": 70,
+   "reverseTrackMag": 250,
+   "upper": 10000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class C} (1) For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+  },
+  {
+   "route": "Y82",
+   "from": "YELAD",
+   "to": "KINAR",
+   "distanceNm": 21.7,
+   "trackMag": 70,
+   "reverseTrackMag": 250,
+   "upper": 10000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class C} (1) For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+  },
+  {
+   "route": "Y83",
+   "from": "JIRAF",
+   "to": "ZFR",
+   "distanceNm": 28.0,
+   "trackMag": 114,
+   "reverseTrackMag": 294,
+   "upper": 10000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class C} (1) For traffic to LLRM (Military AD) only, prior authorization from IAF required"
+  },
+  {
+   "route": "Y84",
+   "from": "ASSIF",
+   "to": "BOFIR",
+   "distanceNm": 20.2,
+   "trackMag": 235,
+   "reverseTrackMag": 55,
+   "upper": 9000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "note (1), see AIP"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "note (1), see AIP"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class C} (1)"
+  },
+  {
+   "route": "Y84",
+   "from": "BOFIR",
+   "to": "FIKER",
+   "distanceNm": 7.6,
+   "trackMag": 201,
+   "reverseTrackMag": 21,
+   "upper": 8000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "note (1), see AIP"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "note (1), see AIP"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class C} (1)"
+  },
+  {
+   "route": "Y84",
+   "from": "FIKER",
+   "to": "RAHAT",
+   "distanceNm": 4.1,
+   "trackMag": 201,
+   "reverseTrackMag": 21,
+   "upper": 8000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "note (1), see AIP"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "note (1), see AIP"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class C} (1)"
+  },
+  {
+   "route": "Y85",
+   "from": "GALIM",
+   "to": "BARZI",
+   "distanceNm": 29.1,
+   "trackMag": 85,
+   "reverseTrackMag": 265,
+   "upper": 6000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "118.400",
+    "119.150"
+   ],
+   "class": "C",
+   "remarks": "Military ACC Freq: 118.400 MHz / 119.150 MHz {Class C} (1) Only By ATC"
+  },
+  {
+   "route": "Y335",
+   "from": "NURIT",
+   "to": "OVDAS",
+   "distanceNm": 8.8,
+   "trackMag": 220,
+   "reverseTrackMag": 40,
+   "upper": 9000,
+   "lower": 5000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC; 6 000 - 9 000"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "Only By ATC; 6 000 - 9 000"
+   },
+   "oneWay": false,
+   "unit": "Ovda TWR",
+   "freq": [
+    "129.900"
+   ],
+   "class": "D",
+   "remarks": "Ovda TWR Freq: 129.900 MHz {Class D} (1) Only By ATC; 6 000 - 9 000"
+  },
+  {
+   "route": "Y690",
+   "from": "BOFIR",
+   "to": "BOKEF",
+   "distanceNm": 10.9,
+   "trackMag": 141,
+   "reverseTrackMag": 321,
+   "upper": 11000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to LLOV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to LLOV (Military AD) only. Prior authorization from IAF required"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "D",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class D} (1) For traffic to LLOV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Y690",
+   "from": "BOKEF",
+   "to": "MIRTA",
+   "distanceNm": 7.5,
+   "trackMag": 141,
+   "reverseTrackMag": 321,
+   "upper": 11000,
+   "lower": 6000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "For traffic to LLOV (Military AD) only. Prior authorization from IAF required"
+   },
+   "backward": {
+    "fl": "even",
+    "when": "For traffic to LLOV (Military AD) only. Prior authorization from IAF required"
+   },
+   "oneWay": false,
+   "unit": "Military ACC",
+   "freq": [
+    "132.700",
+    "129.000"
+   ],
+   "class": "D",
+   "remarks": "Military ACC Freq: 132.700 MHz / 129.000 MHz {Class D} (1) For traffic to LLOV (Military AD) only. Prior authorization from IAF required"
+  },
+  {
+   "route": "Z17",
+   "from": "GOBRI",
+   "to": "BETYO",
+   "distanceNm": 31.8,
+   "trackMag": 307,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Z17",
+   "from": "BETYO",
+   "to": "DIVLA",
+   "distanceNm": 10.9,
+   "trackMag": 285,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Z17",
+   "from": "DIVLA",
+   "to": "PURLA",
+   "distanceNm": 28.6,
+   "trackMag": 235,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Z85",
+   "from": "TALMI",
+   "to": "ADLOD",
+   "distanceNm": 16.9,
+   "trackMag": 305,
+   "reverseTrackMag": null,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Ovda TWR",
+   "freq": [
+    "129.900"
+   ],
+   "class": "D",
+   "remarks": "Ovda TWR Freq: 129.900 MHz {Class D} (1) Only By ATC"
+  },
+  {
+   "route": "Z85",
+   "from": "ADLOD",
+   "to": "GAFAZ",
+   "distanceNm": 33.2,
+   "trackMag": 358,
+   "reverseTrackMag": null,
+   "upper": "FL420",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "even",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Ovda TWR",
+   "freq": [
+    "129.900"
+   ],
+   "class": "D",
+   "remarks": "Ovda TWR Freq: 129.900 MHz {Class D} (1) Only By ATC"
+  },
+  {
+   "route": "Z91",
+   "from": "KONFO",
+   "to": "VETEK",
+   "distanceNm": 21.2,
+   "trackMag": 97,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Z91",
+   "from": "VETEK",
+   "to": "NAT",
+   "distanceNm": 22.7,
+   "trackMag": 88,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  },
+  {
+   "route": "Z91",
+   "from": "NAT",
+   "to": "SALAM",
+   "distanceNm": 36.8,
+   "trackMag": 126,
+   "reverseTrackMag": null,
+   "upper": "FL600",
+   "lower": 11000,
+   "mea": null,
+   "lateralNm": 10.0,
+   "forward": {
+    "fl": "odd",
+    "when": "Only By ATC"
+   },
+   "backward": null,
+   "oneWay": true,
+   "unit": "Tel-Aviv ACC",
+   "freq": [
+    "121.400"
+   ],
+   "class": "A",
+   "remarks": "Tel-Aviv ACC Freq: 121.400 MHz {Class A} (1) Only By ATC"
+  }
+ ]
+}

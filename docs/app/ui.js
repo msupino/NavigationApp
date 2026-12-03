@@ -1682,7 +1682,7 @@ editColCtrl.addTo(map);
 // select, each layer's checkbox -- so the gist, the APK-only rules and each layer's own loading
 // stay in one place, and the popover reads them again each time it opens. A layer the gist has
 // taken away is not offered; one this device cannot show is dimmed, saying why.
-const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'traffic-cb', 'plate-enabled-cb'];
+const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'traffic-cb', 'plate-enabled-cb'];
 function quickLayersOpen() { return !!document.getElementById('quick-layers'); }
 function closeQuickLayers() {
   const p = document.getElementById('quick-layers');
@@ -10641,6 +10641,25 @@ if (airspaceCb) {
   };
 }
 
+// --- Airways (AIP ENR 3.1) toggle (Airspace group) ---
+const AIRWAYS_KEY = 'navaid.showAirways';
+try {
+  const stored = lsGet(AIRWAYS_KEY);
+  if (stored !== null) window.showAirways = stored === '1';
+  else if (typeof tune === 'function') window.showAirways = tune('defaultShowAirways') === true;
+} catch (e) { /* storage unavailable */ }
+const airwaysCb = document.getElementById('airways-cb');
+if (airwaysCb) {
+  airwaysCb.checked = showAirways;
+  airwaysCb.onchange = e => {
+    window.showAirways = e.target.checked;
+    try { localStorage.setItem(AIRWAYS_KEY, showAirways ? '1' : '0'); }
+    catch (err) { /* storage unavailable */ }
+    if (showAirways && typeof airwaysWarningReset === 'function') airwaysWarningReset();
+    draw();          // drawAirways() lazy-loads the dataset on the first draw that needs it
+  };
+}
+
 // --- SIGMET overlay toggle (Extra layers) -------------------------------
 // The SIGMET areas the feed gives as polygons, drawn dashed in their hazard colour. Off by
 // default (the feed covers the neighbouring FIRs too); the list's "show on map" turns it on.
@@ -16116,6 +16135,7 @@ NavAid.defaultVisibilityMap = [
   ['ifr-cb', 'navaid.showIfr', 'defaultShowIfr'],
   ['traffic-cb', 'navaid.showTraffic', 'defaultShowTraffic'],
   ['airspace-cb', 'navaid.showAirspace', 'defaultShowAirspace'],
+  ['airways-cb', 'navaid.showAirways', 'defaultShowAirways'],
 ];
 NavAid.applyDefaultVisibility = function applyDefaultVisibility() {
   if (typeof tune !== 'function') return;

@@ -9,6 +9,7 @@ download links, so the PDF is the record of what was read.
 |---|---|---|
 | `ENR-2.1_FIR-TMA.pdf` | FIR, TMA | 06 AUG 2026 |
 | `ENR-2.2_other-regulated.pdf` | Other regulated airspace | 11 AUG 2022 |
+| `ENR-3.1_ATS-routes.pdf` | ATS routes (read by `scripts/extract-ats-routes.py`) | AIRAC AMDT 001/2025 |
 | `ENR-5.1_prohibited-restricted-danger.pdf` | Prohibited, restricted, danger areas | 22 FEB 2024 |
 | `ENR-5.2_military-training.pdf` | Military exercise and training areas | 11 AUG 2022 |
 
