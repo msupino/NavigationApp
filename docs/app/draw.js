@@ -1603,7 +1603,7 @@ function draw() {
   // the route, the overlays -- draws on top of it rather than being tinted by it.
   if (window.showMsa) { drawTerrainTint(); drawTerrainWarnings(); }
   drawAirspace();               // AIP airspace (P/R/TMA) under everything else
-  drawAirways();                // AIP ATS routes (ENR 3.1), over the airspace
+  if (typeof drawAirways === 'function') drawAirways();   // AIP ATS routes (airways.js, deferred)
   drawAreas();                  // airspace bubbles under the waypoints
   if (showLsaBubbles) drawActivitySites();   // drop zones and launch points, with the bubbles
   // Review overlay (?graphlegs=1): under the waypoints and the route, so it never hides
@@ -3222,121 +3222,6 @@ function drawAirspace() {
   octx.restore();
 }
 window.drawAirspace = drawAirspace;
-
-// Airways from the AIP (ENR 3.1): docs/data/ats-airways.json names its points by code, with
-// coordinates from the ATS route graph (plus the few, like VORs, only ENR 3.1 prints). Loaded
-// lazily like airspace, and like it never "loaded and empty" after a failure -- that would be
-// a ticked box over a bare map until reload.
-var airways = null;                  // null = not loaded: { routes, segments, points }
-var _airwaysWarned = false;
-var _airwaysLoad = null;
-const AIRWAYS_EMPTY = { routes: {}, segments: [], points: {} };
-function airwaysWarningReset() { _airwaysWarned = false; }
-function loadAirways() {
-  if (airways !== null) return Promise.resolve(airways);
-  if (!_airwaysLoad) _airwaysLoad = _fetchAirways();
-  return _airwaysLoad;
-}
-async function _fetchAirways() {
-  try {
-    const [r, graph] = await Promise.all([fetch('data/ats-airways.json?v=1'), routeGraphData('ats')]);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    const points = {};
-    for (const [code, n] of Object.entries((graph && graph.nodes) || {})) points[code] = { lat: n.lat, lng: n.lng };
-    for (const [code, n] of Object.entries(d.extraPoints || {})) points[code] = { lat: n.lat, lng: n.lng, kind: n.kind };
-    const segments = (d.segments || []).filter(s => points[s.from] && points[s.to]);
-    airways = { routes: d.routes || {}, segments, points, edition: d.edition || '' };
-  } catch (e) {
-    console.warn('Failed to load airways:', e);
-    airways = null;
-    _airwaysLoad = null;
-    if (!_airwaysWarned && typeof showToast === 'function') {
-      _airwaysWarned = true;
-      const why = (e && e.message) || '';
-      showToast((S.airwaysUnavailable || 'Airways unavailable') + (why ? ' (' + why + ')' : ''), { warn: true });
-    }
-    return AIRWAYS_EMPTY;
-  }
-  _airwaysLoad = null;
-  return airways;
-}
-window.loadAirways = loadAirways;
-
-// "6000–FL370", the way the AIP prints a segment's band; MEA added only where it is printed.
-function airwayLimitText(s) {
-  return s.lower + '–' + s.upper + (s.mea != null ? ' MEA ' + s.mea : '');
-}
-const airwayConditional = (s) => [s.forward, s.backward].some(d => d && d.when && d.when !== 'H24');
-
-function drawAirways() {
-  if (!showAirways) return;
-  if (airways === null) { loadAirways().then(a => { if (a !== AIRWAYS_EMPTY) scheduleDraw(); }); return; }
-  const zoom = map.getZoom();
-  const col = tune('airwayColor');
-  window._airwayArrows = [];        // one-way arrows drawn this frame (read by tests)
-  octx.save();
-  octx.strokeStyle = col;
-  octx.fillStyle = col;
-  octx.lineWidth = tune('airwayLineWidthPx');
-  for (const s of airways.segments) {
-    const a = proj(airways.points[s.from]), b = proj(airways.points[s.to]);
-    octx.setLineDash(airwayConditional(s) ? [tune('airwayConditionalDashPx'), tune('airwayConditionalGapPx')] : []);
-    octx.beginPath(); octx.moveTo(a.x, a.y); octx.lineTo(b.x, b.y); octx.stroke();
-    if (s.oneWay) {
-      const ang = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      const L = tune('airwayArrowPx');
-      octx.setLineDash([]);
-      octx.beginPath();
-      octx.moveTo(mx + Math.cos(ang) * L, my + Math.sin(ang) * L);
-      octx.lineTo(mx + Math.cos(ang + 2.6) * L, my + Math.sin(ang + 2.6) * L);
-      octx.lineTo(mx + Math.cos(ang - 2.6) * L, my + Math.sin(ang - 2.6) * L);
-      octx.closePath(); octx.fill();
-      window._airwayArrows.push({ route: s.route, from: s.from, to: s.to });
-    }
-  }
-  octx.setLineDash([]);
-  if (zoom >= tune('airwayLabelMinZoom')) {
-    const px = Math.round(tune('airspaceLabelFontPx'));
-    octx.font = 'bold ' + px + 'px sans-serif';
-    octx.textAlign = 'center';
-    octx.textBaseline = 'middle';
-    const limits = zoom >= tune('airwayLimitsMinZoom');
-    for (const s of airways.segments) {
-      const a = proj(airways.points[s.from]), b = proj(airways.points[s.to]);
-      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 + (s.oneWay ? tune('airwayArrowLabelOffsetPx') : 0);
-      const lines = limits ? [s.route, airwayLimitText(s)] : [s.route];
-      for (let i = 0; i < lines.length; i++) {
-        const ly = y + (i - (lines.length - 1) / 2) * (px + 2);
-        octx.lineWidth = tune('airspaceLabelHaloWidthPx');
-        octx.strokeStyle = colorWithAlpha(tune('airspaceLabelHaloColor'), tune('airspaceLabelHaloAlpha'));
-        octx.strokeText(lines[i], x, ly);
-        octx.fillStyle = col;
-        octx.fillText(lines[i], x, ly);
-      }
-    }
-  }
-  octx.restore();
-}
-window.drawAirways = drawAirways;
-
-// Which segments a tap at latlng lands on, nearest first: within airwayHitPx of the line on
-// screen. Gated on the toggle -- a hidden airway is not something anyone tapped.
-function airwaysAtLatLng(latlng) {
-  if (!showAirways || !airways || !latlng) return [];
-  const p = proj(latlng);
-  const tol = tune('airwayHitPx');
-  const out = [];
-  airways.segments.forEach((s, i) => {
-    const a = proj(airways.points[s.from]), b = proj(airways.points[s.to]);
-    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
-    const t = len2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
-    const d = Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-    if (d <= tol) out.push({ i, d });
-  });
-  return out.sort((x, y) => x.d - y.d).map(h => h.i);
-}
-window.airwaysAtLatLng = airwaysAtLatLng;
 
 // LSA airspace areas ("bubbles") overlay — filled rings drawn under the
 // waypoints. Layer-aware via fetchLayerData('areas'): the Low Alt layer has

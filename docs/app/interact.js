@@ -4722,39 +4722,15 @@ function showInspector() {
     // One airway segment, as ENR 3.1 prints it. Read-only: both directions where both may be
     // flown, the band, the levels and their conditions, and who to talk to.
     const s = window.airways && window.airways.segments[state.selected.index];
-    if (!s) {
+    if (!s || typeof airwayInspectorRows !== 'function') {
       state.selected = null;
       insp.classList.add('hidden');
       clearStoredInspectorSelection();
       return;
     }
-    // First-strong isolates keep each figure left-to-right inside a Hebrew line.
-    const fsi = (x) => '⁨' + x + '⁩';
-    title.value = s.route + ' ' + s.from + '–' + s.to;
+    title.value = s.route + ' ' + s.from + '\u2013' + s.to;
     title.placeholder = ''; title.readOnly = true; title.oninput = null;
-    const flText = (d) => (d.fl === 'odd' ? (S.airwayOdd || 'odd') : (S.airwayEven || 'even'))
-      + (d.when && d.when !== 'H24' ? ' — ' + d.when : '');
-    const way = (from, to, trk, d) => body.appendChild(textRow(from + ' → ' + to,
-      fsi(trk + '°') + ' · ' + (S.airwayFlSeries || 'Flight levels') + ' ' + flText(d)));
-    if (s.forward) way(s.from, s.to, s.trackMag, s.forward);
-    if (s.backward) way(s.to, s.from, s.reverseTrackMag, s.backward);
-    if (s.oneWay) body.appendChild(textRow(S.airwayOneWay || 'One way', s.from + ' → ' + s.to));
-    body.appendChild(textRow(S.airwayDistance || 'Distance', fsi(s.distanceNm) + ' NM'));
-    body.appendChild(textRow(S.airwayLimits || 'Limits', fsi(s.lower) + ' – ' + fsi(s.upper)));
-    body.appendChild(textRow(S.airwayMea || 'Minimum en-route altitude',
-      s.mea != null ? fsi(s.mea) : (S.airwayMeaNone || 'not published')));
-    if (s.lateralNm != null) body.appendChild(textRow(S.airwayLateral || 'Lateral limits', fsi(s.lateralNm) + ' NM'));
-    if (s.unit) body.appendChild(textRow(S.airwayUnit || 'Controlling unit', s.unit));
-    for (const f of s.freq || []) {
-      const row = textRow(S.airspaceFreq || 'Frequency', f);
-      row.querySelector('.val').dir = 'ltr';
-      body.appendChild(row);
-    }
-    if (s.class) body.appendChild(textRow(S.airwayClass || 'Airspace class', s.class));
-    const route = window.airways.routes[s.route] || {};
-    if (route.rnp) body.appendChild(textRow('RNP', route.rnp));
-    if (route.remarks) body.appendChild(textRow(S.airwayRemarks || 'Remarks', route.remarks));
-    body.appendChild(textRow(S.airwaySource || 'Source', 'AIP ENR 3.1 · ' + (window.airways.edition || '')));
+    airwayInspectorRows(s, body);
   } else if (state.selected.type === 'lsaArea') {
     const a = (typeof areas !== 'undefined' && areas) ? areas[state.selected.index] : null;
     if (!a) {
