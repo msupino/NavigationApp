@@ -1529,6 +1529,16 @@ function tune(key) {
   return Number.isFinite(v) ? v : spec.value;
 }
 
+// A chart label's font size in px: its tunable times the pilot's Display -> "Map text size".
+// The tunable itself is left alone, so the tuning panel and its resets keep reading the real
+// number. A print keeps the standard size -- the slider is for reading a screen.
+function mapTextPx(key) {
+  const px = tune(key);
+  const k = (typeof mapTextScale === 'number' && Number.isFinite(mapTextScale)) ? mapTextScale : 1;
+  return (NavAid.printOverride || k === 1) ? px : Math.round(px * k);
+}
+window.mapTextPx = mapTextPx;
+
 // Keep two draggable panels readable. The caller supplies the moving panel's
 // desired top-left; this returns the nearest in-viewport position that does not
 // overlap the fixed panel. On a viewport too narrow to hold both, it preserves
@@ -1803,6 +1813,8 @@ window.S = Object.assign({
   sliderStandardSuffix: '(standard)',
   tbWpSize: 'Waypoint size',                        // Display slider label
   tbWpSizeTitle: 'Waypoint circle and name size',
+  tbMapTextSize: 'Map text size',                  // Display slider label
+  tbMapTextSizeTitle: 'Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM and SIGMET tags, wind. Screen only; a print keeps the standard size',
   tbNavWpSource: 'Nav waypoints from',
   tbNavWpSourceTitle: 'Which chart the nav waypoints, comm changes and leg altitudes come from. Follow chart uses the base layer, and falls back to CVFR on Satellite / OSM / Navigation.',
   tbNavWpSourceFollow: 'Follow chart',
@@ -4368,6 +4380,7 @@ var yellowAlpha = 0.5;    // opacity of waypoint label backgrounds (Label-opacit
 // tune key `kiteNoteAlpha` (see tuningDefaults), read via tune() in draw.js.
 var wpSize = 1;             // waypoint name / number text size scale
 var legArrowSize = 1;       // leg arrow (rectangle+triangle) size scale
+var mapTextScale = 1;       // chart label text scale (weather, airspace, airfields, VORs), Display -> Map text size
 var minuteMarkerSize = 1;   // minute marks (ticks and numbers) size scale, Display -> Minute markers
 var legLineWidth = 0.5;     // leg route line width scale (0.5 ≈ 1.75 px of the 3.5 px route width)
 var driftLineWidth = 1;     // drift reference line width scale (1 = default 1.5 px)

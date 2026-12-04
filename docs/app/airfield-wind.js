@@ -350,7 +350,7 @@
     const color = tn('afWindBarbColor', '#0b6fb8');
     const offset = tn('afWindOffsetPx', 12);
     octx.save();
-    octx.font = 'bold ' + tn('afWindLabelFontPx', 11) + 'px sans-serif';
+    octx.font = 'bold ' + (typeof mapTextPx === 'function' ? mapTextPx('afWindLabelFontPx') : tn('afWindLabelFontPx', 11)) + 'px sans-serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'top';
     for (const af of airfields) {
