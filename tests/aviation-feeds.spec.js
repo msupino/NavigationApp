@@ -368,3 +368,77 @@ test('the coverage baseline only applies within the same source', async () => {
   expect(wx.source).toBe('NOAA AWC');
   expect(Object.keys(wx.stations)).toHaveLength(5);
 });
+
+// Retries, like the NOTAM job: a source that answers 5xx, a non-array or a thin station list
+// once is asked again before the run gives up and keeps last-good.
+const countingFetch = (answers) => {
+  const calls = {};
+  const fetchImpl = async url => {
+    const kind = url.includes('ims.gov.il') ? 'ims'
+      : url.includes('isigmet') ? 'isigmet' : url.includes('metar') ? 'metar' : 'taf';
+    const n = calls[kind] = (calls[kind] || 0) + 1;
+    const list = answers[kind] || [{ status: 500 }];
+    const spec = list[Math.min(n, list.length) - 1];
+    if (spec.status) return { ok: false, status: spec.status, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => spec.body };
+  };
+  return { fetchImpl, calls };
+};
+async function runCounting(answers, extra = {}) {
+  const mod = await import('../scripts/build-aviation-feeds.mjs');
+  const written = {}, warned = [];
+  const { fetchImpl, calls } = countingFetch(answers);
+  const result = await mod.buildAviationFeeds({
+    firs: FIRS, ids: IDS, bbox: BBOX, fetchImpl, iaaRaw: null,
+    write: (f, b) => { written[f] = b; }, log: () => {}, warn: (...a) => warned.push(a.join(' ')),
+    ...extra,
+  });
+  return { result, written, calls, warned };
+}
+
+test('a transient SIGMET / IMS failure is retried and then publishes', async () => {
+  const { result, calls, warned } = await runCounting({
+    isigmet: [{ status: 503 }, { body: [] }],
+    ims: [{ status: 502 }, { body: { data: {} } }],
+    metar: [{ body: [metar('LLBG')] }], taf: [{ body: [taf('LLBG')] }],
+  });
+  expect(result.sigmet).toBe('published');
+  expect(result.airmet).toBe('published');
+  expect(calls.isigmet).toBe(2);
+  expect(calls.ims).toBe(2);
+  expect(warned.some(w => /attempt 1\/3.*retrying/.test(w))).toBe(true);
+});
+
+test('a thin WX answer is asked again before the coverage gate withholds it', async () => {
+  const prev = { source: 'NOAA AWC', stations: { LLBG: {}, LLHZ: {}, LLHA: {}, LLER: {} } };
+  const four = [metar('LLBG'), metar('LLHZ'), metar('LLHA'), metar('LLER')];
+  const { fetchImpl, calls } = countingFetch({
+    isigmet: [{ body: [] }], ims: [{ body: { data: {} } }],
+    metar: [{ body: [metar('LLBG')] }, { body: four }], taf: [{ body: [taf('LLBG')] }],
+  });
+  const mod = await import('../scripts/build-aviation-feeds.mjs');
+  const written = {};
+  const result = await mod.buildAviationFeeds({
+    firs: FIRS, ids: IDS, bbox: BBOX, iaaRaw: null, prevUrl: 'https://example.invalid/wx.json',
+    fetchImpl: async (url, o) => url.includes('wx.json')
+      ? { ok: true, status: 200, json: async () => prev } : fetchImpl(url, o),
+    write: (f, b) => { written[f] = b; }, log: () => {}, warn: () => {},
+  });
+  expect(result.wx).toBe('published');
+  expect(calls.metar).toBe(2);
+  expect(Object.keys(JSON.parse(written['wx/wx.json']).stations)).toHaveLength(4);
+});
+
+test('a source failing every attempt is asked 3 times, waits between, then keeps last-good', async () => {
+  const waits = [];
+  const { result, written, calls } = await runCounting({
+    isigmet: [{ status: 500 }], ims: [{ status: 500 }], metar: [{ status: 500 }], taf: [{ status: 500 }],
+  }, { retryMs: 10_000, sleep: async ms => { waits.push(ms); } });
+  expect(result).toMatchObject({ sigmet: 'skipped', airmet: 'skipped', wx: 'skipped' });
+  expect(written).toEqual({});
+  expect(calls.isigmet).toBe(3);
+  expect(calls.ims).toBe(3);
+  expect(calls.metar).toBe(3);
+  expect(waits.length).toBeGreaterThan(0);
+  expect(waits.every(ms => ms === 10_000)).toBe(true);
+});

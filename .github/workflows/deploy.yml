@@ -214,7 +214,7 @@ jobs:
           mkdir -p /tmp/minify
           cd /tmp/minify
           npm init -y >/dev/null
-          npm install --no-audit --no-fund --silent terser@5.36.0 csso@5.0.5
+          npm install --no-audit --no-fund --silent terser@5.51.3 csso@5.0.5
           cat > minify.mjs <<'MINIFY'
             // Minify one assembled site root in place: app/*.js, i18n/**/*.js, app/style.css.
             // Writes through a fresh file (rm + write) because the tree is hard-linked to the checkouts.
