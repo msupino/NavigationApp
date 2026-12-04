@@ -70,6 +70,7 @@
     strip.className = 'deck-strip';
     stripLeg = document.createElement('span');
     stripLeg.className = 'deck-strip-leg';
+    stripLeg.dir = 'auto';             // its own text's direction: the ellipsis takes the name's end
     stripVals = document.createElement('span');
     stripVals.className = 'deck-strip-vals';
     const top = document.createElement('div');

@@ -9019,7 +9019,10 @@ body.theme-light .route-library-gdrive-pii { color: #6b7787; border-inline-start
    flight name gives way, because a truncated name still names the flight and a truncated
    altitude is a wrong altitude. */
 .deck-strip { overflow: hidden; }
-.deck-strip-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* The end padding is the numbers' side (left in Hebrew): when the name gives way exactly, the
+   speed's first digit sat on the clip edge, and a phone's rounding cut it ("37 kt" read as a
+   half "3"). A few pixels of the clip box are kept clear of them. */
+.deck-strip-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; padding-inline-end: 3px; }
 .deck-strip-leg {
   font-family: system-ui, sans-serif;
   font-weight: 600;
@@ -9029,9 +9032,10 @@ body.theme-light .route-library-gdrive-pii { color: #6b7787; border-inline-start
   text-overflow: ellipsis;
   flex: 0 1 auto;
   /* Never squeezed to "D..": the numbers keep their space, but the name keeps six characters.
-     LTR-isolated so the ellipsis eats the END of the name -- in RTL it ate the start ("…R"). */
+     Isolated, and in its OWN text's direction (deck.js sets dir="auto"), so the ellipsis eats
+     the END of the name either way. A fixed LTR kept "LLHZ → LLEV" whole at the start but cut a
+     Hebrew name's start instead ("מסלול" read "סלול…"). */
   min-width: 6ch;
-  direction: ltr;
   unicode-bidi: isolate;
 }
 .deck-strip-vals {
