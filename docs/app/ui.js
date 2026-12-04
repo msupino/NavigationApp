@@ -12259,6 +12259,27 @@ WP_EL.oninput = e => {
   draw();
 };
 
+// Map text size: every chart label drawn on the map (mapTextPx), 1 in the middle-ish of
+// 0.6..2 -- small text was the complaint, so the travel leans towards larger.
+const MAPTEXT_KEY = 'navaid.mapTextScale';
+const MAPTEXT_MIN = 0.6, MAPTEXT_MAX = 2, MAPTEXT_STEP = 0.1;
+try {
+  const v = parseFloat(lsGet(MAPTEXT_KEY));
+  if (!isNaN(v)) window.mapTextScale = Math.max(MAPTEXT_MIN, Math.min(MAPTEXT_MAX, v));
+} catch (e) { /* storage unavailable */ }
+const MAPTEXT_EL = document.getElementById('map-text-size');
+if (MAPTEXT_EL) {
+  MAPTEXT_EL.min = String(MAPTEXT_MIN); MAPTEXT_EL.max = String(MAPTEXT_MAX); MAPTEXT_EL.step = String(MAPTEXT_STEP);
+  MAPTEXT_EL.value = mapTextScale;
+  updateSliderVal(MAPTEXT_EL, sizeSliderVal(mapTextScale));
+  MAPTEXT_EL.oninput = e => {
+    window.mapTextScale = parseFloat(e.target.value);
+    updateSliderVal(e.target, sizeSliderVal(e.target.value));
+    try { localStorage.setItem(MAPTEXT_KEY, String(mapTextScale)); } catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
+
 const LEGARROW_KEY = 'navaid.legArrowSize';
 // 1.0 sits in the MIDDLE of the travel, not at the start: the range was 1..3, so the
 // shipped size was the smallest available and the slider could only enlarge. 0.2..1.8
@@ -12381,7 +12402,7 @@ if (KITEALPHA_EL) {
   };
   KITEALPHA_EL.parentElement.appendChild(btn);
 }
-['yellow-alpha', 'map-opacity', 'wp-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
+['yellow-alpha', 'map-opacity', 'wp-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
  'mag-zoom', 'windfield-alt']
   .forEach(id => addSliderReset(document.getElementById(id)));
 // Magnetic variation has its own control under the default speed (magvar-mode).
