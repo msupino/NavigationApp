@@ -411,6 +411,12 @@ NavAid.tuningDefaults = {
   symbolScaleSmallest: { value: 1, min: 0.3, max: 1, step: 0.05, label: 'Chart symbols: size when zoomed out (1 = always full size)' },
   symbolScaleMinZoom: { value: 8, min: 4, max: 14, step: 1, label: 'Chart symbols: zoom at or below which they are smallest' },
   symbolScaleFullZoom: { value: 11, min: 5, max: 16, step: 1, label: 'Chart symbols: zoom from which they are full size' },
+  // Chart label text grows as the pilot zooms in (Display -> "Text grows with zoom"): the size
+  // times rate^(zoom - ref), never below 1 (zoomed out it stays the tuned size) and at most max.
+  // Gentle on purpose: the map doubles every step, text that kept pace would cover the chart.
+  mapTextZoomRate: { value: 1.15, min: 1, max: 1.5, step: 0.05, label: 'Map text: growth per zoom step when zoomed in (1 = off)' },
+  mapTextZoomRef: { value: 10, min: 6, max: 14, step: 1, label: 'Map text: zoom from which it starts to grow' },
+  mapTextZoomMax: { value: 1.6, min: 1, max: 3, step: 0.1, label: 'Map text: largest growth from zooming in (x)' },
   airfieldMinZoom: { value: 0, min: 0, max: 16, step: 1, label: 'Airfields: hide below this zoom (0 = never)' },
   navWpMinZoom: { value: 0, min: 0, max: 16, step: 1, label: 'Reporting points: hide below this zoom (0 = never)' },
   vorMinZoom: { value: 0, min: 0, max: 16, step: 1, label: 'VOR stations: hide below this zoom (0 = never)' },
@@ -1382,7 +1388,7 @@ NavAid.tuningGroups = [
   { name: 'Satellite', keys: ['satellitePreviewZoom', 'satelliteExpandedZoom', 'satelliteMinZoom', 'satelliteMaxZoom', 'satelliteChartOverscale', 'satelliteAtsNativeZoom', 'satellitePreviewWidthPx', 'satellitePreviewHeightPx', 'satellitePreviewMaxWidthPx', 'satelliteMarkerRadiusPx', 'satelliteMarkerColor', 'satelliteMarkerWeightPx', 'satelliteMarkerAlpha'] },
   { name: 'Go-to marker', keys: ['gotoMarkerColor', 'gotoMarkerFillColor', 'gotoMarkerRadiusPx', 'gotoMarkerWeightPx', 'gotoMarkerFillAlpha'] },
   { name: 'Map buttons', keys: ['mapCtrlLeftEdgePx', 'mapCtrlRightEdgePx'] },
-  { name: 'Map label zoom', keys: ['airfieldLabelMinZoom', 'navWpLabelMinZoom', 'vorLabelMinZoom'] },
+  { name: 'Map label zoom', keys: ['airfieldLabelMinZoom', 'navWpLabelMinZoom', 'vorLabelMinZoom', 'mapTextZoomRate', 'mapTextZoomRef', 'mapTextZoomMax'] },
   { name: 'Wind', keys: ['windDir', 'windSpeed'] },
   { name: 'Magnifier', keys: ['magBaselineZoom', 'magMaxExp'] },
   { name: 'Behaviour', keys: ['undoLimit', 'rotDragPx', 'touchDragPx', 'shareMaxWaypoints', 'commChangeSnapPx', 'originResnapArmPx', 'bootLogoMinMs'] },
@@ -1529,15 +1535,35 @@ function tune(key) {
   return Number.isFinite(v) ? v : spec.value;
 }
 
-// A chart label's font size in px: its tunable times the pilot's Display -> "Map text size".
-// The tunable itself is left alone, so the tuning panel and its resets keep reading the real
-// number. A print keeps the standard size -- the slider is for reading a screen.
-function mapTextPx(key) {
-  const px = tune(key);
+// How much zooming in has grown the chart labels: rate^(zoom - ref), clamped to 1..max, so
+// zoomed out the text keeps its tuned size and zoomed in it grows gently up to a cap. 1 when
+// the pilot switched it off (Display -> "Text grows with zoom").
+function mapTextZoomFactor() {
+  if (typeof mapTextZoomOn !== 'undefined' && !mapTextZoomOn) return 1;
+  if (typeof map !== 'object' || !map || !map.getZoom) return 1;
+  const rate = Number(tune('mapTextZoomRate')), max = Number(tune('mapTextZoomMax'));
+  if (!(rate > 1) || !(max > 1)) return 1;
+  const f = Math.pow(rate, map.getZoom() - Number(tune('mapTextZoomRef')));
+  return Number.isFinite(f) ? Math.max(1, Math.min(max, f)) : 1;
+}
+// The whole factor on the chart labels: the pilot's Display -> "Map text size" times the zoom
+// growth (withZoom false leaves that out, for a label with its own). A print keeps 1 -- both
+// are for reading a screen.
+function mapTextFactor(withZoom) {
+  if (NavAid.printOverride) return 1;
   const k = (typeof mapTextScale === 'number' && Number.isFinite(mapTextScale)) ? mapTextScale : 1;
-  return (NavAid.printOverride || k === 1) ? px : Math.round(px * k);
+  return withZoom === false ? k : k * mapTextZoomFactor();
+}
+// A chart label's font size in px: its tunable times mapTextFactor(). The tunable itself is
+// left alone, so the tuning panel and its resets keep reading the real number.
+function mapTextPx(key, withZoom) {
+  const px = tune(key);
+  const k = mapTextFactor(withZoom);
+  return k === 1 ? px : Math.round(px * k);
 }
 window.mapTextPx = mapTextPx;
+window.mapTextFactor = mapTextFactor;
+window.mapTextZoomFactor = mapTextZoomFactor;
 
 // Keep two draggable panels readable. The caller supplies the moving panel's
 // desired top-left; this returns the nearest in-viewport position that does not
@@ -1815,6 +1841,9 @@ window.S = Object.assign({
   tbWpSizeTitle: 'Waypoint circle and name size',
   tbMapTextSize: 'Map text size',                  // Display slider label
   tbMapTextSizeTitle: 'Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM and SIGMET tags, wind. Screen only; a print keeps the standard size',
+  tbMapTextZoom: 'Text grows with zoom',            // Display checkbox under Map text size
+  tbMapTextZoomNow: '×{f} at this zoom',           // readout beside the switch: what the current zoom adds
+  tbMapTextZoomTitle: 'Zooming in makes the text on the map gradually larger, up to a limit; zoomed out it keeps its size. Screen only; a print keeps the standard size',
   tbNavWpSource: 'Nav waypoints from',
   tbNavWpSourceTitle: 'Which chart the nav waypoints, comm changes and leg altitudes come from. Follow chart uses the base layer, and falls back to CVFR on Satellite / OSM / Navigation.',
   tbNavWpSourceFollow: 'Follow chart',
@@ -4381,6 +4410,7 @@ var yellowAlpha = 0.5;    // opacity of waypoint label backgrounds (Label-opacit
 var wpSize = 1;             // waypoint name / number text size scale
 var legArrowSize = 1;       // leg arrow (rectangle+triangle) size scale
 var mapTextScale = 1;       // chart label text scale (weather, airspace, airfields, VORs), Display -> Map text size
+var mapTextZoomOn = true;   // the chart labels also grow as the map zooms in (Display -> Text grows with zoom)
 var minuteMarkerSize = 1;   // minute marks (ticks and numbers) size scale, Display -> Minute markers
 var legLineWidth = 0.5;     // leg route line width scale (0.5 ≈ 1.75 px of the 3.5 px route width)
 var driftLineWidth = 1;     // drift reference line width scale (1 = default 1.5 px)

@@ -12279,6 +12279,29 @@ if (MAPTEXT_EL) {
     draw();
   };
 }
+// ... and whether that text also grows as the map zooms in (on unless the pilot said no).
+const MAPTEXT_ZOOM_KEY = 'navaid.mapTextZoom';
+try { if (lsGet(MAPTEXT_ZOOM_KEY) === '0') window.mapTextZoomOn = false; } catch (e) { /* storage unavailable */ }
+const MAPTEXT_ZOOM_EL = document.getElementById('map-text-zoom-cb');
+// Beside the switch: how much the current zoom adds on top of the slider (the slider itself
+// keeps the pilot's base size and never moves with the zoom). Empty while the switch is off.
+function refreshMapTextZoomVal() {
+  const el = document.getElementById('map-text-zoom-val');
+  if (!el) return;
+  el.textContent = mapTextZoomOn && typeof mapTextZoomFactor === 'function'
+    ? S.tbMapTextZoomNow.replace('{f}', mapTextZoomFactor().toFixed(2)) : '';
+}
+if (MAPTEXT_ZOOM_EL) {
+  MAPTEXT_ZOOM_EL.checked = mapTextZoomOn;
+  MAPTEXT_ZOOM_EL.onchange = e => {
+    window.mapTextZoomOn = !!e.target.checked;
+    try { localStorage.setItem(MAPTEXT_ZOOM_KEY, mapTextZoomOn ? '1' : '0'); } catch (err) { /* storage unavailable */ }
+    refreshMapTextZoomVal();
+    draw();
+  };
+  refreshMapTextZoomVal();
+  map.on('zoomend', refreshMapTextZoomVal);
+}
 
 const LEGARROW_KEY = 'navaid.legArrowSize';
 // 1.0 sits in the MIDDLE of the travel, not at the start: the range was 1..3, so the

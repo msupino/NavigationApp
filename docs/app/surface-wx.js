@@ -35,9 +35,9 @@
     return typeof mapTextPx === 'function' && window.NavAid && NavAid.tuningDefaults
       && Object.prototype.hasOwnProperty.call(NavAid.tuningDefaults, k) ? mapTextPx(k) : v;
   };
-  // The same scale for the room around a label (the gap above / below a station dot).
-  const textScale = () => (typeof mapTextScale === 'number' && Number.isFinite(mapTextScale)
-    && !(window.NavAid && NavAid.printOverride)) ? mapTextScale : 1;
+  // The same scale for the room around a label (the gap above / below a station dot, the
+  // spacing between stations): the slider and the zoom growth, 1 in a print.
+  const textScale = () => (typeof mapTextFactor === 'function' ? mapTextFactor() : 1);
   const str = (k, d) => ((typeof S === 'object' && S && S[k]) || d);
 
   // What the layer shows, as a surface chart does: a point style at each grid point, and the
