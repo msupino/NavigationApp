@@ -3379,8 +3379,8 @@ function drawAreas() {
     // then breathes with the map -- gently, 1.3x per zoom step and clamped, not the 2x the
     // markers use, which would make text unreadable two steps out and comical two steps in.
     const zScale = Math.min(2, Math.max(0.55, Math.pow(1.3, map.getZoom() - 10)));
-    const namePx = Math.round((typeof tune === 'function' ? mapTextPx('lsaLabelFontPx') : 15) * zScale);
-    const metaPx = Math.round((typeof tune === 'function' ? mapTextPx('lsaMetaFontPx') : 12) * zScale);
+    const namePx = Math.round((typeof tune === 'function' ? mapTextPx('lsaLabelFontPx', false) : 15) * zScale);
+    const metaPx = Math.round((typeof tune === 'function' ? mapTextPx('lsaMetaFontPx', false) : 12) * zScale);
     const nameFont = 'bold ' + namePx + 'px sans-serif';
     const metaFont = 'bold ' + metaPx + 'px sans-serif';
     octx.textAlign = 'center';
