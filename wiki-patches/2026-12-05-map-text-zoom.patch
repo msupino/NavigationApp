@@ -1,4 +1,4 @@
-From ea16f18b4543c28df1c9b834f355f64860137d7b Mon Sep 17 00:00:00 2001
+From f3536c0ec11e2ee9e7f2be9ad75f407cf83abea1 Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
 Date: Sat, 5 Dec 2026 08:10:36 +0000
 Subject: [PATCH] Display: Text grows with zoom switch (chart labels on the
@@ -13,62 +13,62 @@ Subject: [PATCH] Display: Text grows with zoom switch (chart labels on the
  5 files changed, 5 insertions(+)
 
 diff --git a/Features-he.md b/Features-he.md
-index 660ceb0..74ded22 100644
+index 660ceb0..e41ec4c 100644
 --- a/Features-he.md
 +++ b/Features-he.md
 @@ -156,6 +156,7 @@
  - **הצג שמות ציוני דרך** — כשכבוי, נקודות מצוירות כעיגולים ממוספרים. כשפעיל, השם (או מספר הרצף אם אין שם) מצויר בתוך העיגול.
  - **סיבוב התוויות עם החצים** (פעיל כברירת מחדל) — כל סימון על קטע נקרא כמו המספרים שבחץ הניווט של אותו קטע, כך שכשמסובבים את המפה המודפסת לטיסת קטע, כולם נקראים עם החץ שלו, בלי קשר לסיבוב המפה עצמה. שם כל ציון דרך מונח לאורך קו הבסיס של חץ הקטע שנכנס אליו (את השם קוראים בהתקרבות; נקודת היציאה — לפי הקטע הראשון שיוצא ממנה): חץ שמצביע ל-<span dir="ltr">270</span> מניח אותו על קו <span dir="ltr">360–180</span>. הזמנים המצטברים, סימוני הדקות, מרחק אמצע הקטע, נקודות הזיהוי ותוויות התדר מסתובבים באותו אופן. חץ מוסתר (בתוך CTR, לפני תחילת הזמן) נספר באותה מידה. כבוי: השמות ישרים והשאר ישר על המסך, כמו קודם.
  - מחווני **שקיפות תוויות**, **בהירות מפה**, **גודל טקסט במפה**, **גודל ציון דרך**, **גודל חץ קטע**.
-+- **הטקסט גדל עם הזום** (פעיל כברירת מחדל) — הטקסט שעל המפה גדל בהדרגה בהגדלת המפה, עד פי <span dir="ltr">1.6</span>; בהקטנה הוא שומר על גודלו.
++- **הטקסט גדל עם הזום** (פעיל כברירת מחדל) — הטקסט שעל המפה גדל בהדרגה בהגדלת המפה, עד פי <span dir="ltr">1.6</span>; בהקטנה הוא שומר על גודלו. לידה מוצג כמה הזום הנוכחי מגדיל (המחוון נשאר במקום).
  - **עובי קו קטע** — עובי קו המסלול.
  - **עובי קו סחיפה** — עובי קווי ייחוס הסחיפה של 10° (כש-**הצג קווי סחיפה** פעיל).
  - **נטייה מגנטית** (הגדרות, מתחת למהירות ברירת המחדל): **אוטומטי** או **ידני**, בשורה אחת. אוטומטי משתמש במודל המגנטי העולמי 2025 (NOAA/BGS, מחושב באפליקציה ללא חיבור) במיקום המטוס כשיש מיקום חי, אחרת באמצע המסלול, אחרת במרכז המפה — 5°E מעל ישראל, הערך שבמפות; כ-10°W באיסלנד. השדות מציגים את הערך שבשימוש, במעלות שלמות, לקריאה בלבד באוטומטי; מעבר לידני מתחיל ממנו. כל מספר מגנטי באפליקציה — רצועת הנתונים, כפתור מגמה-למעלה, החוגה, כיווני הקטעים והתכנית, יומן הניווט — משתמש בו. ברירות מחדל ב-gist: <span dir="ltr"><code>magVarAuto</code></span>, <span dir="ltr"><code>magneticVariationDeg</code></span>.
 diff --git a/Features.md b/Features.md
-index 083996e..1af17af 100644
+index 083996e..917f3d1 100644
 --- a/Features.md
 +++ b/Features.md
 @@ -167,6 +167,7 @@ passes without calling (`commChangeSuppressions`).
  - **Label Transparency** slider - opacity of every label background.
  - **Map opacity** slider - base map brightness on screen and in PNG export.
  - **Map text size** slider — enlarges the chart labels on the map (weather, cloud ceiling, airspace, airfields, VORs, NOTAM / SIGMET tags, wind); screen only.
-+- **Text grows with zoom** (on by default) — the same labels grow gently as you zoom in, up to 1.6×; zoomed out they keep their size.
++- **Text grows with zoom** (on by default) — the same labels grow gently as you zoom in, up to 1.6×; zoomed out they keep their size. A readout beside it shows the growth at the current zoom (the slider stays where you set it).
  - **Waypoint size** slider — waypoint name / number font + circle size.
  - **Leg arrow size** slider — size of each leg's info marker (heading / altitude / time).
  - **Leg line width** slider — route line thickness.
 diff --git a/Toolbar-he.md b/Toolbar-he.md
-index 1010cda..0a4b0dd 100644
+index 1010cda..8e71f61 100644
 --- a/Toolbar-he.md
 +++ b/Toolbar-he.md
 @@ -90,6 +90,7 @@
  | **שקיפות תוויות** | שקיפות רקע תוויות ציוני דרך וקטעים. |
  | **בהירות מפה** | בהירות אריחי מפת הבסיס (על המסך ובייצוא PNG). |
  | **גודל טקסט במפה** | גודל הטקסט שעל המפה: מזג אוויר ותקרת עננים, גבולות מרחבים, שמות שדות ו-<span dir="ltr">VOR</span>, תגיות <span dir="ltr">NOTAM</span> ו-<span dir="ltr">SIGMET</span>, רוח. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
-+| **הטקסט גדל עם הזום** | פעיל כברירת מחדל. בהגדלת המפה הטקסט שעליה גדל, עד פי <span dir="ltr">1.6</span>; בהקטנה הוא שומר על גודלו. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
++| **הטקסט גדל עם הזום** | פעיל כברירת מחדל. בהגדלת המפה הטקסט שעליה גדל, עד פי <span dir="ltr">1.6</span>; בהקטנה הוא שומר על גודלו. לידה, *פי <span dir="ltr">1.32</span> בזום הנוכחי* מראה מה הזום הנוכחי מוסיף; המחוון עצמו לא זז. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
  | **גודל ציון דרך** | גודל עיגול ציון הדרך ותווית השם. |
  | **גודל חץ קטע** | גודל מחוון הקטע (כיוון / גובה / זמן). |
  | **עובי קו רגל** | עובי קו המסלול. |
 diff --git a/Toolbar.md b/Toolbar.md
-index b43ad10..66965c7 100644
+index b43ad10..8d8207b 100644
 --- a/Toolbar.md
 +++ b/Toolbar.md
 @@ -94,6 +94,7 @@ compact — icon, dot and count, with words from 1440 px wide.
  | **Label opacity** | Background opacity of waypoint and leg labels. |
  | **Map opacity** | Brightness of the base-map tiles (on screen and in PNG export). |
  | **Map text size** | Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM / SIGMET tags, wind. Screen only; a print keeps the standard size. |
-+| **Text grows with zoom** | On by default. Zooming in makes the text on the map larger, up to 1.6 times; zoomed out it keeps its size. Screen only; a print keeps the standard size. |
++| **Text grows with zoom** | On by default. Zooming in makes the text on the map larger, up to 1.6 times; zoomed out it keeps its size. Beside it, *×1.32 at this zoom* shows what the current zoom adds; the slider itself never moves. Screen only; a print keeps the standard size. |
  | **Waypoint size** | Scale of the waypoint circle and name label. |
  | **Leg arrow size** | Scale of the leg indicator (heading / altitude / time). |
  | **Leg line width** | Route line thickness. |
 diff --git a/User-Guide.md b/User-Guide.md
-index d712889..c40f5c0 100644
+index d712889..4dc5429 100644
 --- a/User-Guide.md
 +++ b/User-Guide.md
 @@ -109,6 +109,7 @@ See [VOR and Radial/DME](VOR-and-Radial-DME).
  | **Label Transparency** | 0-100 | Yes | Background opacity for label backgrounds (waypoint name, leg distance, notes). |
  | **Map opacity** | 10-100 | Yes | Base-map brightness on screen and in PNG export. |
  | **Map text size** | 0.6 – 2.0 | Yes | Text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM / SIGMET tags, wind. Screen only; a print keeps the standard size. |
-+| **Text grows with zoom** | On / off | Yes | On by default: the map text grows gently as you zoom in (from zoom 10, up to 1.6×), on top of Map text size. Screen only. |
++| **Text grows with zoom** | On / off | Yes | On by default: the map text grows gently as you zoom in (from zoom 10, up to 1.6×), on top of Map text size; the readout beside it shows the growth at the current zoom. Screen only. |
  | **Waypoint size** | 0.6 – 2.0 | Yes | Waypoint circle and name size. |
  | **Leg arrow size** | 0.3 – 2.0 | Yes | Leg info marker (heading / altitude / time) size. |
  

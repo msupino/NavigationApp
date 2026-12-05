@@ -1563,6 +1563,7 @@ function mapTextPx(key, withZoom) {
 }
 window.mapTextPx = mapTextPx;
 window.mapTextFactor = mapTextFactor;
+window.mapTextZoomFactor = mapTextZoomFactor;
 
 // Keep two draggable panels readable. The caller supplies the moving panel's
 // desired top-left; this returns the nearest in-viewport position that does not
@@ -1841,6 +1842,7 @@ window.S = Object.assign({
   tbMapTextSize: 'Map text size',                  // Display slider label
   tbMapTextSizeTitle: 'Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM and SIGMET tags, wind. Screen only; a print keeps the standard size',
   tbMapTextZoom: 'Text grows with zoom',            // Display checkbox under Map text size
+  tbMapTextZoomNow: '×{f} at this zoom',           // readout beside the switch: what the current zoom adds
   tbMapTextZoomTitle: 'Zooming in makes the text on the map gradually larger, up to a limit; zoomed out it keeps its size. Screen only; a print keeps the standard size',
   tbNavWpSource: 'Nav waypoints from',
   tbNavWpSourceTitle: 'Which chart the nav waypoints, comm changes and leg altitudes come from. Follow chart uses the base layer, and falls back to CVFR on Satellite / OSM / Navigation.',

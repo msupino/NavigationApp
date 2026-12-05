@@ -127,3 +127,23 @@ test('the zoom growth can be switched off, and stays off', async ({ page }) => {
   const src = await page.evaluate(() => fetch('app/gdrive.js').then(r => r.text()));
   expect(src).toContain("'navaid.mapTextZoom'");
 });
+
+// The slider keeps the pilot's base size; beside the switch, a readout says how much the
+// current zoom adds on top, so a label that looks bigger than the slider says is explained.
+test('a readout shows the zoom growth at the current zoom', async ({ page }) => {
+  await boot(page);
+  const val = page.locator('#map-text-zoom-val');
+  await page.evaluate(() => map.setView([32.1, 34.8], 10, { animate: false }));
+  await expect(val).toHaveText('×1.00 at this zoom');
+  await page.evaluate(() => map.setView([32.1, 34.8], 12, { animate: false }));
+  await expect(val).toHaveText('×1.32 at this zoom');
+  await page.evaluate(() => map.setView([32.1, 34.8], 15, { animate: false }));
+  await expect(val).toHaveText('×1.60 at this zoom');
+  expect(await page.locator('#map-text-size').inputValue()).toBe('1');   // the slider is not moved
+  await page.locator('#map-text-zoom-cb').uncheck();
+  await expect(val).toHaveText('');
+  await page.locator('#map-text-zoom-cb').check();
+  await expect(val).toHaveText('×1.60 at this zoom');
+  const he = await page.evaluate(() => fetch('i18n/he/strings.js').then(r => r.text()));
+  expect(he).toContain('tbMapTextZoomNow:');
+});
