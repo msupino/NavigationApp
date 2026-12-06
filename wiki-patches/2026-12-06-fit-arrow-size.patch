@@ -1,0 +1,103 @@
+From 6821da395de31b3df70e6e778e323b6e54e5ecc5 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Sun, 6 Dec 2026 12:42:46 +0000
+Subject: [PATCH] Fit arrow size: the edit column sizes all leg arrows to clear
+ each other (EN + HE)
+
+---
+ Phone-Layout-he.md | 15 +++++++++++++--
+ Phone-Layout.md    | 16 ++++++++++++++--
+ Toolbar-he.md      |  2 +-
+ Toolbar.md         |  2 +-
+ 4 files changed, 29 insertions(+), 6 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index f92089b..9ebcdb8 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -60,12 +60,23 @@
+ ## עמודת העריכה
+ 
+ למעלה משמאל, מתחת לרצועה: **בדיקת מסלול** (סימן ✓), ואחריו **הוסף ציון דרך**, **הוסף הערה**, **ביטול**
+-ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]"), ככפתורים עגולים מזכוכית כהה
+-כמו עמודת הטיסה מימין.
++ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]") ו**התאם גודל חיצים** (חץ קטע
++ושני חצים שנסגרים עליו), ככפתורים עגולים מזכוכית כהה כמו עמודת הטיסה מימין.
+ 
+ - **התאם** עושה מה שמקש **F** עושה במקלדת: מביא את מסגרת הדף שנבחרה (A4 / A3) למסך, או את
+   המסלול כולו כשלא נבחר דף. הוא אף פעם לא מעומעם.
+ 
++- **התאם גודל חיצים**: כשחיצי קטעים ותיבות זמן מכסים זה את זה (קטעים קצרים, קטעים זה לצד זה),
++  לחיצה אחת הופכת **את כולם לגודל אחד קטן יותר**: הצעד הגדול ביותר של המחוון **גודל חץ קטע** שבו
++  אף אחד מהם לא מכסה אחר. המחוון עובר לגודל הזה, והודעה אומרת
++  *גודל החיצים שונה מ-<span dir="ltr">1.00</span> ל-<span dir="ltr">0.40</span>: אין חיצים חופפים*.
++  שום דבר לא זז ואף חץ לא מקבל גודל משלו. **בטל** מחזיר את הגודל.
++  - כשאין חפיפה: *אין חיצים חופפים — הגודל לא שונה*.
++  - כשהחיצים חופפים גם בגודל הקטן ביותר (שני חיצים באותה נקודה): הגודל נשאר, וההודעה אומרת
++    לגרור אותם זה מזה.
++  - הוא מעומעם כשאין במסלול קטעים. הוא לא משנה את המסלול, ולכן הנעילה לא משפיעה עליו.
++  - חפיפה קלה בשוליים מותרת: <span dir="ltr"><code>kiteFitAllowPct</code></span> (10% מהתיבה הקטנה).
++
+ - **בדיקת מסלול** פותח את [בדיקת המסלול](Route-Check-he) של התכנית. הוא קורא את המסלול ולא עורך
+   אותו, ולכן הנעילה לא משפיעה עליו; הוא **מעומעם כשאין מסלול** (פחות משתי נקודות) ואומר *שרטטו קודם מסלול*.
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 831a70d..be89b80 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -63,12 +63,24 @@ green of a live fix.
+ ## The edit column
+ 
+ Top left, below the strip: **Route check** (a tick), then **Add waypoint**, **Add note**, **Undo**
+-and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame), as round dark-glass
+-buttons like the in-flight column on the right.
++and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame) and **Fit arrow size**
++(a leg arrow with two arrows closing in on it), as round dark-glass buttons like the in-flight
++column on the right.
+ 
+ - **Fit** does what the **F** key does on a keyboard: it brings the selected A4 / A3 page frame
+   to the screen, or the whole route when no page is selected. It is never dimmed.
+ 
++- **Fit arrow size**: where leg arrows and time boxes cover each other (short legs, legs side by
++  side), one press makes **all of them one smaller size**: the largest step of the **Leg arrow
++  size** slider at which none covers another. The slider moves to that size, and a message says
++  *Arrow size 1.00 → 0.40: no arrows overlap*. Nothing is moved and no arrow is sized apart from
++  the rest. **Undo** puts the size back.
++  - Nothing overlapping: *No arrows overlap — size unchanged*.
++  - Still overlapping at the smallest size (two arrows on one spot): the size stays, and the
++    message says to drag them apart.
++  - It is dimmed while the route has no legs. It changes no route, so the lock leaves it alone.
++  - A slight overlap at the edges is allowed: `kiteFitAllowPct` (10% of the smaller box).
++
+ - **Route check** opens the [route check](Route-Check) for the plan. It reads the route rather
+   than editing it, so the lock leaves it alone; it is **dimmed without a route** (fewer than two
+   points) and says *Draw a route first*.
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 8e71f61..f57be45 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -92,7 +92,7 @@
+ | **גודל טקסט במפה** | גודל הטקסט שעל המפה: מזג אוויר ותקרת עננים, גבולות מרחבים, שמות שדות ו-<span dir="ltr">VOR</span>, תגיות <span dir="ltr">NOTAM</span> ו-<span dir="ltr">SIGMET</span>, רוח. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
+ | **הטקסט גדל עם הזום** | פעיל כברירת מחדל. בהגדלת המפה הטקסט שעליה גדל, עד פי <span dir="ltr">1.6</span>; בהקטנה הוא שומר על גודלו. לידה, *פי <span dir="ltr">1.32</span> בזום הנוכחי* מראה מה הזום הנוכחי מוסיף; המחוון עצמו לא זז. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
+ | **גודל ציון דרך** | גודל עיגול ציון הדרך ותווית השם. |
+-| **גודל חץ קטע** | גודל מחוון הקטע (כיוון / גובה / זמן). |
++| **גודל חץ קטע** | גודל מחוון הקטע (כיוון / גובה / זמן). כשחיצים מכסים זה את זה, **התאם גודל חיצים** ב[עמודת העריכה](Phone-Layout-he#עמודת-העריכה) קובע אותו בשבילך. |
+ | **עובי קו רגל** | עובי קו המסלול. |
+ | **עובי קו סחיפה** | עובי קווי ייחוס הסחיפה של 10°. |
+ 
+diff --git a/Toolbar.md b/Toolbar.md
+index 8d8207b..17b0a18 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -96,7 +96,7 @@ compact — icon, dot and count, with words from 1440 px wide.
+ | **Map text size** | Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM / SIGMET tags, wind. Screen only; a print keeps the standard size. |
+ | **Text grows with zoom** | On by default. Zooming in makes the text on the map larger, up to 1.6 times; zoomed out it keeps its size. Beside it, *×1.32 at this zoom* shows what the current zoom adds; the slider itself never moves. Screen only; a print keeps the standard size. |
+ | **Waypoint size** | Scale of the waypoint circle and name label. |
+-| **Leg arrow size** | Scale of the leg indicator (heading / altitude / time). |
++| **Leg arrow size** | Scale of the leg indicator (heading / altitude / time). Where arrows cover each other, **Fit arrow size** in the [edit column](Phone-Layout#the-edit-column) sets it for you. |
+ | **Leg line width** | Route line thickness. |
+ | **Drift line width** | Thickness of the 10° drift reference lines. |
+ 
+-- 
+2.43.0
+

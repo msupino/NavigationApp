@@ -22,7 +22,9 @@ async function boot(page) {
 test('the Fit button sits under Clear map, named, with the frame icon', async ({ page }) => {
   await boot(page);
   const ids = await page.evaluate(() => [...document.querySelectorAll('.edit-col-ctrl button')].map(b => b.id));
-  expect(ids.slice(-2)).toEqual(['edit-col-clear', 'edit-col-fit']);
+  // Under Clear map; Fit arrow size follows it (kite-fit-size.spec.js).
+  const at = ids.indexOf('edit-col-fit');
+  expect(ids[at - 1]).toBe('edit-col-clear');
   await expect(page.locator('#edit-col-fit')).toHaveAttribute('aria-label', /Fit to screen/);
   await expect(page.locator('#edit-col-fit')).toHaveAttribute('data-icon', 'fitFrame');
 });

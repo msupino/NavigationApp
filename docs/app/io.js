@@ -8155,6 +8155,17 @@ function persistWithoutUndo(fn) {
 }
 window.persistWithoutUndo = persistWithoutUndo;
 
+// An undo step for a display change made on purpose -- Fit arrow size: the route as it is now,
+// plus what undo() puts back besides it ({ kiteSize }).
+function recordUndoExtra(extra) {
+  if (lastCommitted === null) return false;
+  undoStack.push(JSON.stringify(Object.assign(JSON.parse(lastCommitted), extra)));
+  if (undoStack.length > tune('undoLimit')) undoStack.shift();
+  refreshUndoButton();
+  return true;
+}
+window.recordUndoExtra = recordUndoExtra;
+
 function refreshUndoButton() {
   const btn = document.getElementById('undo');
   if (btn) btn.disabled = undoStack.length === 0;
@@ -8164,9 +8175,13 @@ function refreshUndoButton() {
 
 function undo() {
   if (!undoStack.length) return;
-  const prev = undoStack.pop();
+  let prev = undoStack.pop();
   let snap;
   try { snap = JSON.parse(prev); } catch (_) { refreshUndoButton(); return; }
+  // A step recorded by recordUndoExtra: the route, plus the arrow size to put back. The baseline
+  // is the route alone, or the next redraw would count the difference as a new edit.
+  const kiteSize = snap.kiteSize;
+  if (kiteSize !== undefined) { delete snap.kiteSize; prev = JSON.stringify(snap); }
   undoing = true;
   lastCommitted = prev;            // align baseline so the redraw won't re-push
   try {
@@ -8174,6 +8189,7 @@ function undo() {
   } finally {
     undoing = false;
   }
+  if (Number.isFinite(kiteSize) && typeof setLegArrowSize === 'function') setLegArrowSize(kiteSize);
   refreshUndoButton();
 }
 
