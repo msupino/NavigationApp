@@ -534,6 +534,17 @@
           <span data-i18n="tbBaseLayer"></span>
           <select id="base-layer-select"></select>
         </label>
+        <!-- Chart labels drawn on the map (cloud ceiling, airfield names, airspace limits,
+             SIGMET / NOTAM tags, VORs, wind) were 10-12 px: too small on a phone in flight. -->
+        <label class="navtoggle navtoggle-wrap" data-i18n-title="tbMapTextSizeTitle">
+          <span data-i18n="tbMapTextSize"></span>
+          <input type="range" id="map-text-size" value="1">
+          <span class="slider-val" id="map-text-size-val"></span>
+        </label>
+        <label class="navtoggle" data-i18n-title="tbMapTextZoomTitle">
+          <input type="checkbox" id="map-text-zoom-cb" checked> <span data-i18n="tbMapTextZoom"></span>
+          <span class="slider-val" id="map-text-zoom-val" aria-live="off"></span>
+        </label>
         <div class="tb-group-separator" aria-hidden="true"></div>
         <label class="navtoggle navtoggle-wrap" data-i18n-title="tbWpSizeTitle">
           <span data-i18n="tbWpSize"></span>

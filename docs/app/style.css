@@ -766,6 +766,12 @@ html[dir="rtl"] #toolbar {
   min-width: 0;
 }
 #toolbar .slider-val { min-width: 3em; text-align: right; font-size: 11px; color: #ccc; flex-shrink: 0; white-space: nowrap; }
+/* The zoom-growth readout sits at the far end of its checkbox row, like a slider's value;
+   where the row is too narrow for both (the desktop menu), it drops to a line of its own,
+   still at the end, instead of being clipped by the panel edge. */
+#toolbar label:has(> #map-text-zoom-val) { flex-wrap: wrap; row-gap: 2px; }
+#toolbar #map-text-zoom-val,
+:where(html.menubar) #toolbar .tb-section-body #map-text-zoom-val { margin-inline-start: auto; width: auto; min-width: 0; max-width: none; flex: 0 0 auto; }
 /* The two symbol-size readouts append "(standard)" at selector 1, which is wider than
    the 3em the numeric readouts need. Let them size to content so the suffix is not
    clipped; the menu is content-sized, so the row simply gets a little wider. */
@@ -9019,7 +9025,10 @@ body.theme-light .route-library-gdrive-pii { color: #6b7787; border-inline-start
    flight name gives way, because a truncated name still names the flight and a truncated
    altitude is a wrong altitude. */
 .deck-strip { overflow: hidden; }
-.deck-strip-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* The end padding is the numbers' side (left in Hebrew): when the name gives way exactly, the
+   speed's first digit sat on the clip edge, and a phone's rounding cut it ("37 kt" read as a
+   half "3"). A few pixels of the clip box are kept clear of them. */
+.deck-strip-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; padding-inline-end: 3px; }
 .deck-strip-leg {
   font-family: system-ui, sans-serif;
   font-weight: 600;
@@ -9029,9 +9038,10 @@ body.theme-light .route-library-gdrive-pii { color: #6b7787; border-inline-start
   text-overflow: ellipsis;
   flex: 0 1 auto;
   /* Never squeezed to "D..": the numbers keep their space, but the name keeps six characters.
-     LTR-isolated so the ellipsis eats the END of the name -- in RTL it ate the start ("…R"). */
+     Isolated, and in its OWN text's direction (deck.js sets dir="auto"), so the ellipsis eats
+     the END of the name either way. A fixed LTR kept "LLHZ → LLEV" whole at the start but cut a
+     Hebrew name's start instead ("מסלול" read "סלול…"). */
   min-width: 6ch;
-  direction: ltr;
   unicode-bidi: isolate;
 }
 .deck-strip-vals {

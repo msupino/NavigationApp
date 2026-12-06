@@ -255,8 +255,32 @@ async function fetchJson(url, fetchImpl) {
   return r.json();
 }
 
+// Every source is asked up to RETRIES times, like the NOTAM job: AWC and the IMS drop a request
+// now and then (a 5xx, an error envelope, a thin station list), and a run that gives up on the
+// first one leaves its feed 20 minutes staler than it had to be. The CLI waits retryMs between
+// attempts; the tests pass their own sleep.
+export const RETRIES = 3;
+const realSleep = ms => new Promise(r => setTimeout(r, ms));
+
 export async function buildAviationFeeds({ firs, ids, bbox, fetchImpl = fetch, prevUrl = null,
-  iaaRaw = null, write = writeFileSync, log = console.log, warn = console.error } = {}) {
+  iaaRaw = null, write = writeFileSync, log = console.log, warn = console.error,
+  retries = RETRIES, retryMs = 0, sleep = realSleep } = {}) {
+  // Run fn until it returns without throwing (and, where given, until ok(result) holds), at
+  // most `retries` times. The last attempt's result or error is what the caller sees.
+  const withRetry = async (label, fn, ok = null) => {
+    for (let attempt = 1; ; attempt++) {
+      const tag = ' (attempt ' + attempt + '/' + retries + ')';
+      try {
+        const r = await fn();
+        if (!ok || ok(r) || attempt >= retries) return r;
+        warn(label + ': thin answer' + tag + '; retrying.');
+      } catch (e) {
+        if (attempt >= retries) throw e;
+        warn(label + ': ' + e.message + tag + '; retrying.');
+      }
+      if (retryMs > 0) await sleep(retryMs);
+    }
+  };
   // Assign only what has been validated. The inline original did `x = await api(...)` and
   // THEN checked Array.isArray, so a 200 carrying a JSON object (an error envelope, a quota
   // notice) left a non-array in the variable: the catch set ok=false as intended, but the
@@ -264,9 +288,11 @@ export async function buildAviationFeeds({ firs, ids, bbox, fetchImpl = fetch, p
   // of reporting "publish skipped; preserving last-good branch."
   let sig = [], sigOk = false;
   try {
-    const body = await fetchJson(AWC + 'isigmet?format=json', fetchImpl);
-    if (!Array.isArray(body)) throw new Error('isigmet response is not an array');
-    sig = body;
+    sig = await withRetry('isigmet', async () => {
+      const body = await fetchJson(AWC + 'isigmet?format=json', fetchImpl);
+      if (!Array.isArray(body)) throw new Error('isigmet response is not an array');
+      return body;
+    });
     sigOk = true;
   } catch (e) { warn('isigmet:', e.message); }
   const sigmets = selectSigmets(sig, { firs, bbox });
@@ -279,68 +305,79 @@ export async function buildAviationFeeds({ firs, ids, bbox, fetchImpl = fetch, p
   // "none", only a failed fetch or a non-object data withholds.
   let airmets = [], airfieldWarnings = {}, airmetOk = false;
   try {
-    const body = await fetchJson(IMS_AVIATION, fetchImpl);
-    const data = body && body.data;
-    if (data && typeof data === 'object') {
-      const areas = data.area_warnings;
-      if (areas != null && typeof areas !== 'object') throw new Error('area_warnings is not an object');
-      airmets = parseImsAirmets(areas || {});
-      airfieldWarnings = parseImsAirfieldWarnings(data.warnings || {});
-      airmetOk = true;
-    } else {
-      throw new Error('aviation_data has no data object');
-    }
+    const data = await withRetry('ims airmet', async () => {
+      const body = await fetchJson(IMS_AVIATION, fetchImpl);
+      const d = body && body.data;
+      if (!d || typeof d !== 'object') throw new Error('aviation_data has no data object');
+      if (d.area_warnings != null && typeof d.area_warnings !== 'object') throw new Error('area_warnings is not an object');
+      return d;
+    });
+    airmets = parseImsAirmets(data.area_warnings || {});
+    airfieldWarnings = parseImsAirfieldWarnings(data.warnings || {});
+    airmetOk = true;
   } catch (e) { warn('ims airmet:', e.message); }
 
-  let metars = [], tafs = [], metarsOk = false, tafsOk = false;
   const idList = (ids || []).join(',');
-  try {
-    const body = await fetchJson(AWC + 'metar?ids=' + idList + '&format=json', fetchImpl);
-    if (!Array.isArray(body)) throw new Error('metar response is not an array');
-    metars = body;
-    metarsOk = true;
-  } catch (e) { warn(e.message); }
-  try {
-    const body = await fetchJson(AWC + 'taf?ids=' + idList + '&format=json', fetchImpl);
-    if (!Array.isArray(body)) throw new Error('taf response is not an array');
-    tafs = body;
-    tafsOk = true;
-  } catch (e) { warn(e.message); }
   // IAA (brin.iaa.gov.il MobileAeroinfo) is the primary source: native Israeli OPMET, already
   // metric, and it carries fields AWC does not ingest (e.g. Herzliya). The raw METAR/TAF text
   // is fetched by the workflow (Radware-gated, curl-only) and passed in as iaaRaw; AWC stays
   // the fallback so weather never goes dark if IAA is blocked. AWC's statute-mile visibility
   // is normalised to km so BOTH sources publish the same km value the app renders.
-  const awcStations = normalizeAwcVis(collectStations(metars, tafs));
   let iaa = {};
   try {
     if (iaaRaw && (iaaRaw.metars || iaaRaw.tafs)) iaa = iaaStations(iaaRaw.metars || [], iaaRaw.tafs || []);
   } catch (e) { warn('iaa parse:', e.message); }
-  // Use IAA only when it parsed a sensible number of fields — at least as many as AWC, and
-  // never fewer than 3. A thin IAA result (a partial page, a parse regression) falls back to
-  // AWC rather than shipping a near-empty weather feed.
-  const useIaa = Object.keys(iaa).length >= Math.max(3, Object.keys(awcStations).length);
-  const stations = useIaa ? iaa : awcStations;
-  const wxSource = useIaa ? 'IAA (brin.iaa.gov.il MobileAeroinfo)' : 'NOAA AWC';
-  // How many stations the live feed already carries. Fetched, not assumed: if it cannot be
-  // read (first run, branch missing, network) the baseline is 0 and any non-empty result
-  // publishes -- the same behaviour this script had before the gate existed.
-  let baseline = 0;
+  // The live feed, read once: how many stations it already carries. Fetched, not assumed: if it
+  // cannot be read (first run, branch missing, network) the baseline is 0 and any non-empty
+  // result publishes -- the same behaviour this script had before the gate existed.
+  let prev = null;
   if (prevUrl) {
-    try {
-      const prev = await fetchJson(prevUrl, fetchImpl);
-      // Compare like with like. The coverage gate exists to catch a source that suddenly
-      // answers with fewer fields than it used to -- not to block a DIFFERENT source that
-      // simply carries fewer. IAA publishes more stations than AWC, so once IAA had run, an
-      // AWC fallback (its usual 5 against a 10-station baseline) failed the gate and NOTHING
-      // was published: the feed froze for as long as IAA stayed blocked, which is exactly the
-      // outage the fallback exists to prevent. Only apply the baseline when the last-good file
-      // came from the same source we are about to publish.
-      const prevSource = String((prev && prev.source) || '');
-      const sameSource = (useIaa ? /IAA/i.test(prevSource) : !/IAA/i.test(prevSource));
-      baseline = sameSource ? Object.keys((prev && prev.stations) || {}).length : 0;
-    } catch (e) { warn('last-good wx.json unreadable (' + e.message + '); publishing on any data'); }
+    try { prev = await withRetry('last-good wx.json', () => fetchJson(prevUrl, fetchImpl)); }
+    catch (e) { warn('last-good wx.json unreadable (' + e.message + '); publishing on any data'); }
   }
+  // Compare like with like. The coverage gate exists to catch a source that suddenly answers
+  // with fewer fields than it used to -- not to block a DIFFERENT source that simply carries
+  // fewer. IAA publishes more stations than AWC, so once IAA had run, an AWC fallback (its
+  // usual 5 against a 10-station baseline) failed the gate and NOTHING was published: the feed
+  // froze for as long as IAA stayed blocked, which is exactly the outage the fallback exists
+  // to prevent. Only apply the baseline when the last-good file came from the same source.
+  const baselineFor = useIaa => {
+    if (!prev) return 0;
+    const prevSource = String(prev.source || '');
+    const sameSource = (useIaa ? /IAA/i.test(prevSource) : !/IAA/i.test(prevSource));
+    return sameSource ? Object.keys(prev.stations || {}).length : 0;
+  };
+  // One WX attempt: both AWC halves, then the source choice and the coverage gate. A failed
+  // half or a thin answer is asked again (the gate's job is to withhold a thin feed, not to
+  // give up on the first thin read), and the last attempt is what the gate below judges.
+  const wxAttempt = async () => {
+    let metars = [], tafs = [], metarsOk = false, tafsOk = false;
+    try {
+      const body = await fetchJson(AWC + 'metar?ids=' + idList + '&format=json', fetchImpl);
+      if (!Array.isArray(body)) throw new Error('metar response is not an array');
+      metars = body;
+      metarsOk = true;
+    } catch (e) { warn(e.message); }
+    try {
+      const body = await fetchJson(AWC + 'taf?ids=' + idList + '&format=json', fetchImpl);
+      if (!Array.isArray(body)) throw new Error('taf response is not an array');
+      tafs = body;
+      tafsOk = true;
+    } catch (e) { warn(e.message); }
+    const awcStations = normalizeAwcVis(collectStations(metars, tafs));
+    // Use IAA only when it parsed a sensible number of fields — at least as many as AWC, and
+    // never fewer than 3. A thin IAA result (a partial page, a parse regression) falls back to
+    // AWC rather than shipping a near-empty weather feed.
+    const useIaa = Object.keys(iaa).length >= Math.max(3, Object.keys(awcStations).length);
+    const stations = useIaa ? iaa : awcStations;
+    const baseline = baselineFor(useIaa);
+    // When IAA supplied the stations, its own success stands in for the AWC ok flags.
+    const publishable = wxPublishable({ metarsOk: useIaa || metarsOk, tafsOk: useIaa || tafsOk, stations, baseline });
+    return { useIaa, stations, baseline, publishable };
+  };
+  const wxRes = await withRetry('wx', wxAttempt, r => r.publishable);
+  const { stations, baseline } = wxRes;
+  const wxSource = wxRes.useIaa ? 'IAA (brin.iaa.gov.il MobileAeroinfo)' : 'NOAA AWC';
 
   const result = { sigmet: 'skipped', wx: 'skipped', airmet: 'skipped',
     sigmets: sigmets.length, airmets: airmets.length,
@@ -364,8 +401,7 @@ export async function buildAviationFeeds({ firs, ids, bbox, fetchImpl = fetch, p
   } else {
     warn('::error::SIGMET publish skipped; preserving last-good branch.');
   }
-  // When IAA supplied the stations, its own success stands in for the AWC ok flags.
-  if (wxPublishable({ metarsOk: useIaa || metarsOk, tafsOk: useIaa || tafsOk, stations, baseline })) {
+  if (wxRes.publishable) {
     write('wx/wx.json', JSON.stringify({
       generatedAt: new Date().toISOString(), source: wxSource, stations,
     }));
@@ -456,13 +492,23 @@ async function fetchIaaWeatherRaw() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const split = v => (v || '').split(',').map(s => s.trim()).filter(Boolean);
+  // IAA is retried like the rest: a blocked or empty list page now and then is the Radware
+  // wall, not an outage, and the AWC fallback carries fewer fields.
+  const RETRY_MS = 10_000;
   let iaaRaw = null;
-  try { iaaRaw = await fetchIaaWeatherRaw(); } catch (e) { console.error('iaa fetch:', e.message); }
+  for (let attempt = 1; attempt <= RETRIES && !iaaRaw; attempt++) {
+    try { iaaRaw = await fetchIaaWeatherRaw(); } catch (e) { console.error('iaa fetch:', e.message); }
+    if (!iaaRaw && attempt < RETRIES) {
+      console.error('iaa weather: nothing usable (attempt ' + attempt + '/' + RETRIES + '); retrying.');
+      await new Promise(r => setTimeout(r, RETRY_MS));
+    }
+  }
   await buildAviationFeeds({
     firs: split(process.env.FIRS),
     ids: split(process.env.IDS),
     bbox: { s: 28, n: 35, w: 32, e: 38 },
     iaaRaw,
+    retryMs: RETRY_MS,
     // The live feed, used only as the coverage baseline. Overridable so the workflow can
     // point at a fork's branch; unset simply means "publish whatever we got".
     prevUrl: process.env.PREV_WX_URL ||

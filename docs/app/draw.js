@@ -576,7 +576,7 @@ function drawProfileMarkers() {
     octx.arc(x, y, tune('profileMarkerRadiusPx'), 0, 2 * Math.PI);
     octx.fill();
     octx.stroke();
-    octx.font = 'bold ' + tune('profileMarkerFontPx') + 'px sans-serif';
+    octx.font = 'bold ' + mapTextPx('profileMarkerFontPx') + 'px sans-serif';
     octx.textAlign = 'left';
     octx.textBaseline = 'middle';
     octx.lineWidth = tune('profileMarkerTextHaloPx');
@@ -1987,7 +1987,7 @@ function drawSigmets() {
     const label = (String(s.hazard || '') +
                    (s.qualifier ? ' ' + s.qualifier : '')).trim();
     if (label) {
-      octx.font = 'bold ' + tune('sigmetLabelFontPx') + 'px sans-serif';
+      octx.font = 'bold ' + mapTextPx('sigmetLabelFontPx') + 'px sans-serif';
       octx.textAlign = 'center';
       octx.lineWidth = tune('metLabelHaloWidthPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2186,7 +2186,7 @@ function drawAirmets() {
     cx /= pts.length; cy /= pts.length;
     const label = String(a.hazard || 'AIRMET').trim();
     if (label) {
-      octx.font = 'bold ' + tune('sigmetLabelFontPx') + 'px sans-serif';
+      octx.font = 'bold ' + mapTextPx('sigmetLabelFontPx') + 'px sans-serif';
       octx.textAlign = 'center';
       octx.lineWidth = tune('metLabelHaloWidthPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2483,7 +2483,7 @@ function drawNotams() {
       }
       if (n.id) {
         const mid = lp[Math.floor(lp.length / 2)];
-        octx.font = 'bold ' + tune('metLabelFontPx') + 'px sans-serif';
+        octx.font = 'bold ' + mapTextPx('metLabelFontPx') + 'px sans-serif';
         octx.textAlign = 'center';
         octx.lineWidth = tune('metLabelHaloWidthPx');
         octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2518,7 +2518,7 @@ function drawNotams() {
       if (n.id) {
         const c = areaCentroid(a.coords);
         const p = proj({ lat: c.lat, lng: c.lng });
-        octx.font = 'bold ' + tune('metLabelFontPx') + 'px sans-serif';
+        octx.font = 'bold ' + mapTextPx('metLabelFontPx') + 'px sans-serif';
         octx.textAlign = 'center';
         octx.lineWidth = tune('metLabelHaloWidthPx');
         octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2580,7 +2580,7 @@ function drawNotams() {
     for (const p of pts) { cx += p.x; cy += p.y; }
     cx /= pts.length; cy /= pts.length;
     if (n.id) {
-      octx.font = 'bold ' + tune('metLabelFontPx') + 'px sans-serif';
+      octx.font = 'bold ' + mapTextPx('metLabelFontPx') + 'px sans-serif';
       octx.textAlign = 'center';
       octx.lineWidth = tune('metLabelHaloWidthPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2719,7 +2719,7 @@ function drawNotamAirportMarkers() {
     octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
     octx.stroke();
     octx.fillStyle = tune('notamBadgeTextColor');
-    octx.font = 'bold ' + tune('notamBadgeFontPx') + 'px sans-serif';
+    octx.font = 'bold ' + mapTextPx('notamBadgeFontPx') + 'px sans-serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
     octx.fillText(String(byIcao[code].length), p.x, p.y + tune('notamBadgeOffsetPx'));
@@ -3199,7 +3199,7 @@ function drawAirspace() {
   // Identifier and vertical limits at the centroid, from a zoom where they can be read.
   // A country-wide view of 46 stacked labels is not information.
   if (map.getZoom() >= tune('airspaceLabelMinZoom')) {
-    const px = Math.round(tune('airspaceLabelFontPx'));
+    const px = Math.round(mapTextPx('airspaceLabelFontPx'));
     octx.font = 'bold ' + px + 'px sans-serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
@@ -3380,8 +3380,8 @@ function drawAreas() {
     // then breathes with the map -- gently, 1.3x per zoom step and clamped, not the 2x the
     // markers use, which would make text unreadable two steps out and comical two steps in.
     const zScale = Math.min(2, Math.max(0.55, Math.pow(1.3, map.getZoom() - 10)));
-    const namePx = Math.round((typeof tune === 'function' ? tune('lsaLabelFontPx') : 15) * zScale);
-    const metaPx = Math.round((typeof tune === 'function' ? tune('lsaMetaFontPx') : 12) * zScale);
+    const namePx = Math.round((typeof tune === 'function' ? mapTextPx('lsaLabelFontPx', false) : 15) * zScale);
+    const metaPx = Math.round((typeof tune === 'function' ? mapTextPx('lsaMetaFontPx', false) : 12) * zScale);
     const nameFont = 'bold ' + namePx + 'px sans-serif';
     const metaFont = 'bold ' + metaPx + 'px sans-serif';
     octx.textAlign = 'center';
@@ -4170,7 +4170,7 @@ function drawAirfields() {
     const s = proj(af);                  // no viewport cull: also drawn into
                                          // the larger PNG-export canvas
     drawAirfieldSymbol(octx, s, r, af);
-    octx.font = `bold ${tune('airfieldLabelFontPx')}px sans-serif`;
+    octx.font = `bold ${mapTextPx('airfieldLabelFontPx')}px sans-serif`;
     octx.textAlign = 'left';
     octx.textBaseline = 'middle';
     if (showLabels) {
@@ -4231,7 +4231,7 @@ function drawNavWaypoints() {
   const showLabels = map.getZoom() >= tune('navWpLabelMinZoom');
   const r = tune('reportingPointRadiusPx') * symbolZoomScale();
   const labelOffset = tune('navWaypointLabelOffsetPx');
-  octx.font = `bold ${tune('navWaypointLabelFontPx')}px sans-serif`;
+  octx.font = `bold ${mapTextPx('navWaypointLabelFontPx')}px sans-serif`;
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
   for (const wp of navWP) {
@@ -4317,7 +4317,7 @@ function drawVors(force) {
   octx.save();
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
-  octx.font = `bold ${tune('vorLabelFontPx')}px sans-serif`;
+  octx.font = `bold ${mapTextPx('vorLabelFontPx')}px sans-serif`;
   // Published coverage ring for the SELECTED station, drawn first so the marker and
   // label sit on top of it. Radius is the AIP ENR 4.1 coverage figure, so it shows
   // where the station is actually usable — several are far smaller than pilots
@@ -4357,7 +4357,7 @@ function drawVors(force) {
     if (tune('vorRangeRingLabel')) {
       const top = pts.reduce((a, b) => (b.y < a.y ? b : a), pts[0]);
       const txt = v.ident + ' ' + v.coverageNm + ' NM';
-      octx.font = `bold ${tune('vorLabelFontPx')}px sans-serif`;
+      octx.font = `bold ${mapTextPx('vorLabelFontPx')}px sans-serif`;
       octx.textAlign = 'center';
       octx.textBaseline = 'bottom';
       octx.lineWidth = tune('overlayLabelHaloWidthPx');
@@ -4537,7 +4537,7 @@ function drawAtisMarker() {
   const atis = (typeof gpsDestinationAtis === 'function') ? gpsDestinationAtis() : null;
   const freq = atis ? atisShortFreq(atis.freq) : '';
   const label = freq ? base + ' ' + freq : base;
-  octx.font = 'bold ' + tune('atisMarkerFontPx') + 'px sans-serif';
+  octx.font = 'bold ' + mapTextPx('atisMarkerFontPx') + 'px sans-serif';
   octx.textAlign = 'center';
   octx.textBaseline = 'bottom';
   octx.lineWidth = tune('overlayLabelHaloWidthPx');
@@ -6054,7 +6054,7 @@ function drawWindArrow(x, y, latlng, wind, emphasis) {
   octx.closePath();
   octx.fill();
   const label = pad3(wind.dir) + '/' + wind.speed;
-  octx.font = 'bold ' + tune('windLabelFontPx') + 'px sans-serif';
+  octx.font = 'bold ' + mapTextPx('windLabelFontPx') + 'px sans-serif';
   octx.lineWidth = tune('windTextHaloWidthPx');                                 // text halo
   octx.strokeStyle = colorWithAlpha(tune('windTextHaloColor'), tune('windTextHaloAlpha'));
   octx.strokeText(label, x1 + 6, y1 + 3);
@@ -7671,7 +7671,7 @@ function drawHotspotOverlay() {
   octx.save();
   octx.lineWidth = tune('waypointHotspotRingWidthPx');
   octx.strokeStyle = tune('waypointHotspotRingColor');
-  octx.font = `bold ${tune('navWaypointLabelFontPx')}px sans-serif`;
+  octx.font = `bold ${mapTextPx('navWaypointLabelFontPx')}px sans-serif`;
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
   let n = 0;
@@ -7761,7 +7761,7 @@ function drawGraphLegs() {
   octx.save();
   octx.lineWidth = tune('graphLegWidthPx');
   octx.lineCap = 'round';
-  octx.font = 'bold ' + tune('graphLegLabelFontPx') + 'px sans-serif';
+  octx.font = 'bold ' + mapTextPx('graphLegLabelFontPx') + 'px sans-serif';
   octx.textAlign = 'center';
   octx.textBaseline = 'middle';
   const seen = new Set();
