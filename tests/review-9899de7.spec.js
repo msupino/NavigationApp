@@ -97,7 +97,7 @@ test('the suppression still holds while the station stays selected', async ({ pa
 // --- a superseded SIGWX rejection must not tear down the current overlay ------------------
 // The three success handlers carry a generation guard; the map crop's `.catch` did not. So
 // an OLD request failing late — slow decode, a transient CORS blip — ran removeLayers() over
-// whatever the NEWER selection had already placed. The checkbox stayed on and #wx-time still
+// whatever the NEWER selection had already placed. The checkbox stayed on and #sigwx-time still
 // named the new hour, so the chart just went blank with nothing to say why.
 const CHART_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAMgAAACWCAIAAAAUvlBOAAABlklEQVR4nO3UsQ0AIBADsYfJGZ0luALJHiDVKWvOwHP7/SQIi4jHIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISyExT88FglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWGREBYJYZEQFglhkRAWCWExhQve2wGshbOUjwAAAABJRU5ErkJggg==';
 
@@ -112,7 +112,7 @@ test('an old SIGWX request rejecting late leaves the newer overlay alone', async
     body: JSON.stringify({ generatedAt: '2026-06-24T04:00:00Z', source: 'x', times }),
   }));
   // Hold whichever chart is requested FIRST, rather than assuming which time the shared
-  // #wx-time dropdown seeds to (it seeds to now-Zulu, not to index 0), and answer the rest
+  // #sigwx-time dropdown seeds to (it seeds to now-Zulu, not to index 0), and answer the rest
   // normally. That first request is the one that must not be able to blank its successor.
   let held = null, heldUrl = '';
   await page.route(/ims-data\/ims\/sigwx\/.*\.png/, r => {
@@ -129,9 +129,9 @@ test('an old SIGWX request rejecting late leaves the newer overlay alone', async
   await expect.poll(() => !!held, { timeout: 8000 }).toBe(true);
   // Switch to the OTHER time while the first is still in flight, and let it paint.
   const other = /1200\.png/.test(heldUrl) ? 1 : 0;
-  await page.selectOption('#wx-time', { index: other });
+  await page.selectOption('#sigwx-time', { index: other });
   await expect(page.locator('img.sigwx-ov-layer')).toHaveCount(2);   // chart + one legend image
-  const label = await page.locator('#wx-time').inputValue();
+  const label = await page.locator('#sigwx-time').inputValue();
 
   // Now the superseded request fails.
   await held.abort();
@@ -141,7 +141,7 @@ test('an old SIGWX request rejecting late leaves the newer overlay alone', async
   await expect(page.locator('img.sigwx-ov-layer')).toHaveCount(2);   // chart + one legend image
   // ...and nothing about the selection changed underneath them.
   await expect(page.locator('#sigwx-ov-cb')).toBeChecked();
-  expect(await page.locator('#wx-time').inputValue()).toBe(label);
+  expect(await page.locator('#sigwx-time').inputValue()).toBe(label);
 });
 
 // --- the wind field must not commit a superseded altitude ---------------------------------

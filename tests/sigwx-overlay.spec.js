@@ -29,7 +29,7 @@ test('SIGWX overlay box reveals when the manifest loads', async ({ page }) => {
   await expect(page.locator('#sigwx-ov')).toBeVisible();
   await expect(page.locator('#sigwx-ov-controls')).toBeHidden();
   // Time dropdown is populated from the manifest.
-  await expect(page.locator('#wx-time option')).toHaveCount(1);
+  await expect(page.locator('#sigwx-time option')).toHaveCount(1);
 });
 
 test('toggling adds a cropped image overlay; persists across reload', async ({ page }) => {

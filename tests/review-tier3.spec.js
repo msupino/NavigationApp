@@ -35,47 +35,33 @@ async function bootWx(page) {
     }
   });  await page.goto('?lang=en&nogist');
   await enableAssistant(page);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length > 1);
+  await page.waitForFunction(() => document.querySelectorAll('#ims-pwx-time option').length > 0
+    && document.querySelectorAll('#sigwx-time option').length > 0);
 }
 
-test('the same clock time on two days is two options, each labelled with its own day', async ({ page }) => {
+test('the same clock time on two days stays apart: each chart lists its own day', async ({ page }) => {
   await bootWx(page);
-  const opts = await page.evaluate(() => Array.from(document.querySelectorAll('#wx-time option'),
-    o => ({ value: o.value, label: o.textContent })));
-  // Deduping on the valid time alone let one feed's 18:00 swallow the other's, and since each
-  // overlay resolved its own entry by valid alone, the loser rendered a chart 24 h from the day
-  // printed on the option.
-  expect(opts).toHaveLength(2);
-  expect(opts.map(o => o.label).sort())
-    .toEqual(['21/06/2026 18:00Z', '22/06/2026 18:00Z']);
-  // ...and the value carries the day, so the two are distinguishable at all.
-  for (const o of opts) expect(o.value).toMatch(/^\d{2}\/\d{2}\/\d{4}\|18:00$/);
+  const opts = id => page.evaluate(id => Array.from(document.querySelectorAll('#' + id + ' option'),
+    o => ({ value: o.value, label: o.textContent })), id);
+  // One feed's 18:00 once swallowed the other's and the loser rendered a chart 24 h from the
+  // day on the option. Each chart has its own dropdown now, labelled with its own day.
+  const pwx = await opts('ims-pwx-time'), sig = await opts('sigwx-time');
+  expect(pwx.map(o => o.label)).toEqual(['22/06/2026 18:00Z']);
+  expect(sig.map(o => o.label)).toEqual(['21/06/2026 18:00Z']);
+  for (const o of [...pwx, ...sig]) expect(o.value).toMatch(/^\d{2}\/\d{2}\/\d{4}\|18:00$/);
 });
 
-test('each overlay resolves the chart for the selected DAY, not just the hour', async ({ page }) => {
+test('an overlay resolves the chart for the selected DAY, not just the hour', async ({ page }) => {
   await bootWx(page);
-  // PWX carries 22/06 and SIGWX 21/06, so each selection may be claimed by exactly one feed.
-  const viaHelper = await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
-    const pick = day => {
-      sel.value = Array.from(sel.options).find(o => o.textContent.startsWith(day)).value;
-    };
-    const out = {};
-    pick('22/06/2026');
-    out.pwxOn22 = NavWxTime.match({ valid: '18:00', day: '22/06/2026' });
-    out.sigwxOn22 = NavWxTime.match({ valid: '18:00', day: '21/06/2026' });
-    pick('21/06/2026');
-    out.pwxOn21 = NavWxTime.match({ valid: '18:00', day: '22/06/2026' });
-    out.sigwxOn21 = NavWxTime.match({ valid: '18:00', day: '21/06/2026' });
+  const r = await page.evaluate(() => ({
+    pwxOn22: NavWxTimePwx.match({ valid: '18:00', day: '22/06/2026' }),
+    pwxOn21: NavWxTimePwx.match({ valid: '18:00', day: '21/06/2026' }),
+    sigOn21: NavWxTimeSigwx.match({ valid: '18:00', day: '21/06/2026' }),
+    sigOn22: NavWxTimeSigwx.match({ valid: '18:00', day: '22/06/2026' }),
     // A manifest with no day at all still resolves on the hour, as older ones must.
-    out.dayless = NavWxTime.match({ valid: '18:00' });
-    return out;
-  });
-  expect(viaHelper.pwxOn22).toBe(true);
-  expect(viaHelper.sigwxOn22).toBe(false);   // yesterday's chart is NOT this option
-  expect(viaHelper.pwxOn21).toBe(false);
-  expect(viaHelper.sigwxOn21).toBe(true);
-  expect(viaHelper.dayless).toBe(true);
+    dayless: NavWxTimePwx.match({ valid: '18:00' }),
+  }));
+  expect(r).toEqual({ pwxOn22: true, pwxOn21: false, sigOn21: true, sigOn22: false, dayless: true });
 });
 
 test('near midnight the dropdown seeds tomorrow, not a stale afternoon chart', async ({ page }) => {
@@ -102,9 +88,9 @@ test('near midnight the dropdown seeds tomorrow, not a stale afternoon chart', a
     ] }),
   }));  await page.goto('?lang=en&nogist');
   await enableAssistant(page);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('#sigwx-time option').length === 3);
   const seeded = await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     return sel.options[sel.selectedIndex].textContent;
   });
   expect(seeded).toBe('22/06/2026 00:00Z');

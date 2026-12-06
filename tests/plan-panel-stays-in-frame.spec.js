@@ -62,7 +62,10 @@ test('the plan opens inside the chart space, not under the deck', async ({ page 
 });
 
 test('a remembered position is honoured in the frame it was stored in', async ({ page }) => {
-  await boot(page);
+  // A taller phone: on a 844 px one the filled plan (with its VOR pickers on two lines since
+  // the station names were made to show) is as tall as the chart space, so any stored offset
+  // is rightly clamped to its top and the strip/backdrop difference could not be seen.
+  await boot(page, { width: 390, height: 1000 });
   // Stored from a drag: 24 px down from the top of the chart space. (Small enough that the
   // filled plan still fits below it; the strip it must not be confused with is 56 px.)
   await page.evaluate(() => {

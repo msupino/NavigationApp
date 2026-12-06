@@ -277,6 +277,18 @@ def read_remarks(text):
     # note that reads "; ; ; IDF/AF Training Areas" is a parser's leftovers, not prose.
     prose = '; '.join(p for p in (' '.join(x.split()) for x in prose.split(';'))
                       if p and re.search(r"[A-Za-z0-9]", p) and p not in ('/0', '/'))
+    # The last area on a page runs on into the page's footer and the next page's column
+    # header ("CAA; ENR-5.1 - 3; 26 NOV 2026; Upper limit / Lower Remarks; limit (time of
+    # activity...); 2 3", or "AIRAC AMDT; AIP; ISRAEL; ... LEFT BLANK"): page furniture, not
+    # a remark about the area. It always starts with one of these, and nothing of the area's
+    # own follows it, so the note ends there (LLP15, LLP19, LLR36, LLR804, LLR921).
+    kept = []
+    for p in prose.split('; '):
+        if re.match(r"(CAA|AIRAC AMDT|AIP|ISRAEL|ENR-\d|Upper limit|Lower limit|limit\b|limit /|"
+                    r"Remarks|INTENTIONALLY|LEFT BLANK|\d{1,2} [A-Z]{3} \d{4}$)", p):
+            break
+        kept.append(p)
+    prose = '; '.join(kept)
     return {
         'activity': activity,
         'hours': hours,

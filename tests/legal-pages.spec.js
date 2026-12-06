@@ -77,3 +77,14 @@ test.describe('Localized legal pages', () => {
     });
   }
 });
+
+// Drive sync carries recorded GPS tracks too (they live in the route library, gdrive.js
+// mergeRouteLibraries keeps kind:'gps' entries), and Play's location declaration says so:
+// the policy must not describe navaid-routes.json as routes only.
+test('privacy policy says Drive sync includes recorded GPS tracks, EN and HE', async () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(require('path').join(__dirname, '../docs/privacy.html'), 'utf8');
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  expect(text).toMatch(/navaid-routes\.json ?, containing your saved routes and recorded GPS tracks/);
+  expect(text).toMatch(/navaid-routes\.json ?, המכיל את המסלולים השמורים שלך ואת המסלולים שהקלטת מ-GPS/);
+});

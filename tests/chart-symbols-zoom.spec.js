@@ -67,3 +67,27 @@ test('a layer hidden below its zoom is neither drawn nor tappable there', async 
   expect(got.z10.drawn).toBeGreaterThan(0);
   expect(got.z10.hit).toBeGreaterThan(0);
 });
+
+// Asked: "add gist for when to hide airfields, like VOR". airfieldMinZoom (gist key, default 0 =
+// never) hides the airfields below that zoom: neither drawn nor tappable, as vorMinZoom does.
+test('airfieldMinZoom hides the airfields below it: neither drawn nor tappable', async ({ page }) => {
+  await boot(page);
+  const got = await page.evaluate(() => {
+    setTune('airfieldMinZoom', 10);
+    const af = airfields.find(a => a.name === 'LLHZ');
+    const probe = (z) => {
+      map.setView([af.lat, af.lng], z, { animate: false });
+      let drawn = 0;
+      const orig = window.drawAirfieldSymbol;
+      // eslint-disable-next-line no-global-assign
+      drawAirfieldSymbol = (...a) => { drawn++; return orig(...a); };
+      try { drawAirfields(); } finally { drawAirfieldSymbol = orig; }
+      const c = map.latLngToContainerPoint([af.lat, af.lng]);
+      return { drawn, hit: hitAirfieldMarkerCandidates(c.x, c.y).length };
+    };
+    return { z9: probe(9), z10: probe(10) };
+  });
+  expect(got.z9).toEqual({ drawn: 0, hit: 0 });
+  expect(got.z10.drawn).toBeGreaterThan(0);
+  expect(got.z10.hit).toBeGreaterThan(0);
+});
