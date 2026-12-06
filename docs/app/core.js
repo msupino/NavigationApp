@@ -1286,6 +1286,16 @@ NavAid.tuningDefaults = {
   airspaceLineWidthPx: { value: 1.6, min: 0.5, max: 6, step: 0.1, label: 'Airspace outline width (px)' },
   airspaceLabelMinZoom: { value: 9, min: 5, max: 14, step: 1, label: 'Airspace labels appear at zoom' },
   airspaceLabelFontPx: { value: 12, min: 7, max: 24, step: 1, label: 'Airspace label size (px)' },
+  defaultShowAirways: { value: false, type: 'bool', label: 'Default: show airways (IFR)' },
+  airwayColor: { value: '#3a6fd8', type: 'color', label: 'Airway line color' },
+  airwayLineWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.1, label: 'Airway line width (px)' },
+  airwayConditionalDashPx: { value: 6, min: 1, max: 30, step: 1, label: 'Conditional airway dash (px)' },
+  airwayConditionalGapPx: { value: 4, min: 1, max: 30, step: 1, label: 'Conditional airway gap (px)' },
+  airwayArrowPx: { value: 8, min: 3, max: 24, step: 1, label: 'One-way airway arrow size (px)' },
+  airwayArrowLabelOffsetPx: { value: 12, min: 0, max: 40, step: 1, label: 'Label offset below a one-way arrow (px)' },
+  airwayLabelMinZoom: { value: 8, min: 5, max: 14, step: 1, label: 'Airway designators appear at zoom' },
+  airwayLimitsMinZoom: { value: 10, min: 5, max: 14, step: 1, label: 'Airway limits appear at zoom' },
+  airwayHitPx: { value: 10, min: 4, max: 30, step: 1, label: 'Airway tap tolerance (px)' },
   daWarnAboveElevFt: { value: 2000, min: 500, max: 6000, step: 100,
     label: 'Flag density altitude this far above the field (ft)' },
   daMetarMaxAgeMin: { value: 90, min: 15, max: 360, step: 5,
@@ -1375,6 +1385,9 @@ NavAid.tuningGroups = [
   { name: 'Airspace', keys: ['defaultShowAirspace', 'airspaceProhibitedColor', 'airspaceRestrictedColor',
     'airspaceTmaColor', 'airspaceCtrColor', 'airspaceFillAlpha', 'airspaceLineWidthPx', 'airspaceLabelMinZoom',
     'airspaceLabelFontPx'] },
+  { name: 'Airways', keys: ['defaultShowAirways', 'airwayColor', 'airwayLineWidthPx', 'airwayConditionalDashPx',
+    'airwayConditionalGapPx', 'airwayArrowPx', 'airwayArrowLabelOffsetPx', 'airwayLabelMinZoom',
+    'airwayLimitsMinZoom', 'airwayHitPx'] },
   { name: 'ATC radio', keys: ['featureAtcIlEmbed'] },
   { name: 'Live traffic', keys: ['featureLiveTraffic', 'defaultShowTraffic', 'trafficApiUrl', 'trafficViewUrl', 'trafficWebApiUrl', 'trafficRadiusNm',
     'trafficRefreshSec', 'trafficFailsBeforeWarn', 'trafficTimeoutSec', 'trafficStaleSec', 'trafficDropSec', 'trafficIconPx', 'trafficGroundKt', 'trafficGroundBelowFt', 'trafficGroundScale', 'trafficGroundAlpha', 'trafficGroundLabelZoom', 'trafficArrowColor',
@@ -3508,6 +3521,8 @@ window.S = Object.assign({
   tbHeliOpacityTitle: 'Adjust helicopter route overlay opacity',
   tbHeliOpacityReset: 'Reset opacity',
   tbShowIfr: 'Show IFR chart',
+  tbShowAirways: 'Airways (IFR)',
+  tbShowAirwaysTitle: 'ATS routes from the AIP (ENR 3.1): each airway segment with its designator, and at closer zoom its lower–upper limits. Tap a segment for its tracks, levels and unit. Dashed segments are conditional — only by ATC or at published times.',
   tbShowIfrTitle: 'Lay one instrument chart on the map — an ILS or RNP approach, a SID, a STAR. Only the sheets the CAA draws to scale, with a graticule to place them by, are offered; the schematic ones stay in Charts, where they read properly.',
   tbIfrSheet: 'Which chart',
   tbIfrOpacity: 'Chart opacity',
@@ -3702,6 +3717,20 @@ window.S = Object.assign({
   trafficUnavailable: 'Live traffic unavailable',
   trafficLost: (s) => 'Live traffic lost — no update for ' + s + ' s',
   airspaceUnavailable: 'Airspace unavailable',
+  airwaysUnavailable: 'Airways unavailable',
+  airwayDistance: 'Distance',
+  airwayLimits: 'Limits',
+  airwayMea: 'Minimum en-route altitude',
+  airwayMeaNone: 'not published',
+  airwayLateral: 'Lateral limits',
+  airwayFlSeries: 'Flight levels',
+  airwayOdd: 'odd',
+  airwayEven: 'even',
+  airwayOneWay: 'One way',
+  airwayUnit: 'Controlling unit',
+  airwayClass: 'Airspace class',
+  airwayRemarks: 'Remarks',
+  airwaySource: 'Source',
   trafficTitle: 'Traffic',
   trafficFollow: 'Follow aircraft',
   // A NavAid pilot's inspector (the NavAid pilots layer): read like an ADS-B aircraft.
@@ -4331,6 +4360,7 @@ var showAirfields = true;   // Israeli airfields overlay (default on)
 var showVorStations = true; // VOR/DME station overlay (default on)
 var showLsaBubbles = true;  // LSA airspace bubbles overlay (Low Alt layer; default on)
 var showAirspace = false;   // prohibited / restricted / TMA from the AIP (Extra layers)
+var showAirways = false;    // ATS routes from the AIP ENR 3.1 (Airspace group)
 var showAirmet = false;     // IMS Tel Aviv FIR AIRMET hazard areas (Extra layers)
 // Auto-route on the MAP: adding a reporting point extends the route along the published
 // corridor between it and the previous point, instead of a straight line. CVFR only for

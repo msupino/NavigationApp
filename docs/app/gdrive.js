@@ -390,6 +390,7 @@ const GDRIVE_SETTINGS_KEYS = [
   'navaid.autoRecord',
   'navaid.showTraffic',
   'navaid.showAirspace',
+  'navaid.showAirways',
   'navaid.showAirmet',
   'navaid.showSigmet',
   // sizes / widths / opacities
