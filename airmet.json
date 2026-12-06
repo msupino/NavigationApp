@@ -1,0 +1,132 @@
+{
+ "generatedAt": "2026-12-06T18:01:26.595Z",
+ "source": "IMS area warnings (ims.gov.il)",
+ "airmets": [
+  {
+   "id": "45188",
+   "hazard": "TS",
+   "validFrom": "2026-12-06T16:00:00.000Z",
+   "validTo": "2026-12-06T20:00:00.000Z",
+   "coords": [
+    [
+     33.16667,
+     3.95
+    ],
+    [
+     33.16667,
+     35.45
+    ],
+    [
+     33.16667,
+     34.78333
+    ]
+   ],
+   "raw": "LLLL AIRMET 19 VALID 061600/062000 LLBD- LLLL TEL AVIV FIR ISOL TS FCST WI N3310 E00357 - N3310 E03527 - N3310 E03447 - N3310 E00357 TOP FL240 MOV E 10KT NC="
+  },
+  {
+   "id": "45189",
+   "hazard": "MT OBSC",
+   "validFrom": "2026-12-06T16:00:00.000Z",
+   "validTo": "2026-12-06T20:00:00.000Z",
+   "coords": [
+    [
+     33.35,
+     35.8
+    ],
+    [
+     32.95,
+     35.91667
+    ],
+    [
+     31.3,
+     35.16667
+    ],
+    [
+     31.38333,
+     34.88333
+    ]
+   ],
+   "raw": "LLLL AIRMET 18 VALID 061600/062000 LLBD- LLLL TEL AVIV FIR MT OBSC FCST WI N3321 E03548 - N3257 E03555 - N3118 E03510 - N3123 E03453 - N3321 E03548 STNR NC="
+  },
+  {
+   "id": "45190",
+   "hazard": "ICE",
+   "validFrom": "2026-12-06T16:00:00.000Z",
+   "validTo": "2026-12-06T20:00:00.000Z",
+   "coords": [
+    [
+     33.35,
+     35.8
+    ],
+    [
+     32.95,
+     35.91667
+    ],
+    [
+     30.73333,
+     34.41667
+    ],
+    [
+     31.35,
+     34.18333
+    ]
+   ],
+   "raw": "LLLL AIRMET 21 VALID 061600/062000 LLBD- LLLL TEL AVIV FIR MOD ICE FCST WI N3321 E03548 - N3257 E03555 - N3044 E03425 - N3121 E03411 - N3321 E03548 FL070/140 NC="
+  },
+  {
+   "id": "45191",
+   "hazard": "TURB",
+   "validFrom": "2026-12-06T16:00:00.000Z",
+   "validTo": "2026-12-06T20:00:00.000Z",
+   "coords": [
+    [
+     33.35,
+     35.8
+    ],
+    [
+     32.95,
+     35.91667
+    ],
+    [
+     30.73333,
+     34.41667
+    ],
+    [
+     31.35,
+     34.18333
+    ]
+   ],
+   "raw": "LLLL AIRMET 20 VALID 061600/062000 LLBD- LLLL TEL AVIV FIR MOD TURB FCST WI N3321 E03548 - N3257 E03555 - N3044 E03425 - N3121 E03411 - N3321 E03548 FL030/200 NC="
+  },
+  {
+   "id": "45192",
+   "hazard": "AIRMET",
+   "validFrom": "2026-12-06T17:18:00.000Z",
+   "validTo": "2026-12-06T20:00:00.000Z",
+   "coords": [
+    [
+     32.96667,
+     35.55
+    ],
+    [
+     32.96667,
+     35.63333
+    ],
+    [
+     33.08333,
+     35.68333
+    ],
+    [
+     33.33333,
+     35.68333
+    ],
+    [
+     33.23333,
+     35.56667
+    ]
+   ],
+   "raw": "LLLL AIRMET 25 VALID 061718/062000 LLBD- LLLL TEL AVIV FIR BKN CLD 250/1000FT OBS WI N3258 E03533 - N3258 E03538 - N3305 E03541 - N3320 E03541 - N3314 E03534 - N3258 E03533 MOV E 5KT NC="
+  }
+ ],
+ "airfieldWarnings": {}
+}
