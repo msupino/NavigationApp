@@ -2572,7 +2572,7 @@ function buildSatelliteSnippet(point, opts = {}) {
 // ATS (ENR 6.1) counts as a chart: one image of about 107 m a pixel, so past its native zoom
 // plus the overscale it is a blank patch of a few pixels. Its native zoom is a tunable, as an
 // imageOverlay has no maxNativeZoom of its own.
-const SATELLITE_MODAL_CHART_LAYERS = ['CVFR', 'Navigation', 'Low Alt', 'Helicopters', 'ATS'];
+const SATELLITE_MODAL_CHART_LAYERS = ['CVFR', 'CVFR AIP', 'Navigation', 'Low Alt', 'Helicopters', 'ATS'];
 
 function satelliteModalIsChartLayer(name) {
   return SATELLITE_MODAL_CHART_LAYERS.indexOf(name) !== -1;
