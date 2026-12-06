@@ -99,3 +99,22 @@ test('Hebrew toast keeps both sizes in order (each figure isolated)', async ({ p
   await page.locator('#edit-col-kitefit').click();
   await expect(page.locator('.toast.show').last()).toContainText('⁨1.00⁩');
 });
+
+// Asked: "resizing with slider doesn't reset button action". A size the pilot then sets by hand
+// stands: the press's undo step goes, and Undo no longer jumps back to the size before it.
+test('moving the slider by hand after a press drops the press from Undo', async ({ page }) => {
+  await boot(page);
+  const steps = () => page.evaluate(() => undoStack.length);
+  const before = await steps();
+  await page.locator('#edit-col-kitefit').click();
+  expect(await steps()).toBe(before + 1);
+  await page.evaluate(() => {
+    const el = document.getElementById('leg-arrow-size');
+    el.value = '1.5';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(await steps()).toBe(before);
+  expect((await size(page)).v).toBe(1.5);
+  await page.evaluate(() => { draw(); persist(); });
+  expect(await steps()).toBe(before);
+});

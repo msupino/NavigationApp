@@ -8165,6 +8165,18 @@ function recordUndoExtra(extra) {
   return true;
 }
 window.recordUndoExtra = recordUndoExtra;
+// Drop every such step carrying `key`: the pilot has since set that value by hand, and an Undo
+// putting back the value from before the press would undo their choice too. The route in a
+// dropped step is the one in the step above it (or the current one): the press changed no route,
+// so no route step is lost.
+function dropUndoExtra(key) {
+  const keep = undoStack.filter(s => { try { return !(key in JSON.parse(s)); } catch (_) { return true; } });
+  if (keep.length === undoStack.length) return;
+  undoStack.length = 0;
+  undoStack.push(...keep);
+  refreshUndoButton();
+}
+window.dropUndoExtra = dropUndoExtra;
 
 function refreshUndoButton() {
   const btn = document.getElementById('undo');

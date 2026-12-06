@@ -12356,7 +12356,11 @@ function setLegArrowSize(v) {
   draw();
 }
 window.setLegArrowSize = setLegArrowSize;
-LEGARROW_EL.oninput = e => setLegArrowSize(parseFloat(e.target.value));
+// By hand: the size is the pilot's now, so a Fit arrow size press no longer has a size to put back.
+LEGARROW_EL.oninput = e => {
+  if (typeof dropUndoExtra === 'function') dropUndoExtra('kiteSize');
+  setLegArrowSize(parseFloat(e.target.value));
+};
 
 // Fit arrow size (the edit column): where arrows cover each other, all of them one smaller size,
 // the largest on the slider's grid at which none does (largestClearKiteSize, draw.js). One undo
