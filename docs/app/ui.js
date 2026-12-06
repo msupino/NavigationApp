@@ -980,6 +980,7 @@ function syncMapControlClearance() {
   let left = Infinity, right = -Infinity, leftLow = Infinity;
   for (const el of corner.children) {
     if (el.offsetParent === null || getComputedStyle(el).position === 'absolute') continue;   // readouts sit beside, not in, the column
+    if (el.classList.contains('atc-fab-off')) continue;     // the ATC slot while off: empty, nothing to clear
     const r = el.getBoundingClientRect();
     if (!r.width) continue;
     left = Math.min(left, r.left); right = Math.max(right, r.right);
@@ -1016,6 +1017,9 @@ function syncMapControlClearance() {
 function orderMapControls(corner) {
   if (!corner) return;
   const rank = (el) => {
+    // The ATC slot while the feature is off is an empty, reserved gap: at the top of the column,
+    // so on a short screen it is what overflows, not the voice button (reported).
+    if (el.classList && el.classList.contains('atc-fab-off')) return -1;
     for (let i = 0; i < MAP_CONTROL_ORDER.length; i++) {
       if (el.classList && el.classList.contains(MAP_CONTROL_ORDER[i])) return i;
     }
@@ -1486,6 +1490,11 @@ atcRadioCtrl.onAdd = function () {
   });
   wrap.appendChild(b);
   // The wrapper reserves its slot from first paint; the phase-2 feature gate hides only the button.
+  // Off (the default), the empty slot ranks at the top of the column from the start, so the
+  // radio module arriving later moves nothing.
+  const on = typeof tune === 'function' && tune('featureAtcIlEmbed') === true;
+  wrap.classList.toggle('atc-fab-off', !on);
+  b.hidden = !on;
   L.DomEvent.disableClickPropagation(wrap);
   L.DomEvent.disableScrollPropagation(wrap);
   return wrap;
