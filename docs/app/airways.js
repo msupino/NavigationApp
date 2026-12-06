@@ -57,6 +57,9 @@ function drawAirways() {
   const col = tune('airwayColor');
   window._airwayArrows = [];        // one-way arrows drawn this frame (read by tests)
   octx.save();
+  // Designators and limits are Latin runs ("5000–FL370"): drawn left to right in every
+  // language -- a Hebrew canvas is right to left and turned the band round.
+  octx.direction = 'ltr';
   octx.strokeStyle = col;
   octx.fillStyle = col;
   octx.lineWidth = tune('airwayLineWidthPx');
@@ -121,7 +124,10 @@ window.airwaysAtLatLng = airwaysAtLatLng;
 
 // The inspector's rows for one segment, as ENR 3.1 prints it. Read-only: both directions
 // where both may be flown, the band, the levels and their conditions, and who to talk to.
-function airwayInspectorRows(s, body) {
+function airwayInspectorRows(s, outer) {
+  // Each row keeps a gap between its label and a long value (CSS .row.airway-row): the
+  // desktop panel is narrow, and "AIP ENR 3.1 · AIRAC AMDT 001/2025" ran into "Source".
+  const body = { appendChild: (row) => { row.classList.add('airway-row'); return outer.appendChild(row); } };
   // First-strong isolates keep each figure left-to-right inside a Hebrew line.
   const fsi = (x) => '\u2068' + x + '\u2069';
   const flText = (d) => (d.fl === 'odd' ? (S.airwayOdd || 'odd') : (S.airwayEven || 'even'))

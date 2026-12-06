@@ -115,3 +115,38 @@ test('in Hebrew a printed condition stays one left-to-right run', async ({ page 
   const row = Object.values(out.rows).find(v => v.includes('Only By ATC'));
   expect(row).toMatch(/⁨[^⁩]*Only By ATC[^⁨]*⁩/);
 });
+
+// Hebrew lays the canvas out right to left, which turned "5000–FL370" into "FL370–5000" on the
+// map. Airway designators and limits are Latin runs: they are drawn left to right in both.
+test('airway labels on the map are drawn left to right in Hebrew too', async ({ page }) => {
+  await boot(page, 'he');
+  const dirs = await page.evaluate(() => {
+    map.setView([32.3, 34.3], 10, { animate: false });
+    const seen = [];
+    const real = octx.fillText;
+    octx.fillText = function (t, x, y) { if (/FL\d|^[A-Z]\d+$/.test(String(t))) seen.push(octx.direction); return real.call(this, t, x, y); };
+    try { draw(); } finally { octx.fillText = real; }
+    return seen;
+  });
+  expect(dirs.length).toBeGreaterThan(10);
+  expect([...new Set(dirs)]).toEqual(['ltr']);
+});
+
+// On the desktop the panel is narrow: a long value ("AIP ENR 3.1 · AIRAC AMDT 001/2025",
+// "KONFO → VOLFO 149° · Flight levels odd") ran into its label. Every row keeps a clear gap.
+for (const lang of ['en', 'he']) {
+  test(`desktop: no airway row's value touches its label (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await boot(page, lang);
+    await open(page, await segIndex(page, 'L609', 'KONFO', 'VOLFO'));
+    const gaps = await page.evaluate(() => [...document.querySelectorAll('#insp-body .row')].map(r => {
+      const l = r.querySelector('label'), v = r.querySelector('.val');
+      if (!l || !v) return null;
+      const a = l.getBoundingClientRect(), b = v.getBoundingClientRect();
+      const rtl = getComputedStyle(r).direction === 'rtl';
+      return { label: l.textContent, gap: Math.round(rtl ? a.left - b.right : b.left - a.right), vertical: b.top >= a.bottom };
+    }).filter(Boolean));
+    expect(gaps.length).toBeGreaterThan(8);
+    for (const g of gaps) expect(g.vertical || g.gap >= 6, JSON.stringify(g)).toBe(true);
+  });
+}
