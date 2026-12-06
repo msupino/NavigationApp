@@ -1603,6 +1603,7 @@ function draw() {
   // the route, the overlays -- draws on top of it rather than being tinted by it.
   if (window.showMsa) { drawTerrainTint(); drawTerrainWarnings(); }
   drawAirspace();               // AIP airspace (P/R/TMA) under everything else
+  if (typeof drawAirways === 'function') drawAirways();   // AIP ATS routes (airways.js, deferred)
   drawAreas();                  // airspace bubbles under the waypoints
   if (showLsaBubbles) drawActivitySites();   // drop zones and launch points, with the bubbles
   // Review overlay (?graphlegs=1): under the waypoints and the route, so it never hides

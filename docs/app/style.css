@@ -2297,6 +2297,11 @@ body.theme-light .resize-grip {
 }
 .row:last-child { margin-bottom: 0; }
 .row label { color: #b9b3b3; }
+/* Airway rows (airways.js): long values ("KONFO → VOLFO 149° · Flight levels odd", the AIP
+   edition) wrap at the value's end instead of running into the label. */
+.row.airway-row { gap: 10px; align-items: flex-start; }
+.row.airway-row label { flex: 0 0 auto; }
+.row.airway-row .val { min-width: 0; text-align: end; overflow-wrap: anywhere; }
 /* Wind-effect readout (#722): label on its own line, value on a single
    non-wrapping line below it (HDG/GS/WCA/time stay together). */
 .row.wind-fx-row { flex-direction: column; align-items: flex-start; gap: 2px; }
