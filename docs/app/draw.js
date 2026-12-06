@@ -6182,8 +6182,104 @@ function queueLegArrow(...args) { queueKite(drawLegArrow, args); }
 function flushKites() {
   const queued = _kiteQueue;
   _kiteQueue = [];
+  // Measuring for Fit arrow size: where each box would be painted, nothing painted.
+  if (_kiteBoxes) { for (const [fn, args] of queued) _kiteBoxes.push(kiteBoxOf(fn, args)); return; }
   for (const [fn, args] of queued) fn(...args);
 }
+
+// --- Fit arrow size --------------------------------------------------------------------------
+// Short legs and legs side by side put two arrows (or an arrow and a time box) on the same patch
+// of chart. The edit column's Fit arrow size makes them ALL one smaller size -- the largest step
+// of the Leg arrow size slider at which none covers another -- rather than moving any or sizing
+// one apart from the rest (asked: "all kites the same size to resolve the overlapping", on a
+// button). Offsets follow the size, so a smaller arrow also sits closer to its leg.
+let _kiteBoxes = null;           // non-null while measuring: flushKites collects, does not paint
+// The painted box of a queued kite, as a rectangle { x, y, ang, hl, hw } round its outline (the
+// point included), from the same scale its draw function uses.
+function kiteBoxOf(fn, args) {
+  if (fn === drawLegArrow) {
+    const sc = legKiteScale(args[9]);
+    const L = (tune('legKiteCellWidthPx') * 2 + tune('legKiteTriangleLenPx')) * sc;
+    return { x: args[0], y: args[1], ang: args[2], hl: L / 2, hw: tune('legKiteHeightPx') * sc / 2 };
+  }
+  const sc = cumKiteScale(args[6]);
+  const L = (tune('cumKiteCellWidthPx') + tune('cumKiteTriangleLenPx')) * sc;
+  return { x: args[0], y: args[1], ang: args[2], hl: L / 2, hw: tune('cumKiteHeightPx') * sc / 2 };
+}
+// Separating-axis test for two rotated boxes.
+function _kiteBoxesOverlap(a, b) {
+  for (const t of [a.ang, a.ang + Math.PI / 2, b.ang, b.ang + Math.PI / 2]) {
+    const ux = Math.cos(t), uy = Math.sin(t);
+    const reach = (q) => Math.abs(q.hl * (Math.cos(q.ang) * ux + Math.sin(q.ang) * uy)) +
+                         Math.abs(q.hw * (-Math.sin(q.ang) * ux + Math.cos(q.ang) * uy));
+    if (Math.abs((b.x - a.x) * ux + (b.y - a.y) * uy) >= reach(a) + reach(b)) return false;
+  }
+  return true;
+}
+function _kiteBoxCorners(b) {
+  const c = Math.cos(b.ang), s = Math.sin(b.ang);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) =>
+    ({ x: b.x + u * b.hl * c - v * b.hw * s, y: b.y + u * b.hl * s + v * b.hw * c }));
+}
+// The share of the smaller box the other one covers (0..1): one clipped by the other.
+function _kiteBoxCover(a, b) {
+  if (!_kiteBoxesOverlap(a, b)) return 0;
+  let poly = _kiteBoxCorners(a);
+  const clip = _kiteBoxCorners(b);
+  for (let i = 0; i < 4 && poly.length; i++) {
+    const p1 = clip[i], p2 = clip[(i + 1) % 4];
+    const side = (q) => (p2.x - p1.x) * (q.y - p1.y) - (p2.y - p1.y) * (q.x - p1.x);
+    const out = [];
+    for (let j = 0; j < poly.length; j++) {
+      const cur = poly[j], prev = poly[(j + poly.length - 1) % poly.length];
+      const sc = side(cur), sp = side(prev);
+      if ((sc >= 0) !== (sp >= 0)) {
+        const t = sp / (sp - sc);
+        out.push({ x: prev.x + (cur.x - prev.x) * t, y: prev.y + (cur.y - prev.y) * t });
+      }
+      if (sc >= 0) out.push(cur);
+    }
+    poly = out;
+  }
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const q = poly[i], r = poly[(i + 1) % poly.length];
+    area += q.x * r.y - r.x * q.y;
+  }
+  const smaller = Math.min(4 * a.hl * a.hw, 4 * b.hl * b.hw);
+  return smaller > 0 ? Math.abs(area) / 2 / smaller : 0;
+}
+// How many pairs of boxes cover each other past kiteFitAllowPct at the current size. A touch at
+// the edge is not an overlap: the boxes are measured round their points, which cover less.
+function kiteOverlapCount() {
+  _kiteBoxes = [];
+  let boxes;
+  try { draw(); } finally { boxes = _kiteBoxes; _kiteBoxes = null; }
+  const allow = tune('kiteFitAllowPct') / 100;
+  let n = 0;
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) if (_kiteBoxCover(boxes[i], boxes[j]) > allow) n++;
+  }
+  return n;
+}
+window.kiteOverlapCount = kiteOverlapCount;
+// The largest size on the slider's grid, from `from` down to `min`, at which no boxes overlap;
+// null when even `min` leaves some covered. The size in use is put back either way.
+function largestClearKiteSize(from, min, step) {
+  const was = legArrowSize;
+  try {
+    const top = Math.round(from / step);
+    for (let k = top; k * step >= min - 1e-9; k--) {
+      window.legArrowSize = Math.round(k * step * 100) / 100;
+      if (kiteOverlapCount() === 0) return legArrowSize;
+    }
+    return null;
+  } finally {
+    window.legArrowSize = was;
+    draw();
+  }
+}
+window.largestClearKiteSize = largestClearKiteSize;
 // Shared outline for cumulative-time markers and arrow-shaped text notes.
 // Coordinates are centred on the full shape, with the point on the right.
 function traceArrowBox(ctx, width, height, headLength) {
@@ -6200,18 +6296,20 @@ function traceArrowBox(ctx, width, height, headLength) {
 // `kiteTextAng`: the angle its leg's nav kite draws its figures at. With "Turn names with the
 // kites" on, the time reads the same way as them -- asked: "cumulative times should also look the
 // same, same orientation, unless the checkbox is off" -- instead of turning upright on the screen.
+// Fixed GROUND size — cumKitePrintHeightMm tall at the 1:250,000 scale (× the
+// legArrowSize selector) — so it scales with the map like its position and
+// prints WYSIWYG at the intended physical height, keeping on-screen
+// proportions (so the time text fits). Falls back to the passed zoom scale
+// before the map is ready. Shared with kiteBoxOf (Fit arrow size).
+function cumKiteScale(sc) {
+  return printPxPerMm() ? cumKiteDrawScale() : (sc ?? 1);
+}
+// The leg kite's: the same rule (kiteDrawScale).
+function legKiteScale(sc) {
+  return printPxPerMm() ? kiteDrawScale() : (sc ?? 1);
+}
 function drawCumTimeArrow(cx, cy, flightAng, cumTime, accent, fill, sc, ret, kiteTextAng) {
-  sc = sc ?? 1;
-  // Fixed GROUND size — cumKitePrintHeightMm tall at the 1:250,000 scale (× the
-  // legArrowSize selector) — so it scales with the map like its position and
-  // prints WYSIWYG at the intended physical height, keeping on-screen
-  // proportions (so the time text fits). Falls back to the passed zoom scale
-  // before the map is ready.
-  const ppm = printPxPerMm();
-  if (ppm) {
-    const selc = (typeof legArrowSize === 'number' && legArrowSize > 0) ? legArrowSize : 1;
-    sc = (tune('cumKitePrintHeightMm') * ppm / tune('cumKiteHeightPx')) * selc;
-  }
+  sc = cumKiteScale(sc);
   const W = tune('cumKiteHeightPx') * sc;
   const cell = tune('cumKiteCellWidthPx') * sc;
   const Lt = tune('cumKiteTriangleLenPx') * sc;
@@ -6254,13 +6352,12 @@ function drawCumTimeArrow(cx, cy, flightAng, cumTime, accent, fill, sc, ret, kit
 // triangle (heading) pointing in the flight direction. Text runs across the
 // marker and is locked to its orientation.
 function drawLegArrow(cx, cy, flightAng, head, time, alt, accent, fill, halo, sc) {
-  sc = sc ?? 1;
   // The whole kite is a fixed GROUND size — kitePrintHeightMm tall at the
   // 1:250,000 scale (× the legArrowSize selector) — so it scales with the map
   // like its position and prints WYSIWYG at the intended physical height, with
   // the on-screen proportions (triangle included). (Falls back to the passed
   // zoom scale before the map is ready.)
-  if (printPxPerMm()) sc = kiteDrawScale();
+  sc = legKiteScale(sc);
   const W = tune('legKiteHeightPx') * sc;
   const cell = tune('legKiteCellWidthPx') * sc;
   const Lt = tune('legKiteTriangleLenPx') * sc;

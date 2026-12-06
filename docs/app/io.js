@@ -8155,6 +8155,29 @@ function persistWithoutUndo(fn) {
 }
 window.persistWithoutUndo = persistWithoutUndo;
 
+// An undo step for a display change made on purpose -- Fit arrow size: the route as it is now,
+// plus what undo() puts back besides it ({ kiteSize }).
+function recordUndoExtra(extra) {
+  if (lastCommitted === null) return false;
+  undoStack.push(JSON.stringify(Object.assign(JSON.parse(lastCommitted), extra)));
+  if (undoStack.length > tune('undoLimit')) undoStack.shift();
+  refreshUndoButton();
+  return true;
+}
+window.recordUndoExtra = recordUndoExtra;
+// Drop every such step carrying `key`: the pilot has since set that value by hand, and an Undo
+// putting back the value from before the press would undo their choice too. The route in a
+// dropped step is the one in the step above it (or the current one): the press changed no route,
+// so no route step is lost.
+function dropUndoExtra(key) {
+  const keep = undoStack.filter(s => { try { return !(key in JSON.parse(s)); } catch (_) { return true; } });
+  if (keep.length === undoStack.length) return;
+  undoStack.length = 0;
+  undoStack.push(...keep);
+  refreshUndoButton();
+}
+window.dropUndoExtra = dropUndoExtra;
+
 function refreshUndoButton() {
   const btn = document.getElementById('undo');
   if (btn) btn.disabled = undoStack.length === 0;
@@ -8164,9 +8187,13 @@ function refreshUndoButton() {
 
 function undo() {
   if (!undoStack.length) return;
-  const prev = undoStack.pop();
+  let prev = undoStack.pop();
   let snap;
   try { snap = JSON.parse(prev); } catch (_) { refreshUndoButton(); return; }
+  // A step recorded by recordUndoExtra: the route, plus the arrow size to put back. The baseline
+  // is the route alone, or the next redraw would count the difference as a new edit.
+  const kiteSize = snap.kiteSize;
+  if (kiteSize !== undefined) { delete snap.kiteSize; prev = JSON.stringify(snap); }
   undoing = true;
   lastCommitted = prev;            // align baseline so the redraw won't re-push
   try {
@@ -8174,6 +8201,7 @@ function undo() {
   } finally {
     undoing = false;
   }
+  if (Number.isFinite(kiteSize) && typeof setLegArrowSize === 'function') setLegArrowSize(kiteSize);
   refreshUndoButton();
 }
 

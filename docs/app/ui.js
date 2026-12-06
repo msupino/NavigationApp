@@ -1080,6 +1080,9 @@ const MAP_ICONS = {
   clearMap: '<path d="M6.2 7.5 7.3 20h9.4l1.1-12.5" fill="currentColor" fill-opacity=".18"/>'
     + '<path d="M4 7.5h16M9.5 7.5V4.5h5v3M10.3 11v5.5M13.7 11v5.5"/>',
   // Fit: the four corners of a frame, "[ ]" -- the page, or the route, brought to the screen.
+  // Fit arrow size: a leg arrow, with two arrows closing in on it from the corners.
+  kiteFit: '<path d="M7 9.5h6.5l3 2.5-3 2.5H7z" fill="currentColor" fill-opacity=".18"/>'
+    + '<path d="M2.5 3.5 6 7M6 7H3.5M6 7V4.5M21.5 20.5 18 17M18 17h2.5M18 17v2.5"/>',
   fitFrame: '<rect x="8" y="8" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".18" stroke="none"/>'
     + '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9'
     + 'M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
@@ -1654,6 +1657,9 @@ editColCtrl.onAdd = function () {
     // Last, under Clear map: the F key's fit, for a phone that has no F key. The selected page
     // frame to the screen, or the route when no page is selected (fitToScreen).
     ['edit-col-fit', 'fitFrame', 'tbFitTitle', 'tbFit'],
+    // Under it: Fit arrow size -- every leg arrow and time box one smaller size, where they cover
+    // each other (fitKiteSize).
+    ['edit-col-kitefit', 'kiteFit', 'tbKiteFitTitle', 'tbKiteFit'],
   ];
   // Handlers are attached HERE, on every build: Leaflet rebuilds a control when it moves corner
   // (placeEditColumn: top right on a Hebrew desktop), and buttons wired once by id after the
@@ -1666,6 +1672,7 @@ editColCtrl.onAdd = function () {
     'edit-col-undo': () => document.getElementById('undo').click(),
     'edit-col-clear': () => document.getElementById('clear').click(),
     'edit-col-fit': () => { if (typeof fitToScreen === 'function') fitToScreen(); },
+    'edit-col-kitefit': () => fitKiteSize(),
   };
   for (const [id, icon, titleKey, nameKey] of items) {
     const b = document.createElement('button');
@@ -1915,6 +1922,9 @@ function refreshRouteButtons() {
     ? (S.whyNothingToFit || 'Nothing to fit yet — draw a route first.') : '';
   why('fit', noFit);
   why('edit-col-fit', noFit);
+  // Fit arrow size sizes the legs' arrows: with no leg there are none. It changes no route, so
+  // the lock leaves it alone.
+  why('edit-col-kitefit', noLegs);
   why('plan', noLegs);
   // The phone bar's Plan also closes an open plan, so it dims only while the plan is closed.
   const deckPlan = document.querySelector('.deck-btn-plan');
@@ -12344,13 +12354,38 @@ const LEGARROW_EL = document.getElementById('leg-arrow-size');
 LEGARROW_EL.min = String(LEGARROW_MIN); LEGARROW_EL.max = String(LEGARROW_MAX); LEGARROW_EL.step = String(LEGARROW_STEP);
 LEGARROW_EL.value = legArrowSize;
 updateSliderVal(LEGARROW_EL, sizeSliderVal(legArrowSize));
-LEGARROW_EL.oninput = e => {
-  window.legArrowSize =parseFloat(e.target.value);
-  updateSliderVal(e.target, sizeSliderVal(e.target.value));
+// The slider, its readout and the stored value together: the slider itself, Fit arrow size and
+// Undo all set the size through here.
+function setLegArrowSize(v) {
+  window.legArrowSize = Math.max(LEGARROW_MIN, Math.min(LEGARROW_MAX, Number(v)));
+  LEGARROW_EL.value = String(legArrowSize);
+  updateSliderVal(LEGARROW_EL, sizeSliderVal(legArrowSize));
   try { localStorage.setItem(LEGARROW_KEY, String(legArrowSize)); }
   catch (err) { /* storage unavailable */ }
   draw();
+}
+window.setLegArrowSize = setLegArrowSize;
+// By hand: the size is the pilot's now, so a Fit arrow size press no longer has a size to put back.
+LEGARROW_EL.oninput = e => {
+  if (typeof dropUndoExtra === 'function') dropUndoExtra('kiteSize');
+  setLegArrowSize(parseFloat(e.target.value));
 };
+
+// Fit arrow size (the edit column): where arrows cover each other, all of them one smaller size,
+// the largest on the slider's grid at which none does (largestClearKiteSize, draw.js). One undo
+// step, carrying the size to put back (recordUndoExtra, io.js).
+function fitKiteSize() {
+  const from = legArrowSize;
+  const to = largestClearKiteSize(from, LEGARROW_MIN, LEGARROW_STEP);
+  if (to === null) { showToast(S.kiteFitStuck, { warn: true }); return; }
+  if (Math.abs(to - from) < 1e-9) { showToast(S.kiteFitNone); return; }
+  recordUndoExtra({ kiteSize: from });
+  setLegArrowSize(to);
+  // Each figure isolated: in Hebrew "מ-1.00 ל-0.40" otherwise reads in the wrong order.
+  const fig = (n) => '\u2068' + n.toFixed(2) + '\u2069';
+  showToast(S.kiteFitDone.replace('{from}', fig(from)).replace('{to}', fig(to)));
+}
+window.fitKiteSize = fitKiteSize;
 
 // Minute markers size: the same scale and grid as the leg arrows, 1.0 in the middle.
 const MINSIZE_KEY = 'navaid.minuteMarkerSize';
