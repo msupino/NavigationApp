@@ -1,0 +1,39 @@
+From 648b543da8b2e974b413d7e73bdebd5bfee13c28 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 7 Dec 2026 08:19:48 +0000
+Subject: [PATCH] Inspector: Delete leg removes the route's end waypoint, both
+ on a one-leg route (EN + HE)
+
+---
+ Inspector-he.md | 2 ++
+ Inspector.md    | 1 +
+ 2 files changed, 3 insertions(+)
+
+diff --git a/Inspector-he.md b/Inspector-he.md
+index d4d1549..b59c51d 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -52,6 +52,8 @@
+ **גובה נכנס (ft)** ו-**גובה יוצא (ft)** (ריק = לא הוגדר), **↻ אפס מיקום סמן**
+ ו-**＋ הוסף נקודת הזדהות**.
+ 
++**🗑 מחק קטע (D)**: במסלול של קטע אחד, מוחק את שני ציוני הדרך. הקטע הראשון נמחק עם ציון הדרך הראשון, והאחרון עם ציון הדרך האחרון. בקטע אמצעי הכפתור מעומעם ומסביר למה: כדי לשנות קטע אמצעי, מחקו ציון דרך. ביטול מחזיר אותו.
++
+ מתחתם, **NOTAM**: ה-NOTAM בתוקף שחוצים את הקטע, לפי אותה בדיקת מסלול שהתוכנית משתמשת בה. כל
+ אחד הוא כרטיס עם המספר, שעת *עד* והטקסט; הקשה עליו פותחת אותו ברשימת ה-NOTAM.
+ 
+diff --git a/Inspector.md b/Inspector.md
+index f0df335..ea917e5 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -54,6 +54,7 @@ Every button in the inspector carries an icon, beside its text on the same line.
+ | **Safe altitude (ft)** | Only with **Terrain vs altitude** on (Extra layers) and terrain data loaded: `ceil((highest terrain along the leg + msaBufferFt) / 100) × 100`, shown red if the planned altitude is below it. The map shading beside it uses the VFR clearance instead — see [Terrain vs altitude](Extra-Layers#terrain-vs-altitude) |
+ | **↻ Reset marker position** | Returns the leg's labels to their default offsets |
+ | **＋ Add identification point** | Anchors a reporting-point oval to this leg |
++| **🗑 Delete leg (D)** | On a one-leg route, removes both waypoints. The first leg takes the first waypoint with it, the last leg the last one. A middle leg is dimmed and says why: delete a waypoint to change it. Undo brings it back |
+ | **NOTAMs** | The NOTAMs in force that cross this leg, by the same route test the plan uses. Each is a card with its number, an *until* time and its text; tap it to open it in the NOTAM list |
+ 
+ > MSA here is a **planning aid built from an SRTM grid**, not a terrain-warning system.
+-- 
+2.43.0
+

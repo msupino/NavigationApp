@@ -416,6 +416,10 @@ window.S = {
   },
   deleteWp: '🗑 מחק ציון דרך (D)',                      // כפתור באינספקטור
   wpDeletedToast: 'ציון הדרך נמחק · ביטול מחזיר אותו',
+  deleteLeg: '🗑 מחק קטע (D)',                           // כפתור באינספקטור של קטע
+  legDeletedToast: 'הקטע נמחק · ביטול מחזיר אותו',
+  deleteLegWhyMiddle: 'אפשר למחוק רק את הקטע הראשון או האחרון — כדי לשנות קטע אמצעי, מחקו ציון דרך',
+  deleteLegWhyNone: 'לא נבחר קטע',
   inspHotspotSet: '🔥 סמן כנקודה חמה',
   inspHotspotClear: '🔥 בטל נקודה חמה',
   inspHotspotTitle: 'הדגש את ציון הדרך במסלול כנקודה חמה במפה',
