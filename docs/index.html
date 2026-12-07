@@ -1124,6 +1124,9 @@
              The button opens the flight plan's aircraft panel in a window of its own (ui.js). -->
         <div class="tb-group" data-i18n="tbSecRoute"></div>
         <button id="aircraft-settings" type="button" data-i18n="tbAircraftSettings" data-i18n-title="tbAircraftSettingsTitle"></button>
+        <!-- The pilot's own documents: licence, ratings, medical, English level, each with the
+             date it is valid until (app/pilot.js). Flagged on opening, in the nav log, at filing. -->
+        <button id="pilot-settings" type="button" data-i18n="pilotInfoBtn" data-i18n-title="pilotInfoBtnTitle"></button>
         <!-- Reference tables a pilot sets up once and consults: the frequency table and the
              altitude pairs, moved here from Charts. -->
         <div class="tb-group-separator" aria-hidden="true"></div>
@@ -1538,6 +1541,7 @@
         'app/notam-iaa.js' + v,
         'app/airfield-hours.js' + v,
         'app/airways.js' + v,
+        'app/pilot.js' + v,
         'app/editor.js' + v,
         'app/assistant.js' + v,
         'app/offline-tiles.js' + v,
