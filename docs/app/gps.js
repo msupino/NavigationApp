@@ -1311,6 +1311,16 @@ function startGpsRecording(opts) {
   gpsAcquireWakeLock();
   gpsUpdateReadout();
   scheduleDraw();
+  // The last reminder at the moment of flight (Settings -> Pilot): an expired document, said once
+  // as the recording starts -- not on a resume after a reload, which is the same flight.
+  if (!o.resume && typeof window.pilotDocStatus === 'function' && typeof showToast === 'function') {
+    const ex = window.pilotDocStatus().filter(x => x.state === 'expired');
+    if (ex.length) {
+      const t = window.pilotIssuesText(ex);
+      showToast(S.pilotInfoRecWarn ? S.pilotInfoRecWarn(t) : 'Recording — note: ' + t + '.',
+        { warn: true, onClick: window.openPilotSettings });
+    }
+  }
 }
 
 // --- automatic recording ------------------------------------------------------
