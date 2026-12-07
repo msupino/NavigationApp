@@ -269,3 +269,25 @@ test('a nav log opened before pilot.js loaded fills its Pilot button when it arr
   });
   await expect(page.locator('#fp-pilot-check')).toHaveClass(/fp-pilot-expired/);
 });
+
+// Asked: "pilot dates should match date formatter". The window's date fields showed the
+// browser's own mm/dd/yyyy while every other date in the app follows navaid.dateFormat.
+test('the window\'s dates are written in the app\'s date format, and follow a new pick', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: '2027-03-14', 'navaid.dateFormat': 'dmy' } });
+  await page.evaluate(() => openPilotSettings());
+  const shown = (f) => page.locator(`#pilot-${f}`).locator('xpath=..').locator('.date-field-shown');
+  await expect(shown('medicalUntil')).toHaveText('14/03/2027');
+  await expect(shown('licenceUntil')).toHaveText('DD/MM/YYYY');           // empty: the pattern
+  await page.locator('#pilot-licenceUntil').fill('2028-01-02');
+  await page.locator('#pilot-licenceUntil').dispatchEvent('change');
+  await expect(shown('licenceUntil')).toHaveText('02/01/2028');
+  expect(await page.evaluate(() => localStorage.getItem('navaid.pilot.licenceUntil'))).toBe('2028-01-02');
+});
+
+test('month-first and ISO formats too', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: '2027-03-14', 'navaid.dateFormat': 'mdy' } });
+  await page.evaluate(() => openPilotSettings());
+  await expect(page.locator('#pilot-medicalUntil').locator('xpath=..').locator('.date-field-shown')).toHaveText('03/14/2027');
+  await page.evaluate(() => { localStorage.setItem('navaid.dateFormat', 'ymd'); document.querySelector('.pilot-settings-modal .modal-close, .pilot-settings-modal [aria-label]')?.click(); openPilotSettings(); });
+  await expect(page.locator('#pilot-medicalUntil').locator('xpath=..').locator('.date-field-shown')).toHaveText('2027-03-14');
+});

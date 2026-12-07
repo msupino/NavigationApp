@@ -1727,7 +1727,7 @@ function showParkingRequestModal(res, park, opts) {
   const untilTime = document.createElement('input');
   untilTime.type = 'time';
   untilTime.required = true;
-  untilWrap.append(untilDate, untilTime);
+  untilWrap.append(dateFieldShow(untilDate), untilTime);
   field(fplParkingUntilLabel(), untilWrap);
   // What the message prints: the local conventions the desk reads, not the ISO the input holds.
   const untilText = () => {
@@ -3557,7 +3557,7 @@ function defaultSavedRouteName() {
   // map-clicked routes apart.
   const d = new Date();
   const p = n => String(n).padStart(2, '0');
-  const when = p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  const when = fmtDayMonth(d.getMonth() + 1, d.getDate(), '.') + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   return (typeof S.routeDefaultName === 'function') ? S.routeDefaultName(when) : 'Route ' + when;
 }
 // Save the current route as a new named library entry. Returns the entry or null.
@@ -4533,7 +4533,7 @@ function showFlightPlan() {
   etdLbl.textContent = S.fpEtd || 'Departure (ETD)';
   const etdFields = document.createElement('div');
   etdFields.className = 'fp-when-fields';
-  etdFields.append(etdDate, etdPicker.el, etdUtc);
+  etdFields.append(dateFieldShow(etdDate), etdPicker.el, etdUtc);
   const zuluLbl = document.createElement('label');
   zuluLbl.className = 'fp-eta-zulu';
   zuluLbl.title = S.fpEtaZuluTitle || '';
@@ -13526,7 +13526,7 @@ function showFplXcForm(opts) {
   dateLabel.textContent = 'לתאריך :';
   const dateInput = fplXcInput(flightDate, { type: 'date', fromDialog: true });
   dateInput.id = 'xc-date';
-  dateLine.append(dateLabel, dateInput);
+  dateLine.append(dateLabel, dateFieldShow(dateInput));
 
   // --- block 1: aircraft and pilot ------------------------------------
   const t1 = mkTable();

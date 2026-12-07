@@ -47,6 +47,9 @@ test('moving it scales the labels drawn on the map, persists, and restores on re
 
   // The airfield labels really come out at that size: record every font the overlay sets.
   const fonts = await page.evaluate(() => {
+    // Shrinking with the chart when zoomed out (chart-zoom-shrink.spec.js) is its own feature;
+    // this checks the slider alone.
+    NavAid.tuningDefaults.chartShrinkRate.value = 0;
     map.setView([32.1, 34.8], 10, { animate: false });
     const seen = new Set();
     const proto = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');

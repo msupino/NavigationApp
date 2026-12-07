@@ -4,10 +4,10 @@
   'use strict';
   const PROVIDER_URL = 'https://www.atc-il.live/';
   const str = (k, fb) => (typeof S !== 'undefined' && S[k]) || fb;
-  // The gist alone decides, on the website and in the apps alike (asked: "enable on web based on
-  // the gist"). It was native-only, with a PR-preview exception that still named the preview's
-  // old host. Off by default (core.js), so a gist that never arrives does not turn it on.
-  const offered = () => typeof tune === 'function' && tune('featureAtcIlEmbed') === true;
+  // The gist turns it on, and only in the apps (asked: "show it on app only"); the website never
+  // offers it. Off by default (core.js), so a gist that never arrives does not turn it on.
+  // ui.js's first-paint gate (atcRadioOffered) is the same rule.
+  const offered = () => typeof atcRadioOffered === 'function' && atcRadioOffered();
   const modal = document.getElementById('atc-modal');
   const frame = document.getElementById('atc-il-frame');
   const opener = document.getElementById('tool-atc-radio');
