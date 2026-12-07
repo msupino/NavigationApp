@@ -1,0 +1,40 @@
+From c00af56018ea376716379eacdefef13a3efa94fa Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 7 Dec 2026 11:02:26 +0000
+Subject: [PATCH] Android: the app from Google Play is not offered GitHub APK
+ releases (EN + HE)
+
+---
+ Offline-and-PWA-he.md | 3 ++-
+ Offline-and-PWA.md    | 1 +
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Offline-and-PWA-he.md b/Offline-and-PWA-he.md
+index b0f33c1..80e8a7d 100644
+--- a/Offline-and-PWA-he.md
++++ b/Offline-and-PWA-he.md
+@@ -157,7 +157,8 @@ adaptive בחמש צפיפויות, ומסכי הפתיחה — על ידי <spa
+ כך*. **הפעל מחדש עכשיו** עובר לגרסה החדשה בשתיים-שלוש שניות ושומר את המסלול וההגדרות; **אחר כך**
+ משאיר אותו להפעלה הבאה. מגרסה 1.23, **APK חדש** מוכרז באותה דרך, פעם אחת: *NavAid 1.24 זמינה — הורד /
+ אחר כך*; הורד פותח את דף הגרסה, הדפדפן מוריד אותה, ומתקין האנדרואיד מתקין אותה מעל האפליקציה (כפתור
+-**פתח** שלו הוא ההפעלה מחדש). אף אחת מהשאלות לא נשאלת בזמן הקלטה, הצגת מיקום או חיבור לסימולטור — היא
++**פתח** שלו הוא ההפעלה מחדש). האפליקציה שהותקנה מ־Google Play לא שואלת את זה: הגרסאות החדשות שלה
++מגיעות דרך Google Play. אף אחת מהשאלות לא נשאלת בזמן הקלטה, הצגת מיקום או חיבור לסימולטור — היא
+ ממתינה עד שזה נגמר.
+ 
+ **גודל גופן.** גודל הגופן של הטלפון (הגדרות ← תצוגה) מגדיל את כל הטקסט באפליקציה באותה מידה;
+diff --git a/Offline-and-PWA.md b/Offline-and-PWA.md
+index 357004e..cd4c1ae 100644
+--- a/Offline-and-PWA.md
++++ b/Offline-and-PWA.md
+@@ -168,6 +168,7 @@ Restart now / Later*. **Restart now** switches in a couple of seconds and keeps
+ settings; **Later** leaves it for the next start. From 1.23, a **new APK** is announced the same
+ way, once: *NavAid 1.24 is available — Download / Later*; Download opens its release page, the
+ browser downloads it, and Android's installer puts it over the app (its **Open** is the restart).
++The app installed from Google Play never asks this: its new versions come through Google Play.
+ Neither question is asked while recording, showing your location or connected to a simulator —
+ it waits until that stops.
+ 
+-- 
+2.43.0
+
