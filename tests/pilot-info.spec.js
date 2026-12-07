@@ -16,6 +16,7 @@ async function boot(page, { lang = 'en', pilot = {}, keep = false } = {}) {
       if (!keep || !sessionStorage.getItem('booted')) {
         localStorage.clear();
         localStorage.setItem('navaid.tourSeen', '1');
+        for (const sec of ['build', 'view', 'display', 'charts', 'export', 'print', 'settings']) localStorage.setItem('navaid.sec.' + sec, '1');
         for (const [k, v] of Object.entries(pilot)) localStorage.setItem(k.startsWith('navaid.') ? k : 'navaid.pilot.' + k, String(v));
         sessionStorage.setItem('booted', '1');
       }
@@ -104,4 +105,148 @@ test('app open: nothing near expiry, nothing said; a tap on the notice opens Pil
   await expect(t).toBeVisible();
   await t.click();
   await expect(page.locator('.pilot-settings-modal')).toBeVisible();
+});
+
+// Asked: "the map V icon should also notify about license issue (night, ... medical or license
+// expiration etc)". The route check (the ✓ on the map) carries a Pilot group.
+async function withRoute(page) {
+  await page.waitForFunction(() => window.NavAid && NavAid.routeCheck && typeof applyRouteTemplate === 'function');
+  await page.evaluate(async () => {
+    if (typeof clearBootLoading === 'function') clearBootLoading();
+    document.getElementById('map-tour')?.remove();
+    const list = await (await fetch('data/route-templates.json')).json();
+    await applyRouteTemplate((Array.isArray(list) ? list : list.templates).find(x => x.id === 'llmg-llib-north'), 90, false);
+  });
+}
+
+test('route check: expired documents and a night arrival without a night rating', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: '2027-06-01', medicalClass: '2', ratingUntil: '2027-06-20', licenceType: 'PPL' } });
+  await withRoute(page);
+  const f = await page.evaluate(() => {
+    const last = state.waypoints[state.waypoints.length - 1];
+    const ll = lastLightAt(last.lat, last.lng, '2027-06-15');
+    const to = ll.lastLight.getTime() + 20 * 60000;
+    return pilotRouteFindings(to - 3600000, to);
+  });
+  const kinds = f.map(x => x.item + ':' + x.severity);
+  expect(kinds).toContain('medical:stop');
+  expect(kinds).toContain('rating:warn');
+  expect(kinds).toContain('night:stop');
+  // With the night rating ticked, no night finding.
+  const f2 = await page.evaluate(() => {
+    localStorage.setItem('navaid.pilot.ratingNight', '1');
+    const last = state.waypoints[state.waypoints.length - 1];
+    const to = lastLightAt(last.lat, last.lng, '2027-06-15').lastLight.getTime() + 20 * 60000;
+    return pilotRouteFindings(to - 3600000, to);
+  });
+  expect(f2.some(x => x.item === 'night')).toBe(false);
+});
+
+test('route check: a pilot with nothing filled in gets no Pilot group', async ({ page }) => {
+  await boot(page);
+  await withRoute(page);
+  expect(await page.evaluate(() => pilotRouteFindings(Date.now(), Date.now() + 3.6e6 * 30))).toEqual([]);
+});
+
+test('route check panel: a Pilot group, open, with its own banner -- not counted as a blocked leg', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: '2020-01-01' } });
+  await withRoute(page);
+  await page.evaluate(() => {
+    const now = Date.now();
+    const findings = pilotRouteFindings(now, now + 3.6e6);
+    return NavAid.routeCheck.show({ result: { from: now, to: now + 3.6e6, findings, unchecked: [], partial: [], weatherReports: [], asked: {} } });
+  });
+  const g = page.locator('.route-check-group[data-type="pilot"]');
+  await expect(g).toHaveJSProperty('open', true);
+  await expect(g).toContainText('Medical');
+  await expect(page.locator('.route-check-verdict-pilot')).toContainText(/Medical/);
+  await expect(page.locator('.route-check-verdict-stop')).toHaveCount(0);
+});
+
+test('route check run() adds the pilot findings', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: '2020-01-01' } });
+  await withRoute(page);
+  const r = await page.evaluate(() => NavAid.routeCheck.run());
+  expect(r.findings.some(f => f.kind === 'pilot' && f.item === 'medical')).toBe(true);
+});
+
+// --- nav log, filing, recording -----------------------------------------------------------
+async function icaoRoute(page) {
+  await page.waitForFunction(() => typeof buildIcaoFpl === 'function' && typeof airfieldByIcao === 'function'
+    && Array.isArray(airfields) && airfields.length > 0 && Array.isArray(window.navWP) && window.navWP.length > 0);
+  await page.evaluate(() => {
+    if (typeof clearBootLoading === 'function') clearBootLoading();
+    state.waypoints = [];
+    for (const name of ['LLHZ', 'APOLN', 'ARENA', 'LLES']) {
+      const wp = airfieldByIcao(name) || findNavWpToken(name);
+      state.waypoints.push({ lat: wp.lat, lng: wp.lng, name });
+    }
+    syncLegs();
+    for (const l of state.legs) { l.flightSpeed = 90; l.outboundSpeed = 90; }
+    draw();
+  });
+}
+
+test('nav log: the Pilot button judges the documents on the departure date', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: iso(10), medicalClass: '2' } });
+  await icaoRoute(page);
+  await page.evaluate(() => showFlightPlan());
+  const btn = page.locator('#fp-pilot-check');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveClass(/fp-pilot-soon/);
+  await page.evaluate((d) => { etdWrite(d, '10:00'); closeFlightPlan(); showFlightPlan(); }, iso(20));
+  await expect(page.locator('#fp-pilot-check')).toHaveClass(/fp-pilot-expired/);
+  await page.evaluate(() => { document.getElementById('fp-pilot-check').open = true; });
+  await expect(page.locator('#fp-pilot-check')).toContainText('Medical');
+});
+
+test('nav log: no dates, no Pilot button', async ({ page }) => {
+  await boot(page);
+  await icaoRoute(page);
+  await page.evaluate(() => showFlightPlan());
+  await expect(page.locator('#fp-pilot-check')).toBeHidden();
+});
+
+test('filing: an expired medical is a warning plus a tick; soon is a line; nothing is nothing', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: iso(-1), ratingUntil: iso(5) } });
+  await icaoRoute(page);
+  const prof = { reg: 'HLH', type: 'C172', wake: 'L', equip: 'S', surv: 'C', pic: 'A PILOT', license: '1', cell: '0500000000', persons: '2', endurance: '0500', kind: 'routes', replyTo: 'pilot@example.com' };
+  const codes = await page.evaluate(({ p, d }) => (buildIcaoFpl(p, { dateLocal: d, timeLocal: '10:00' }).warns || []).map(w => (w && w.code) || w), { p: prof, d: iso(1) });
+  expect(codes).toContain('warnFplPilotExpired');
+  expect(codes).toContain('warnFplPilotSoon');
+  await page.evaluate(({ p, d }) => {
+    for (const [k, v] of Object.entries(p)) localStorage.setItem('navaid.fpl.' + k, v);
+    etdWrite(d, '10:00');
+    showFlightPlan();
+  }, { p: prof, d: iso(1) });
+  await page.evaluate(() => document.getElementById('fpl-open').click());
+  await page.evaluate(() => document.getElementById('fpl-next').click());
+  await expect(page.locator('.fpl-warn', { hasText: 'expired' })).toBeVisible();
+  await expect(page.locator('#fpl-ack-pilot')).toHaveCount(1);
+  const none = await page.evaluate(({ p, d }) => {
+    localStorage.removeItem('navaid.pilot.medicalUntil'); localStorage.removeItem('navaid.pilot.ratingUntil');
+    return (buildIcaoFpl(p, { dateLocal: d, timeLocal: '10:00' }).warns || []).filter(w => w && /Pilot/.test(w.code || ''));
+  }, { p: prof, d: iso(1) });
+  expect(none).toEqual([]);
+});
+
+test('recording: an expired document is said once as the recording starts', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.geolocation.watchPosition = () => 1; navigator.geolocation.clearWatch = () => {};
+  });
+  await boot(page, { pilot: { medicalUntil: iso(-3), 'navaid.pilot.notifiedOn': 'x' } });
+  await page.evaluate(() => { document.querySelectorAll('#toast-stack .toast').forEach(t => t.remove()); startGpsRecording(); });
+  await expect(page.locator('#toast-stack .toast', { hasText: 'Recording' })).toBeVisible();
+});
+
+test('cross-country form: the expired line is on screen, not on the printed sheet', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: iso(-1) } });
+  await icaoRoute(page);
+  await page.evaluate((d) => showFplXcForm({ dateLocal: d, timeLocal: '10:00' }), iso(1));
+  const w = page.locator('.fpl-xc-modal .xc-pilot-warn');
+  await expect(w).toBeVisible();
+  await expect(w).toContainText('Medical');
+  await page.emulateMedia({ media: 'print' });
+  await page.evaluate(() => document.body.classList.add('printing-xc'));
+  await expect(w).toBeHidden();
 });

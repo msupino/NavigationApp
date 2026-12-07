@@ -8376,7 +8376,8 @@ body.theme-light .xc-input.xc-rw { background: #fff; border-color: #c9c4c4; }
   body.printing-xc .xc-scroll { overflow: visible !important; }
   body.printing-xc .xc-t { min-width: 0; }
   body.printing-xc #xc-clear,
-  body.printing-xc #xc-mail { display: none !important; }
+  body.printing-xc #xc-mail,
+  body.printing-xc .xc-pilot-warn { display: none !important; }
   /* Specific enough to beat the light-theme screen rules, which are themselves qualified
      with .xc-input. `border-color: transparent` on a locked box is for the screen only: a
      printed form with no line under a value is not the form. */
@@ -9907,11 +9908,11 @@ body.theme-light .navlog-table {
 .route-check-when-row { opacity: 1; font-variant-numeric: tabular-nums; }
 /* The verdict, first and unmissable; and a blocking finding no longer looks like a warning. */
 .route-check-verdict { border-radius: 8px; padding: 10px 12px; font-weight: 700; line-height: 1.35; }
-.route-check-verdict-stop { background: #7f1d1d; color: #fff; border: 2px solid #ef4444; }
+.route-check-verdict-stop, .route-check-verdict-pilot { background: #7f1d1d; color: #fff; border: 2px solid #ef4444; }
 .route-check-verdict-warn { background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; }
 .route-check-verdict-title { font-size: 15px; }
 .route-check-verdict-legs { margin-top: 4px; font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
-body.theme-light .route-check-verdict-stop { background: #fde8e8; color: #7f1d1d; border-color: #dc2626; }
+body.theme-light .route-check-verdict-stop, body.theme-light .route-check-verdict-pilot { background: #fde8e8; color: #7f1d1d; border-color: #dc2626; }
 body.theme-light .route-check-verdict-warn { background: #fff7e6; color: #7a4a00; border-color: #d97706; }
 .route-check-group.route-check-group-stop { border: 2px solid #ef4444; }
 body.theme-light .route-check-group.route-check-group-stop { border-color: #dc2626; }
@@ -11385,3 +11386,17 @@ body.theme-light .pilot-chip { color: #1e7a2e; }
 body.theme-light .pilot-chip-soon { color: #8a5a00; }
 body.theme-light .pilot-chip-expired { color: #c0392b; }
 .pilot-note { grid-column: 1 / -1; font-size: 12px; opacity: 0.8; margin: 6px 0 0; line-height: 1.4; }
+/* Nav log: the Pilot go/no-go beside Fuel check (io.js fillPilotCheck). */
+.fp-pilot.fp-pilot-expired summary { border-color: #c0392b; color: #ff9ea1; }
+.fp-pilot.fp-pilot-soon summary { border-color: #b7791f; color: #f0b44c; }
+body.theme-light .fp-pilot.fp-pilot-expired summary { color: #8a1f17; }
+body.theme-light .fp-pilot.fp-pilot-soon summary { color: #7a4d00; }
+.fp-pilot-menu { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+.fp-pilot-on { font-size: 12px; opacity: 0.8; }
+.fp-pilot-row { font-size: 13px; }
+.fp-pilot-row.fp-pilot-expired { color: #ff9ea1; font-weight: 600; }
+.fp-pilot-row.fp-pilot-soon { color: #f0b44c; }
+body.theme-light .fp-pilot-row.fp-pilot-expired { color: #c0392b; }
+body.theme-light .fp-pilot-row.fp-pilot-soon { color: #8a5a00; }
+.fp-pilot-open { align-self: flex-start; min-height: 32px; }
+body.deck-on .fp-pilot-open { min-height: 44px; }

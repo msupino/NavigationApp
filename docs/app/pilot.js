@@ -91,6 +91,46 @@ function pilotItemText(x) {
 }
 function pilotIssuesText(list) { return (list || []).map(pilotItemText).join('; '); }
 
+// --- The route check (the ✓ on the map) -------------------------------------------------
+// Asked: "the map V icon should also notify about license issue (night, ... medical or license
+// expiration etc)". For the flight being checked (fromMs..toMs, the route check's own window):
+//   - each document expired by the departure day: severity 'stop';
+//   - each expiring within pilotExpiryWarnDays of it: 'warn';
+//   - arriving after last light at the destination with no night rating ticked: 'stop'.
+// A pilot who filled nothing in gets nothing: an empty Pilot page is not "no night rating".
+function pilotHasAny() {
+  const p = pilotRead();
+  return PILOT_FIELDS.some(f => p[f]);
+}
+function pilotIsoOfMs(ms) {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function pilotRouteFindings(fromMs, toMs) {
+  if (!pilotHasAny()) return [];
+  const on = Number.isFinite(fromMs) ? pilotIsoOfMs(fromMs) : pilotTodayIso();
+  const out = [];
+  for (const x of pilotDocStatus(on)) {
+    if (x.state === 'ok') continue;
+    out.push({ kind: 'pilot', item: x.item, severity: x.state === 'expired' ? 'stop' : 'warn',
+      head: x.label, detail: pilotItemText(x) });
+  }
+  const p = pilotRead();
+  const wps = (typeof state === 'object' && state && state.waypoints) || [];
+  const last = wps[wps.length - 1];
+  if (p.ratingNight !== '1' && Number.isFinite(toMs) && last && typeof lastLightAt === 'function') {
+    const ll = lastLightAt(last.lat, last.lng, pilotIsoOfMs(toMs));
+    if (ll && ll.lastLight && toMs > ll.lastLight.getTime()) {
+      const clock = d => (typeof etaClock === 'function' ? etaClock(d) : d.toISOString().slice(11, 16) + 'Z');
+      out.push({ kind: 'pilot', item: 'night', severity: 'stop',
+        head: S.pilotInfoNightHead || 'Night flight, no night rating',
+        detail: S.pilotInfoNightDetail ? S.pilotInfoNightDetail(clock(new Date(toMs)), clock(ll.lastLight))
+          : 'Lands at ' + clock(new Date(toMs)) + ', after last light (' + clock(ll.lastLight) + '). Night is not ticked in Pilot.' });
+    }
+  }
+  return out;
+}
+
 // --- Settings -> Pilot ------------------------------------------------------------------
 function openPilotSettings() {
   if (typeof createDraggableModal !== 'function' || document.querySelector('.pilot-settings-modal')) return;
@@ -211,4 +251,5 @@ window.pilotFlagged = pilotFlagged;
 window.pilotIssuesText = pilotIssuesText;
 window.pilotItemText = pilotItemText;
 window.openPilotSettings = openPilotSettings;
+window.pilotRouteFindings = pilotRouteFindings;
 pilotNotifyOnOpen();
