@@ -437,3 +437,50 @@ test('NMASD calls Hagav North southbound and Palmachim northbound', async ({ pag
   expect(got.south).toBe('HAGAV_NORTH 128.35');
   expect(got.north).toBe('PALMACHIM 135.55');
 });
+
+// Asked: "in route templates, remember last choice, and add a <> button to swap to and from".
+const tplOpen = async (page) => {
+  await page.evaluate(() => showRouteTemplatesModal());
+  await expect(page.locator('.route-template-from')).toBeVisible();
+};
+const tplState = (page) => page.evaluate(() => ({
+  from: document.querySelector('.route-template-from').value,
+  to: document.querySelector('.route-template-to').value,
+  path: document.querySelector('.route-template-path').textContent,
+}));
+
+test('route templates remember the last From / To / Via across opening and reloading', async ({ page }) => {
+  // Cleared once, not on the reload: the reload is what is being tested.
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('tplBooted')) { localStorage.clear(); sessionStorage.setItem('tplBooted', '1'); } } catch (e) {} });
+  await page.goto('?lang=en');
+  await page.waitForFunction(() => typeof state !== 'undefined' && typeof showRouteTemplatesModal === 'function');
+  await tplOpen(page);
+  await pickTemplate(page, 'llhz-llib-north');
+  const picked = await tplState(page);
+  await page.evaluate(() => document.querySelector('.route-template-modal .modal-close-x').click());
+  await tplOpen(page);
+  expect(await tplState(page)).toEqual(picked);
+  await page.reload();
+  await page.waitForFunction(() => typeof showRouteTemplatesModal === 'function');
+  await tplOpen(page);
+  expect(await tplState(page)).toEqual(picked);
+});
+
+test('the swap button turns From and To around, and the route with them', async ({ page }) => {
+  await boot(page);
+  await tplOpen(page);
+  await pickTemplate(page, 'llhz-llha-coastal');
+  const a = await tplState(page);
+  const swap = page.locator('.route-template-swap');
+  await expect(swap).toHaveAttribute('aria-label', /Swap/);
+  await swap.click();
+  const b = await tplState(page);
+  expect([b.from, b.to]).toEqual([a.to, a.from]);
+  expect(b.path.split(' → ').reverse().join(' → ')).toBe(a.path);
+});
+
+test('Hebrew: the swap button is labelled in Hebrew', async ({ page }) => {
+  await boot(page, 'he');
+  await tplOpen(page);
+  expect(await page.locator('.route-template-swap').getAttribute('aria-label')).toMatch(/[֐-׿]/);
+});

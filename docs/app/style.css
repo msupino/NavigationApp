@@ -10826,6 +10826,20 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
   gap: 3px;
 }
 .route-template-pair .route-template-row > span { font-size: 12px; }
+/* From ⇄ To: the swap button between the two, level with the fields (the labels sit above them). */
+.route-template-pair.route-template-pair-swap { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 6px; }
+.route-template-swap {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 32px; padding: 0; border-radius: 6px; cursor: pointer;
+  background: transparent; color: inherit; border: 1px solid #4a4545;
+}
+body.theme-light .route-template-swap { border-color: #c9c4c4; }
+.route-template-swap:hover { background: rgba(127, 127, 127, 0.15); }
+.route-template-swap:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
+.route-template-swap.is-dim { opacity: 0.45; cursor: not-allowed; }
+.route-template-swap .nav-icon { width: 18px; height: 18px; }
+/* The icon draws its arrows left-right: in Hebrew the fields swap sides, and the arrows read the same. */
+@media (max-width: 680px), (pointer: coarse) { .route-template-swap { width: 44px; height: 44px; } }
 .route-template-row select:disabled { opacity: 0.5; cursor: not-allowed; }   /* one route: nothing to choose */
 /* A phone: fields a finger can hit (44 px, the touch-target minimum). */
 @media (max-width: 680px) {

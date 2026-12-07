@@ -2224,6 +2224,8 @@ window.S = Object.assign({
   routeTemplateTo: 'To',
   routeTemplateVia: 'Via',
   routeTemplateSpeed: 'Speed (kt)',
+  routeTemplateSwap: 'Swap From and To',
+  routeTemplateSwapNone: 'No route template goes back the other way',
   routeTemplateApply: 'Build route',
   routeTemplateEmpty: 'No route templates available',
   routeTemplateLoadError: 'Could not load route templates.',
