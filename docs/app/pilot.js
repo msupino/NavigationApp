@@ -254,4 +254,6 @@ window.pilotIssuesText = pilotIssuesText;
 window.pilotItemText = pilotItemText;
 window.openPilotSettings = openPilotSettings;
 window.pilotRouteFindings = pilotRouteFindings;
+// This file loads late: a nav log opened before it fills its Pilot button now.
+try { window.dispatchEvent(new Event('navaid:pilot-changed')); } catch (e) { /* old browser */ }
 pilotNotifyOnOpen();

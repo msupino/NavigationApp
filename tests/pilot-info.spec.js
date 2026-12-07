@@ -250,3 +250,15 @@ test('cross-country form: the expired line is on screen, not on the printed shee
   await page.evaluate(() => document.body.classList.add('printing-xc'));
   await expect(w).toBeHidden();
 });
+
+test('a nav log opened before pilot.js loaded fills its Pilot button when it arrives', async ({ page }) => {
+  await boot(page, { pilot: { medicalUntil: iso(-1) } });
+  await icaoRoute(page);
+  await page.evaluate(() => {
+    const keep = window.pilotDocStatus; window.pilotDocStatus = undefined;
+    showFlightPlan();
+    window.pilotDocStatus = keep;
+    window.dispatchEvent(new Event('navaid:pilot-changed'));
+  });
+  await expect(page.locator('#fp-pilot-check')).toHaveClass(/fp-pilot-expired/);
+});
