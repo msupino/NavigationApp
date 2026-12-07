@@ -408,6 +408,13 @@ NavAid.tuningDefaults = {
   // Chart symbols by zoom. A zoomed-out chart was a carpet of fixed-size triangles and squares.
   // Symbols shrink toward symbolScaleSmallest at or below symbolScaleMinZoom and are full size from
   // symbolScaleFullZoom; each layer can also hide below a zoom. Defaults change nothing.
+  // Zooming out, the chart shrinks under the airfields and reporting points; they shrink with it,
+  // part of the way (reported: "should not grow when zooming out"). Below chartShrinkFromZoom
+  // the scale is 2^((zoom - from) * rate): rate 1 follows the chart exactly, 0 turns it off.
+  chartShrinkFromZoom: { value: 12, min: 6, max: 16, step: 0.25, label: 'Airfields and reporting points: zoom below which they shrink with the chart' },
+  chartShrinkRate: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Airfields and reporting points: how much they follow the chart when zooming out (0 = never, 1 = fully)' },
+  chartShrinkMin: { value: 0.7, min: 0.3, max: 1, step: 0.05, label: 'Airfields and reporting points: smallest size when zoomed out (x)' },
+  chartShrinkMinTextPx: { value: 9, min: 5, max: 14, step: 0.5, label: 'Airfields and reporting points: smallest name size (px)' },
   symbolScaleSmallest: { value: 1, min: 0.3, max: 1, step: 0.05, label: 'Chart symbols: size when zoomed out (1 = always full size)' },
   symbolScaleMinZoom: { value: 8, min: 4, max: 14, step: 1, label: 'Chart symbols: zoom at or below which they are smallest' },
   symbolScaleFullZoom: { value: 11, min: 5, max: 16, step: 1, label: 'Chart symbols: zoom from which they are full size' },
@@ -1417,7 +1424,7 @@ NavAid.tuningGroups = [
   { name: 'Minute markers', keys: ['minuteMarkerToColor', 'minuteMarkerFromColor', 'minuteMarkerFontPx', 'minuteTickEvenPx', 'minuteTickOddPx', 'minuteTickEvenWidthPx', 'minuteTickOddWidthPx', 'minuteLabelOffsetPx'] },
   { name: 'Distance badges', keys: ['distanceBadgeRadiusPx', 'distanceBadgeBorderPx', 'distanceBadgeFontPx', 'distanceBadgeFillColor'] },
   { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
-  { name: 'Chart symbols by zoom', keys: ['symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
+  { name: 'Chart symbols by zoom', keys: ['chartShrinkFromZoom', 'chartShrinkRate', 'chartShrinkMin', 'chartShrinkMinTextPx', 'symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
   { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldRunwayMinPx', 'airfieldRunwayMinZoom', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
   { name: 'Nav waypoints', keys: ['reportingPointRadiusPx', 'navWaypointStrokeWidthPx', 'navWaypointLabelFontPx', 'navWaypointLabelOffsetPx', 'navWaypointLabelHaloPx', 'navWaypointDotColor'] },
   { name: 'Overlay labels', keys: ['overlayLabelHaloColor', 'overlayLabelHaloAlpha', 'metLabelFontPx', 'metLabelHaloWidthPx', 'metLabelHaloAlpha', 'airspaceLabelHaloColor', 'airspaceLabelHaloAlpha', 'airspaceLabelHaloWidthPx'] },
@@ -4991,7 +4998,26 @@ function layerShownAtZoom(key) {
   const z0 = Number(tune(key)) || 0;
   return !(z0 > 0 && map.getZoom() < z0);
 }
-if (typeof window !== 'undefined') { window.symbolZoomScale = symbolZoomScale; window.layerShownAtZoom = layerShownAtZoom; }
+// The airfields' and reporting points' scale as the map zooms out: 1 from chartShrinkFromZoom up,
+// then 2^((zoom - from) * rate) down to chartShrinkMin. A print keeps 1 -- it is drawn at its own scale.
+function chartZoomOutScale() {
+  if (typeof NavAid !== 'undefined' && NavAid.printOverride) return 1;
+  if (typeof tune !== 'function' || typeof map !== 'object' || !map || !map.getZoom) return 1;
+  const rate = Number(tune('chartShrinkRate')), from = Number(tune('chartShrinkFromZoom'));
+  const min = Math.max(0.3, Math.min(1, Number(tune('chartShrinkMin')) || 1));
+  const z = map.getZoom();
+  if (!(rate > 0) || !Number.isFinite(from) || !(z < from)) return 1;
+  const f = Math.pow(2, (z - from) * rate);
+  return Number.isFinite(f) ? Math.max(min, Math.min(1, f)) : 1;
+}
+// A chart label's px at that scale, never under chartShrinkMinTextPx (nor above its own size).
+function chartZoomOutTextPx(px) {
+  const k = chartZoomOutScale();
+  if (k === 1) return px;
+  const floor = Number(tune('chartShrinkMinTextPx')) || 8;
+  return Math.min(px, Math.max(floor, Math.round(px * k * 2) / 2));
+}
+if (typeof window !== 'undefined') { window.symbolZoomScale = symbolZoomScale; window.layerShownAtZoom = layerShownAtZoom; window.chartZoomOutScale = chartZoomOutScale; window.chartZoomOutTextPx = chartZoomOutTextPx; }
 // --- magnetic variation ---------------------------------------------
 // Signed the way the app always has: magnetic = true + variation, so 5°E is -5.
 //
