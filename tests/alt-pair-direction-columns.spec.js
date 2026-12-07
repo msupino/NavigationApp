@@ -99,11 +99,16 @@ test.describe('Altitude pair direction columns', () => {
   // path (speed-budget.spec.js). A pilot can open the table before it arrives: the table that
   // is already open still gets its columns.
   test('loads after the first chart, and still fixes a table opened before it', async ({ page }) => {
-    const html = await page.request.get('index.html').then(r => r.text());
+    // The source loader, not the served one: the deploy bundles each phase into one file.
+    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'index.html'), 'utf8');
     const srcs = /var srcs = \[([\s\S]*?)\];/.exec(html)[1];
     const later = /var later = \[([\s\S]*?)\];/.exec(html)[1];
     expect(srcs).not.toContain('alt-pair-directions.js');
     expect(later).toContain('alt-pair-directions.js');
+    // Deployed, the module arrives inside later.bundle.js and cannot be held back on its own.
+    const served = await page.request.get('index.html').then(r => r.text());
+    const servedLater = /var later = \[([\s\S]*?)\];/.exec(served);
+    test.skip(!servedLater || !servedLater[1].includes('alt-pair-directions.js'), 'the deployed site bundles the second phase');
 
     let release;
     const held = new Promise(r => { release = r; });
