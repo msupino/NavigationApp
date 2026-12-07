@@ -178,7 +178,8 @@ function openPilotSettings() {
     s.addEventListener('change', () => pilotWrite(field, s.value));
     return s;
   };
-  const date = (field) => text('pilot-' + field, p[field], v => pilotWrite(field, PILOT_ISO_RE.test(v) ? v : ''), { type: 'date' });
+  // Written the app's way, not the browser's (asked: "pilot dates should match date formatter").
+  const date = (field) => dateFieldShow(text('pilot-' + field, p[field], v => pilotWrite(field, PILOT_ISO_RE.test(v) ? v : ''), { type: 'date' }));
   const saveFpl = f => v => { try { if (v) localStorage.setItem(fplKey(f), v); else localStorage.removeItem(fplKey(f)); } catch (e) { /* storage off */ } };
 
   row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic')));

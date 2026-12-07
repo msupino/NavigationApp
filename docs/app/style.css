@@ -11416,3 +11416,14 @@ body.theme-light .fp-pilot-row.fp-pilot-expired { color: #c0392b; }
 body.theme-light .fp-pilot-row.fp-pilot-soon { color: #8a5a00; }
 .fp-pilot-open { align-self: flex-start; min-height: 32px; }
 body.deck-on .fp-pilot-open { min-height: 44px; }
+
+/* A date field written in the app's date format over the native one (dateFieldShow). */
+.date-field { position: relative; display: inline-block; min-width: 0; vertical-align: middle; }
+.pilot-settings-body .date-field { display: block; }
+.date-field input[type="date"] { color: transparent; -webkit-text-fill-color: transparent; }
+.date-field input[type="date"]::-webkit-datetime-edit { opacity: 0; }
+.date-field-shown { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); pointer-events: none; font: inherit; font-size: 14px; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.date-field-shown.date-field-empty { opacity: 0.55; }
+.date-field.date-field-typing input[type="date"] { color: inherit; -webkit-text-fill-color: currentColor; }
+.date-field.date-field-typing input[type="date"]::-webkit-datetime-edit { opacity: 1; }
+.date-field.date-field-typing .date-field-shown { visibility: hidden; }
