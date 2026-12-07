@@ -516,6 +516,7 @@ NavAid.tuningDefaults = {
   defaultLegSpeedKt: { value: 90, min: 20, max: 400, step: 5, label: 'Default leg speed (kt)' },
   // Flight-plan filing rules, from AIP Israel א׳-11. Tunable so an AIP amendment can be
   // followed from the gist instead of waiting for a release.
+  routeCheckAirspaceEdgeNm: { value: 0.2, min: 0, max: 2, step: 0.05, label: 'Route check: a leg this close to an area\'s edge (NM) is along it, not inside' },
   fplMinLeadMin: { value: 60, min: 0, max: 240, step: 5,
     label: 'FPL: file at least this long before departure (min)' },
   fplSameDayAfterMin: { value: 1020, min: 0, max: 1439, step: 15,
@@ -1448,7 +1449,7 @@ NavAid.tuningGroups = [
   // The map's own clock: one control for every time-dependent layer, so it is not a
   // setting that belongs under any single layer's heading.
   { name: 'Map clock', keys: ['featureMapClock', 'hideMapClockWhileLive', 'hideIdleMapClockOnPhone', 'mapClockHoursAhead'] },
-  { name: 'Route check', keys: ['featureRouteCheck'] },
+  { name: 'Route check', keys: ['featureRouteCheck', 'routeCheckAirspaceEdgeNm'] },
   { name: 'Airfield wind', keys: ['afWindBarbLenPx', 'afWindBarbTickPx', 'afWindBarbTickGapPx', 'afWindBarbWidthPx', 'afWindCalmRadiusPx', 'afWindBarbColor', 'afWindOffsetPx', 'afWindLabelFontPx', 'afWindLabelHaloPx', 'afWindMinZoom', 'afWindLabelMinZoom', 'afWindGustDeltaKt', 'afWindRunwayMinKt', 'afWindCalmMaxKt', 'afWindCrossDeadbandKt', 'afWindCacheMin', 'afWindForecastDays', 'afWindSampleToleranceMin', 'afWindPennantWidthFactor', 'afWindPennantGapFactor', 'afWindFullTickSlantFactor', 'afWindHalfTickSlantFactor', 'afWindHalfTickLenFactor', 'afWindStartGapPx', 'afWindBarbHaloPx', 'afWindObsColor', 'afWindModelDashPx', 'afWindModelGapPx', 'afWindModelLabelAlpha', 'afWindObsMaxAgeMin', 'featureAirfieldWind'] },
   { name: 'Surface weather', keys: ['featureSurfaceWx', 'swxDotRingWidthPx', 'swxMinZoom', 'swxDotRadiusPx', 'swxLabelFontPx', 'swxLabelHaloPx', 'swxStationGapPx', 'swxMinSpacingPx', 'swxStationSpacingFactor', 'swxTempColor', 'swxWarnColor', 'swxCautionColor', 'swxQuietColor', 'swxSpreadWarnC', 'swxSpreadCautionC', 'swxBaseFtPerC', 'swxBaseWarnFt', 'swxBaseCautionFt', 'swxIsobarColor', 'swxIsobarWidthPx', 'swxIsobarMinLines', 'swxCentreFontPx', 'swxHighColor', 'swxLowColor', 'swxCentreRadiusSteps', 'swxCentreMinHpa', 'swxGridSouth', 'swxGridNorth', 'swxGridWest', 'swxGridEast', 'swxGridStepDeg', 'swxCacheMin', 'swxForecastDays', 'swxSampleToleranceMin', 'swxRetryMin'] },
   { name: 'Wind field', keys: ['windFieldDefaultAltFt', 'windFieldDefaultOpacity', 'windFieldGridDeg', 'windFieldFollowMap', 'windFieldMaxPoints', 'windFieldWest', 'windFieldEast', 'windFieldSouth', 'windFieldNorth', 'windFieldVelocityScale', 'windFieldParticleAge', 'windFieldParticleMultiplier', 'windFieldLineWidth', 'windFieldMaxVelocity', 'windFieldMinVelocity', 'windFieldFrameRate', 'windFieldHoursAhead', 'windFieldForecastDays'] },
@@ -8632,12 +8633,24 @@ function routeCheckFindings(input) {
   // pilot planned for, and a check that shouted about it would be a check nobody reads.
   if (!Array.isArray(o.airspace)) out.unchecked.push('airspace');
   else {
+    const edgeNm = typeof tune === 'function' && Number.isFinite(Number(tune('routeCheckAirspaceEdgeNm')))
+      ? Number(tune('routeCheckAirspaceEdgeNm')) : 0.2;
+    const ends = [wps[0], wps[wps.length - 1]].filter(Boolean);
     for (const a of o.airspace) {
       if (!a || typeof o.contains !== 'function') continue;
+      // The CTR of the field the flight leaves from or lands at is where it is going, not
+      // something it crosses: the pilot is talking to that tower anyway (reported on LLHZ-LLHA:
+      // "we supposed to land in llha, not pass ctr"). Another field's CTR on the way still is.
+      if (a.kind === 'ctr' && ends.some(p => o.contains(a, p))) continue;
       for (let i = 0; i < legs.length; i++) {
         const w1 = wps[i], w2 = wps[i + 1];
         if (!w1 || !w2) continue;
-        const hit = routeCheckSamples(w1, w2).some(p => o.contains(a, p));
+        // Inside means further in than the edge tolerance: a published route that runs along an
+        // area's boundary sits a few hundred feet either side of the drawn line, and flagging it
+        // was wrong (reported: Habonim on LLHZ-LLHA, "we pass on its border, not inside" -- the
+        // coastal route is ~0.08 NM in by the polygon).
+        const hit = routeCheckSamples(w1, w2).some(p => o.contains(a, p)
+          && !(Array.isArray(a.ring) && routeCheckNmToRing(p, a.ring) <= edgeNm));
         if (!hit) continue;
         const alt = altOf(i);
         const inBand = routeCheckAltInBand(alt, a.lowerFt, a.upperFt);
@@ -8848,6 +8861,21 @@ function routeCheckCeilingFt(clouds) {
 }
 // Ray casting on lat/lng directly: these polygons are a degree or two across, where the
 // difference from a projected test is far below the width of the areas themselves.
+// The distance in NM from a point to the nearest edge of a ring of [lat, lng] -- how far inside
+// (or outside) an area the point is. Flat-earth per edge, which is exact enough at these sizes.
+function routeCheckNmToRing(p, ring) {
+  const kx = 60 * Math.cos(p.lat * Math.PI / 180), ky = 60;
+  let best = Infinity;
+  for (let j = 0; j < ring.length; j++) {
+    const A = ring[j], B = ring[(j + 1) % ring.length];
+    const ax = (A[1] - p.lng) * kx, ay = (A[0] - p.lat) * ky;
+    const dx = (B[1] - A[1]) * kx, dy = (B[0] - A[0]) * ky;
+    const L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
 function routeCheckPointInRing(pt, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -8859,6 +8887,7 @@ function routeCheckPointInRing(pt, ring) {
 }
 if (typeof window !== 'undefined') {
   window.routeCheckFindings = routeCheckFindings;
+  window.routeCheckNmToRing = routeCheckNmToRing;
   window.routeCheckWindows = routeCheckWindows;
   window.routeCheckCeilingFt = routeCheckCeilingFt;
   window.routeCheckLayersBelow = routeCheckLayersBelow;
