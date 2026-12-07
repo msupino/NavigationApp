@@ -3656,7 +3656,19 @@ function showRouteTemplatesModal() {
       via.sel.disabled = pair.length < 2;
     };
     fill(from.sel, origins);
-    refreshTo();
+    // The last template chosen, restored (asked: "remember last choice"): From, To and Via as the
+    // pilot left them. One that no longer exists falls back to the first, as before.
+    const LAST_KEY = 'navaid.routeTemplateLast';
+    const setTo = (t) => {
+      const e = ends(t);
+      from.sel.value = e.from; refreshTo();
+      to.sel.value = e.to; refreshVia();
+      if (!via.sel.disabled) via.sel.value = t.id;
+    };
+    let lastId = '';
+    try { lastId = localStorage.getItem(LAST_KEY) || ''; } catch (e) { /* storage off */ }
+    const last = templates.find(t => t.id === lastId);
+    if (last) setTo(last); else refreshTo();
     // The whole set, as the template id: what Build route and the details below read.
     const select = { get value() { return via.sel.value || (pairTemplates()[0] || {}).id; },
       focus() { from.sel.focus(); }, addEventListener(ev, fn) {
@@ -3671,7 +3683,39 @@ function showRouteTemplatesModal() {
       r.append(...rows);
       return r;
     };
-    const routeRow = pairRow(from.row, to.row);
+    // Swap From and To (asked: "add a <> button to swap to and from"): the way back, by the same
+    // way where the pair has a route that is this one reversed, else the pair's first. Dimmed,
+    // with the reason on a tap, where the destination has no route back to the departure.
+    const swap = document.createElement('button');
+    swap.type = 'button';
+    swap.className = 'route-template-swap';
+    swap.setAttribute('aria-label', S.routeTemplateSwap || 'Swap From and To');
+    swap.title = S.routeTemplateSwap || 'Swap From and To';
+    if (typeof navIconSvg === 'function') swap.innerHTML = navIconSvg('reverse');
+    else swap.textContent = '\u21c4';
+    const reverseOf = () => {
+      const cur = templates.find(t => t.id === select.value);
+      if (!cur) return null;
+      const e = ends(cur);
+      const back = templates.filter(t => ends(t).from === e.to && ends(t).to === e.from);
+      const same = back.find(t => t.waypoints.join('>') === cur.waypoints.slice().reverse().join('>'));
+      return same || back[0] || null;
+    };
+    const syncSwap = () => {
+      const why = reverseOf() ? '' : (S.routeTemplateSwapNone || 'No route template goes back the other way');
+      if (typeof setButtonWhy === 'function') setButtonWhy(swap, why);
+      else swap.disabled = !!why;
+    };
+    swap.addEventListener('click', () => {
+      if (swap.getAttribute('aria-disabled') === 'true') return;
+      const back = reverseOf();
+      if (!back) return;
+      setTo(back);
+      from.sel.dispatchEvent(new Event('change'));
+      updateDetails();
+    });
+    const routeRow = pairRow(from.row, swap, to.row);
+    routeRow.classList.add('route-template-pair-swap');
 
     const speedRow = document.createElement('label');
     speedRow.className = 'route-template-row';
@@ -3708,7 +3752,14 @@ function showRouteTemplatesModal() {
       desc.hidden = !desc.textContent;
     };
     select.addEventListener('change', updateDetails);
+    // Remember the choice on every change, and keep the swap button's state in step.
+    const remember = () => {
+      try { if (select.value) localStorage.setItem(LAST_KEY, select.value); } catch (e) { /* storage off */ }
+      syncSwap();
+    };
+    select.addEventListener('change', remember);
     updateDetails();
+    syncSwap();
 
     apply.onclick = async () => {
       const template = selectedTemplate();
