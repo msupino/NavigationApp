@@ -54,6 +54,13 @@
   function refreshAtcRadioFeature() {
     const on = offered();
     opener.hidden = !on;
+    // Off, the slot stays reserved (no layout shift when the gist turns it on) but moves to the
+    // top of the column (ui.js orderMapControls), where its empty gap can overflow unseen.
+    const wrap = opener.parentNode;
+    if (wrap && wrap.classList) {
+      wrap.classList.toggle('atc-fab-off', !on);
+      if (typeof orderMapControls === 'function') orderMapControls(wrap.parentNode);
+    }
     if (!on) stop();
   }
 
