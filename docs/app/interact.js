@@ -492,7 +492,7 @@ function hitAirfieldMarker(px, py) {
 function hitAirfieldMarkerCandidates(px, py) {
   const hits = [];
   if (!showAirfields || !airfields || !airfields.length || !layerShownAtZoom('airfieldMinZoom')) return hits;
-  const r = tune('airfieldMarkerRadiusPx') * symbolZoomScale() + tune('hitWaypointExtraPx');
+  const r = tune('airfieldMarkerRadiusPx') * symbolZoomScale() * chartZoomOutScale() + tune('hitWaypointExtraPx');
   for (let i = airfields.length - 1; i >= 0; i--) {
     if (typeof routePointOnlyInHiddenDirection === 'function' &&
         routePointOnlyInHiddenDirection(airfields[i])) continue;
@@ -508,7 +508,7 @@ function hitNavWpMarker(px, py) {
 function hitNavWpMarkerCandidates(px, py) {
   const hits = [];
   if (!showNavWP || !navWP || !navWP.length || !layerShownAtZoom('navWpMinZoom')) return hits;
-  const r = tune('reportingPointRadiusPx') * symbolZoomScale() + tune('hitWaypointExtraPx');
+  const r = tune('reportingPointRadiusPx') * symbolZoomScale() * chartZoomOutScale() + tune('hitWaypointExtraPx');
   for (let i = navWP.length - 1; i >= 0; i--) {
     if (typeof routePointOnlyInHiddenDirection === 'function' &&
         routePointOnlyInHiddenDirection(navWP[i])) continue;
