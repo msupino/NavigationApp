@@ -10966,6 +10966,16 @@ function showToast(msg, opts) {
   const el = document.createElement('div');
   el.className = 'toast' + (o.blink ? ' toast-blink' : '');
   el.textContent = text;
+  // A toast that leads somewhere (opts.onClick): tappable, and reachable by keyboard. Tapping
+  // it does the thing and dismisses it. Every other toast stays click-through.
+  if (typeof o.onClick === 'function') {
+    el.classList.add('toast-action');
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    const go = () => { dismiss(el); try { o.onClick(); } catch (e) { /* the target failed: the toast still goes */ } };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  }
   st.appendChild(el);
   const live = [...st.children].filter(t => t.classList.contains('show'));
   while (live.length >= TOAST_MAX) dismiss(live.shift());

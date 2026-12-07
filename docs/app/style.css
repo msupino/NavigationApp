@@ -7162,6 +7162,9 @@ body.theme-light .overlay-loading {
   pointer-events: none;
 }
 .toast.show { opacity: 1; }
+/* A toast that opens something (showToast's onClick): it takes taps, the rest stay click-through. */
+.toast.toast-action.show { pointer-events: auto; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.toast.toast-action:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
 /* A message is read now; the bottom chips that only describe the map wait behind it. They
    share its band at the bottom of a phone, and two dark pills one on the other read as one
    broken one. They come back the moment the message goes. */
@@ -11365,3 +11368,20 @@ body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale
 /* Each weather chart's own "Valid time" row: the label stays on one line beside its select. */
 #toolbar .tb-group-box .navtoggle.tb-wx-time { align-items: center; }
 #toolbar .tb-wx-time > span { white-space: nowrap; }
+
+/* Settings -> Pilot (app/pilot.js): label / input rows, a state chip beside each date. */
+.pilot-settings-body { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 10px; align-items: center; padding: 4px 2px; max-width: 520px; }
+.pilot-field { display: contents; }
+.pilot-field-k { font-size: 13px; }
+.pilot-settings-body input[type="text"], .pilot-settings-body input[type="date"], .pilot-settings-body select { min-height: 32px; font-size: 14px; box-sizing: border-box; width: 100%; }
+body.deck-on .pilot-settings-body input, body.deck-on .pilot-settings-body select { min-height: 44px; }
+.pilot-ratings { display: flex; flex-wrap: wrap; gap: 4px 14px; grid-column: span 2; }
+.pilot-ratings label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+body.deck-on .pilot-ratings label { min-height: 44px; }
+.pilot-chip { font-size: 12px; white-space: nowrap; color: #7fcf8a; min-width: 1em; }
+.pilot-chip-soon { color: #f0b44c; }
+.pilot-chip-expired { color: #ff9ea1; font-weight: 600; }
+body.theme-light .pilot-chip { color: #1e7a2e; }
+body.theme-light .pilot-chip-soon { color: #8a5a00; }
+body.theme-light .pilot-chip-expired { color: #c0392b; }
+.pilot-note { grid-column: 1 / -1; font-size: 12px; opacity: 0.8; margin: 6px 0 0; line-height: 1.4; }
