@@ -22,7 +22,10 @@ const DOCS = path.join(ROOT, 'docs');
 // runs when that window is opened, not at boot). 512.0 KB on 2026-11-17 after the Google Play
 // compliance work (the independence point in the launch notice and its in-app Terms/Privacy
 // overlay, both of which load at boot in disclaimer.js). Raised to leave ~1.5% of room again.
-const CRITICAL_PATH_BUDGET_KB = 520;
+// 520.3 KB on 2026-12-06 with the IFR Airways layer (#3128): its toggle, tunables and EN/HE
+// inspector strings load at boot (~1 KB); the layer's code and data are deferred. 524 leaves
+// ~0.7% of room -- the next raise should come with a trim.
+const CRITICAL_PATH_BUDGET_KB = 524;
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

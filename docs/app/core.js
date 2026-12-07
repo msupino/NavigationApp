@@ -412,6 +412,12 @@ NavAid.tuningDefaults = {
   symbolScaleSmallest: { value: 1, min: 0.3, max: 1, step: 0.05, label: 'Chart symbols: size when zoomed out (1 = always full size)' },
   symbolScaleMinZoom: { value: 8, min: 4, max: 14, step: 1, label: 'Chart symbols: zoom at or below which they are smallest' },
   symbolScaleFullZoom: { value: 11, min: 5, max: 16, step: 1, label: 'Chart symbols: zoom from which they are full size' },
+  // Chart label text grows as the pilot zooms in (Display -> "Text grows with zoom"): the size
+  // times rate^(zoom - ref), never below 1 (zoomed out it stays the tuned size) and at most max.
+  // Gentle on purpose: the map doubles every step, text that kept pace would cover the chart.
+  mapTextZoomRate: { value: 1.15, min: 1, max: 1.5, step: 0.05, label: 'Map text: growth per zoom step when zoomed in (1 = off)' },
+  mapTextZoomRef: { value: 10, min: 6, max: 14, step: 1, label: 'Map text: zoom from which it starts to grow' },
+  mapTextZoomMax: { value: 1.6, min: 1, max: 3, step: 0.1, label: 'Map text: largest growth from zooming in (x)' },
   airfieldMinZoom: { value: 0, min: 0, max: 16, step: 1, label: 'Airfields: hide below this zoom (0 = never)' },
   navWpMinZoom: { value: 0, min: 0, max: 16, step: 1, label: 'Reporting points: hide below this zoom (0 = never)' },
   vorMinZoom: { value: 0, min: 0, max: 16, step: 1, label: 'VOR stations: hide below this zoom (0 = never)' },
@@ -760,6 +766,7 @@ NavAid.tuningDefaults = {
   // this opacity. One slider drives them all, so one default sits behind it; it was six copies
   // of the same hard-coded 0.6 with no way to change it short of editing the source.
   overlayOpacity: { value: 0.8, min: 0.2, max: 1, step: 0.05, label: 'Overlay plate opacity' },
+  wxOpacity: { value: 0.6, min: 0.2, max: 1, step: 0.05, label: 'Weather-chart overlays opacity (wind/temperature and SIGWX; no slider in the menu)' },
   imsPwxOpacity: { value: 0.6, min: 0.2, max: 1, step: 0.05, label: 'IMS PWX overlay default opacity' },
   imsPwxLatOffset: { value: 0.005, min: -0.5, max: 0.5, step: 0.005, label: 'IMS PWX overlay latitude nudge (°)' },
   imsPwxLngOffset: { value: -0.015, min: -0.5, max: 0.5, step: 0.005, label: 'IMS PWX overlay longitude nudge (°)' },
@@ -1280,6 +1287,16 @@ NavAid.tuningDefaults = {
   airspaceLineWidthPx: { value: 1.6, min: 0.5, max: 6, step: 0.1, label: 'Airspace outline width (px)' },
   airspaceLabelMinZoom: { value: 9, min: 5, max: 14, step: 1, label: 'Airspace labels appear at zoom' },
   airspaceLabelFontPx: { value: 12, min: 7, max: 24, step: 1, label: 'Airspace label size (px)' },
+  defaultShowAirways: { value: false, type: 'bool', label: 'Default: show airways (IFR)' },
+  airwayColor: { value: '#3a6fd8', type: 'color', label: 'Airway line color' },
+  airwayLineWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.1, label: 'Airway line width (px)' },
+  airwayConditionalDashPx: { value: 6, min: 1, max: 30, step: 1, label: 'Conditional airway dash (px)' },
+  airwayConditionalGapPx: { value: 4, min: 1, max: 30, step: 1, label: 'Conditional airway gap (px)' },
+  airwayArrowPx: { value: 8, min: 3, max: 24, step: 1, label: 'One-way airway arrow size (px)' },
+  airwayArrowLabelOffsetPx: { value: 12, min: 0, max: 40, step: 1, label: 'Label offset below a one-way arrow (px)' },
+  airwayLabelMinZoom: { value: 8, min: 5, max: 14, step: 1, label: 'Airway designators appear at zoom' },
+  airwayLimitsMinZoom: { value: 10, min: 5, max: 14, step: 1, label: 'Airway limits appear at zoom' },
+  airwayHitPx: { value: 10, min: 4, max: 30, step: 1, label: 'Airway tap tolerance (px)' },
   daWarnAboveElevFt: { value: 2000, min: 500, max: 6000, step: 100,
     label: 'Flag density altitude this far above the field (ft)' },
   daMetarMaxAgeMin: { value: 90, min: 15, max: 360, step: 5,
@@ -1369,6 +1386,9 @@ NavAid.tuningGroups = [
   { name: 'Airspace', keys: ['defaultShowAirspace', 'airspaceProhibitedColor', 'airspaceRestrictedColor',
     'airspaceTmaColor', 'airspaceCtrColor', 'airspaceFillAlpha', 'airspaceLineWidthPx', 'airspaceLabelMinZoom',
     'airspaceLabelFontPx'] },
+  { name: 'Airways', keys: ['defaultShowAirways', 'airwayColor', 'airwayLineWidthPx', 'airwayConditionalDashPx',
+    'airwayConditionalGapPx', 'airwayArrowPx', 'airwayArrowLabelOffsetPx', 'airwayLabelMinZoom',
+    'airwayLimitsMinZoom', 'airwayHitPx'] },
   { name: 'ATC radio', keys: ['featureAtcIlEmbed'] },
   { name: 'Live traffic', keys: ['featureLiveTraffic', 'defaultShowTraffic', 'trafficApiUrl', 'trafficViewUrl', 'trafficWebApiUrl', 'trafficRadiusNm',
     'trafficRefreshSec', 'trafficFailsBeforeWarn', 'trafficTimeoutSec', 'trafficStaleSec', 'trafficDropSec', 'trafficIconPx', 'trafficGroundKt', 'trafficGroundBelowFt', 'trafficGroundScale', 'trafficGroundAlpha', 'trafficGroundLabelZoom', 'trafficArrowColor',
@@ -1382,7 +1402,7 @@ NavAid.tuningGroups = [
   { name: 'Satellite', keys: ['satellitePreviewZoom', 'satelliteExpandedZoom', 'satelliteMinZoom', 'satelliteMaxZoom', 'satelliteChartOverscale', 'satelliteAtsNativeZoom', 'satellitePreviewWidthPx', 'satellitePreviewHeightPx', 'satellitePreviewMaxWidthPx', 'satelliteMarkerRadiusPx', 'satelliteMarkerColor', 'satelliteMarkerWeightPx', 'satelliteMarkerAlpha'] },
   { name: 'Go-to marker', keys: ['gotoMarkerColor', 'gotoMarkerFillColor', 'gotoMarkerRadiusPx', 'gotoMarkerWeightPx', 'gotoMarkerFillAlpha'] },
   { name: 'Map buttons', keys: ['mapCtrlLeftEdgePx', 'mapCtrlRightEdgePx'] },
-  { name: 'Map label zoom', keys: ['airfieldLabelMinZoom', 'navWpLabelMinZoom', 'vorLabelMinZoom'] },
+  { name: 'Map label zoom', keys: ['airfieldLabelMinZoom', 'navWpLabelMinZoom', 'vorLabelMinZoom', 'mapTextZoomRate', 'mapTextZoomRef', 'mapTextZoomMax'] },
   { name: 'Wind', keys: ['windDir', 'windSpeed'] },
   { name: 'Magnifier', keys: ['magBaselineZoom', 'magMaxExp'] },
   { name: 'Behaviour', keys: ['undoLimit', 'rotDragPx', 'touchDragPx', 'shareMaxWaypoints', 'commChangeSnapPx', 'originResnapArmPx', 'bootLogoMinMs'] },
@@ -1422,7 +1442,7 @@ NavAid.tuningGroups = [
   { name: 'LSA bubbles', keys: ['lsaLineWidthPx', 'lsaHighlightWidthPx', 'lsaLabelFontPx', 'lsaMetaFontPx', 'lsaLabelMinZoom', 'lsaAreaFillColor', 'lsaAreaFillAlpha', 'lsaWeekendFillColor', 'lsaWeekendFillAlpha', 'lsaHighlightFillAlpha', 'lsaLegendFillAlpha', 'lsaLegendWeekendFillAlpha', 'lsaLegendLineWidthPx'] },
   { name: 'NOTAMs', keys: ['notamColor', 'notamFillAlpha', 'notamLineWidthPx', 'notamRouteWidthPx', 'notamDivertColor', 'featureNotamFreqRows', 'notamDashOnPx', 'notamDashOffPx', 'notamDivertDashOnPx', 'notamDivertDashOffPx', 'notamClosureDashOnPx', 'notamClosureDashOffPx', 'notamClosureExtraWidthPx', 'notamBadgeOffsetPx', 'notamBadgeRadiusPx', 'notamBadgeFillAlpha', 'notamBadgeRingWidthPx', 'notamBadgeFlashRadiusPx', 'notamBadgeFlashWidthPx', 'notamStaleHours'] },
   { name: 'Overlay opacity', keys: ['overlayOpacity'] },
-  { name: 'Weather (IMS)', keys: ['imsPwxOpacity', 'imsPwxLatOffset', 'imsPwxLngOffset', 'imsPwxLatScale', 'imsPwxLngScale', 'imsPwxRotationDeg', 'imsPwxDarkBackdropAlpha', 'imsPwxBackdropBandPct'] },
+  { name: 'Weather (IMS)', keys: ['wxOpacity', 'imsPwxOpacity', 'imsPwxLatOffset', 'imsPwxLngOffset', 'imsPwxLatScale', 'imsPwxLngScale', 'imsPwxRotationDeg', 'imsPwxDarkBackdropAlpha', 'imsPwxBackdropBandPct'] },
   { name: 'SIGWX overlay', keys: ['sigwxOpacity', 'sigwxLatOffset', 'sigwxLngOffset', 'sigwxLatScale', 'sigwxLngScale', 'sigwxRotationDeg', 'sigwxWhiteKnockout', 'sigwxKnockoutSat', 'sigwxCoastWidthPx', 'sigwxCoastColor', 'sigwxCoastAlpha', 'sigwxTblOpacity', 'sigwxTblLatOffset', 'sigwxTblLngOffset', 'sigwxTblScale', 'sigwxLegendTopLat', 'sigwxLegendWestLng', 'sigwxLegendWidthDeg', 'sigwxLegendStepDeg', 'sigwxLegendGapPct', 'sigwxLegendSquare', 'sigwxPaperColor'] },
   // Wind-field render params + grid + defaults. The altitude/time/opacity
   // sliders are live menu controls; their defaults live here.
@@ -1528,6 +1548,36 @@ function tune(key) {
   if (spec.type === 'text') return typeof v === 'string' ? v : spec.value;
   return Number.isFinite(v) ? v : spec.value;
 }
+
+// How much zooming in has grown the chart labels: rate^(zoom - ref), clamped to 1..max, so
+// zoomed out the text keeps its tuned size and zoomed in it grows gently up to a cap. 1 when
+// the pilot switched it off (Display -> "Text grows with zoom").
+function mapTextZoomFactor() {
+  if (typeof mapTextZoomOn !== 'undefined' && !mapTextZoomOn) return 1;
+  if (typeof map !== 'object' || !map || !map.getZoom) return 1;
+  const rate = Number(tune('mapTextZoomRate')), max = Number(tune('mapTextZoomMax'));
+  if (!(rate > 1) || !(max > 1)) return 1;
+  const f = Math.pow(rate, map.getZoom() - Number(tune('mapTextZoomRef')));
+  return Number.isFinite(f) ? Math.max(1, Math.min(max, f)) : 1;
+}
+// The whole factor on the chart labels: the pilot's Display -> "Map text size" times the zoom
+// growth (withZoom false leaves that out, for a label with its own). A print keeps 1 -- both
+// are for reading a screen.
+function mapTextFactor(withZoom) {
+  if (NavAid.printOverride) return 1;
+  const k = (typeof mapTextScale === 'number' && Number.isFinite(mapTextScale)) ? mapTextScale : 1;
+  return withZoom === false ? k : k * mapTextZoomFactor();
+}
+// A chart label's font size in px: its tunable times mapTextFactor(). The tunable itself is
+// left alone, so the tuning panel and its resets keep reading the real number.
+function mapTextPx(key, withZoom) {
+  const px = tune(key);
+  const k = mapTextFactor(withZoom);
+  return k === 1 ? px : Math.round(px * k);
+}
+window.mapTextPx = mapTextPx;
+window.mapTextFactor = mapTextFactor;
+window.mapTextZoomFactor = mapTextZoomFactor;
 
 // Keep two draggable panels readable. The caller supplies the moving panel's
 // desired top-left; this returns the nearest in-viewport position that does not
@@ -1803,6 +1853,11 @@ window.S = Object.assign({
   sliderStandardSuffix: '(standard)',
   tbWpSize: 'Waypoint size',                        // Display slider label
   tbWpSizeTitle: 'Waypoint circle and name size',
+  tbMapTextSize: 'Map text size',                  // Display slider label
+  tbMapTextSizeTitle: 'Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM and SIGMET tags, wind. Screen only; a print keeps the standard size',
+  tbMapTextZoom: 'Text grows with zoom',            // Display checkbox under Map text size
+  tbMapTextZoomNow: '×{f} at this zoom',           // readout beside the switch: what the current zoom adds
+  tbMapTextZoomTitle: 'Zooming in makes the text on the map gradually larger, up to a limit; zoomed out it keeps its size. Screen only; a print keeps the standard size',
   tbNavWpSource: 'Nav waypoints from',
   tbNavWpSourceTitle: 'Which chart the nav waypoints, comm changes and leg altitudes come from. Follow chart uses the base layer, and falls back to CVFR on Satellite / OSM / Navigation.',
   tbNavWpSourceFollow: 'Follow chart',
@@ -1815,9 +1870,7 @@ window.S = Object.assign({
   tbImsPwxLevel: 'Level',
   tbImsPwxTime: 'Valid time',
   tbWxTime: 'Valid time',
-  tbWxTimeTitle: 'Valid time (Zulu) — shared by the wind/temp and SIGWX charts',
-  tbWxOpacity: 'Chart opacity',
-  tbWxOpacityTitle: 'Opacity of the weather-chart overlays (shared by wind/temp and SIGWX)',
+  tbWxTimeTitle: 'Valid time (Zulu) of this chart',
   tbImsPwxOpacity: 'Sign opacity',
   tbImsPwxOpacityReset: 'Reset opacity',
   tbImsPwxRun: 'Model run',
@@ -3469,6 +3522,8 @@ window.S = Object.assign({
   tbHeliOpacityTitle: 'Adjust helicopter route overlay opacity',
   tbHeliOpacityReset: 'Reset opacity',
   tbShowIfr: 'Show IFR chart',
+  tbShowAirways: 'Airways (IFR)',
+  tbShowAirwaysTitle: 'ATS routes from the AIP (ENR 3.1): each airway segment with its designator, and at closer zoom its lower–upper limits. Tap a segment for its tracks, levels and unit. Dashed segments are conditional — only by ATC or at published times.',
   tbShowIfrTitle: 'Lay one instrument chart on the map — an ILS or RNP approach, a SID, a STAR. Only the sheets the CAA draws to scale, with a graticule to place them by, are offered; the schematic ones stay in Charts, where they read properly.',
   tbIfrSheet: 'Which chart',
   tbIfrOpacity: 'Chart opacity',
@@ -3663,6 +3718,20 @@ window.S = Object.assign({
   trafficUnavailable: 'Live traffic unavailable',
   trafficLost: (s) => 'Live traffic lost — no update for ' + s + ' s',
   airspaceUnavailable: 'Airspace unavailable',
+  airwaysUnavailable: 'Airways unavailable',
+  airwayDistance: 'Distance',
+  airwayLimits: 'Limits',
+  airwayMea: 'Minimum en-route altitude',
+  airwayMeaNone: 'not published',
+  airwayLateral: 'Lateral limits',
+  airwayFlSeries: 'Flight levels',
+  airwayOdd: 'odd',
+  airwayEven: 'even',
+  airwayOneWay: 'One way',
+  airwayUnit: 'Controlling unit',
+  airwayClass: 'Airspace class',
+  airwayRemarks: 'Remarks',
+  airwaySource: 'Source',
   trafficTitle: 'Traffic',
   trafficFollow: 'Follow aircraft',
   // A NavAid pilot's inspector (the NavAid pilots layer): read like an ADS-B aircraft.
@@ -4292,6 +4361,7 @@ var showAirfields = true;   // Israeli airfields overlay (default on)
 var showVorStations = true; // VOR/DME station overlay (default on)
 var showLsaBubbles = true;  // LSA airspace bubbles overlay (Low Alt layer; default on)
 var showAirspace = false;   // prohibited / restricted / TMA from the AIP (Extra layers)
+var showAirways = false;    // ATS routes from the AIP ENR 3.1 (Airspace group)
 var showAirmet = false;     // IMS Tel Aviv FIR AIRMET hazard areas (Extra layers)
 // Auto-route on the MAP: adding a reporting point extends the route along the published
 // corridor between it and the previous point, instead of a straight line. CVFR only for
@@ -4370,6 +4440,8 @@ var yellowAlpha = 0.5;    // opacity of waypoint label backgrounds (Label-opacit
 // tune key `kiteNoteAlpha` (see tuningDefaults), read via tune() in draw.js.
 var wpSize = 1;             // waypoint name / number text size scale
 var legArrowSize = 1;       // leg arrow (rectangle+triangle) size scale
+var mapTextScale = 1;       // chart label text scale (weather, airspace, airfields, VORs), Display -> Map text size
+var mapTextZoomOn = true;   // the chart labels also grow as the map zooms in (Display -> Text grows with zoom)
 var minuteMarkerSize = 1;   // minute marks (ticks and numbers) size scale, Display -> Minute markers
 var legLineWidth = 0.5;     // leg route line width scale (0.5 ≈ 1.75 px of the 3.5 px route width)
 var driftLineWidth = 1;     // drift reference line width scale (1 = default 1.5 px)

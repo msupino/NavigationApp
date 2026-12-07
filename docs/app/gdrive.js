@@ -390,6 +390,7 @@ const GDRIVE_SETTINGS_KEYS = [
   'navaid.autoRecord',
   'navaid.showTraffic',
   'navaid.showAirspace',
+  'navaid.showAirways',
   'navaid.showAirmet',
   'navaid.showSigmet',
   // sizes / widths / opacities
@@ -397,7 +398,7 @@ const GDRIVE_SETTINGS_KEYS = [
   // range changed, and the old name has not been written since — so this list was
   // syncing a dead key and leaving the live one behind.
   'navaid.legArrowSize', 'navaid.legLineWidth3', 'navaid.driftLineWidth2',
-  'navaid.wpSize', 'navaid.legArrowAlpha', 'navaid.yellowAlpha',
+  'navaid.wpSize', 'navaid.legArrowAlpha', 'navaid.yellowAlpha', 'navaid.mapTextScale', 'navaid.mapTextZoom',
   // Colours picked in the Display menu. Written by wireColorPicker with the key
   // passed as an ARGUMENT, which is exactly why the drift guard could not see
   // them and they sat unsynced.
@@ -406,7 +407,6 @@ const GDRIVE_SETTINGS_KEYS = [
   'navaid.trainingOpacity',
   'navaid.cvfrOpacity', 'navaid.heliOpacity', 'navaid.circuitOpacity',
   'navaid.plateOpacity', 'navaid.ifrOpacity', 'navaid.commfailOpacity', 'navaid.mapOpacity.v2',
-  'navaid.wxOpacity',   // one slider fades both the PWX and SIGWX overlays
   // flight-plan columns, aircraft profile, user data corrections
   'navaid.fpColumns', 'navaid.aircraft', 'navaid.aircraftProfiles', 'navaid.airfieldFreqOverrides',
   'navaid.commFreqOverrides', 'navaid.overlayBoundsOverrides',

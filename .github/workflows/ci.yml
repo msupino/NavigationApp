@@ -212,6 +212,13 @@ jobs:
         run: |
           python3 -m pip install -r scripts/requirements-georef.txt
           python3 -m unittest scripts/test_georef_plate.py
+          python3 scripts/cvfr-sign-check.py --selftest
+
+      - name: Validate airways extractor (AIP ENR 3.1)
+        run: |
+          command -v pdftotext >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; }
+          python3 -m unittest scripts/test_extract_ats_routes.py
+          python3 scripts/extract-ats-routes.py --check
 
       - name: JS syntax check (node --check)
         run: |

@@ -1,7 +1,7 @@
 // @ts-check
 // Scrubbing the map clock forward must never walk the weather backwards.
 //
-// Two rules used to meet at live. At the live end the shared dropdown chose the valid time
+// Two rules used to meet at live. At the live end the dropdown chose the valid time
 // NEAREST now; one step off live handed over to followInstant, which took the newest sheet
 // issued at or BEFORE the hour. With a feed that publishes every six hours those disagree by
 // a whole interval, so stepping the clock forward one hour moved the chart back six:
@@ -56,7 +56,8 @@ async function boot(page, layerCb) {
   await page.route(/ims-data\/ims\/pwx\.json/, r => r.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify(PWX) }));
   await page.goto('?lang=en&nogist');
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length >= 6);
+  await page.waitForFunction(() => document.querySelectorAll('#sigwx-time option').length >= 5
+    && document.querySelectorAll('#ims-pwx-time option').length >= 5);
   for (const id of [].concat(layerCb)) {
     await page.evaluate((cbId) => {
       const cb = document.getElementById(cbId);
@@ -67,6 +68,7 @@ async function boot(page, layerCb) {
 }
 
 // Walk the slider and report the sheet at each hour, with whether the map is stamped.
+// `chart` is the SIGWX sheet, `pwx` the wind/temp one: each chart has its own valid time.
 const walk = (page, hours) => page.evaluate((hh) => {
   const out = [];
   for (const h of hh) {
@@ -74,7 +76,8 @@ const walk = (page, hours) => page.evaluate((hh) => {
     s.value = String(h);
     s.dispatchEvent(new Event('input'));
     const wm = document.getElementById('weather-unavailable-watermark');
-    out.push({ h, chart: document.getElementById('wx-time').value, stamped: !!(wm && !wm.hidden) });
+    out.push({ h, chart: document.getElementById('sigwx-time').value,
+      pwx: document.getElementById('ims-pwx-time').value, stamped: !!(wm && !wm.hidden) });
   }
   return out;
 }, hours);
@@ -109,11 +112,14 @@ test('scrubbing does not land the layer on an hour it cannot draw', async ({ pag
   expect(rows.some(r => r.chart === '21/06/2026|12:00')).toBe(false);
 });
 
-test('with both layers on it stays on hours they share', async ({ page }) => {
+test('with both layers on, each moves within its own sheets and neither is stamped', async ({ page }) => {
   await boot(page, ['ims-pwx-cb', 'sigwx-ov-cb']);
   const rows = await walk(page, [0, 1, 3, 6, 9, 12]);
-  const shared = ['21/06/2026|18:00', '22/06/2026|00:00', '22/06/2026|03:00'];
-  for (const r of rows) expect(shared, 'at +' + r.h + 'h').toContain(r.chart);
+  const key = t => t.day + '|' + t.valid;
+  for (const r of rows) {
+    expect(SIGWX.times.map(key), 'SIGWX at +' + r.h + 'h').toContain(r.chart);
+    expect(PWX.levels[0].times.map(key), 'PWX at +' + r.h + 'h').toContain(r.pwx);
+  }
   expect(rows.filter(r => r.stamped)).toEqual([]);
 });
 
@@ -122,5 +128,5 @@ test('the sheet for an hour is the nearest one, not the last one issued before i
   // 16:00Z is two hours from the 18:00 sheet and four from the 12:00 one. A pilot planning to
   // be airborne at 16:00 wants the forecast either side of them, not the one already stale.
   const rows = await walk(page, [1]);
-  expect(rows[0].chart).toBe('21/06/2026|18:00');
+  expect(rows[0].pwx).toBe('21/06/2026|18:00');
 });

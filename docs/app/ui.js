@@ -984,6 +984,7 @@ function syncMapControlClearance() {
   let left = Infinity, right = -Infinity, leftLow = Infinity;
   for (const el of corner.children) {
     if (el.offsetParent === null || getComputedStyle(el).position === 'absolute') continue;   // readouts sit beside, not in, the column
+    if (el.classList.contains('atc-fab-off')) continue;     // the ATC slot while off: empty, nothing to clear
     const r = el.getBoundingClientRect();
     if (!r.width) continue;
     left = Math.min(left, r.left); right = Math.max(right, r.right);
@@ -1020,6 +1021,9 @@ function syncMapControlClearance() {
 function orderMapControls(corner) {
   if (!corner) return;
   const rank = (el) => {
+    // The ATC slot while the feature is off is an empty, reserved gap: at the top of the column,
+    // so on a short screen it is what overflows, not the voice button (reported).
+    if (el.classList && el.classList.contains('atc-fab-off')) return -1;
     for (let i = 0; i < MAP_CONTROL_ORDER.length; i++) {
       if (el.classList && el.classList.contains(MAP_CONTROL_ORDER[i])) return i;
     }
@@ -1490,6 +1494,11 @@ atcRadioCtrl.onAdd = function () {
   });
   wrap.appendChild(b);
   // The wrapper reserves its slot from first paint; the phase-2 feature gate hides only the button.
+  // Off (the default), the empty slot ranks at the top of the column from the start, so the
+  // radio module arriving later moves nothing.
+  const on = typeof tune === 'function' && tune('featureAtcIlEmbed') === true;
+  wrap.classList.toggle('atc-fab-off', !on);
+  b.hidden = !on;
   L.DomEvent.disableClickPropagation(wrap);
   L.DomEvent.disableScrollPropagation(wrap);
   return wrap;
@@ -1686,7 +1695,7 @@ editColCtrl.addTo(map);
 // select, each layer's checkbox -- so the gist, the APK-only rules and each layer's own loading
 // stay in one place, and the popover reads them again each time it opens. A layer the gist has
 // taken away is not offered; one this device cannot show is dimmed, saying why.
-const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'traffic-cb', 'plate-enabled-cb'];
+const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'traffic-cb', 'plate-enabled-cb'];
 function quickLayersOpen() { return !!document.getElementById('quick-layers'); }
 function closeQuickLayers() {
   const p = document.getElementById('quick-layers');
@@ -4724,7 +4733,14 @@ window.parseSearchLatLng = parseSearchLatLng;
 function searchPhraseMatches(phrase) {
   const p = String(phrase || '').trim();
   if (!/\s/.test(p)) return false;
-  const up = p.toUpperCase();
+  return searchNameContains(p);
+}
+window.searchPhraseMatches = searchPhraseMatches;
+
+// True when some point's name (Hebrew, English or code) contains this text.
+function searchNameContains(text) {
+  const up = String(text || '').trim().toUpperCase();
+  if (!up) return false;
   const has = (s) => s != null && String(s).toUpperCase().indexOf(up) >= 0;
   const lists = [
     typeof navWP !== 'undefined' ? navWP : null,
@@ -4733,13 +4749,24 @@ function searchPhraseMatches(phrase) {
   ];
   return lists.some(l => Array.isArray(l) && l.some(w => w && (has(w.he) || has(w.en) || has(w.name))));
 }
-window.searchPhraseMatches = searchPhraseMatches;
+
+// A leg is written with a dash between its points -- "LLOV–SIZFN" in our notes and PRs,
+// "LLOV-SIZFN" when typed -- and that searched as one unknown word. A dash between points now
+// reads as a space, so it finds what "LLOV SIZFN" finds. A name that has a dash in it
+// ("Beer-Sheba", אילת-רמון) is kept whole. Coordinates are read from the raw text instead.
+const SEARCH_DASH = /\s*[-\u2010-\u2015\u2212]+\s*/g;
+function searchQueryText(raw) {
+  const s = String(raw || '').trim();
+  if (!/[-\u2010-\u2015\u2212]/.test(s) || searchNameContains(s)) return s;
+  return s.replace(SEARCH_DASH, ' ').trim();
+}
+window.searchQueryText = searchQueryText;
 
 function runSearch() {
   // Leading and trailing spaces mean nothing. A trailing one used to mean "token accepted"
   // and closed the dropdown -- but a phone keyboard's autocomplete and dictation add a space
   // after every word, so "SHARO " showed nothing and Enter had nothing to take (reported).
-  const qRaw = wpSearch.value.trim();
+  const qRaw = searchQueryText(wpSearch.value);
   let multi = /\s/.test(qRaw);
   let lastToken = multi ? (qRaw.split(/\s+/).pop() || '') : qRaw;
   // A name with spaces in it is searched whole, as one query (see searchPhraseMatches).
@@ -4747,7 +4774,7 @@ function runSearch() {
   if (multi && !lastToken) { closeSearch(); return; }
   // A coordinate is read whole -- it has spaces in it, and the token logic below would see
   // "N32 30 E035 00" as a route of four waypoints.
-  const coord = parseSearchLatLng(qRaw);
+  const coord = parseSearchLatLng(wpSearch.value);
   if (coord) { showCoordinateHit(coord); return; }
   const q = lastToken.toUpperCase();
   if (!q) { closeSearch(); return; }
@@ -4911,7 +4938,7 @@ function runSearch() {
         // Replace just the last token with the canonical code — keeps the
         // typed route in a single stable identifier set. Trailing
         // space primes the next autocomplete.
-        const parts = wpSearch.value.split(/\s+/);
+        const parts = searchQueryText(wpSearch.value).split(/\s+/);
         parts[parts.length - 1] = w.name;
         wpSearch.value = parts.join(' ') + ' ';
         wpSearch.focus();
@@ -5008,9 +5035,10 @@ wpSearch.addEventListener('keydown', e => {
     // name with spaces in it (searchPhraseMatches), which takes its first hit like any name.
     // A single token with trailing whitespace must still let Enter pick
     // the highlighted dropdown suggestion.
-    if (raw.split(/\s+/).filter(Boolean).length >= 2 && !searchPhraseMatches(raw)) {
+    const route = searchQueryText(raw);
+    if (route.split(/\s+/).filter(Boolean).length >= 2 && !searchPhraseMatches(route)) {
       e.preventDefault();
-      buildRouteFromQuery(raw);
+      buildRouteFromQuery(route);
       return;
     }
     const first = wpResults.querySelector('.wp-search-item');
@@ -10626,6 +10654,25 @@ if (airspaceCb) {
   };
 }
 
+// --- Airways (AIP ENR 3.1) toggle (Airspace group) ---
+const AIRWAYS_KEY = 'navaid.showAirways';
+try {
+  const stored = lsGet(AIRWAYS_KEY);
+  if (stored !== null) window.showAirways = stored === '1';
+  else if (typeof tune === 'function') window.showAirways = tune('defaultShowAirways') === true;
+} catch (e) { /* storage unavailable */ }
+const airwaysCb = document.getElementById('airways-cb');
+if (airwaysCb) {
+  airwaysCb.checked = showAirways;
+  airwaysCb.onchange = e => {
+    window.showAirways = e.target.checked;
+    try { localStorage.setItem(AIRWAYS_KEY, showAirways ? '1' : '0'); }
+    catch (err) { /* storage unavailable */ }
+    if (showAirways && typeof airwaysWarningReset === 'function') airwaysWarningReset();
+    draw();          // drawAirways() lazy-loads the dataset on the first draw that needs it
+  };
+}
+
 // --- SIGMET overlay toggle (Extra layers) -------------------------------
 // The SIGMET areas the feed gives as polygons, drawn dashed in their hazard colour. Off by
 // default (the feed covers the neighbouring FIRs too); the list's "show on map" turns it on.
@@ -12244,6 +12291,50 @@ WP_EL.oninput = e => {
   draw();
 };
 
+// Map text size: every chart label drawn on the map (mapTextPx), 1 in the middle-ish of
+// 0.6..2 -- small text was the complaint, so the travel leans towards larger.
+const MAPTEXT_KEY = 'navaid.mapTextScale';
+const MAPTEXT_MIN = 0.6, MAPTEXT_MAX = 2, MAPTEXT_STEP = 0.1;
+try {
+  const v = parseFloat(lsGet(MAPTEXT_KEY));
+  if (!isNaN(v)) window.mapTextScale = Math.max(MAPTEXT_MIN, Math.min(MAPTEXT_MAX, v));
+} catch (e) { /* storage unavailable */ }
+const MAPTEXT_EL = document.getElementById('map-text-size');
+if (MAPTEXT_EL) {
+  MAPTEXT_EL.min = String(MAPTEXT_MIN); MAPTEXT_EL.max = String(MAPTEXT_MAX); MAPTEXT_EL.step = String(MAPTEXT_STEP);
+  MAPTEXT_EL.value = mapTextScale;
+  updateSliderVal(MAPTEXT_EL, sizeSliderVal(mapTextScale));
+  MAPTEXT_EL.oninput = e => {
+    window.mapTextScale = parseFloat(e.target.value);
+    updateSliderVal(e.target, sizeSliderVal(e.target.value));
+    try { localStorage.setItem(MAPTEXT_KEY, String(mapTextScale)); } catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
+// ... and whether that text also grows as the map zooms in (on unless the pilot said no).
+const MAPTEXT_ZOOM_KEY = 'navaid.mapTextZoom';
+try { if (lsGet(MAPTEXT_ZOOM_KEY) === '0') window.mapTextZoomOn = false; } catch (e) { /* storage unavailable */ }
+const MAPTEXT_ZOOM_EL = document.getElementById('map-text-zoom-cb');
+// Beside the switch: how much the current zoom adds on top of the slider (the slider itself
+// keeps the pilot's base size and never moves with the zoom). Empty while the switch is off.
+function refreshMapTextZoomVal() {
+  const el = document.getElementById('map-text-zoom-val');
+  if (!el) return;
+  el.textContent = mapTextZoomOn && typeof mapTextZoomFactor === 'function'
+    ? S.tbMapTextZoomNow.replace('{f}', mapTextZoomFactor().toFixed(2)) : '';
+}
+if (MAPTEXT_ZOOM_EL) {
+  MAPTEXT_ZOOM_EL.checked = mapTextZoomOn;
+  MAPTEXT_ZOOM_EL.onchange = e => {
+    window.mapTextZoomOn = !!e.target.checked;
+    try { localStorage.setItem(MAPTEXT_ZOOM_KEY, mapTextZoomOn ? '1' : '0'); } catch (err) { /* storage unavailable */ }
+    refreshMapTextZoomVal();
+    draw();
+  };
+  refreshMapTextZoomVal();
+  map.on('zoomend', refreshMapTextZoomVal);
+}
+
 const LEGARROW_KEY = 'navaid.legArrowSize';
 // 1.0 sits in the MIDDLE of the travel, not at the start: the range was 1..3, so the
 // shipped size was the smallest available and the slider could only enlarge. 0.2..1.8
@@ -12366,7 +12457,7 @@ if (KITEALPHA_EL) {
   };
   KITEALPHA_EL.parentElement.appendChild(btn);
 }
-['yellow-alpha', 'map-opacity', 'wp-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
+['yellow-alpha', 'map-opacity', 'wp-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
  'mag-zoom', 'windfield-alt']
   .forEach(id => addSliderReset(document.getElementById(id)));
 // Magnetic variation has its own control under the default speed (magvar-mode).
@@ -14285,9 +14376,12 @@ function imsNearestTimeIndex(times) {
   }
   return best;
 }
-// Shared valid-time dropdown for the IMS weather-chart overlays. Wind/temp (PWX)
-// and significant-weather (SIGWX) are both IMS products issued for the same
-// 00/03/06/12/18Z valid times, so one #wx-time dropdown drives both.
+// Valid-time dropdowns for the IMS weather-chart overlays. Wind/temp (PWX) and
+// significant-weather (SIGWX) each have their own (#ims-pwx-time, #sigwx-time): the feeds do
+// not publish the same hours, and one shared dropdown kept landing on an hour only one of
+// them had, stamping the other "unavailable" (the user, Dec 1: "the time selector should
+// show for both charts", then chose separate selectors). makeWxTime builds one; NavWxTime
+// is the pair, for the map clock, which moves both.
 //
 // The option value carries the DAY as well as the valid time ("05/08/2026|18:00"), because
 // the two feeds do not always offer the same days: deduping on the valid string alone let
@@ -14307,9 +14401,7 @@ function wxOptionEpoch(day, valid) {
   return Date.UTC(Y, M, D, +v[1], +v[2]);
 }
 
-const NavWxTime = (function () {
-  const KEY = 'navaid.wxTime';
-  const sel = document.getElementById('wx-time');
+function makeWxTime(sel, KEY) {
   // The pilot's own choice, which nothing may override. Everything else is a default the
   // dropdown is still free to improve as more options arrive: PWX and SIGWX are fetched
   // independently, so seeding once off whichever answered first made RESPONSE ORDER decide
@@ -14601,6 +14693,39 @@ const NavWxTime = (function () {
     onChange: fn => { if (typeof fn === 'function') subs.push(fn); },
   };
   return api;
+}
+// The one shared dropdown kept its pick under navaid.wxTime. Hand it to both, once, so a
+// pilot's earlier choice survives the split, then drop it.
+(function migrateWxTime() {
+  try {
+    const old = lsGet('navaid.wxTime');
+    if (!old) return;
+    for (const k of ['navaid.wxTime.pwx', 'navaid.wxTime.sigwx']) if (!lsGet(k)) localStorage.setItem(k, old);
+    localStorage.removeItem('navaid.wxTime');
+  } catch (e) { /* storage unavailable */ }
+}());
+const NavWxTimePwx = makeWxTime(document.getElementById('ims-pwx-time'), 'navaid.wxTime.pwx');
+const NavWxTimeSigwx = makeWxTime(document.getElementById('sigwx-time'), 'navaid.wxTime.sigwx');
+// The pair, as the map clock sees it: scrubbing and Now move both, and "off live" / the
+// sheet on screen are about the charts that are switched on.
+const NavWxTime = (function () {
+  const parts = [{ t: NavWxTimePwx, cb: 'ims-pwx-cb' }, { t: NavWxTimeSigwx, cb: 'sigwx-ov-cb' }];
+  const on = p => { const c = document.getElementById(p.cb); return !!(c && c.checked); };
+  // "21/06/2026 06:00Z", or both when they differ ("… 06:00Z · … 12:00Z").
+  const text = () => {
+    const shown = parts.filter(on).map(p => p.t.text()).filter(Boolean);
+    return Array.from(new Set(shown)).join(' \u00b7 ');
+  };
+  return {
+    pwx: NavWxTimePwx,
+    sigwx: NavWxTimeSigwx,
+    offLive: () => parts.some(p => on(p) && p.t.offLive()),
+    live: () => { for (const p of parts) p.t.live(); return text(); },
+    followInstant: ms => { for (const p of parts) p.t.followInstant(ms); return text(); },
+    text,
+    onChange: fn => { for (const p of parts) p.t.onChange(fn); },
+    poll: () => Promise.all(parts.map(p => p.t.poll())),   // for tests: re-read both feeds now
+  };
 })();
 
 // --- The map's own clock ----------------------------------------------------
@@ -14776,9 +14901,7 @@ const NavWxTime = (function () {
   // Say which sheet is on screen, reading the shared dropdown rather than moving it.
   function showCharts() {
     if (!charts) return;
-    const sel = document.getElementById('wx-time');
-    const picked = (chartsOn() && sel && sel.selectedIndex >= 0)
-      ? (sel.options[sel.selectedIndex].textContent || '') : '';
+    const picked = chartsOn() ? NavWxTime.text() : '';
     charts.hidden = !picked;
     if (picked) {
       // Label and timestamp are separate runs: "מפות" beside "09/09/2026 18:00Z" ran
@@ -14892,31 +15015,16 @@ const NavWxTime = (function () {
 }());
 
 
-// Shared opacity for the IMS weather-chart overlays — one #wx-opacity slider
-// fades both the wind/temp (PWX) and SIGWX overlays. Single owner: seeds the
-// default / persisted value, drives the label + reset, and notifies both
-// overlays on change.
+// Opacity of the IMS weather-chart overlays (wind/temp PWX and SIGWX). There is no slider in
+// the menu: the value is the gist tunable wxOpacity (default 0.6), read at the point of use, so
+// a value pushed from the gist applies on the next draw. onChange stays for the overlays'
+// wiring; nothing in the page fires it now.
 const NavWxOpacity = (function () {
-  const KEY = 'navaid.wxOpacity';
-  const DEFAULT = 0.6;
-  const sel = document.getElementById('wx-opacity');
-  const valEl = document.getElementById('wx-opacity-val');
-  const reset = document.getElementById('wx-opacity-reset');
-  const value = () => { const v = sel ? parseFloat(sel.value) : NaN; return isNaN(v) ? DEFAULT : v; };
-  const label = () => { if (valEl) valEl.textContent = Math.round(value() * 100) + '%'; };
-  if (sel) {
-    let v = DEFAULT;
-    try { const s = parseFloat(lsGet(KEY)); if (!isNaN(s)) v = s; } catch (e) {}
-    sel.value = String(v); label();
-    sel.addEventListener('input', () => { try { localStorage.setItem(KEY, sel.value); } catch (e) {} label(); });
-  }
-  if (reset && sel) reset.addEventListener('click', () => {
-    sel.value = String(DEFAULT);
-    try { localStorage.setItem(KEY, String(DEFAULT)); } catch (e) {}
-    label();
-    sel.dispatchEvent(new Event('input'));
-  });
-  return { value, onChange: fn => { if (sel) sel.addEventListener('input', fn); } };
+  const value = () => {
+    const v = (typeof tune === 'function') ? Number(tune('wxOpacity')) : NaN;
+    return Number.isFinite(v) && v > 0 ? v : 0.6;
+  };
+  return { value, onChange: () => {} };
 })();
 
 // The shared valid-time selector is the union of the PWX and SIGWX feeds. A time can
@@ -14945,7 +15053,7 @@ const NavWxAvailability = (function () {
     // WHICH valid time has no chart. "Unavailable" alone reads as "this layer is broken",
     // when what it means is "not for the hour you are looking at" -- and the hour is the one
     // thing a pilot can act on, by picking another from the same dropdown.
-    const when = (typeof NavWxTime !== 'undefined' && NavWxTime.text) ? NavWxTime.text() : '';
+    const timeOf = key => (typeof NavWxTime !== 'undefined' && NavWxTime[key]) ? NavWxTime[key].text() : '';
     const keys = ['pwx', 'sigwx'].filter(key => missing.has(key));
     el.replaceChildren(...keys.map(key => {
       const line = document.createElement('span');
@@ -14957,6 +15065,7 @@ const NavWxAvailability = (function () {
       const name = document.createElement('bdi');
       name.textContent = labels[key]();
       line.appendChild(name);
+      const when = timeOf(key);
       if (when) {
         line.appendChild(document.createTextNode(' \u00b7 '));
         const at = document.createElement('bdi');
@@ -14994,7 +15103,7 @@ const NavWxAvailability = (function () {
   const cb = document.getElementById('ims-pwx-cb');
   const controls = document.getElementById('ims-pwx-controls');
   const levelSel = document.getElementById('ims-pwx-level');
-  const timeSel = document.getElementById('wx-time');   // shared with SIGWX
+  const timeSel = document.getElementById('ims-pwx-time');   // this chart's own valid time
   if (!box || !cb || !levelSel || !timeSel || typeof map === 'undefined') return;
 
   let manifest = null;
@@ -15004,7 +15113,7 @@ const NavWxAvailability = (function () {
   const currentLevel = () => (manifest && manifest.levels.find(l => l.level === levelSel.value)) || null;
   const currentTime = () => {
     const lv = currentLevel();
-    return lv && lv.times.find(t => NavWxTime.match(t));
+    return lv && lv.times.find(t => NavWxTimePwx.match(t));
   };
 
   function removeLayer() {
@@ -15022,7 +15131,20 @@ const NavWxAvailability = (function () {
     statusEl.style.display = on ? '' : 'none';
     if (on) statusEl.textContent = S.wxChartLoading || 'Loading chart…';
   };
+  // The model run under the chart. A chart the new run no longer lists is kept from the run
+  // before (scripts/finalize-ims-manifests.mjs carries the one still in force) and names its
+  // own run, so the readout follows the selected chart, not the manifest's newest run.
+  function showRun() {
+    const runEl = document.getElementById('ims-pwx-run');
+    if (!runEl || !manifest) return;
+    const t = currentTime();
+    const r = (t && t.run) || manifest.run || '';
+    if (!/^\d{12}$/.test(r)) return;
+    runEl.textContent = (S.tbImsPwxRun || 'Model run') + ': ' +
+      r.slice(6, 8) + '/' + r.slice(4, 6) + ' ' + r.slice(8, 10) + ':' + r.slice(10, 12) + 'Z';
+  }
   function updateLayer() {
+    showRun();
     if (!cb.checked || !manifest) {
       removeLayer();
       showLoading(false);
@@ -15080,22 +15202,22 @@ const NavWxAvailability = (function () {
     el.style.transform = deg ? (base + ' rotate(' + deg + 'deg)') : base;
   }
   map.on('move zoom zoomend viewreset', applyRotation);
-  // Merge this level's valid times into the shared #wx-time dropdown (deduped;
+  // Merge this level's valid times into the #ims-pwx-time dropdown (deduped;
   // does not clear SIGWX's options). The selection persists in the element.
   // `force` = the pilot just changed level, so landing on a renderable time outranks a
   // pinned one. Only ever moves the shared selection while this overlay is actually on.
   // What this overlay can draw, for prefer(): the level currently selected, and only while
   // the overlay is actually on the map.
-  const drawer = NavWxTime.drawing(
+  const drawer = NavWxTimePwx.drawing(
     () => !!(cb && cb.checked),
     () => { const lv = currentLevel(); return (lv && Array.isArray(lv.times)) ? lv.times : []; });
   function fillTimes(force) {
     const lv = currentLevel();
     if (!lv) return;
-    NavWxTime.ensure(lv.times);
+    NavWxTimePwx.ensure(lv.times);
     // ...then make sure the selection is one THIS level publishes, or the overlay would be
     // removed on a level change despite valid charts being available at the new level.
-    if (cb.checked) NavWxTime.prefer(lv.times, force, drawer);
+    if (cb.checked) NavWxTimePwx.prefer(lv.times, force, drawer);
   }
 
   // Persist the on/off + selections so a reload keeps the overlay as it was.
@@ -15120,7 +15242,7 @@ const NavWxAvailability = (function () {
     updateLayer(); persist();
   });
   levelSel.addEventListener('change', () => { fillTimes(true); updateLayer(); persist(); });
-  NavWxTime.onChange(e => {
+  NavWxTimePwx.onChange(e => {
     updateLayer();
     // A re-seed is not a pilot pin, so it must not be written back as one.
     if (!e || !e.programmatic) persist();
@@ -15130,7 +15252,7 @@ const NavWxAvailability = (function () {
 
   // Apply a (re-)fetched manifest. `first` restores the saved selection only on the
   // initial load; a later re-poll must not drag the pilot's choice around. Returns the
-  // {add, avail} time lists NavWxTime.poll uses (add = the selected level's times, the ones
+  // {add, avail} time lists NavWxTimePwx.poll uses (add = the selected level's times, the ones
   // that belong in the dropdown now; avail = every level's times, so a pinned time at any
   // level still counts as available and is not treated as gone).
   function ingest(m, first) {
@@ -15164,15 +15286,10 @@ const NavWxAvailability = (function () {
         }
       } catch (e) { /* storage unavailable */ }
     }
-    // The shared #wx-time dropdown was seeded to now (Zulu) by NavWxTime.
+    // #ims-pwx-time was seeded to now (Zulu) by NavWxTimePwx.
     updateLayer();
     // Show the model run time (cropped off the chart's bottom band).
-    const runEl = document.getElementById('ims-pwx-run');
-    if (runEl && /^\d{12}$/.test(m.run || '')) {
-      const r = m.run;
-      runEl.textContent = (S.tbImsPwxRun || 'Model run') + ': ' +
-        r.slice(6, 8) + '/' + r.slice(4, 6) + ' ' + r.slice(8, 10) + ':' + r.slice(10, 12) + 'Z';
-    }
+    showRun();
     box.hidden = false;          // reveal the control now that data exists
     const cur = currentLevel();
     return {
@@ -15192,7 +15309,7 @@ const NavWxAvailability = (function () {
       .catch(() => heldTimes());   // no ims-data branch yet / offline → keep the list we have
   }
   fetchPwx(true);
-  NavWxTime.register(() => fetchPwx(false));
+  NavWxTimePwx.register(() => fetchPwx(false));
 })();
 
 // --- IMS SIGWX significant-weather charts (in-app image viewer) ------
@@ -15574,7 +15691,7 @@ window.makeImageZoomable = makeImageZoomable;
   const box = document.getElementById('sigwx-ov');
   const cb = document.getElementById('sigwx-ov-cb');
   const controls = document.getElementById('sigwx-ov-controls');
-  const timeSel = document.getElementById('wx-time');   // shared with wind/temp
+  const timeSel = document.getElementById('sigwx-time');   // this chart's own valid time
   if (!box || !cb || !timeSel || typeof map === 'undefined' || typeof L === 'undefined') return;
   // Three panels of the 1755x1240 IMS chart: the full-width title/valid-time
   // HEADER strip, the left MAP frame, and the right weather TABLE. The MAP and
@@ -15776,9 +15893,9 @@ window.makeImageZoomable = makeImageZoomable;
     });
   }
   function currentTime() {
-    // Resolve by valid string — the shared #wx-time dropdown's option order is
+    // Resolve by valid string — the #sigwx-time dropdown's option order is
     // not this manifest's array order.
-    return manifest && manifest.times.find(t => NavWxTime.match(t));
+    return manifest && manifest.times.find(t => NavWxTimeSigwx.match(t));
   }
   function boundsFrom(B, latOff, lngOff, latSc, lngSc) {
     const cLat = (B.s + B.n) / 2, cLng = (B.w + B.e) / 2;
@@ -15938,20 +16055,19 @@ window.makeImageZoomable = makeImageZoomable;
       return out.data;
     });
   }
-  const drawer = NavWxTime.drawing(
+  const drawer = NavWxTimeSigwx.drawing(
     () => !!(cb && cb.checked),
     () => (manifest && Array.isArray(manifest.times)) ? manifest.times : []);
-  // Merge into the shared #wx-time dropdown (deduped; does not clear PWX's
-  // options).
+  // Merge into the #sigwx-time dropdown (deduped).
   function fillTimes() {
     if (!manifest) return;
-    NavWxTime.ensure(manifest.times);
+    NavWxTimeSigwx.ensure(manifest.times);
     // ...and then claim a time this feed actually publishes, exactly as PWX does. The two
     // feeds do not carry the same hours -- PWX runs three-hourly from the latest model run,
     // SIGWX publishes the prog charts, and the nearest time in the UNION is regularly one
     // only PWX has. Seeding there left this overlay drawing nothing and showing its
     // "unavailable" watermark over a chart it was perfectly able to draw an hour later.
-    if (cb.checked) NavWxTime.prefer(manifest.times, false, drawer);
+    if (cb.checked) NavWxTimeSigwx.prefer(manifest.times, false, drawer);
   }
   const KEY = 'navaid.sigwxOv';
   const persist = () => {
@@ -15968,7 +16084,7 @@ window.makeImageZoomable = makeImageZoomable;
     updateLayer();
     persist();
   });
-  NavWxTime.onChange(e => {
+  NavWxTimeSigwx.onChange(e => {
     updateLayer();
     if (!e || !e.programmatic) persist();     // a re-seed is not a pilot pin
   });
@@ -15976,7 +16092,7 @@ window.makeImageZoomable = makeImageZoomable;
   NavWxOpacity.onChange(() => updateLayer());
 
   // Apply a (re-)fetched manifest. `first` restores persisted state only on the initial
-  // load. Returns {add, avail} for NavWxTime.poll (SIGWX offers one flat time list, so the
+  // load. Returns {add, avail} for NavWxTimeSigwx.poll (SIGWX offers one flat time list, so the
   // two are identical). A re-poll's redraw is driven by poll()'s notify → onChange below.
   function ingest(m, first) {
     if (!m || !Array.isArray(m.times)) return null;
@@ -15990,7 +16106,7 @@ window.makeImageZoomable = makeImageZoomable;
       // Restore persisted state.
       let saved = null;
       try { saved = JSON.parse(lsGet(KEY) || 'null'); } catch (e) { /* */ }
-      // The shared #wx-time dropdown was seeded to now (Zulu) by NavWxTime.
+      // #sigwx-time was seeded to now (Zulu) by NavWxTimeSigwx.
       if (saved && saved.on) {
         cb.checked = true;
         controls.hidden = false;
@@ -16016,7 +16132,7 @@ window.makeImageZoomable = makeImageZoomable;
       .catch(() => heldTimes());   // manifest unreachable → keep the list we have
   }
   fetchSigwx(true);
-  NavWxTime.register(() => fetchSigwx(false));
+  NavWxTimeSigwx.register(() => fetchSigwx(false));
 })();
 
 // --- Default layer visibility ---------------------------------------------
@@ -16076,6 +16192,7 @@ NavAid.defaultVisibilityMap = [
   ['ifr-cb', 'navaid.showIfr', 'defaultShowIfr'],
   ['traffic-cb', 'navaid.showTraffic', 'defaultShowTraffic'],
   ['airspace-cb', 'navaid.showAirspace', 'defaultShowAirspace'],
+  ['airways-cb', 'navaid.showAirways', 'defaultShowAirways'],
 ];
 NavAid.applyDefaultVisibility = function applyDefaultVisibility() {
   if (typeof tune !== 'function') return;

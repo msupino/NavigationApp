@@ -1,0 +1,14 @@
+name = "navaid-feeds"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+
+# Scheduled only: no route and no *.workers.dev address, so nothing on the web can call it.
+workers_dev = false
+
+# Must match SCHEDULE in worker.mjs and each workflow's own `schedule:` (a spec checks all three).
+# The Workers Free plan allows 5 Cron Triggers per account; these are 4.
+[triggers]
+crons = ["*/20 * * * *", "17 * * * *", "23 * * * *", "0 */3 * * *"]
+
+[observability]
+enabled = true

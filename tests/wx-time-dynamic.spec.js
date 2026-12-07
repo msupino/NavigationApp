@@ -1,5 +1,5 @@
 // @ts-check
-// The shared #wx-time dropdown (wind/temp PWX + significant-weather SIGWX overlays) used to
+// The valid-time dropdowns (wind/temp #ims-pwx-time, significant-weather #sigwx-time) used to
 // be filled once at boot and never again, so a left-open tab only saw newly published valid
 // times — or an advancing "nearest now" default — after a page reload. It now re-polls the
 // feeds: NavWxTime.poll() re-fetches each manifest, ADDS new times, advances the auto-selected
@@ -50,9 +50,11 @@ const pwxLevel = times => ({ level: '90', label: 'FL030', times });
 const t = (valid, i) => ({ valid, day: '21/06/2026', png: 'ims/pwx/90/' + i + '.png' });
 
 const labels = page => page.evaluate(() =>
-  Array.from(document.querySelectorAll('#wx-time option'), o => o.textContent));
+  Array.from(document.querySelectorAll('#ims-pwx-time option'), o => o.textContent));
+const sigLabels = page => page.evaluate(() =>
+  Array.from(document.querySelectorAll('#sigwx-time option'), o => o.textContent));
 const selected = page => page.evaluate(() => {
-  const s = document.getElementById('wx-time');
+  const s = document.getElementById('ims-pwx-time');
   return s && s.options.length ? s.options[s.selectedIndex].textContent : null;
 });
 const repoll = page => page.evaluate(() =>
@@ -66,7 +68,7 @@ test('a re-poll adds newly published times and advances the unpinned default', a
     sigwx: null,
   };
   await serve(page, holder);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 1);
+  await page.waitForFunction(() => document.querySelectorAll('#ims-pwx-time option').length === 1);
   expect(await selected(page)).toBe('21/06/2026 06:00Z');
 
   // A later run publishes 12:00 (right now). Re-poll: the option appears AND, since the pilot
@@ -74,7 +76,7 @@ test('a re-poll adds newly published times and advances the unpinned default', a
   holder.pwx = { generatedAt: '2026-06-21T12:00:00Z', bounds: BOUNDS,
     levels: [pwxLevel([t('06:00', 'a'), t('12:00', 'b')])] };
   await repoll(page);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('#ims-pwx-time option').length === 2);
   expect(await labels(page)).toEqual(['21/06/2026 06:00Z', '21/06/2026 12:00Z']);
   expect(await selected(page)).toBe('21/06/2026 12:00Z');
 });
@@ -87,11 +89,11 @@ test('a pinned time that ages out of the feed is pruned and falls back to neares
     sigwx: null,
   };
   await serve(page, holder);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('#ims-pwx-time option').length === 2);
 
   // The pilot deliberately picks the older 06:00 (this pins the selection).
   await page.evaluate(() => {
-    const s = document.getElementById('wx-time');
+    const s = document.getElementById('ims-pwx-time');
     const o = Array.from(s.options).find(x => x.textContent === '21/06/2026 06:00Z');
     s.value = o.value;
     s.dispatchEvent(new Event('change'));
@@ -105,7 +107,7 @@ test('a pinned time that ages out of the feed is pruned and falls back to neares
     levels: [pwxLevel([t('12:00', 'b'), t('18:00', 'c')])] };
   await repoll(page);
   await page.waitForFunction(() =>
-    !Array.from(document.querySelectorAll('#wx-time option')).some(o => o.textContent === '21/06/2026 06:00Z'));
+    !Array.from(document.querySelectorAll('#ims-pwx-time option')).some(o => o.textContent === '21/06/2026 06:00Z'));
   expect(await labels(page)).toEqual(['21/06/2026 12:00Z', '21/06/2026 18:00Z']);
   expect(await selected(page)).toBe('21/06/2026 12:00Z');
 });
@@ -122,10 +124,10 @@ test('a pinned LAST option that ages out re-seeds to nearest-now, not to options
     sigwx: null,
   };
   await serve(page, holder);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('#ims-pwx-time option').length === 3);
 
   await page.evaluate(() => {
-    const s = document.getElementById('wx-time');
+    const s = document.getElementById('ims-pwx-time');
     const o = Array.from(s.options).find(x => x.textContent === '21/06/2026 18:00Z');
     s.value = o.value;
     s.dispatchEvent(new Event('change'));
@@ -137,7 +139,7 @@ test('a pinned LAST option that ages out re-seeds to nearest-now, not to options
     levels: [pwxLevel([t('06:00', 'a'), t('12:00', 'b')])] };
   await repoll(page);
   await page.waitForFunction(() =>
-    !Array.from(document.querySelectorAll('#wx-time option')).some(o => o.textContent === '21/06/2026 18:00Z'));
+    !Array.from(document.querySelectorAll('#ims-pwx-time option')).some(o => o.textContent === '21/06/2026 18:00Z'));
   // Nearest to the frozen 12:00Z now — NOT the browser's options[0] fallback (06:00).
   expect(await selected(page)).toBe('21/06/2026 12:00Z');
 });
@@ -152,11 +154,11 @@ test('a feed that fails this round does not prune the times it publishes', async
       { valid: '21:00', day: '21/06/2026', png: 'ims/sigwx/z.png' }] },
   };
   await serve(page, holder);
-  await page.waitForFunction(() => document.querySelectorAll('#wx-time option').length === 2);
-  expect(await labels(page)).toContain('21/06/2026 21:00Z');
+  await page.waitForFunction(() => document.querySelectorAll('#sigwx-time option').length === 1);
+  expect(await sigLabels(page)).toContain('21/06/2026 21:00Z');
 
   holder.sigwx = null;              // SIGWX fetch now fails (404 -> null)
   await repoll(page);
   // Its time is still offered: one feed failing is not evidence the other's times are gone.
-  expect(await labels(page)).toContain('21/06/2026 21:00Z');
+  expect(await sigLabels(page)).toContain('21/06/2026 21:00Z');
 });

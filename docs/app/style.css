@@ -766,6 +766,12 @@ html[dir="rtl"] #toolbar {
   min-width: 0;
 }
 #toolbar .slider-val { min-width: 3em; text-align: right; font-size: 11px; color: #ccc; flex-shrink: 0; white-space: nowrap; }
+/* The zoom-growth readout sits at the far end of its checkbox row, like a slider's value;
+   where the row is too narrow for both (the desktop menu), it drops to a line of its own,
+   still at the end, instead of being clipped by the panel edge. */
+#toolbar label:has(> #map-text-zoom-val) { flex-wrap: wrap; row-gap: 2px; }
+#toolbar #map-text-zoom-val,
+:where(html.menubar) #toolbar .tb-section-body #map-text-zoom-val { margin-inline-start: auto; width: auto; min-width: 0; max-width: none; flex: 0 0 auto; }
 /* The two symbol-size readouts append "(standard)" at selector 1, which is wider than
    the 3em the numeric readouts need. Let them size to content so the suffix is not
    clipped; the menu is content-sized, so the row simply gets a little wider. */
@@ -2291,6 +2297,11 @@ body.theme-light .resize-grip {
 }
 .row:last-child { margin-bottom: 0; }
 .row label { color: #b9b3b3; }
+/* Airway rows (airways.js): long values ("KONFO → VOLFO 149° · Flight levels odd", the AIP
+   edition) wrap at the value's end instead of running into the label. */
+.row.airway-row { gap: 10px; align-items: flex-start; }
+.row.airway-row label { flex: 0 0 auto; }
+.row.airway-row .val { min-width: 0; text-align: end; overflow-wrap: anywhere; }
 /* Wind-effect readout (#722): label on its own line, value on a single
    non-wrapping line below it (HDG/GS/WCA/time stay together). */
 .row.wind-fx-row { flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -3939,6 +3950,7 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 .route-library-filter-select,
 .route-profile-compare-sel,
 #ims-pwx-controls select,
+.tb-wx-time select,
 .charts-freq-filter-sel,
 #export-vor-select,
 #export-layer-select,
@@ -3962,7 +3974,8 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 #export-vor-select,
 #export-layer-select { font-size: 13px; }
 .sigwx-modal .sigwx-time { font-size: 13px; }
-#ims-pwx-controls select { font-size: 11px; }   /* the size of every other toolbar select */
+#ims-pwx-controls select,
+.tb-wx-time select { font-size: 11px; }   /* the size of every other toolbar select */
 .route-library-group-body { display: flex; flex-direction: column; gap: 6px; }
 .route-library-corrupt {
   margin: 0 0 8px;
@@ -5567,12 +5580,14 @@ body.theme-light .insp-frame-head { color: #47505c; }
 body.theme-light .hours-toggle { color: #1d6fe0; }
 .hours-src { font-size: 10.5px; opacity: 0.7; margin-top: 3px; }
 .hours-now {
-  font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
-  border: 1px solid currentColor; white-space: nowrap; max-width: 100%;
-  overflow: hidden; text-overflow: ellipsis;
+  font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 8px;
+  border: 1px solid currentColor; max-width: 100%; min-width: 0;
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.35;
 }
-/* A pill does not wrap (a rounded pill over two lines left "14:00" alone on the second): when the
-   verdict is longer than the room beside the title, it takes a row of its own under it. */
+/* The verdict is never cut off ("בתוך שעות הפעילות המפורסמות · עד ..." hid the closing time,
+   reported): when it is longer than the room beside the title it takes a row of its own under
+   it, and when it is longer than that row it wraps. The corners are a rounded box, not a full
+   pill, so two lines still read as one tag. */
 .hours-section > .insp-frame-head { flex-wrap: wrap; gap: 4px 8px; }
 .hours-now.is-open { color: #4caf50; }
 .hours-now.is-closed { color: #e0a030; }
@@ -6591,6 +6606,7 @@ body.theme-light .route-profile-expand,
 body.theme-light .route-library-filter-select,
 body.theme-light .route-profile-compare-sel,
 body.theme-light #ims-pwx-controls select,
+body.theme-light .tb-wx-time select,
 body.theme-light .charts-freq-filter-sel,
 body.theme-light #export-vor-select,
 body.theme-light #export-layer-select,
@@ -9014,7 +9030,10 @@ body.theme-light .route-library-gdrive-pii { color: #6b7787; border-inline-start
    flight name gives way, because a truncated name still names the flight and a truncated
    altitude is a wrong altitude. */
 .deck-strip { overflow: hidden; }
-.deck-strip-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* The end padding is the numbers' side (left in Hebrew): when the name gives way exactly, the
+   speed's first digit sat on the clip edge, and a phone's rounding cut it ("37 kt" read as a
+   half "3"). A few pixels of the clip box are kept clear of them. */
+.deck-strip-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; padding-inline-end: 3px; }
 .deck-strip-leg {
   font-family: system-ui, sans-serif;
   font-weight: 600;
@@ -9024,9 +9043,10 @@ body.theme-light .route-library-gdrive-pii { color: #6b7787; border-inline-start
   text-overflow: ellipsis;
   flex: 0 1 auto;
   /* Never squeezed to "D..": the numbers keep their space, but the name keeps six characters.
-     LTR-isolated so the ellipsis eats the END of the name -- in RTL it ate the start ("…R"). */
+     Isolated, and in its OWN text's direction (deck.js sets dir="auto"), so the ellipsis eats
+     the END of the name either way. A fixed LTR kept "LLHZ → LLEV" whole at the start but cut a
+     Hebrew name's start instead ("מסלול" read "סלול…"). */
   min-width: 6ch;
-  direction: ltr;
   unicode-bidi: isolate;
 }
 .deck-strip-vals {
@@ -11341,3 +11361,7 @@ body .satellite-preview-map .leaflet-right { padding-top: 0; padding-bottom: 0; 
 /* A NavAid pilot not heard for a while (followme.js dim threshold): its "last heard" reads as a caution. */
 .insp-row-stale .insp-row-val, .insp-row-stale > :last-child { color: #e0a030; font-weight: 700; }
 body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale > :last-child { color: #9a5b00; }
+
+/* Each weather chart's own "Valid time" row: the label stays on one line beside its select. */
+#toolbar .tb-group-box .navtoggle.tb-wx-time { align-items: center; }
+#toolbar .tb-wx-time > span { white-space: nowrap; }

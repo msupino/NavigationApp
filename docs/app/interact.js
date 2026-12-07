@@ -125,6 +125,7 @@ function inspectorSelectionDataReady(sel) {
   if (sel.type === 'vor') return Array.isArray(vors);
   if (sel.type === 'lsaArea') return Array.isArray(areas);
   if (sel.type === 'airspace') return Array.isArray(window.airspace);
+  if (sel.type === 'airway') return !!(window.airways && window.airways.segments);
   return true;
 }
 
@@ -179,6 +180,9 @@ function normalizeInspectorSelection(sel) {
   if (sel.type === 'airspace') {
     return Array.isArray(window.airspace) && index < window.airspace.length
       ? { type: 'airspace', index } : null;
+  }
+  if (sel.type === 'airway') {
+    return window.airways && index < window.airways.segments.length ? { type: 'airway', index } : null;
   }
   if (sel.type === 'lsaArea') {
     return Array.isArray(areas) && index < areas.length ? { type: 'lsaArea', index } : null;
@@ -561,6 +565,11 @@ function dedupePointCandidates(candidates) {
   return out;
 }
 function pointChoiceText(c) {
+  if (c.type === 'airway') {
+    const s = (window.airways && window.airways.segments[c.index]) || {};
+    return { primary: s.route + ' ' + s.from + '\u2013' + s.to,
+      meta: (S.airwayLimits || 'Limits') + ' ' + (typeof airwayLimitText === 'function' ? airwayLimitText(s) : '') };
+  }
   if (c.type === 'airspace') {
     const a = (window.airspace && window.airspace[c.index]) || {};
     const kind = a.kind === 'prohibited' ? (S.airspaceProhibited || 'Prohibited')
@@ -4709,6 +4718,19 @@ function showInspector() {
       body.appendChild(row);
     }
     body.appendChild(textRow(S.airspaceSource || 'Source', a.source || 'AIP'));
+  } else if (state.selected.type === 'airway') {
+    // One airway segment, as ENR 3.1 prints it. Read-only: both directions where both may be
+    // flown, the band, the levels and their conditions, and who to talk to.
+    const s = window.airways && window.airways.segments[state.selected.index];
+    if (!s || typeof airwayInspectorRows !== 'function') {
+      state.selected = null;
+      insp.classList.add('hidden');
+      clearStoredInspectorSelection();
+      return;
+    }
+    title.value = s.route + ' ' + s.from + '\u2013' + s.to;
+    title.placeholder = ''; title.readOnly = true; title.oninput = null;
+    airwayInspectorRows(s, body);
   } else if (state.selected.type === 'lsaArea') {
     const a = (typeof areas !== 'undefined' && areas) ? areas[state.selected.index] : null;
     if (!a) {
@@ -6034,7 +6056,10 @@ map.on('mousedown', e => {
     ? lsaAreasAtLatLng(e.latlng).map(i => ({ type: 'lsaArea', index: i })) : [];
   const airspaceHits = (includeOverlayChoices && typeof airspaceAtLatLng === 'function')
     ? airspaceAtLatLng(e.latlng).map(i => ({ type: 'airspace', index: i })) : [];
-  const ovAll = ovHits.concat(notamHits, bubbleHits, airspaceHits);
+  // Airways are lines over the areas: ahead of bubbles and airspace in the chooser.
+  const airwayHits = (includeOverlayChoices && typeof airwaysAtLatLng === 'function')
+    ? airwaysAtLatLng(e.latlng).map(i => ({ type: 'airway', index: i })) : [];
+  const ovAll = ovHits.concat(notamHits, airwayHits, bubbleHits, airspaceHits);
   // Already-selected item wins: if the press is on the item whose inspector is
   // open, drag it rather than surfacing the chooser for an overlapping item.
   if (includeOverlayChoices && grabSelected(p.x, p.y, e.latlng)) {
@@ -6781,7 +6806,9 @@ mapEl.addEventListener('touchstart', e => {
   // anything drawn on top of it should win a plain tap.
   const airspaceHits = (includeOverlayChoices && typeof airspaceAtLatLng === 'function')
     ? airspaceAtLatLng(map.containerPointToLatLng([p.x, p.y])).map(i => ({ type: 'airspace', index: i })) : [];
-  const ovAll = ovHits.concat(notamHits, bubbleHits, airspaceHits);
+  const airwayHits = (includeOverlayChoices && typeof airwaysAtLatLng === 'function')
+    ? airwaysAtLatLng(map.containerPointToLatLng([p.x, p.y])).map(i => ({ type: 'airway', index: i })) : [];
+  const ovAll = ovHits.concat(notamHits, airwayHits, bubbleHits, airspaceHits);
   // Airport count-badge wins over a waypoint on the same field (see mousedown).
   if (includeOverlayChoices && typeof notamBadgeNotamsAt === 'function') {
     const badge = notamBadgeNotamsAt(map.containerPointToLatLng([p.x, p.y]));
