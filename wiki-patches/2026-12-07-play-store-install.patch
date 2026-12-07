@@ -1,0 +1,271 @@
+From 08eebbd91b332777c9270e0ca7f31d472fd62ed5 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 7 Dec 2026 10:32:22 +0000
+Subject: [PATCH] Android install: Google Play replaces the GitHub APK and
+ Obtainium steps (EN + HE)
+
+---
+ Changelog-he.md           |  2 +-
+ Changelog.md              |  2 +-
+ Features-he.md            |  2 +-
+ Features.md               |  2 +-
+ GPS-Track-Recording-he.md |  4 ++--
+ GPS-Track-Recording.md    |  4 ++--
+ Home-he.md                |  6 +++---
+ Home.md                   |  4 ++--
+ Offline-and-PWA-he.md     | 14 +++++++++-----
+ Offline-and-PWA.md        | 18 ++++++++++--------
+ Quick-Start-he.md         |  2 +-
+ Quick-Start.md            |  2 +-
+ Toolbar-he.md             |  2 +-
+ Toolbar.md                |  2 +-
+ 14 files changed, 36 insertions(+), 30 deletions(-)
+
+diff --git a/Changelog-he.md b/Changelog-he.md
+index 6a491d1..db160a5 100644
+--- a/Changelog-he.md
++++ b/Changelog-he.md
+@@ -86,7 +86,7 @@
+ - **APK לאנדרואיד** (<span dir="ltr"><code>mobile/</code></span>): NavAid מופץ כעת כ-APK מתעדכן-בעצמו לאנדרואיד
+   (קליפת Capacitor הטוענת את האתר החי) מ-GitHub Releases, ומוסיף הקלטת GPS במסך
+   נעול (שירות חזית), חבילות מפה לא-מקוונות, והתחברות מקורית ל-Google Drive. ראו
+-  [לא מקוון ו-PWA](Offline-and-PWA-he#אפליקציית-מובייל-android-apk).
++  [לא מקוון ו-PWA](Offline-and-PWA-he#אפליקציית-מובייל-android).
+ 
+ ## עוזר AI (צ'אט עם מפתח משלכם)
+ 
+diff --git a/Changelog.md b/Changelog.md
+index 381d583..a4653f8 100644
+--- a/Changelog.md
++++ b/Changelog.md
+@@ -1560,7 +1560,7 @@ The authoritative changelog lives in [`CHANGELOG.md`](https://github.com/msupino
+ - **Android APK** (`mobile/`): NavAid now ships as a self-updating Android APK (a
+   Capacitor shell loading the live site) from GitHub Releases, adding lock-screen
+   GPS recording (foreground service), offline chart packs, and native Google Drive
+-  sign-in. See [Offline and PWA](Offline-and-PWA#mobile-app-android-apk).
++  sign-in. See [Offline and PWA](Offline-and-PWA#mobile-app-android).
+ 
+ ## AI assistant (BYOK chat)
+ 
+diff --git a/Features-he.md b/Features-he.md
+index e41ec4c..b9ed7ab 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -339,6 +339,6 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ## PWA / לא מקוון
+ 
+-NavAid רושם service worker ו-Web App Manifest, כך שניתן להתקין אותו לטלפון או למחשב ולהשתמש בו ללא חיבור לאינטרנט. הוא מופץ גם כ-**APK מתעדכן-בעצמו לאנדרואיד** (קליפת Capacitor הטוענת את האתר החי) מ-GitHub Releases, שמוסיף הקלטת GPS במסך נעול, חבילות מפה לא-מקוונות והתחברות מקורית ל-Google Drive. ראו [לא מקוון ו-PWA](Offline-and-PWA-he).
++NavAid רושם service worker ו-Web App Manifest, כך שניתן להתקין אותו לטלפון או למחשב ולהשתמש בו ללא חיבור לאינטרנט. הוא מופץ גם כ**אפליקציית אנדרואיד ב-[Google Play](https://play.google.com/store/apps/details?id=org.supino.navaid)**, שמוסיפה הקלטת GPS במסך נעול, חבילות מפה לא-מקוונות והתחברות מקורית ל-Google Drive. ראו [לא מקוון ו-PWA](Offline-and-PWA-he).
+ 
+ </div>
+diff --git a/Features.md b/Features.md
+index 917f3d1..2dcc0c3 100644
+--- a/Features.md
++++ b/Features.md
+@@ -363,4 +363,4 @@ remains the source of truth; Drive is an opt-in mirror.
+ 
+ ## PWA / Offline
+ 
+-NavAid registers a service worker and a Web App Manifest, so you can install it to your phone or desktop and use it without an internet connection (the app shell + the last-loaded chart tiles are cached). It also ships as a self-updating **Android APK** (Capacitor shell loading the live site) from GitHub Releases, which adds lock-screen GPS recording, offline map packs, and native Google Drive sign-in. See [Offline and PWA](Offline-and-PWA).
++NavAid registers a service worker and a Web App Manifest, so you can install it to your phone or desktop and use it without an internet connection (the app shell + the last-loaded chart tiles are cached). It also ships as an **Android app on [Google Play](https://play.google.com/store/apps/details?id=org.supino.navaid)**, which adds lock-screen GPS recording, offline map packs, and native Google Drive sign-in. See [Offline and PWA](Offline-and-PWA).
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index 0e38854..152513f 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -124,7 +124,7 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ 
+ ## באנדרואיד (ה-APK)
+ 
+-בתוך [אפליקציית אנדרואיד](Offline-and-PWA-he#אפליקציית-מובייל-android-apk):
++בתוך [אפליקציית אנדרואיד](Offline-and-PWA-he#אפליקציית-מובייל-android):
+ 
+ - ההקלטה מחזיקה **נעילת מסך ערה** (wake-lock) כדי שהטלפון לא יירדם באמצע מסלול, וכן
+ - מריצה **שירות חזית** של אנדרואיד (עם התראה קבועה) דרך תוסף רקע-מיקום, כך שהפיקסים
+@@ -206,7 +206,7 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ רמקול **התראות קוליות** בעמודת הפקדים של המפה ([המפה](The-Map-he)) מקריא את ההתראות בקול. כבוי כברירת מחדל —
+ היא מדברת בתא הטייס, ולכן ההפעלה יזומה.
+ 
+-ב[אפליקציית אנדרואיד](Offline-and-PWA#mobile-app-android-apk) ההקראה משתמשת במנוע
++ב[אפליקציית אנדרואיד](Offline-and-PWA#mobile-app-android) ההקראה משתמשת במנוע
+ הדיבור של המכשיר, וממשיכה לעבוד כשהטלפון נעול והאפליקציה ברקע. בדפדפן רגיל יש
+ נפילה חזרה להקראת הדפדפן, שהיא **טובה לבדיקה אך נעצרת כשהלשונית עוברת לרקע** —
+ ולכן יש להתייחס להקראת הדפדפן ככלי לנסות את היכולת, לא ככלי לטוס איתו.
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index d968bf9..b3367bc 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -134,7 +134,7 @@ altitude.
+ 
+ ## On Android (the APK)
+ 
+-Inside the [Android app](Offline-and-PWA#mobile-app-android-apk):
++Inside the [Android app](Offline-and-PWA#mobile-app-android):
+ 
+ - recording holds a **screen wake-lock** so the phone doesn't sleep mid-track,
+   and
+@@ -230,7 +230,7 @@ repeats only when that course has genuinely moved.
+ The **Voice alerts** speaker in the map's control column ([The map](The-Map#the-control-column-bottom-right)) reads the alerts aloud. Off by default — it talks
+ in the cockpit, so it is opt-in.
+ 
+-In the [Android app](Offline-and-PWA#mobile-app-android-apk) this uses the device's
++In the [Android app](Offline-and-PWA#mobile-app-android) this uses the device's
+ own text-to-speech, which keeps working with the phone locked and the app in the
+ background. In a plain browser it falls back to the browser's speech, which is
+ **fine for testing but stops when the tab goes to the background** — so treat
+diff --git a/Home-he.md b/Home-he.md
+index 95737b7..867ba63 100644
+--- a/Home-he.md
++++ b/Home-he.md
+@@ -47,7 +47,7 @@
+ - [הקלטת מסלול GPS](GPS-Track-Recording-he) — הקלטת הנתיב הטוס, מיקום חי, התראות בטיסה
+ - [עוזר AI](AI-Assistant-he) — עוזר צ'אט עם מפתח משלכם (כבוי כברירת מחדל)
+ - [ממשק דו-לשוני](Bilingual-UI-he) — עברית ואנגלית, טיפול ב-RTL, בורר השפה
+-- [מצב לא-מקוון ו-PWA](Offline-and-PWA-he) — התקנה בטלפון, חבילות מפה, ה-APK לאנדרואיד
++- [מצב לא-מקוון ו-PWA](Offline-and-PWA-he) — התקנה בטלפון, חבילות מפה, אפליקציית אנדרואיד
+ - [הגדרות ושמירה](Settings-and-Persistence-he) — מה נשמר, איפה, ואיך לאפס
+ - [מקלדת ומגע](Keyboard-and-Touch-he) — קיצורים, גרירה, הצמדה, לחיצה ארוכה
+ - [שאלות ותשובות](FAQ-and-Troubleshooting-he)
+@@ -86,8 +86,8 @@
+   וניתן לייצוא כ-GPX, עם התראות טיסה לקטע הבא, לגובה ולסחיפה.
+ - **CVFR לא מקוון** — שמירה אוטומטית של מפת CVFR בחיבור מתאים, עם עדיפות לאריחים לאורך המסלול. שכבות הבסיס האחרות דורשות רשת.
+ - **סנכרון Google Drive** — גיבוי אופציונלי של המסלולים לאזור app-data הפרטי שלכם.
+-- **PWA לשימוש לא-מקוון** — להתקנה ב-iOS, אנדרואיד ודסקטופ; וגם APK לאנדרואיד שמתעדכן
+-  מעצמו.
++- **PWA לשימוש לא-מקוון** — להתקנה ב-iOS, אנדרואיד ודסקטופ; וגם אפליקציית אנדרואיד
++  ב-Google Play.
+ - **פרטיות:** אתר הייצור הציבורי טוען Google Analytics; אפליקציות נייטיב,
+   staging, תצוגות מקדימות והרצה מקומית מוחרגים. קיימות גם בקשות לנתונים חיים
+   ולהגדרות מרוחקות. ראו [פרטיות וזרימות מידע](Offline-and-PWA-he).
+diff --git a/Home.md b/Home.md
+index 0b91daa..15a2d51 100644
+--- a/Home.md
++++ b/Home.md
+@@ -31,7 +31,7 @@
+ - [Google Earth](Google-Earth) - KML tour with per-leg altitudes, how to fly the route
+ - [GPS Track Recording](GPS-Track-Recording) - record the flown path, show live location, one-at-a-time track overlays
+ - [Bilingual UI](Bilingual-UI) - Hebrew + English, RTL handling, language picker
+-- [Offline and PWA](Offline-and-PWA) - install on phone, use without internet, offline map packs, Android APK
++- [Offline and PWA](Offline-and-PWA) - install on phone, use without internet, offline map packs, Android app
+ - [Settings and Persistence](Settings-and-Persistence) - what's saved, where, and how to reset
+ - [Keyboard and Touch](Keyboard-and-Touch) - shortcuts, drag, snap, long-press
+ - [FAQ and Troubleshooting](FAQ-and-Troubleshooting)
+@@ -64,7 +64,7 @@
+ - **GPS track recording** — record the flown path (with lock-screen recording on Android), saved as a track overlay and exportable as GPX.
+ - **Offline CVFR** — automatically maintains the CVFR chart on suitable connections, prioritizing the route; other base layers remain online-only.
+ - **Google Drive sync** — optional backup of saved routes to your own private Drive app-data area.
+-- **Offline-capable PWA** - installable on iOS, Android, desktop; also a self-updating Android APK.
++- **Offline-capable PWA** - installable on iOS, Android, desktop; also an Android app on Google Play.
+ - **Privacy:** the public production website loads Google Analytics. Native apps, staging,
+   previews and local runs are excluded. Live-data and remote-tuning requests also occur;
+   see [Privacy and external data flows](Offline-and-PWA#privacy-and-external-data-flows).
+diff --git a/Offline-and-PWA-he.md b/Offline-and-PWA-he.md
+index b0f33c1..52c6239 100644
+--- a/Offline-and-PWA-he.md
++++ b/Offline-and-PWA-he.md
+@@ -118,12 +118,16 @@ CORS. ה-service worker מגיש בקשת אריח תואמת מהמטמון ת
+ adaptive בחמש צפיפויות, ומסכי הפתיחה — על ידי <span dir="ltr"><code>scripts/make-icons.mjs</code></span>, מתיאור אחד,
+ כך שהם אינם יכולים להתפצל זה מזה.
+ 
+-## אפליקציית מובייל (Android APK)
++## אפליקציית מובייל (Android)
+ 
+-**התקנה.** ה־APK נמצא ב־[GitHub Releases](https://github.com/msupino/NavigationApp/releases)
+-(<span dir="ltr"><code>android-v*</code></span>). פותחים אותו ומאשרים *התקנת אפליקציות לא מוכרות*; APK חדש מותקן מעל הישן
+-ושומר את המסלולים — **אל תסירו קודם**, זה מוחק אותם. עם
+-[Obtainium](https://github.com/ImranR98/Obtainium) מקבלים הודעה על כל גרסה חדשה (ראו README).
++**התקנה.** NavAid נמצאת ב־[Google Play](https://play.google.com/store/apps/details?id=org.supino.navaid) — חפשו **NavAid** באפליקציית Play Store.
++העדכונים מגיעים דרך Google Play כמו בכל אפליקציה אחרת.
++
++**מעבר מה־APK של GitHub.** אם התקנתם APK מ־GitHub Releases (ישירות או עם Obtainium) ואנדרואיד
++לא מתקין עליו את הגרסה מ־Google Play, צריך להסיר אותו קודם — וההסרה מוחקת את המסלולים וההגדרות
++בטלפון, אז גבו אותם לפני כן: **מסלולים שמורים ← סנכרן עם Google Drive** (או **ייצוא ← JSON** לכל
++מסלול). אחרי ההתקנה מ־Google Play, סנכרנו שוב ב**מסלולים שמורים**, והשתמשו ב**שחזר מכשיר זה
++מהגיבוי** להגדרות.
+ 
+ **עולה בלי רשת בכלל.** מאז 1.9 כל האפליקציה בתוך ה־APK, יחד עם:
+ 
+diff --git a/Offline-and-PWA.md b/Offline-and-PWA.md
+index 357004e..96f21e1 100644
+--- a/Offline-and-PWA.md
++++ b/Offline-and-PWA.md
+@@ -119,14 +119,16 @@ favicon, both PWA icons (inside the maskable safe circle), the Android launcher
+ square / round / adaptive foreground at five densities, and the splash screens —
+ by `scripts/make-icons.mjs`, from one description, so they cannot drift apart.
+ 
+-## Mobile app (Android APK)
+-
+-**Installing.** The APK is on [GitHub Releases](https://github.com/msupino/NavigationApp/releases)
+-(`android-v*`). Open it and allow *Install unknown apps*; a new APK installs over the old one,
+-keeping your routes — **don't uninstall first**, that erases them. With
+-[Obtainium](https://github.com/ImranR98/Obtainium) you are told of every new release: add
+-`https://github.com/msupino/NavigationApp`, filter release titles by `NavAid Android APK` and
+-APKs by `navaid-.*\.apk` (see the README).
++## Mobile app (Android)
++
++**Installing.** NavAid is on [Google Play](https://play.google.com/store/apps/details?id=org.supino.navaid) — search **NavAid** in the Play Store app.
++Updates come through Google Play like any other app.
++
++**Moving from the GitHub APK.** If you installed an APK from GitHub Releases (directly or with
++Obtainium) and Android won't install the Google Play version over it, uninstall it first — that
++erases the routes and settings on the phone, so back them up before: **Saved routes → Sync with
++Google Drive** (or **Export → JSON** for each route). After installing from Google Play, sync
++again in **Saved routes**, and **Restore this device from backup** for your settings.
+ 
+ **It starts with no network at all.** Since 1.9 the whole app is inside the APK, together with:
+ 
+diff --git a/Quick-Start-he.md b/Quick-Start-he.md
+index 09245b3..8e48464 100644
+--- a/Quick-Start-he.md
++++ b/Quick-Start-he.md
+@@ -15,7 +15,7 @@
+ אין מה להתקין כדי לתכנן. שתי התקנות אופציונליות קיימות, ושתיהן ב[מצב לא־מקוון ו־PWA](Offline-and-PWA-he):
+ 
+ - **התקנה כאפליקציה (PWA)** — לשימוש לא־מקוון, בכל פלטפורמה.
+-- **[ה־APK לאנדרואיד](Offline-and-PWA-he)** — זו ההתקנה לטיסה: היא מה ששומר על ה־GPS ועל התראות
++- **אפליקציית האנדרואיד ([Google Play](https://play.google.com/store/apps/details?id=org.supino.navaid))** — זו ההתקנה לטיסה: היא מה ששומר על ה־GPS ועל התראות
+   הטיסה פעילים כשהטלפון נעול והמסך כבוי. לשונית דפדפן רגילה מושהית על ידי המערכת ברגע שמניחים את
+   הטלפון.
+ 
+diff --git a/Quick-Start.md b/Quick-Start.md
+index 26c8382..63a0da0 100644
+--- a/Quick-Start.md
++++ b/Quick-Start.md
+@@ -8,7 +8,7 @@ NavAid is a website: open the link and start planning — nothing has to be inst
+ installs exist, and both are covered in [Offline and PWA](Offline-and-PWA):
+ 
+ - **Install as an app (PWA)** — for offline use, on any platform.
+-- **The [Android APK](Offline-and-PWA#mobile-app-android-apk)** — the one to fly with. It is what
++- **The Android app ([Google Play](https://play.google.com/store/apps/details?id=org.supino.navaid))** — the one to fly with. It is what
+   keeps the GPS and the in-flight alerts running with the phone locked and the screen off; a plain
+   browser tab is paused by the system when you put the phone down.
+ 
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 8e71f61..a55073f 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -135,7 +135,7 @@
+ | **הצג את הסיור** | מנגן שוב את סיור המפה, ואחריו את סיור הטיסה (כשהמיקום כבוי, כפתוריו מוצגים לאורך הסיור). |
+ | **בהירות מסך** | *(אפליקציית אנדרואיד)* מחוון לתא הטייס בלילה, גם מתחת למינימום של הטלפון (מסך כהה משלים את השאר; בדפדפן יש רק אותו). **בהירות: חזרה להגדרת הטלפון** מחזירה לטלפון. מקומי למכשיר (<span dir="ltr"><code>navaid.brightness</code></span>). ב-gist: <span dir="ltr"><code>featureBrightness</code></span>. |
+ | **חיבור GPS בבלוטות׳** | *(אפליקציית אנדרואיד, כבוי כברירת מחדל — <span dir="ltr"><code>featureBleGps</code></span>)* GPS חיצוני ב-Bluetooth LE (NMEA $..RMC/$..GGA). כשהוא מספק מיקום, המיקום של הטלפון זז הצידה ושורת ה-GPS מראה **BT**. מחוץ לאפליקציה הוא מעומעם, עם הסיבה. |
+-| **גרסת האפליקציה** | הגרסה המותקנת, וב-APK למה עדכון מחכה — ראו [לא מקוון ו-PWA](Offline-and-PWA-he#אפליקציית-מובייל-android-apk). |
++| **גרסת האפליקציה** | הגרסה המותקנת, וב-APK למה עדכון מחכה — ראו [לא מקוון ו-PWA](Offline-and-PWA-he#אפליקציית-מובייל-android). |
+ 
+ המטוס והנתונים שלו נמצאים עכשיו בשורת **כלי טיס** שבתוכנית הטיסה, לא כאן — ראו
+ [תכנית טיסה](Flight-Plan-he#קלטי-כלי-טיס).
+diff --git a/Toolbar.md b/Toolbar.md
+index 8d8207b..669223f 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -141,7 +141,7 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ | **Show the tour** | Plays the map tour again, then the in-flight tour (with Location off, its buttons are shown for the tour). |
+ | **Screen brightness** | *(Android app)* A slider for the cockpit at night, below the phone's own minimum if needed (a dark veil does the rest; in a browser the veil is all there is). **Brightness: back to the phone's setting** hands it back. Device-local (`navaid.brightness`). Gist: `featureBrightness`. |
+ | **Connect Bluetooth GPS** | *(Android app, off by default — `featureBleGps`)* An external GPS over Bluetooth LE (NMEA $..RMC/$..GGA). While it delivers, the phone's own fixes step aside and the GPS line shows **BT**. Dimmed, with its reason, outside the app. |
+-| **App version** | The installed version, and in the APK what an update is waiting for — see [Offline and PWA](Offline-and-PWA#mobile-app-android-apk). |
++| **App version** | The installed version, and in the APK what an update is waiting for — see [Offline and PWA](Offline-and-PWA#mobile-app-android). |
+ 
+ The aircraft and its figures are in the flight plan's **Aircraft** row now, not here — see
+ [Flight Plan](Flight-Plan#aircraft-inputs).
+-- 
+2.43.0
+
