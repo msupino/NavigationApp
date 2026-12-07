@@ -402,6 +402,8 @@ window.S = {
   routeTemplateTo: 'יעד',
   routeTemplateVia: 'דרך',
   routeTemplateSpeed: 'מהירות (קשר)',
+  routeTemplateSwap: 'החלפת מוצא ויעד',
+  routeTemplateSwapNone: 'אין תבנית מסלול בכיוון ההפוך',
   routeTemplateApply: 'בנה מסלול',
   routeTemplateEmpty: 'אין תבניות מסלול זמינות',
   routeTemplateLoadError: 'לא ניתן לטעון תבניות מסלול.',
