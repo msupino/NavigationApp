@@ -178,7 +178,28 @@ function openPilotSettings() {
     s.addEventListener('change', () => pilotWrite(field, s.value));
     return s;
   };
-  const date = (field) => text('pilot-' + field, p[field], v => pilotWrite(field, PILOT_ISO_RE.test(v) ? v : ''), { type: 'date' });
+  // A date field keeps the platform's picker, but the date on it is written the way every other
+  // date in the app is (navaid.dateFormat), not in the browser's own mm/dd/yyyy (asked: "pilot
+  // dates should match date formatter"). Typing from the keyboard shows the native field.
+  const date = (field) => {
+    const wrap = document.createElement('span');
+    wrap.className = 'pilot-date';
+    const shown = document.createElement('span');
+    shown.className = 'pilot-date-shown';
+    shown.setAttribute('aria-hidden', 'true');
+    const i = text('pilot-' + field, p[field], v => pilotWrite(field, PILOT_ISO_RE.test(v) ? v : ''), { type: 'date' });
+    const paint = () => {
+      const v = PILOT_ISO_RE.test(i.value) ? i.value : '';
+      shown.textContent = v ? pilotFmtIso(v) : fmtDateParts('YYYY', 'MM', 'DD');
+      shown.classList.toggle('pilot-date-empty', !v);
+    };
+    i.addEventListener('change', paint);
+    i.addEventListener('input', paint);
+    i.addEventListener('click', () => { try { if (i.showPicker) i.showPicker(); } catch (e) { /* not allowed here */ } });
+    paint();
+    wrap.append(i, shown);
+    return wrap;
+  };
   const saveFpl = f => v => { try { if (v) localStorage.setItem(fplKey(f), v); else localStorage.removeItem(fplKey(f)); } catch (e) { /* storage off */ } };
 
   row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic')));
