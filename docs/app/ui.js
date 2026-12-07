@@ -952,8 +952,12 @@ try { headingUpOn = lsGet(HEADING_UP_KEY) === '1'; } catch (e) { /* storage unav
 // and everything above it -- the dial included -- jumped up a row. Reported from the
 // cockpit: the follow-me id pushes up the map dial. It belongs with the in-flight group it
 // was built for, next to the follow lock.
-const MAP_CONTROL_ORDER = ['voice-ctrl', 'orient-ctrl', 'follow-ctrl', 'follow-me-ctrl',
-  'editlock-ctrl', 'measure-ctrl', 'atc-fab-control', 'assistant-fab-control', 'rotate-ctrl'];
+// ATC radio heads the column: its slot is at the top whether the feature is on or off, so
+// turning it on (from the gist, in the apps) drops the button into a slot that is already there
+// and never pushes the buttons below it up (asked: "put the radio button on top, not push
+// existing up"). While off the slot is the empty reserved gap that overflows out of sight.
+const MAP_CONTROL_ORDER = ['atc-fab-control', 'voice-ctrl', 'orient-ctrl', 'follow-ctrl', 'follow-me-ctrl',
+  'editlock-ctrl', 'measure-ctrl', 'assistant-fab-control', 'rotate-ctrl'];
 // How far the bottom-right control column reaches in from the right edge, for what sits beside it
 // (coordinates, the Zulu clock, the empty-route hint) -- measured on the phone deck, where a short
 // screen wraps the column into a second one (style.css) and the fixed 52/66 px clearance let the
