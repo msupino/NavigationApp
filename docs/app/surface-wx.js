@@ -29,6 +29,15 @@
     const v = tune(k);
     return v === undefined || v === null ? d : v;
   };
+  // A label's px times the pilot's Display -> Map text size (mapTextPx), when the app has it.
+  const mtp = (k, d) => {
+    const v = tn(k, d);
+    return typeof mapTextPx === 'function' && window.NavAid && NavAid.tuningDefaults
+      && Object.prototype.hasOwnProperty.call(NavAid.tuningDefaults, k) ? mapTextPx(k) : v;
+  };
+  // The same scale for the room around a label (the gap above / below a station dot, the
+  // spacing between stations): the slider and the zoom growth, 1 in a print.
+  const textScale = () => (typeof mapTextFactor === 'function' ? mapTextFactor() : 1);
   const str = (k, d) => ((typeof S === 'object' && S && S[k]) || d);
 
   // What the layer shows, as a surface chart does: a point style at each grid point, and the
@@ -233,7 +242,7 @@
   // A point is drawn only when it is far enough from the last one drawn in its row and column,
   // so a zoomed-out map shows every 2nd or 4th point rather than a smear of numbers.
   function strideFor(pxPerStep) {
-    const min = tn('swxMinSpacingPx', 46);
+    const min = tn('swxMinSpacingPx', 46) * textScale();
     let s = 1;
     while (pxPerStep * s < min && s < 16) s *= 2;
     return s;
@@ -246,7 +255,7 @@
     const stride = strideFor(Math.hypot(b.x - a.x, b.y - a.y) * (station ? tn('swxStationSpacingFactor', 0.8) : 1));
     const r = tn('swxDotRadiusPx', 4.5);
     const w = ctx.canvas.width / (window.devicePixelRatio || 1), h = ctx.canvas.height / (window.devicePixelRatio || 1);
-    ctx.font = 'bold ' + tn('swxLabelFontPx', 12) + 'px sans-serif';
+    ctx.font = 'bold ' + mtp('swxLabelFontPx', 12) + 'px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     for (let k = 0; k < g.pts.length; k++) {
@@ -269,7 +278,7 @@
         // dot between them already says how close they are. The dew point takes the dot's colour,
         // so a red pair reads as "fog" without looking at the dot.
         const t = valueAt(k, hi, 'temp'), td = valueAt(k, hi, 'dew');
-        const gap = tn('swxStationGapPx', 8);
+        const gap = tn('swxStationGapPx', 8) * textScale();
         if (t !== null) haloText(ctx, String(Math.round(t)), p.x + r + 3, p.y - gap, tn('swxTempColor', '#9a3d00'));
         if (td !== null) haloText(ctx, String(Math.round(td)), p.x + r + 3, p.y + gap, c);
       } else {
@@ -294,7 +303,7 @@
     const pt = (i, j) => proj({ lat: g.lats[i], lng: g.lngs[j] });
     const lerp = (a, b, va, vb, L) => { const t = (L - va) / ((vb - va) || 1e-9); return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; };
     ctx.lineCap = 'round';
-    ctx.font = 'bold ' + tn('swxLabelFontPx', 12) + 'px sans-serif';
+    ctx.font = 'bold ' + mtp('swxLabelFontPx', 12) + 'px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let L = Math.ceil(lo / step) * step; L <= hiP; L += step) {
@@ -333,7 +342,7 @@
     // highest (lowest) within two grid steps every way -- about 60 km -- and stands out from
     // the ring around it by swxCentreMinHpa. Tested on the 3x3 neighbours alone, a nearly
     // flat day put an H on every small bump (three in one view, live).
-    ctx.font = 'bold ' + tn('swxCentreFontPx', 18) + 'px sans-serif';
+    ctx.font = 'bold ' + mtp('swxCentreFontPx', 18) + 'px sans-serif';
     for (const c of pressureCentres(hi)) {
       const p = pt(c.i, c.j);
       if (p.x < 0 || p.y < 0 || p.x > w || p.y > h) continue;

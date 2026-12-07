@@ -125,6 +125,7 @@ function inspectorSelectionDataReady(sel) {
   if (sel.type === 'vor') return Array.isArray(vors);
   if (sel.type === 'lsaArea') return Array.isArray(areas);
   if (sel.type === 'airspace') return Array.isArray(window.airspace);
+  if (sel.type === 'airway') return !!(window.airways && window.airways.segments);
   return true;
 }
 
@@ -136,6 +137,12 @@ function normalizeInspectorSelection(sel) {
     const hex = String(sel.hex || '');
     return hex && (window.trafficAircraft || []).some(a => a && a.hex === hex)
       ? { type: 'traffic', hex } : null;
+  }
+  // A NavAid pilot sharing their position: named by its public id, like an aircraft by its hex.
+  if (sel.type === 'pilot') {
+    const id = String(sel.id || '');
+    const PP = window.NavAid && NavAid.publicPilots;
+    return id && PP && typeof PP.get === 'function' && PP.get(id) ? { type: 'pilot', id } : null;
   }
   // A coordinate someone typed into the search box. Like an aircraft, it is not an entry in any
   // of our arrays -- it carries its own position -- so it is resolved BEFORE the index guard
@@ -174,6 +181,9 @@ function normalizeInspectorSelection(sel) {
     return Array.isArray(window.airspace) && index < window.airspace.length
       ? { type: 'airspace', index } : null;
   }
+  if (sel.type === 'airway') {
+    return window.airways && index < window.airways.segments.length ? { type: 'airway', index } : null;
+  }
   if (sel.type === 'lsaArea') {
     return Array.isArray(areas) && index < areas.length ? { type: 'lsaArea', index } : null;
   }
@@ -192,6 +202,20 @@ function readStoredInspectorSelection() {
 function clearStoredInspectorSelection() {
   try { sessionStorage.removeItem(INSPECTOR_SELECTION_KEY); } catch (e) { /* */ }
 }
+
+// Dismiss the point inspector if it is open. Opening another full panel over the chart -- the
+// legend key, a chart/plate window -- should clear the inspector rather than stack on it (on a
+// phone the inspector is a bottom sheet the new panel would sit under or over).
+function closeInspectorIfOpen() {
+  const insp = document.getElementById('inspector');
+  if (!insp || insp.classList.contains('hidden')) return false;
+  state.selected = null;
+  if (typeof clearStoredInspectorSelection === 'function') clearStoredInspectorSelection();
+  if (typeof showInspector === 'function') showInspector();
+  if (typeof draw === 'function') draw();
+  return true;
+}
+if (typeof window !== 'undefined') window.closeInspectorIfOpen = closeInspectorIfOpen;
 
 function resetInspectorVorRef() {
   window.inspectorVorRef = undefined;
@@ -368,16 +392,10 @@ function appendNavWaypointCommChangeInfo(body, name) {
       }
       item.appendChild(ident);
 
-      // The play slot between the station's name and its frequency, in either language (asked),
-      // as in the airfield rows. Always there (atc-radio.js fills it for a station NavAid plays
-      // live), so the frequencies line up with or without a button.
       // Button and frequency in one unit: when the panel is narrow (its larger text sizes) the
-      // unit drops under the name whole, rather than the frequency wrapping away from its button.
+      // unit drops under the name whole, rather than the frequency wrapping away from its label.
       const tune = document.createElement('span');
       tune.className = 'commchange-option-tune';
-      const play = document.createElement('span');
-      play.className = 'commchange-option-play';
-      tune.appendChild(play);
       if (opt.freq) {
         const freq = document.createElement('span');
         freq.className = 'commchange-option-freq';
@@ -386,7 +404,6 @@ function appendNavWaypointCommChangeInfo(body, name) {
         tune.appendChild(freq);
       }
       item.appendChild(tune);
-      if (window.atcRadio && typeof window.atcRadio.callSignAttach === 'function') window.atcRadio.callSignAttach(item);
       list.appendChild(item);
     }
     row.appendChild(list);
@@ -413,10 +430,22 @@ function hitWaypoint(px, py) {
 }
 function hitWaypointCandidates(px, py) {
   const hits = [];
+  // Zoomed in, the discs grow with the chart: two close points' discs covered the whole leg
+  // between them, so a tap on the line found only waypoints -- one, or the chooser offering both
+  // and never the leg (reported). Outside a fixed core at the centre, the leg line running
+  // through a disc is the leg; the core still picks (and drags) the point. At normal zoom the
+  // disc is no bigger than the core and nothing changes.
+  const core = tune('hitWaypointCorePx');
+  let onLeg = null;
   for (let i = state.waypoints.length - 1; i >= 0; i--) {
     if (typeof legDirWaypointVisible === 'function' && !legDirWaypointVisible(i)) continue;
     const s = proj(state.waypoints[i]);
-    if (Math.hypot(s.x - px, s.y - py) <= waypointGeom(i).r + tune('hitWaypointExtraPx')) {
+    const d = Math.hypot(s.x - px, s.y - py);
+    if (d <= waypointGeom(i).r + tune('hitWaypointExtraPx')) {
+      if (d > core) {
+        if (onLeg === null) onLeg = hitLeg(px, py) >= 0;
+        if (onLeg) continue;
+      }
       hits.push({ type: 'wp', index: i });
     }
   }
@@ -438,6 +467,23 @@ function hitVorMarkerCandidates(px, py) {
     if (Math.hypot(s.x - px, s.y - py) <= r) hits.push({ type: 'vor', index: i });
   }
   return hits;
+}
+// A VOR/DME co-located with a field or a route point (Rosh Pina: LLIB airfield + ROP, ~0.15 NM
+// apart) is a reference a pilot wants to reach from the chooser even with the VOR layer off, the
+// way the airfield there already is. "Co-located" is GEOGRAPHIC, not a pixel radius: an on-field
+// VOR/DME sits a few hundred metres from the ARP, too far to fall under the same tap when zoomed
+// in. VOR_COLOCATED_NM is wide enough for that (Rosh Pina 0.15 NM) and short of the nearest
+// neighbouring VOR (BGN is 1.48 NM from the route point the regression test taps).
+const VOR_COLOCATED_NM = 0.6;
+function vorsNearRef(anchors, nm) {
+  const out = [];
+  if (!vors || !vors.length || !layerShownAtZoom('vorMinZoom') || typeof geo !== 'function') return out;
+  for (let i = vors.length - 1; i >= 0; i--) {
+    for (const a of anchors) {
+      if (a && geo(a, vors[i]).dist <= nm) { out.push(i); break; }
+    }
+  }
+  return out;
 }
 function hitAirfieldMarker(px, py) {
   const hits = hitAirfieldMarkerCandidates(px, py);
@@ -519,6 +565,11 @@ function dedupePointCandidates(candidates) {
   return out;
 }
 function pointChoiceText(c) {
+  if (c.type === 'airway') {
+    const s = (window.airways && window.airways.segments[c.index]) || {};
+    return { primary: s.route + ' ' + s.from + '\u2013' + s.to,
+      meta: (S.airwayLimits || 'Limits') + ' ' + (typeof airwayLimitText === 'function' ? airwayLimitText(s) : '') };
+  }
   if (c.type === 'airspace') {
     const a = (window.airspace && window.airspace[c.index]) || {};
     const kind = a.kind === 'prohibited' ? (S.airspaceProhibited || 'Prohibited')
@@ -564,6 +615,9 @@ function pointChoiceText(c) {
       primary: S.choosePointCommChange || 'Freq-change arrow',
       meta: parts.join(' - '),
     };
+  }
+  if (c.type === 'leg') {
+    return { primary: legPairTitle(c.index), meta: S.legTitle(c.index + 1) };
   }
   if (c.type === 'wp') {
     const wp = state.waypoints[c.index] || {};
@@ -767,6 +821,42 @@ function showPointChoice(candidates) {
   const first = body.querySelector('button');
   if (first) first.focus();
   return true;
+}
+// The leg under a tap, as a chooser entry: where waypoints crowd onto a leg the chooser opened
+// with the points alone and no way to the leg between them (reported). [] when off every leg --
+// and when the tap is at one of the leg's own ends: a tap ON a waypoint is that waypoint, and a
+// leg too short to see (two points a metre apart) is not something anyone tapped.
+function legChoiceAt(px, py) {
+  const i = hitLeg(px, py);
+  if (i < 0) return [];
+  const ends = typeof legScreenEnds === 'function' ? legScreenEnds(i) : null;
+  const a = ends ? ends.a : proj(state.waypoints[i]);
+  const b = ends ? ends.b : proj(state.waypoints[i + 1]);
+  const clear = tune('hitLegPx');
+  if (Math.hypot(px - a.x, py - a.y) < clear || Math.hypot(px - b.x, py - b.y) < clear) return [];
+  return [{ type: 'leg', index: i }];
+}
+// The chooser's options plus the leg(s) it should also offer: the leg under the tap, and every
+// leg whose BOTH ends are already listed. Two consecutive points crowded together at low zoom
+// hide their leg under the circles, so the tap rarely lands on the thin line itself (reported:
+// zoomed in the leg was offered, zoomed out it was not). A leg shorter than the line's own hit
+// width is not drawn as anything a pilot could mean, so it stays out.
+function withLegChoices(hits, px, py) {
+  const out = hits.concat(legChoiceAt(px, py));
+  const has = (i) => out.some((c) => c.type === 'leg' && c.index === i);
+  const wps = new Set(hits.filter((c) => c.type === 'wp').map((c) => c.index));
+  wps.forEach((i) => {
+    if (!wps.has(i + 1) || has(i) || i >= state.legs.length) return;
+    if (typeof legDirVisible === 'function' && !legDirVisible(i)) return;
+    const A = state.waypoints[i], B = state.waypoints[i + 1];
+    if (!A || !B) return;
+    const ends = typeof legScreenEnds === 'function' ? legScreenEnds(i) : null;
+    const a = ends ? ends.a : proj(A);
+    const b = ends ? ends.b : proj(B);
+    if (Math.hypot(b.x - a.x, b.y - a.y) < tune('hitLegPx')) return;
+    out.push({ type: 'leg', index: i });
+  });
+  return out;
 }
 function hitLeg(px, py) {
   for (let i = 0; i < state.legs.length; i++) {
@@ -1251,6 +1341,7 @@ function splitLegCopy(source) {
     cumLabelRet: d.cumLabelRet,
   };
   if (source && source.vorRef) leg.vorRef = source.vorRef;
+  if (source && source.vorRef2) leg.vorRef2 = source.vorRef2;
   for (const key of ['_legAltitudeInboundBlocked', '_legAltitudeOutboundBlocked', '_legAltitudeOneWay']) {
     if (source && source[key]) leg[key] = source[key];
   }
@@ -1542,12 +1633,12 @@ function appendVorRadialRow(body, lat, lng) {
   const row = document.createElement('div');
   row.className = 'row vor-radial-row';
   const label = document.createElement('label');
-  label.textContent = S.vorRefLabel || 'VOR Reference';
+  label.textContent = S.vorRef1Label || 'VOR 1';
   const controls = document.createElement('div');
   controls.className = 'vor-radial-controls';
   const sel = document.createElement('select');
   sel.className = 'insp-vor-ref';
-  sel.setAttribute('aria-label', S.vorRefLabel || 'VOR Reference');
+  sel.setAttribute('aria-label', S.vorRef1Label || 'VOR 1');
   const val = document.createElement('span');
   val.className = 'val vor-radial-val';
   // Out-of-range notice only: it depends on THIS point's distance, so it belongs
@@ -1583,6 +1674,62 @@ function appendVorRadialRow(body, lat, lng) {
     // The published-coverage ring is canvas ink keyed on this override, so changing it
     // has to repaint. Without this the ring kept showing the previous station until
     // something else happened to redraw.
+    if (typeof draw === 'function') draw();
+  };
+  controls.append(sel, val);
+  row.append(label, controls);
+  render();
+  body.appendChild(row);
+  body.appendChild(info);
+}
+
+// VOR2's inspector row: the same radial/DME readout for this point, from the second reference.
+// Unlike VOR1 this slot is persistent (the dropdown writes vorRef2 straight away, like the
+// toolbar picker) and explicit-only -- no inspector-scoped override, no nearest-usable
+// fallback. Shown always, so the pilot can tune a second station from any point's panel.
+function appendVorRadialRow2(body, lat, lng) {
+  if (typeof vorByIdent !== 'function' || typeof vorRadialDme !== 'function') return;
+  if (vors === null && typeof loadVors === 'function') {
+    loadVors().then(() => { refreshInspectorIfVisible(); });
+  }
+  const row = document.createElement('div');
+  row.className = 'row vor-radial-row-2';
+  const label = document.createElement('label');
+  label.textContent = S.vorRef2Label || 'VOR 2';
+  const controls = document.createElement('div');
+  controls.className = 'vor-radial-controls';
+  const sel = document.createElement('select');
+  sel.className = 'insp-vor-ref-2';
+  sel.setAttribute('aria-label', S.vorRef2Label || 'VOR 2');
+  const val = document.createElement('span');
+  val.className = 'val vor-radial-val';
+  const info = document.createElement('div');
+  info.className = 'vor-aip-info';
+  const renderInfo = (v) => {
+    info.textContent = '';
+    if (!v) return;
+    const rd2 = vorRadialDme(v, lat, lng);
+    if (rd2 && v.coverageNm && Number(rd2.dme) > v.coverageNm) {
+      const w = document.createElement('div');
+      w.className = 'vor-aip-line vor-aip-warn';
+      w.textContent = (S.vorInfoOutOfRange ||
+        'This point is {dme} NM out — beyond the published {cov} NM coverage.')
+        .replace('{dme}', rd2.dme).replace('{cov}', v.coverageNm);
+      info.appendChild(w);
+    }
+  };
+  const render = () => {
+    const v = vorByIdent(sel.value);
+    const rd = v ? vorRadialDme(v, lat, lng) : null;
+    val.textContent = rd ? (v.dmeOnly ? S.vorDmeOnlyReadout(rd.dme) : S.vorRadialDme(rd.radial, rd.dme)) : '';
+    val.title = v && rd ? S.vorFrom(v.ident) : '';
+    renderInfo(v);
+  };
+  populateInspectorVorSelect(sel, (typeof vorRef2 === 'string' && vorRef2) || '');
+  sel.onchange = () => {
+    setReferenceVor2(sel.value || null);
+    render();
+    if (typeof refreshFlightPlan === 'function' && refreshFlightPlan) refreshFlightPlan();
     if (typeof draw === 'function') draw();
   };
   controls.append(sel, val);
@@ -2104,7 +2251,6 @@ function appendAirfieldComms(body, af) {
   // styles select, and a second element wearing it makes every one of those selectors
   // ambiguous.
   sec.className = 'insp-frame comm-section';
-  // atc-radio.js loads in phase 2: a window already open by then gets its buttons by this.
   if (af && af.name) sec.dataset.icao = af.name;
   const head = document.createElement('div');
   head.className = 'insp-frame-head';
@@ -2120,11 +2266,6 @@ function appendAirfieldComms(body, af) {
     ? AIRFIELD_CALL_SIGN_IDS[af.name] : null;
   const phoneRow = callSignId ? airfieldPhoneRow(callSignId) : null;
   if (phoneRow) sec.appendChild(phoneRow);
-  // Live ATC audio for the fields that have it (atc-radio.js): a small play button in each
-  // frequency row that is on the air.
-  if (window.atcRadio && typeof window.atcRadio.airfieldAttach === 'function') {
-    window.atcRadio.airfieldAttach(af && af.name, sec);
-  }
   // A field with no published frequency gets no empty frame.
   if (sec.querySelectorAll('.row').length) body.appendChild(sec);
 }
@@ -2401,8 +2542,12 @@ function buildSatelliteSnippet(point, opts = {}) {
   // overscans the visible box, so rotation never reveals corner gaps.
   const tiles = document.createElement('div');
   tiles.className = 'satellite-snippet-tiles';
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
+  // The grid must cover the box's half-diagonal from the point in every direction, or a
+  // rotated preview shows bare corners. 3x3 covers it up to ~360x200; a preview filling a wide
+  // inspector needs another ring of tiles.
+  const ring = Math.max(1, Math.ceil(Math.hypot(width, height) / 2 / SATELLITE_TILE_SIZE));
+  for (let dy = -ring; dy <= ring; dy++) {
+    for (let dx = -ring; dx <= ring; dx++) {
       const tileX = ((centerTileX + dx) % p.n + p.n) % p.n;
       const tileY = Math.max(0, Math.min(p.n - 1, centerTileY + dy));
       const img = document.createElement('img');
@@ -2433,7 +2578,10 @@ function buildSatelliteSnippet(point, opts = {}) {
   return snippet;
 }
 
-const SATELLITE_MODAL_CHART_LAYERS = ['CVFR', 'Navigation', 'Low Alt', 'Helicopters'];
+// ATS (ENR 6.1) counts as a chart: one image of about 107 m a pixel, so past its native zoom
+// plus the overscale it is a blank patch of a few pixels. Its native zoom is a tunable, as an
+// imageOverlay has no maxNativeZoom of its own.
+const SATELLITE_MODAL_CHART_LAYERS = ['CVFR', 'Navigation', 'Low Alt', 'Helicopters', 'ATS'];
 
 function satelliteModalIsChartLayer(name) {
   return SATELLITE_MODAL_CHART_LAYERS.indexOf(name) !== -1;
@@ -2445,7 +2593,9 @@ function satelliteModalLayerZoomBounds(name, layer) {
   if (!satelliteModalIsChartLayer(name) || !layer) {
     return { minZoom: modalMin, maxZoom: modalMax };
   }
-  const nativeMax = Number(layer.options && (layer.options.maxNativeZoom || layer.options.maxZoom));
+  const nativeMax = (L.ImageOverlay && layer instanceof L.ImageOverlay)
+    ? Number(tune('satelliteAtsNativeZoom'))
+    : Number(layer.options && (layer.options.maxNativeZoom || layer.options.maxZoom));
   if (!Number.isFinite(nativeMax)) return { minZoom: modalMin, maxZoom: modalMax };
   const maxZoom = Math.min(modalMax, nativeMax + tune('satelliteChartOverscale'));
   return {
@@ -2463,6 +2613,13 @@ function satelliteModalLayers() {
   for (const nm in layers) {
     if (typeof layerOffered === 'function' && !layerOffered(nm)) continue;
     const src = layers[nm];
+    // The ATS chart (ENR 6.1) is one reprojected image placed by its bounds, not a tile set.
+    // Copied as a tile layer, its single URL was fetched for EVERY tile, so the view showed the
+    // whole sheet repeated as a mosaic (reported at z18 on ALMOG). Copy it as what it is.
+    if (src && src._url && L.ImageOverlay && src instanceof L.ImageOverlay) {
+      out[nm] = L.imageOverlay(src._url, src.getBounds(), Object.assign({}, src.options));
+      continue;
+    }
     if (src && src._url) {
       const opts = Object.assign({}, src.options);
       if (SATELLITE_MODAL_CHART_LAYERS.indexOf(nm) !== -1) {
@@ -2932,7 +3089,13 @@ function appendSatelliteSnippet(body, point, label) {
   // means re-rendering the grid at another tile zoom, which is what buildSatelliteSnippet
   // already does when given one.
   let snipZoom = tune('satellitePreviewZoom');
-  let snippet = buildSatelliteSnippet(point, { zoom: snipZoom });
+  // Size: the tunables' fixed 214x118 left most of a phone's inspector empty around a small
+  // picture (reported: "way too small"). On the deck, once the section is laid out it takes the
+  // panel's width (up to satellitePreviewMaxWidthPx) at the tunables' aspect ratio; until then,
+  // on the desktop, and where nothing can be measured, the tunables' size.
+  let fit = null;
+  const build = z => buildSatelliteSnippet(point, Object.assign({ zoom: z }, fit || {}));
+  let snippet = build(snipZoom);
   if (!snippet) return;
   hookSatelliteSnippetRotation();
   const section = document.createElement('div');
@@ -3010,7 +3173,11 @@ function appendSatelliteSnippet(body, point, label) {
     const z = Math.max(tune('satelliteMinZoom'),
                        Math.min(tune('satelliteMaxZoom'), Math.round(next)));
     if (z === snipZoom) return;
-    const fresh = buildSatelliteSnippet(point, { zoom: z });
+    rerender(z);
+  }
+
+  function rerender(z) {
+    const fresh = build(z);
     if (!fresh) return;
     snipZoom = z;
     wire(fresh);
@@ -3036,6 +3203,20 @@ function appendSatelliteSnippet(body, point, label) {
   expand.onclick = open;
   section.appendChild(snippet);
   body.appendChild(section);
+  // Only on the deck (phone, tablet): the desktop inspector is a narrow side panel where 40 px
+  // more width bought 22 px more height, which on a 900 px screen tipped the panel into scrolling
+  // as soon as a status line appeared, and its buttons moved under the pointer
+  // (inspector-toggles-hold-position.spec.js).
+  const avail = document.body.classList.contains('deck-on') ? section.clientWidth : 0;
+  if (avail > 0) {
+    const baseW = tune('satellitePreviewWidthPx');
+    const baseH = tune('satellitePreviewHeightPx');
+    const w = Math.round(Math.min(avail, Math.max(baseW, tune('satellitePreviewMaxWidthPx'))));
+    if (w !== baseW) {
+      fit = { width: w, height: Math.round(w * baseH / baseW) };
+      rerender(snipZoom);
+    }
+  }
 }
 
 // A single button that opens this airfield in the Charts modal — the full
@@ -3414,7 +3595,7 @@ function appendAirfieldDetailRows(body, af, label) {
   // this runway today -- and they were being read a satellite photograph apart.
   appendAirfieldRunways(body, af);
   appendSatelliteSnippet(body, af, label || airfieldInspectorTitle(af));
-  appendVorRadialRow(body, af.lat, af.lng); appendSurfaceWxRow(body, af.lat, af.lng);
+  appendVorRadialRow(body, af.lat, af.lng); appendVorRadialRow2(body, af.lat, af.lng); appendSurfaceWxRow(body, af.lat, af.lng);
   // NOTAMs, charts and map layers are the three things the field publishes, and they read as
   // one group: a label, and its control at the end of the row. They were three designs --
   // a link, a big button under its own divider, a dropdown -- side by side (reported).
@@ -3458,6 +3639,12 @@ function appendAirfieldHours(body, af) {
   const text = document.createElement('div');
   text.className = 'hours-text';
   sec.appendChild(head);
+  // The day's last landing, on a line of its own under the title: inside the verdict pill it
+  // wrapped the pill to three lines (reported with a screenshot).
+  const lastEl = document.createElement('div');
+  lastEl.className = 'hours-last';
+  lastEl.hidden = true;
+  sec.appendChild(lastEl);
   // Published hours are not an open field: weather, security, a NOTAM or the operator can
   // still close it. Said beside the verdict, where it is read, not only in the folded text.
   const caveat = document.createElement('div');
@@ -3527,6 +3714,20 @@ function appendAirfieldHours(body, af) {
       : (S.afHoursOutside || 'Outside published hours'));
     if (st.state === 'open' && st.until && typeof S.afHoursUntil === 'function') bits.push(S.afHoursUntil(st.until, st.approx));
     if (st.state === 'closed' && st.opens && typeof S.afHoursOpens === 'function') bits.push(S.afHoursOpens(st.opens, st.approx));
+    // The day's last landing, unless it is the "until" just said or already past: a pilot
+    // planning the afternoon wants it in the morning (asked: the inspector should show it).
+    lastEl.hidden = true;
+    if (typeof AH.lastLanding === 'function' && typeof S.afHoursLastLanding === 'function') {
+      const ll = AH.lastLanding(af.name, af, at, lookup);
+      if (ll && ll.at > at && !(st.state === 'open' && st.until === ll.until)) {
+        const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d);
+        // Its date (asked: "add date"), Israel's calendar day, in the pilot's date format.
+        const [Y, M, D] = day(ll.at).split('-').map(Number);
+        const dateStr = typeof fmtDateParts === 'function' ? fmtDateParts(Y, M, D) : day(ll.at);
+        lastEl.textContent = S.afHoursLastLanding(ll.until, ll.approx, day(ll.at) === day(new Date()), dateStr);
+        lastEl.hidden = false;
+      }
+    }
     if (st.state === 'open' && entry.ppr) bits.push(S.afHoursPpr || 'prior coordination required');
     pill.textContent = bits.join(' · ');
     pill.classList.toggle('is-ahead', ahead);
@@ -4373,20 +4574,50 @@ function showInspector() {
     // A VOR is a point to fly to like any other: the same two actions as a reporting point.
     appendDirectToButton(body, v);
     appendAddToRouteButton(body, v);
+    // Tune this station as VOR1 or VOR2 -- the two reference slots, like a cockpit's pair of
+    // receivers. Each button toggles its slot; tapping the one this station already fills clears it.
     const useBtn = document.createElement('button');
     useBtn.className = 'insp-btn';
     useBtn.id = 'insp-vor-use-ref';
     const isRef = vorRef === v.ident;
-    useBtn.textContent = isRef ? (S.vorRefActive || '✓ Reference VOR (tap to clear)')
-                               : (S.vorUseRef || 'Use as reference VOR');
-    useBtn.onclick = () => {
-      // setReferenceVor also drops this station's SELECTION ring when clearing, which is why
-      // "tap to clear" used to look like it did nothing until the inspector was closed.
-      setReferenceVor(isRef ? null : v.ident);
+    const isRef2 = vorRef2 === v.ident;
+    // When a slot already holds ANOTHER station, say so on its button ("replaces BGN"), so the
+    // pilot sees what tapping would retune away.
+    const replaces = (id) => (typeof S.vorReplaces === 'function' ? S.vorReplaces(id) : ' \u2014 replaces ' + id);
+    const swapWith = (id) => (typeof S.vorSwapWith === 'function' ? S.vorSwapWith(id) : ' \u2014 swaps with ' + id);
+    const other1 = (typeof vorRef === 'string' && vorRef && !isRef) ? vorRef : '';
+    const other2 = (typeof vorRef2 === 'string' && vorRef2 && !isRef2) ? vorRef2 : '';
+    // A station holds at most one slot. Pressing the OTHER slot's button on a station that
+    // already fills one MOVES it there (a switch, not a dead button); if that slot held another
+    // station, the two swap, like retuning a pair of receivers.
+    const tuneSlot = (target) => {
+      if (target === 1) {
+        const was1 = isRef2 ? other1 : '';          // VOR 1's station, to move into VOR 2
+        setReferenceVor(isRef ? null : v.ident);   // releases VOR 2 when this station held it
+        if (isRef2 && was1) setReferenceVor2(was1);
+      } else {
+        const was2 = isRef ? other2 : '';
+        setReferenceVor2(isRef2 ? null : v.ident);
+        if (isRef && was2) setReferenceVor(was2);
+      }
       if (typeof refreshFlightPlan === 'function' && refreshFlightPlan) refreshFlightPlan();
       draw(); showInspector();
     };
+    useBtn.textContent = isRef ? (S.vorUse1Active || '✓ VOR 1 (tap to clear)')
+      : isRef2 ? (S.vorUse1 || 'Use as VOR 1') + (other1 ? swapWith(other1) : '')
+      : (S.vorUse1 || 'Use as VOR 1') + (other1 ? replaces(other1) : '');
+    // setReferenceVor also drops this station's SELECTION ring when clearing, which is why
+    // "tap to clear" used to look like it did nothing until the inspector was closed.
+    useBtn.onclick = () => tuneSlot(1);
     body.appendChild(useBtn);
+    const useBtn2 = document.createElement('button');
+    useBtn2.className = 'insp-btn';
+    useBtn2.id = 'insp-vor-use-ref-2';
+    useBtn2.textContent = isRef2 ? (S.vorUse2Active || '✓ VOR 2 (tap to clear)')
+      : isRef ? (S.vorUse2 || 'Use as VOR 2') + (other2 ? swapWith(other2) : '')
+      : (S.vorUse2 || 'Use as VOR 2') + (other2 ? replaces(other2) : '');
+    useBtn2.onclick = () => tuneSlot(2);
+    body.appendChild(useBtn2);
   } else if (state.selected.type === 'airfield') {
     const af = airfields && airfields[state.selected.index];
     if (!af) {
@@ -4487,6 +4718,19 @@ function showInspector() {
       body.appendChild(row);
     }
     body.appendChild(textRow(S.airspaceSource || 'Source', a.source || 'AIP'));
+  } else if (state.selected.type === 'airway') {
+    // One airway segment, as ENR 3.1 prints it. Read-only: both directions where both may be
+    // flown, the band, the levels and their conditions, and who to talk to.
+    const s = window.airways && window.airways.segments[state.selected.index];
+    if (!s || typeof airwayInspectorRows !== 'function') {
+      state.selected = null;
+      insp.classList.add('hidden');
+      clearStoredInspectorSelection();
+      return;
+    }
+    title.value = s.route + ' ' + s.from + '\u2013' + s.to;
+    title.placeholder = ''; title.readOnly = true; title.oninput = null;
+    airwayInspectorRows(s, body);
   } else if (state.selected.type === 'lsaArea') {
     const a = (typeof areas !== 'undefined' && areas) ? areas[state.selected.index] : null;
     if (!a) {
@@ -4583,6 +4827,51 @@ function showInspector() {
       a.textContent = (S.trafficViewOn || 'Open on {site}').split('{site}').join('\u2068' + view.site + '\u2069');
       body.appendChild(a);
     }
+  } else if (state.selected.type === 'pilot') {
+    // A NavAid pilot sharing their position (the NavAid pilots layer), read like an ADS-B
+    // aircraft (asked: "an inspector for a navaid shared location, like ads-b has"). It is what
+    // their own phone sent: nothing here is ours to edit, a missing figure stays missing, and the
+    // panel goes when they stop being heard.
+    const PP = window.NavAid && NavAid.publicPilots;
+    const pf = PP && typeof PP.get === 'function' ? PP.get(state.selected.id) : null;
+    if (!pf) {
+      state.selected = null;
+      insp.classList.add('hidden');
+      clearStoredInspectorSelection();
+      return;
+    }
+    title.value = pf.reg || (S.pilotTitle || 'NavAid pilot');
+    title.readOnly = true;
+    const followBtn = document.createElement('button');
+    followBtn.type = 'button';
+    followBtn.id = 'insp-pilot-follow';
+    followBtn.className = 'insp-btn';
+    const setFollow = () => {
+      const on = typeof PP.following === 'function' && PP.following() === pf.id;
+      followBtn.textContent = on ? (S.trafficStopFollow || 'Stop following') : (S.pilotFollow || 'Follow pilot');
+      followBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      followBtn.classList.toggle('insp-btn-on', on);
+    };
+    setFollow();
+    followBtn.onclick = () => { PP.toggleFollow(pf.id); setFollow(); };
+    body.appendChild(followBtn);
+    body.appendChild(textRow(S.trafficAltitude || 'Altitude',
+      Number.isFinite(pf.af) ? Math.round(pf.af) + ' ' + (S.unitFeet || 'ft') : '\u2014'));
+    body.appendChild(textRow(S.trafficGroundSpeed || 'Ground speed',
+      Number.isFinite(pf.kt) ? Math.round(pf.kt) + ' ' + (S.unitKt || 'kt') : '\u2014'));
+    // As the traffic panel: magnetic first, then true as the phone measured it.
+    const deg3 = d => String((Math.round(d) % 360 + 360) % 360).padStart(3, '0');
+    body.appendChild(textRow(S.trafficTrack || 'Track',
+      Number.isFinite(pf.trk) ? deg3(toMagnetic(pf.trk)) + '\u00b0M \u00b7 ' + deg3(pf.trk) + '\u00b0T' : '\u2014'));
+    if (Number.isFinite(pf.mh)) body.appendChild(textRow(S.pilotHeading || 'Heading', deg3(pf.mh) + '\u00b0M'));
+    // When it was last heard: a silent pilot's position is where they were, not where they are.
+    const ageS = Math.max(0, Math.round((Date.now() - (pf.at || Date.now())) / 1000));
+    const ago = ageS < 60 ? (S.pilotHeardNow || 'just now')
+      : (S.pilotHeardMin ? S.pilotHeardMin(Math.floor(ageS / 60)) : Math.floor(ageS / 60) + ' min ago');
+    const heard = textRow(S.pilotLastHeard || 'Last update', ago);
+    if (pf.stale) heard.classList.add('insp-row-stale');
+    body.appendChild(heard);
+    body.appendChild(coordRow(fmtLatLng(pf.lat, 'N', 'S'), fmtLatLng(pf.lng, 'E', 'W')));
   } else if (state.selected.type === 'coord') {
     // A point that is only a position: typed into the search box, not found in a dataset. It
     // gets an inspector so a coordinate off an exercise or a clearance can be LOOKED at -- where
@@ -4596,7 +4885,7 @@ function showInspector() {
     appendPointCoordinateRows(body, pt);
     appendPlaceRows(body, pt);
     appendSatelliteSnippet(body, pt, title.value);
-    appendVorRadialRow(body, pt.lat, pt.lng); appendSurfaceWxRow(body, pt.lat, pt.lng);
+    appendVorRadialRow(body, pt.lat, pt.lng); appendVorRadialRow2(body, pt.lat, pt.lng); appendSurfaceWxRow(body, pt.lat, pt.lng);
     appendDirectToButton(body, pt);
     appendAddToRouteButton(body, pt);
   } else if (state.selected.type === 'navwp') {
@@ -4615,7 +4904,7 @@ function showInspector() {
     appendPointCoordinateRows(body, nw);
     appendPlaceRows(body, nw);
     appendSatelliteSnippet(body, nw, title.value);
-    appendVorRadialRow(body, nw.lat, nw.lng); appendSurfaceWxRow(body, nw.lat, nw.lng);
+    appendVorRadialRow(body, nw.lat, nw.lng); appendVorRadialRow2(body, nw.lat, nw.lng); appendSurfaceWxRow(body, nw.lat, nw.lng);
     appendReportingRow(body, nw.name);
     // After Reporting, where the route waypoint has it: the same point opened from the map or
     // from the route reads in the same order.
@@ -4663,7 +4952,7 @@ function showInspector() {
     } else {
       appendPlaceRows(body, wp);
       appendSatelliteSnippet(body, wp, title.value);
-      appendVorRadialRow(body, wp.lat, wp.lng); appendSurfaceWxRow(body, wp.lat, wp.lng);
+      appendVorRadialRow(body, wp.lat, wp.lng); appendVorRadialRow2(body, wp.lat, wp.lng); appendSurfaceWxRow(body, wp.lat, wp.lng);
     }
     appendReportingRow(body, wp.name);
     // Comm-change badge/editor, including manual callouts. Known
@@ -5733,6 +6022,20 @@ map.on('mousedown', e => {
     return !(wi >= 0 && wpHitSet.has(wi));
   });
   let ovHits = includeOverlayChoices ? hitOverlayMarkerCandidates(p.x, p.y) : [];
+  // Offer a VOR co-located (geographically) with a waypoint / airfield / nav-point under the tap,
+  // even with the VOR layer off -- never on a bare tap. Deduped against a VOR the layer surfaced.
+  // Anchor on the tapped WAYPOINT(S) only -- not every airfield that falls under a low-zoom tap:
+  // at a wide zoom an unrelated field a mile away is "under" the tap, and offering its on-field
+  // VOR would hijack a plain waypoint click (the Ben Gurion case). A waypoint sitting on a field
+  // (LLIB) is at the field's own point, so the field's VOR is near the waypoint anyway.
+  const vorAnchors = [];
+  for (const w of wpHits) if (state.waypoints[w.index]) vorAnchors.push(state.waypoints[w.index]);
+  const nearVorSet = new Set((includeOverlayChoices && vorAnchors.length)
+    ? vorsNearRef(vorAnchors, VOR_COLOCATED_NM) : []);
+  {
+    const haveVor = new Set(ovHits.filter(h => h.type === 'vor').map(h => h.index));
+    for (const idx of nearVorSet) if (!haveVor.has(idx)) ovHits.push({ type: 'vor', index: idx });
+  }
   // While the map is PRIMED (see routePrimingArmed: empty route and the hint still up), a
   // press on a CHART POINT falls through to the add path instead of being consumed as a
   // selection — clicking the named points you want to route between is the obvious gesture
@@ -5753,7 +6056,10 @@ map.on('mousedown', e => {
     ? lsaAreasAtLatLng(e.latlng).map(i => ({ type: 'lsaArea', index: i })) : [];
   const airspaceHits = (includeOverlayChoices && typeof airspaceAtLatLng === 'function')
     ? airspaceAtLatLng(e.latlng).map(i => ({ type: 'airspace', index: i })) : [];
-  const ovAll = ovHits.concat(notamHits, bubbleHits, airspaceHits);
+  // Airways are lines over the areas: ahead of bubbles and airspace in the chooser.
+  const airwayHits = (includeOverlayChoices && typeof airwaysAtLatLng === 'function')
+    ? airwaysAtLatLng(e.latlng).map(i => ({ type: 'airway', index: i })) : [];
+  const ovAll = ovHits.concat(notamHits, airwayHits, bubbleHits, airspaceHits);
   // Already-selected item wins: if the press is on the item whose inspector is
   // open, drag it rather than surfacing the chooser for an overlapping item.
   if (includeOverlayChoices && grabSelected(p.x, p.y, e.latlng)) {
@@ -5776,7 +6082,15 @@ map.on('mousedown', e => {
   const commChoiceHits = commHits.concat(wpHits, ovAll);
   if (commHits.length && commChoiceHits.length > 1) {
     downHit = true;
-    showPointChoice(commChoiceHits);
+    showPointChoice(withLegChoices(commChoiceHits, p.x, p.y));
+    return;
+  }
+  // A route point that also sits on a VOR (and so, usually, a field) opens the chooser, so the
+  // coincident VOR is reachable even with the VOR layer off. Airfield / nav-point still merge
+  // into the waypoint inside showPointChoice, so this only fires for the non-merging VOR.
+  if (wpHits.length && ovAll.some(c => c.type === 'vor' && nearVorSet.has(c.index))) {
+    downHit = true;
+    showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
   const note = hitNote(p.x, p.y);
@@ -5808,7 +6122,7 @@ map.on('mousedown', e => {
   }
   if (wpHits.length > 1) {
     downHit = true;
-    showPointChoice(wpHits);
+    showPointChoice(withLegChoices(wpHits, p.x, p.y));
     return;
   }
   const wp = wpHits.length ? wpHits[0].index : -1;
@@ -6461,6 +6775,20 @@ mapEl.addEventListener('touchstart', e => {
     return !(wi >= 0 && wpHitSet.has(wi));
   });
   let ovHits = includeOverlayChoices ? hitOverlayMarkerCandidates(p.x, p.y) : [];
+  // Offer a VOR co-located (geographically) with a waypoint / airfield / nav-point under the tap,
+  // even with the VOR layer off -- never on a bare tap. Deduped against a VOR the layer surfaced.
+  // Anchor on the tapped WAYPOINT(S) only -- not every airfield that falls under a low-zoom tap:
+  // at a wide zoom an unrelated field a mile away is "under" the tap, and offering its on-field
+  // VOR would hijack a plain waypoint click (the Ben Gurion case). A waypoint sitting on a field
+  // (LLIB) is at the field's own point, so the field's VOR is near the waypoint anyway.
+  const vorAnchors = [];
+  for (const w of wpHits) if (state.waypoints[w.index]) vorAnchors.push(state.waypoints[w.index]);
+  const nearVorSet = new Set((includeOverlayChoices && vorAnchors.length)
+    ? vorsNearRef(vorAnchors, VOR_COLOCATED_NM) : []);
+  {
+    const haveVor = new Set(ovHits.filter(h => h.type === 'vor').map(h => h.index));
+    for (const idx of nearVorSet) if (!haveVor.has(idx)) ovHits.push({ type: 'vor', index: idx });
+  }
   // While the map is PRIMED (see routePrimingArmed: empty route and the hint still up), a
   // press on a CHART POINT falls through to the add path instead of being consumed as a
   // selection — clicking the named points you want to route between is the obvious gesture
@@ -6478,7 +6806,9 @@ mapEl.addEventListener('touchstart', e => {
   // anything drawn on top of it should win a plain tap.
   const airspaceHits = (includeOverlayChoices && typeof airspaceAtLatLng === 'function')
     ? airspaceAtLatLng(map.containerPointToLatLng([p.x, p.y])).map(i => ({ type: 'airspace', index: i })) : [];
-  const ovAll = ovHits.concat(notamHits, bubbleHits, airspaceHits);
+  const airwayHits = (includeOverlayChoices && typeof airwaysAtLatLng === 'function')
+    ? airwaysAtLatLng(map.containerPointToLatLng([p.x, p.y])).map(i => ({ type: 'airway', index: i })) : [];
+  const ovAll = ovHits.concat(notamHits, airwayHits, bubbleHits, airspaceHits);
   // Airport count-badge wins over a waypoint on the same field (see mousedown).
   if (includeOverlayChoices && typeof notamBadgeNotamsAt === 'function') {
     const badge = notamBadgeNotamsAt(map.containerPointToLatLng([p.x, p.y]));
@@ -6491,7 +6821,12 @@ mapEl.addEventListener('touchstart', e => {
   const commChoiceHits = commHits.concat(wpHits, ovAll);
   if (commHits.length && commChoiceHits.length > 1) {
     e.preventDefault();
-    showPointChoice(commChoiceHits);
+    showPointChoice(withLegChoices(commChoiceHits, p.x, p.y));
+    return;
+  }
+  if (wpHits.length && ovAll.some(c => c.type === 'vor' && nearVorSet.has(c.index))) {
+    e.preventDefault();
+    showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
   const note = hitNote(p.x, p.y);
@@ -6530,7 +6865,7 @@ mapEl.addEventListener('touchstart', e => {
     state.selected = { type: 'wp', index: lead };
   } else if (wpAmbiguous) {
     e.preventDefault();
-    showPointChoice(activeWpHits);
+    showPointChoice(withLegChoices(activeWpHits, p.x, p.y));
     return;
   } else if (wp >= 0) {
     touchDrag = { kind: 'wp', i: wp, moved: false,

@@ -28,14 +28,14 @@ const MANIFEST = {
   ],
 };
 
-async function boot(page, { withManifest } = { withManifest: true }) {
+async function boot(page, { withManifest, manifest } = { withManifest: true }) {
   await page.route(PNG_RE, r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
-  // Keep the shared #wx-time dropdown deterministic — the SIGWX feed also
+  // Keep the shared #ims-pwx-time dropdown deterministic — the SIGWX feed also
   // populates it, so stub it out in this PWX-focused spec.
   await page.route(/ims-data\/ims\/sigwx\.json/, r => r.fulfill({ status: 404, body: '' }));
   await page.route(/ims-data\/ims\/sigwx\.json/, r => r.fulfill({ status: 404, body: '' }));
   await page.route(MANIFEST_RE, r => withManifest
-    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MANIFEST) })
+    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(manifest || MANIFEST) })
     : r.fulfill({ status: 404, body: '' }));
   // Keep the "view" toolbar section expanded so the control is interactable.
   await page.addInitScript(() => { try { localStorage.setItem('navaid.sec.weather', '1'); } catch (e) {} });
@@ -55,7 +55,7 @@ test('manifest reveals the control and populates levels', async ({ page }) => {
   const levels = await page.locator('#ims-pwx-level option').allTextContents();
   expect(levels).toEqual(['FL030', 'FL180']);   // lowest altitude first (default)
   // Times follow the selected level.
-  const times = await page.locator('#wx-time option').allTextContents();
+  const times = await page.locator('#ims-pwx-time option').allTextContents();
   expect(times.length).toBe(2);
   expect(times[0]).toContain('12:00');
   // Model run time (from the chart filename) shown in the control.
@@ -81,9 +81,9 @@ test('changing the level keeps the selected valid time', async ({ page }) => {
   await page.locator('#ims-pwx-cb').check();
   // Selected by LABEL: the option value carries the day too ("21/06/2026|18:00"), because
   // PWX and SIGWX can offer the same clock time on different days.
-  await page.locator('#wx-time').selectOption({ label: '21/06/2026 18:00Z' });
+  await page.locator('#ims-pwx-time').selectOption({ label: '21/06/2026 18:00Z' });
   await page.locator('#ims-pwx-level').selectOption('50');      // switch FL (FL180 also has 18:00)
-  expect(await page.locator('#wx-time').inputValue()).toContain('18:00');
+  expect(await page.locator('#ims-pwx-time').inputValue()).toContain('18:00');
   await expect(page.locator('.leaflet-overlay-pane img.leaflet-image-layer'))
     .toHaveAttribute('src', /ims\/pwx\/50\/1800\.png/);
 });
@@ -92,14 +92,14 @@ test('overlay on/off + selection persists across reload', async ({ page }) => {
   await boot(page);
   await page.locator('#ims-pwx-cb').check();
   await page.locator('#ims-pwx-level').selectOption('50');
-  await page.locator('#wx-time').selectOption({ label: '21/06/2026 18:00Z' });
+  await page.locator('#ims-pwx-time').selectOption({ label: '21/06/2026 18:00Z' });
   await expect(page.locator('.leaflet-overlay-pane img.leaflet-image-layer')).toHaveCount(1);
   await page.reload();
   await page.waitForFunction(() => document.getElementById('ims-pwx') && !document.getElementById('ims-pwx').hidden);
   // Restored: toggle on, same level/time, overlay re-added.
   await expect(page.locator('#ims-pwx-cb')).toBeChecked();
   expect(await page.locator('#ims-pwx-level').inputValue()).toBe('50');
-  expect(await page.locator('#wx-time').inputValue()).toContain('18:00');
+  expect(await page.locator('#ims-pwx-time').inputValue()).toContain('18:00');
   await expect(page.locator('.leaflet-overlay-pane img.leaflet-image-layer'))
     .toHaveAttribute('src', /ims\/pwx\/50\/1800\.png/);
 });
@@ -180,24 +180,36 @@ test('rotation tune rotates the overlay image', async ({ page }) => {
   expect(t).toMatch(/rotate\(5deg\)/);
 });
 
-test('opacity reset restores the default opacity', async ({ page }) => {
+// The chart-opacity slider is gone from the Weather charts menu (the user, Dec 1: "hide this
+// opacity, keep default and override in gist", default 60% ("keep it 60")). The overlays take the gist
+// tunable wxOpacity instead, and a value stored by the old slider no longer applies.
+test('weather-chart opacity: no slider, 60% by default, set from the gist', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('navaid.wxOpacity', '0.3'); } catch (e) {} });
   await boot(page);
+  expect(await page.locator('#wx-opacity').count()).toBe(0);
   await page.locator('#ims-pwx-cb').check();
-  const r = await page.evaluate(() => {
-    const s = document.getElementById('wx-opacity');
-    const def = s.value;
-    s.value = '0.3'; s.dispatchEvent(new Event('input'));
-    const mid = document.querySelector('.leaflet-overlay-pane img.leaflet-image-layer').style.opacity;
-    const midLabel = document.getElementById('wx-opacity-val').textContent;
-    document.getElementById('wx-opacity-reset').click();
-    return { def, after: s.value,
-      midOp: parseFloat(mid), midLabel,
-      resetLabel: document.getElementById('wx-opacity-val').textContent,
-      resetOp: parseFloat(document.querySelector('.leaflet-overlay-pane img.leaflet-image-layer').style.opacity) };
-  });
-  expect(r.midOp).toBeCloseTo(0.3, 2);        // slider drove the overlay
-  expect(r.midLabel).toBe('30%');             // value shown as percent
-  expect(r.after).toBe(r.def);                // reset restored the slider
-  expect(r.resetLabel).toBe(Math.round(parseFloat(r.def) * 100) + '%');
-  expect(r.resetOp).toBeCloseTo(parseFloat(r.def), 2);  // and the overlay
+  const op = () => page.evaluate(() =>
+    parseFloat(document.querySelector('.leaflet-overlay-pane img.leaflet-image-layer').style.opacity));
+  expect(await op()).toBeCloseTo(0.6, 2);
+  await page.evaluate(() => { setTune('wxOpacity', 0.45); NavAid.refreshImsPwx(); });
+  expect(await op()).toBeCloseTo(0.45, 2);
+});
+
+// A chart kept from the previous run (scripts/finalize-ims-manifests.mjs) names its own run; the
+// readout under the level picker follows the selected chart, not the manifest's newest run.
+test('the model-run readout follows the selected chart', async ({ page }) => {
+  const m = JSON.parse(JSON.stringify(MANIFEST));
+  m.levels[1].times[0].run = '202606210211';             // FL030 12:00 kept from the earlier run
+  await boot(page, { withManifest: true, manifest: m });
+  await page.locator('#ims-pwx-cb').check();
+  await page.locator('#ims-pwx-level').selectOption('90');
+  const pick = v => page.evaluate(v => {
+    const s = document.getElementById('ims-pwx-time');
+    const o = [...s.options].find(o => o.textContent.includes(v));
+    s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true }));
+  }, v);
+  await pick('12:00');
+  await expect(page.locator('#ims-pwx-run')).toContainText('21/06 02:11Z');
+  await pick('18:00');
+  await expect(page.locator('#ims-pwx-run')).toContainText('21/06 09:12Z');
 });

@@ -116,3 +116,38 @@ test('a persistently failing source fails the build so nothing is published', as
     }),
   })).rejects.toThrow(/503/);
 });
+
+// IMS lists only the newest PWX run, which starts at its next valid time; the hours in force
+// it skips are taken from the run before (Dec 1: "cant get the 6am Z from ims ?").
+test('PWX hours in force that the newest run skips come from the run before', async () => {
+  const mod = await import('../scripts/build-ims-chart-jobs.mjs');
+  const probed = [];
+  const built = await mod.buildImsChartJobs({
+    fetchJson: mod.makeFetchJson({ fetchImpl: fakeFetch(), delay: async () => {} }),
+    // 07:10Z on 05/08: 03:00 and 06:00 are in force, 00:00 is over six hours old.
+    now: () => new Date(Date.UTC(2026, 7, 5, 7, 10)),
+    // Only the run twelve hours earlier (21:12 on the 4th) has them, and only for FL030.
+    probePdf: async url => { probed.push(url); return /PWX_202608042112_90_/.test(url); },
+    log: () => {},
+  });
+  const fl030 = built.pwx.levels.find(l => l.level === '90');
+  expect(fl030.times.map(t => t.day + ' ' + t.valid + (t.run ? '@' + t.run : ''))).toEqual([
+    '05/08/2026 03:00@202608042112', '05/08/2026 06:00@202608042112',
+    '05/08/2026 12:00', '05/08/2026 18:00']);
+  // FL180 found nothing to backfill and is unchanged.
+  expect(built.pwx.levels.find(l => l.level === '50').times.map(t => t.valid)).toEqual(['12:00']);
+  // Every backfilled entry has its download job, and nothing older than six hours was tried.
+  for (const t of fl030.times.filter(t => t.run))
+    expect(built.jobs.some(j => j.out === 'ims/' + t.png && /PWX_202608042112_90_/.test(j.url))).toBe(true);
+  expect(probed.some(u => /_202608050000\.pdf$/.test(u))).toBe(false);
+});
+
+test('without a probe nothing is backfilled (tests never reach ims.gov.il)', async () => {
+  const mod = await import('../scripts/build-ims-chart-jobs.mjs');
+  const built = await mod.buildImsChartJobs({
+    fetchJson: mod.makeFetchJson({ fetchImpl: fakeFetch(), delay: async () => {} }),
+    now: () => new Date(Date.UTC(2026, 7, 5, 7, 10)),
+    log: () => {},
+  });
+  expect(built.pwx.levels.flatMap(l => l.times).some(t => t.run)).toBe(false);
+});

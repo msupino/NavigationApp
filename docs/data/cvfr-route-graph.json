@@ -10,8 +10,8 @@
     },
     {
       "id": "south",
-      "title": "CVFR South 2023",
-      "url": "https://www.gov.il/BlobFolder/generalpage/updates-2023/he/aip_CVFR_South_2023.pdf"
+      "title": "CVFR South 2/25 (2 Oct 2025)",
+      "url": "https://www.gov.il/BlobFolder/guide/aip/he/aip_%D7%91%27-03%20CVFR%20%D7%93%D7%A8%D7%95%D7%9E%D7%99.pdf"
     }
   ],
   "schema": {
@@ -4730,12 +4730,12 @@
       },
       {
         "to": "LLMZ",
-        "inboundAltitude": null,
-        "outboundAltitude": null,
+        "inboundAltitude": 4000,
+        "outboundAltitude": 3500,
         "distanceNm": 10.74,
         "chartDistanceNm": 10.7,
-        "status": "unknown",
-        "source": "missing link on a published route: Masada to Neve Zohar -- the leg flown when the route LANDS at Masada, distinct from the ENGDI-MMORR-ZOHAR overflight. Distance computed from our own coordinates; altitudes not read from the chart yet."
+        "status": "candidate",
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026: MMORR lies on this line, and its tags (3500 southbound, 4000 northbound) are the ones LLMZ-MMORR and MMORR-ZOHAR carry"
       },
       {
         "to": "MMORR",
@@ -4979,12 +4979,12 @@
       },
       {
         "to": "ZOHAR",
-        "inboundAltitude": null,
-        "outboundAltitude": null,
+        "inboundAltitude": 3500,
+        "outboundAltitude": 4000,
         "distanceNm": 10.74,
         "chartDistanceNm": 10.7,
-        "status": "unknown",
-        "source": "missing link on a published route: Masada to Neve Zohar -- the leg flown when the route LANDS at Masada, distinct from the ENGDI-MMORR-ZOHAR overflight. Distance computed from our own coordinates; altitudes not read from the chart yet."
+        "status": "candidate",
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026: MMORR lies on this line, and its tags (3500 southbound, 4000 northbound) are the ones LLMZ-MMORR and MMORR-ZOHAR carry"
       }
     ],
     "LLNV": [
@@ -6863,12 +6863,12 @@
       },
       {
         "to": "SAMAR",
-        "inboundAltitude": null,
-        "outboundAltitude": null,
+        "inboundAltitude": 3000,
+        "outboundAltitude": 2500,
         "distanceNm": 6.3,
         "chartDistanceNm": 6.3,
-        "status": "unknown",
-        "source": "missing link on a published route: Samar into Eilat-Ramon; a second source names this link at 6.2 nm. Distance computed from our own coordinates. Altitudes not read from the chart yet -- two nulls with status=unknown is this schema's placeholder, not a claim that the corridor is closed or one-way."
+        "status": "candidate",
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
       }
     ],
     "SAMAR": [
@@ -6887,12 +6887,12 @@
       },
       {
         "to": "LLER",
-        "inboundAltitude": null,
-        "outboundAltitude": null,
+        "inboundAltitude": 2500,
+        "outboundAltitude": 3000,
         "distanceNm": 6.3,
         "chartDistanceNm": 6.3,
-        "status": "unknown",
-        "source": "missing link on a published route: Samar into Eilat-Ramon; a second source names this link at 6.2 nm. Distance computed from our own coordinates. Altitudes not read from the chart yet -- two nulls with status=unknown is this schema's placeholder, not a claim that the corridor is closed or one-way."
+        "status": "candidate",
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
       },
       {
         "to": "LLOV",
@@ -8635,34 +8635,6 @@
       {
         "to": "LLBS",
         "inboundAltitude": 2000,
-        "outboundAltitude": 2500,
-        "distanceNm": 2.7,
-        "chartDistanceNm": 2.7,
-        "status": "candidate",
-        "detection": {
-          "greenScore": 0.816,
-          "maxGap": 7,
-          "samples": 38
-        }
-      },
-      {
-        "to": "NCITY",
-        "inboundAltitude": 2500,
-        "outboundAltitude": 3000,
-        "distanceNm": 2.25,
-        "chartDistanceNm": 2.2,
-        "status": "candidate",
-        "detection": {
-          "greenScore": 0.742,
-          "maxGap": 7,
-          "samples": 31
-        }
-      }
-    ],
-    "LLBS": [
-      {
-        "to": "KUVSH",
-        "inboundAltitude": 2500,
         "outboundAltitude": 2000,
         "distanceNm": 2.7,
         "chartDistanceNm": 2.7,
@@ -8671,7 +8643,38 @@
           "greenScore": 0.816,
           "maxGap": 7,
           "samples": 38
-        }
+        },
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
+      },
+      {
+        "to": "NCITY",
+        "inboundAltitude": 2500,
+        "outboundAltitude": 2000,
+        "distanceNm": 2.25,
+        "chartDistanceNm": 2.2,
+        "status": "candidate",
+        "detection": {
+          "greenScore": 0.742,
+          "maxGap": 7,
+          "samples": 31
+        },
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
+      }
+    ],
+    "LLBS": [
+      {
+        "to": "KUVSH",
+        "inboundAltitude": 2000,
+        "outboundAltitude": 2000,
+        "distanceNm": 2.7,
+        "chartDistanceNm": 2.7,
+        "status": "candidate",
+        "detection": {
+          "greenScore": 0.816,
+          "maxGap": 7,
+          "samples": 38
+        },
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
       },
       {
         "to": "LLHB",
@@ -8697,7 +8700,7 @@
     "NCITY": [
       {
         "to": "KUVSH",
-        "inboundAltitude": 3000,
+        "inboundAltitude": 2000,
         "outboundAltitude": 2500,
         "distanceNm": 2.25,
         "chartDistanceNm": 2.2,
@@ -8706,7 +8709,8 @@
           "greenScore": 0.742,
           "maxGap": 7,
           "samples": 31
-        }
+        },
+        "source": "CVFR South 2/25 chart tags (scripts/cvfr-sign-check.py, then read by eye), Dec 2026"
       },
       {
         "to": "OMMER",

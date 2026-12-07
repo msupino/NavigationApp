@@ -11,7 +11,7 @@
 const { test, expect } = require('./_setup');
 
 async function boot(page) {
-  // No real weather manifests. These tests hand-build #wx-time to put a known set of sheets
+  // No real weather manifests. These tests hand-build #sigwx-time to put a known set of sheets
   // in it; a live ims-data response landing mid-test adds its own times and lets an overlay
   // claim one of them, which is a race against the network, not a behaviour worth asserting.
   await page.route(/ims-data\/ims\/(sigwx|pwx)\.json/, r => r.fulfill({ status: 404, body: '' }));
@@ -79,6 +79,9 @@ test('with nothing time-dependent on, the clock goes quiet instead of vanishing'
   // House rule: dim, never hide. A control that disappears is a control the pilot hunts for.
   expect(await page.evaluate(() => document.getElementById('map-time').classList.contains('idle'))).toBe(true);
   expect(await page.evaluate(() => document.getElementById('map-time').hidden)).toBe(false);
+  // ...but the slider stays usable even while dim: the look-ahead also drives the route's leg
+  // status (a corridor a NOTAM closes, last light), so it is never truly inert (asked).
+  expect(await page.evaluate(() => document.getElementById('map-time-slider').disabled)).toBe(false);
   // The wind-effect toggle, because it does not fetch on enable: NOTAM and the wind grids
   // switch themselves back off when their feed cannot be reached, which in a test looks
   // exactly like the clock ignoring the toggle.
@@ -90,13 +93,15 @@ test('with nothing time-dependent on, the clock goes quiet instead of vanishing'
   });
   expect(on, 'the layer stayed on').toBe(true);
   expect(await page.evaluate(() => document.getElementById('map-time').classList.contains('idle'))).toBe(false);
+  // ...and it stays enabled.
+  expect(await page.evaluate(() => document.getElementById('map-time-slider').disabled)).toBe(false);
 });
 
 test('the weather charts snap to the sheet valid nearest that hour, and say which', async ({ page }) => {
   await boot(page);
   // Two sheets three hours apart, as the feeds publish them.
   const picked = await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     const now = new Date();
     const dd = String(now.getUTCDate()).padStart(2, '0');
     const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
@@ -110,16 +115,16 @@ test('the weather charts snap to the sheet valid nearest that hour, and say whic
     }
     // 13:00Z on the same day: the 12:00 sheet is an hour away, the 00:00 one thirteen.
     const noon = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 13);
-    return NavWxTime.followInstant(noon);
+    return NavWxTimeSigwx.followInstant(noon);
   });
   expect(picked).toContain('12:00');
-  expect(await page.evaluate(() => document.getElementById('wx-time').value)).toContain('12:00');
+  expect(await page.evaluate(() => document.getElementById('sigwx-time').value)).toContain('12:00');
 });
 
 test('an hour before the only published sheet still shows that sheet', async ({ page }) => {
   await boot(page);
   const picked = await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     const now = new Date();
     const day = String(now.getUTCDate()).padStart(2, '0') + '/'
       + String(now.getUTCMonth() + 1).padStart(2, '0') + '/' + now.getUTCFullYear();
@@ -129,7 +134,7 @@ test('an hour before the only published sheet still shows that sheet', async ({ 
     o.textContent = day + ' 18:00Z';
     sel.appendChild(o);
     const early = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 1);
-    return NavWxTime.followInstant(early);
+    return NavWxTimeSigwx.followInstant(early);
   });
   // A blank chart would read as "no weather". The sheet is seventeen hours out and it is
   // still the nearest one there is, which is what the dropdown would have seeded anyway --
@@ -143,7 +148,7 @@ test('an hour before the only published sheet still shows that sheet', async ({ 
 // that gap is the whole subject here.
 async function seedSheets(page, offsetsH) {
   return page.evaluate((hh) => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     const pad = n => String(n).padStart(2, '0');
     sel.innerHTML = '';
     for (const h of hh) {
@@ -157,14 +162,14 @@ async function seedSheets(page, offsetsH) {
     }
     const cb = document.getElementById('sigwx-ov-cb');
     cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
-    NavWxTime.ensure([]);          // seed it the way a feed arriving would
+    NavWxTimeSigwx.ensure([]);          // seed it the way a feed arriving would
     return Array.from(sel.options, o => o.value);
   }, offsetsH);
 }
-const wxValue = page => page.evaluate(() => document.getElementById('wx-time').value);
+const wxValue = page => page.evaluate(() => document.getElementById('sigwx-time').value);
 // A re-seed of the kind a feed arriving (or the ten-minute re-poll) performs. It moves the
 // selection only while the dropdown is unpinned, so it is also how a test asks "is it pinned?"
-const reseed = page => page.evaluate(() => NavWxTime.ensure([]));
+const reseed = page => page.evaluate(() => NavWxTimeSigwx.ensure([]));
 
 // PAST is two hours old, SOON is an hour out, LATER is ten. "Nearest to now" is SOON;
 // "newest issued by now" is PAST. Pressing Now must give the first, which is what the other
@@ -199,7 +204,7 @@ test('Now leaves the dropdown unpinned, so it can keep advancing on its own', as
   // A sheet published six minutes out is now the nearest. Only an unpinned dropdown takes
   // it; a pin left behind by the scrub would strand the map on the old one until a reload.
   const fresh = await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     const d = new Date(Date.now() + 6 * 60e3);
     const pad = n => String(n).padStart(2, '0');
     const o = document.createElement('option');
@@ -245,7 +250,7 @@ test('a chart time the pilot picked lights Now, and Now takes it back', async ({
   // off live even though no slider has been touched -- and there is now something for Now
   // to reset, so it has to be available.
   await page.evaluate((v) => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     sel.value = v;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
   }, sheet[LATER]);
@@ -262,7 +267,7 @@ test('a chart time that IS the live sheet leaves Now dead', async ({ page }) => 
   // Choosing the sheet the dropdown had already seeded is not a move off live, whatever the
   // pin says -- Now would have nothing to do.
   await page.evaluate((v) => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     sel.value = v;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
   }, sheet[SOON]);
@@ -275,7 +280,7 @@ test('with no chart layer on, the dropdown does not light Now', async ({ page })
   await page.evaluate((v) => {
     const cb = document.getElementById('sigwx-ov-cb');
     cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true }));
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     sel.value = v;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
   }, sheet[LATER]);
@@ -320,7 +325,7 @@ test('the Hebrew readout is not run together by the bidi algorithm', async ({ pa
   await page.waitForFunction(() => document.getElementById('map-time-slider')
     && !document.documentElement.classList.contains('app-booting'));
   const got = await page.evaluate(() => {
-    const sel = document.getElementById('wx-time');
+    const sel = document.getElementById('sigwx-time');
     const n = new Date();
     const day = String(n.getUTCDate()).padStart(2, '0') + '/'
       + String(n.getUTCMonth() + 1).padStart(2, '0') + '/' + n.getUTCFullYear();
@@ -564,4 +569,36 @@ test.describe('the clock on the panel', () => {
     await page.evaluate(() => showInspector());
     expect(await page.evaluate(() => 1 + 1)).toBe(2);
   });
+});
+
+// The Now button and the slider must not shift as the hour label changes width -- including the
+// cross-midnight readout ("+14h · 11-23 03:00Z"), at a mid width where the strip is tightest
+// (reported: the Now button moved when the left-side time changed digit count).
+test('the hour label never shifts the Now button or the slider', async ({ page }) => {
+  await page.setViewportSize({ width: 860, height: 800 });
+  await page.goto('?lang=he&nogist');
+  await page.waitForFunction(() => typeof draw === 'function'
+    && !document.documentElement.classList.contains('app-booting'));
+  await page.evaluate(() => {
+    const b = document.getElementById('boot-loading'); if (b) b.remove();
+    const cb = document.getElementById('notam-cb');            // a timed layer, so the clock is live
+    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+    // Widen the readout font past what this browser renders, to stand in for a device whose font
+    // is wider: a min-width-only reserve would grow here and nudge Now; the fixed box must not.
+    const st = document.createElement('style');
+    st.textContent = '.map-time-read{letter-spacing:0.6px}';
+    document.head.appendChild(st);
+  });
+  const geo = (v) => page.evaluate((v) => {
+    const s = document.getElementById('map-time-slider'); s.value = String(v); s.dispatchEvent(new Event('input'));
+    const n = document.getElementById('map-time-now').getBoundingClientRect();
+    const sl = document.getElementById('map-time-slider').getBoundingClientRect();
+    return { now: Math.round(n.left), sl: Math.round(sl.width) };
+  }, v);
+  const base = await geo(0);                                   // "now"
+  for (const v of [4, 9, 10, 14]) {                            // same-day, then cross-midnight 1- and 2-digit
+    const g = await geo(v);
+    expect(g.now, 'Now moved at +' + v).toBe(base.now);
+    expect(g.sl, 'slider resized at +' + v).toBe(base.sl);
+  }
 });

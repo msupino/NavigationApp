@@ -1,0 +1,60 @@
+From 7a62ad761f0b416b9a257abbb9372ccf3b11a4f5 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Sun, 29 Nov 2026 13:03:41 +0000
+Subject: [PATCH] Inspector: drop the live ATC audio (Listen live, ATC radio
+ channel list), replaced by the ATC-IL embed
+
+---
+ Inspector-he.md | 11 -----------
+ Inspector.md    | 13 -------------
+ 2 files changed, 24 deletions(-)
+
+diff --git a/Inspector-he.md b/Inspector-he.md
+index ff5ac3a..d4d1549 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -158,17 +158,6 @@ DA  = PA + 120 × (T − ISA)
+ לשדה סגור או לקשר שאבד. היא נקראת *טלפון* ולא *מגדל*, כי ברוב השדות אין מגדל. שדה ללא מספר
+ אינו מקבל שורה.
+ 
+-**האזנה חיה** — הרצליה (<span dir="ltr">LLHZ</span>) וחיפה (<span dir="ltr">LLHA</span>) מציגים כפתור ▶ עגול
+-וקטן ליד כל תדר שמשודר: מגדל הרצליה (שורת הראשי) וקלירנס; מגדל חיפה (שורת הראשי)
+-ו-<span dir="ltr">ATIS</span>.
+-הקשה מנגנת את הערוץ, ■ מפסיקה, ומתנגן ערוץ אחד בכל פעם. הכפתור מהבהב בכחול בזמן התחברות,
+-ירוק בשידור, ומוקף אדום כשהערוץ *לא משודר כרגע*. סגירת החלון לא עוצרת את השמע. אותם ערוצים מרוכזים גם בחלון **רדיו בקרה** — הנפתח בכפתור האוזניות
+-שעל המפה — יחד עם **פלוטו מערב**, הבקרה הארצית, שאינה שייכת לשום שדה.
+-גם [נקודת שינוי תדר](Frequency-Changes-he) מנגנת אותם: ברשימת אותות הקריאה שלה, לפלוטו מערב,
+-לחיפה ולהרצליה (המגדלים שלהן) יש אותו כפתור. מצב הערוץ זהה בכל מקום שבו הוא מופיע. החלון מציג את הערוצים בלי תדרים: התדרים מופיעים
+-בשורות של השדה עצמו, כך שתדר שהשתנה לא מופיע פעמיים. בזמן שערוץ מתנגן כפתור האוזניות ירוק;
+-הקשה עליו עוצרת.
+-
+ ## מרחב אווירי
+ 
+ הקשה על אזור [מרחב מבוקר או מוגבל](Extra-Layers-he) פותחת חלונית לקריאה בלבד:
+diff --git a/Inspector.md b/Inspector.md
+index 511aba6..f0df335 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -170,19 +170,6 @@ After the frequencies, a **Phone** row gives the field's published number as a l
+ it (☎), for a clearance by phone, a closed field or a dead radio. It is labelled *Phone*, not
+ *Tower*, because most fields have no tower. A field with no number on file gets no row.
+ 
+-**Listen live** — Herzliya (LLHZ) and Haifa (LLHA) have a small round ▶ button beside each
+-frequency that is on the air: LLHZ Tower (the primary row) and Clearance; LLHA Tower (the primary
+-row) and ATIS. Tap it to listen, tap ■ to stop; one channel plays at a
+-time. The button pulses blue while connecting, turns green when live, and rings red when the
+-channel is *Not on the air right now*. Closing the window keeps the
+-audio playing. The same channels are listed together in the **ATC radio** window — opened by the
+-headset button on the map — with **Pluto West**, the country-wide control, which belongs to
+-no airfield. A [frequency change point](Frequency-Changes) plays them too: in its call-sign list,
+-Pluto West, Haifa and Herzliya (their towers) each get the same button. A channel's state is the
+-same everywhere it shows. The window lists the channels without frequencies:
+-the airfield's own rows carry those, so a changed frequency is never shown twice. While a channel
+-plays the headset button is green; tap it to stop.
+-
+ ## Airspace
+ 
+ Tapping an area of [controlled or restricted airspace](Extra-Layers#controlled--restricted-airspace)
+-- 
+2.43.0
+

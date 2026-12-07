@@ -173,8 +173,10 @@ test('toggling the overlay loads NOTAMs and draws without error', async ({ page 
   const s = await page.evaluate(() => ({ on: window.showNotam, n: Array.isArray(notams) ? notams.length : -1 }));
   expect(s.on).toBe(true);
   expect(s.n).toBe(3);
-  // Update-time + timeline slider show in the panel once the overlay is on.
-  await expect(page.locator('#notam-controls')).toBeVisible();
+  // The controls open once the overlay is on (their slider is the shared look-ahead one, so
+  // the box itself has no height); the update time shows on or off.
+  await expect(page.locator('#notam-controls')).toHaveJSProperty('hidden', false);
+  await expect(page.locator('#notam-updated')).toBeVisible();
   await expect(page.locator('#notam-updated')).toContainText('23/06/2026 09:00Z');
   // Toggle persists across reload.
   await page.reload();
@@ -575,7 +577,7 @@ test('timeline slider scrubs which NOTAMs are active', async ({ page }) => {
   ] });
   await page.locator('#notam-cb').check();
   // Overlay on → the shared look-ahead slider drives the NOTAM time.
-  await expect(page.locator('#notam-controls')).toBeVisible();
+  await expect(page.locator('#notam-controls')).toHaveJSProperty('hidden', false);
   // At "now" only the started NOTAM is active.
   expect(await page.evaluate(() => activeNotams().length)).toBe(1);
   // Scrub the unified look-ahead slider to +18h → the later NOTAM joins.

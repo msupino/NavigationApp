@@ -576,7 +576,7 @@ function drawProfileMarkers() {
     octx.arc(x, y, tune('profileMarkerRadiusPx'), 0, 2 * Math.PI);
     octx.fill();
     octx.stroke();
-    octx.font = 'bold ' + tune('profileMarkerFontPx') + 'px sans-serif';
+    octx.font = 'bold ' + mapTextPx('profileMarkerFontPx') + 'px sans-serif';
     octx.textAlign = 'left';
     octx.textBaseline = 'middle';
     octx.lineWidth = tune('profileMarkerTextHaloPx');
@@ -1603,6 +1603,7 @@ function draw() {
   // the route, the overlays -- draws on top of it rather than being tinted by it.
   if (window.showMsa) { drawTerrainTint(); drawTerrainWarnings(); }
   drawAirspace();               // AIP airspace (P/R/TMA) under everything else
+  if (typeof drawAirways === 'function') drawAirways();   // AIP ATS routes (airways.js, deferred)
   drawAreas();                  // airspace bubbles under the waypoints
   if (showLsaBubbles) drawActivitySites();   // drop zones and launch points, with the bubbles
   // Review overlay (?graphlegs=1): under the waypoints and the route, so it never hides
@@ -1986,7 +1987,7 @@ function drawSigmets() {
     const label = (String(s.hazard || '') +
                    (s.qualifier ? ' ' + s.qualifier : '')).trim();
     if (label) {
-      octx.font = 'bold ' + tune('sigmetLabelFontPx') + 'px sans-serif';
+      octx.font = 'bold ' + mapTextPx('sigmetLabelFontPx') + 'px sans-serif';
       octx.textAlign = 'center';
       octx.lineWidth = tune('metLabelHaloWidthPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2185,7 +2186,7 @@ function drawAirmets() {
     cx /= pts.length; cy /= pts.length;
     const label = String(a.hazard || 'AIRMET').trim();
     if (label) {
-      octx.font = 'bold ' + tune('sigmetLabelFontPx') + 'px sans-serif';
+      octx.font = 'bold ' + mapTextPx('sigmetLabelFontPx') + 'px sans-serif';
       octx.textAlign = 'center';
       octx.lineWidth = tune('metLabelHaloWidthPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2482,7 +2483,7 @@ function drawNotams() {
       }
       if (n.id) {
         const mid = lp[Math.floor(lp.length / 2)];
-        octx.font = 'bold ' + tune('metLabelFontPx') + 'px sans-serif';
+        octx.font = 'bold ' + mapTextPx('metLabelFontPx') + 'px sans-serif';
         octx.textAlign = 'center';
         octx.lineWidth = tune('metLabelHaloWidthPx');
         octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2517,7 +2518,7 @@ function drawNotams() {
       if (n.id) {
         const c = areaCentroid(a.coords);
         const p = proj({ lat: c.lat, lng: c.lng });
-        octx.font = 'bold ' + tune('metLabelFontPx') + 'px sans-serif';
+        octx.font = 'bold ' + mapTextPx('metLabelFontPx') + 'px sans-serif';
         octx.textAlign = 'center';
         octx.lineWidth = tune('metLabelHaloWidthPx');
         octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2579,7 +2580,7 @@ function drawNotams() {
     for (const p of pts) { cx += p.x; cy += p.y; }
     cx /= pts.length; cy /= pts.length;
     if (n.id) {
-      octx.font = 'bold ' + tune('metLabelFontPx') + 'px sans-serif';
+      octx.font = 'bold ' + mapTextPx('metLabelFontPx') + 'px sans-serif';
       octx.textAlign = 'center';
       octx.lineWidth = tune('metLabelHaloWidthPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
@@ -2718,7 +2719,7 @@ function drawNotamAirportMarkers() {
     octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
     octx.stroke();
     octx.fillStyle = tune('notamBadgeTextColor');
-    octx.font = 'bold ' + tune('notamBadgeFontPx') + 'px sans-serif';
+    octx.font = 'bold ' + mapTextPx('notamBadgeFontPx') + 'px sans-serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
     octx.fillText(String(byIcao[code].length), p.x, p.y + tune('notamBadgeOffsetPx'));
@@ -3054,6 +3055,10 @@ async function loadNavWaypoints() {
     // so no duplicate request is issued.
     if (gen !== _layerGen) return loadNavWaypoints();
     navWP = mapped;
+    // A shown instrument/ATS sheet's points (the LLHZ SID's SFAIM) were just dropped with the
+    // old navWP; put them back so they stay tappable on every base layer, not only the one whose
+    // dataset happens to carry them.
+    if (typeof reapplyPlatePoints === 'function') reapplyPlatePoints();
     return navWP;
   } catch (e) {
     // Leave navWP === null so a subsequent toggle / search / snap call can
@@ -3081,7 +3086,7 @@ function loadAirspace() {
 async function _fetchAirspace() {
   try {
     // ?v= is hand-bumped when the dataset changes, like every other data file here.
-    const r = await fetch('data/airspace.json?v=2');
+    const r = await fetch('data/airspace.json?v=3');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     airspace = (d.areas || []).filter(a => a && Array.isArray(a.ring) && a.ring.length >= 3);
@@ -3194,7 +3199,7 @@ function drawAirspace() {
   // Identifier and vertical limits at the centroid, from a zoom where they can be read.
   // A country-wide view of 46 stacked labels is not information.
   if (map.getZoom() >= tune('airspaceLabelMinZoom')) {
-    const px = Math.round(tune('airspaceLabelFontPx'));
+    const px = Math.round(mapTextPx('airspaceLabelFontPx'));
     octx.font = 'bold ' + px + 'px sans-serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
@@ -3375,8 +3380,8 @@ function drawAreas() {
     // then breathes with the map -- gently, 1.3x per zoom step and clamped, not the 2x the
     // markers use, which would make text unreadable two steps out and comical two steps in.
     const zScale = Math.min(2, Math.max(0.55, Math.pow(1.3, map.getZoom() - 10)));
-    const namePx = Math.round((typeof tune === 'function' ? tune('lsaLabelFontPx') : 15) * zScale);
-    const metaPx = Math.round((typeof tune === 'function' ? tune('lsaMetaFontPx') : 12) * zScale);
+    const namePx = Math.round((typeof tune === 'function' ? mapTextPx('lsaLabelFontPx', false) : 15) * zScale);
+    const metaPx = Math.round((typeof tune === 'function' ? mapTextPx('lsaMetaFontPx', false) : 12) * zScale);
     const nameFont = 'bold ' + namePx + 'px sans-serif';
     const metaFont = 'bold ' + metaPx + 'px sans-serif';
     octx.textAlign = 'center';
@@ -3913,6 +3918,9 @@ function vorByIdent(ident) {
 }
 // The currently-selected reference VOR object (or null).
 function activeVor() { return vorByIdent(vorRef); }
+// VOR2 is explicit-only: the station tuned, or nothing. No nearest-usable fallback (that is
+// VOR1's behaviour), so a reading appears only for the one the pilot chose.
+function activeVor2() { return vorByIdent(vorRef2); }
 // Magnetic radial FROM the VOR to a point + DME (great-circle nm).
 // Radial is magnetic (VOR radials are defined magnetic; matches the Hdg
 // column). Returns { radial: '263', dme: '12.4' } strings, or null.
@@ -3986,11 +3994,25 @@ function runwayBearingsDeg(af) {
   }
   return out;
 }
+// Whether the field's symbol carries runway bars: designators, or else its runways' own ends.
+function airfieldHasRunwaySymbol(af) {
+  return runwayBearingsDeg(af).length > 0 || !!(af && Array.isArray(af.runwayGeom) && af.runwayGeom.length);
+}
 // Screen angle (radians) of each runway at this field. Runway designators are magnetic; the
 // direction comes from a projected offset, as for the aircraft symbol, so the bars stay right
 // on a rotated (heading-up) chart.
 function runwayScreenAngles(af, s) {
   const mag = typeof fromMagnetic === 'function' ? fromMagnetic : (d => d);
+  // No designators in the data (10 of the 19 civil fields: LLRS, LLEV, LLFK...): the runways'
+  // own ends give the directions. Without this, zoomed out past the frames, such a field drew
+  // only the small ARP crosshair while its neighbours kept their runway symbol -- "some
+  // airfields disappear on zoom out, some stay".
+  if (!runwayBearingsDeg(af).length && af && Array.isArray(af.runwayGeom) && af.runwayGeom.length) {
+    return af.runwayGeom.map(([a1, o1, a2, o2]) => {
+      const p = proj({ lat: a1, lng: o1 }), q = proj({ lat: a2, lng: o2 });
+      return Math.atan2(q.y - p.y, q.x - p.x);
+    });
+  }
   return runwayBearingsDeg(af).map((deg) => {
     const to = mag(deg) * Math.PI / 180;
     const p2 = proj({ lat: af.lat + Math.cos(to) * 0.02,
@@ -4080,12 +4102,34 @@ function drawTrueRunways(ctx, af, r, blue, halo, lw) {
   return drawRunwayBars(ctx, af.runwayGeom, r, blue, halo, lw, false);
 }
 function drawRunwayBars(ctx, geom, r, blue, halo, lw, chartWidths) {
-  const ends = geom.map(([a1, o1, a2, o2]) => [proj({ lat: a1, lng: o1 }), proj({ lat: a2, lng: o2 })]);
+  let ends = geom.map(([a1, o1, a2, o2]) => [proj({ lat: a1, lng: o1 }), proj({ lat: a2, lng: o2 })]);
   const longest = Math.max(...ends.map(([p, q]) => Math.hypot(q.x - p.x, q.y - p.y)));
-  if (!(longest > r * 3.6)) return false;              // the symbol's full length is 2 x 1.8 r
+  // Zoomed out, the runways stop shrinking at a minimum size instead of collapsing into the
+  // small symbol: the frame shrank with the map to ~25 px and then became a 4 px-wide sliver
+  // (reported: "LLBG blue square resizes with zoom until it's way too small"). Held at that
+  // size about their middle, in their own shape and direction (LLBG's crossing runways stay
+  // crossed). Below airfieldRunwayMinZoom the symbol takes over, as before, for the
+  // country-wide view.
+  const minPx = Number(tune('airfieldRunwayMinPx')) || 40;
+  // Metres to pixels at the map's true scale, before any stretching: the width is drawn from
+  // this, so only the length is held at the minimum. Scaling the width by the same factor made
+  // a short, wide-barred field balloon as the map zoomed out (reported: "some airfields grow
+  // out of proportion to the zoom, LLBG looks ok" -- LLRS's frame was several times its chart
+  // bar's width; LLBG's long runways never needed stretching).
   const g = geom[0];
   const pxPerM = Math.hypot(ends[0][1].x - ends[0][0].x, ends[0][1].y - ends[0][0].y)
     / Math.max(1, haversineM(g[0], g[1], g[2], g[3]));
+  let k = 1;
+  if (longest < minPx) {
+    if (typeof map !== 'undefined' && map.getZoom && map.getZoom() < (Number(tune('airfieldRunwayMinZoom')) || 10)) return false;
+    if (!(longest > 0)) return false;
+    k = minPx / longest;
+    let cx = 0, cy = 0;
+    for (const [p, q] of ends) { cx += p.x + q.x; cy += p.y + q.y; }
+    cx /= ends.length * 2; cy /= ends.length * 2;
+    const at = (p) => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k });
+    ends = ends.map(([p, q]) => [at(p), at(q)]);
+  }
   ctx.lineJoin = 'miter';
   for (let i = 0; i < ends.length; i++) {
     const [p, q] = ends[i];
@@ -4126,7 +4170,7 @@ function drawAirfields() {
     const s = proj(af);                  // no viewport cull: also drawn into
                                          // the larger PNG-export canvas
     drawAirfieldSymbol(octx, s, r, af);
-    octx.font = `bold ${tune('airfieldLabelFontPx')}px sans-serif`;
+    octx.font = `bold ${mapTextPx('airfieldLabelFontPx')}px sans-serif`;
     octx.textAlign = 'left';
     octx.textBaseline = 'middle';
     if (showLabels) {
@@ -4134,7 +4178,7 @@ function drawAirfields() {
       octx.lineWidth = tune('airfieldLabelHaloPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('overlayLabelHaloAlpha'));
       // Clear of the runway outlines, which reach past the ARP.
-      const lx = s.x + (af.type !== 'military' && runwayBearingsDeg(af).length ? r * 1.8 : r) + labelOffset;
+      const lx = s.x + (af.type !== 'military' && airfieldHasRunwaySymbol(af) ? r * 1.8 : r) + labelOffset;
       octx.strokeText(label, lx, s.y);
       octx.fillStyle = tune('airfieldOutlineColor');
       octx.fillText(label, lx, s.y);
@@ -4187,7 +4231,7 @@ function drawNavWaypoints() {
   const showLabels = map.getZoom() >= tune('navWpLabelMinZoom');
   const r = tune('reportingPointRadiusPx') * symbolZoomScale();
   const labelOffset = tune('navWaypointLabelOffsetPx');
-  octx.font = `bold ${tune('navWaypointLabelFontPx')}px sans-serif`;
+  octx.font = `bold ${mapTextPx('navWaypointLabelFontPx')}px sans-serif`;
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
   for (const wp of navWP) {
@@ -4273,7 +4317,7 @@ function drawVors(force) {
   octx.save();
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
-  octx.font = `bold ${tune('vorLabelFontPx')}px sans-serif`;
+  octx.font = `bold ${mapTextPx('vorLabelFontPx')}px sans-serif`;
   // Published coverage ring for the SELECTED station, drawn first so the marker and
   // label sit on top of it. Radius is the AIP ENR 4.1 coverage figure, so it shows
   // where the station is actually usable — several are far smaller than pilots
@@ -4291,17 +4335,15 @@ function drawVors(force) {
   }
   const selIdent = selectedStation ||
     (typeof inspectorVorRef === 'string' && inspectorVorRef) || vorRef;
-  const selV = selIdent ? vors.find(v => v.ident === selIdent) : null;
-  const ringPts = (selV && selV.coverageNm > 0 && typeof notamCirclePoints === 'function')
-    ? notamCirclePoints(selV.lat, selV.lng, selV.coverageNm, tune('vorRangeRingSteps'))
-      .map(c => proj({ lat: c[0], lng: c[1] }))
-    : [];
-  // Guarded like every other polygon path here (drawSigmets, drawNotams): the step count is a
-  // tuning key, so the live gist or ?tune=1 can set it to 0, and pts[0] on an empty array
-  // threw INSIDE draw() -- taking the route line, kites, waypoints, notes and the page frame
-  // down with it, not just the ring. Skipping only the ring keeps the stations below drawn.
-  if (ringPts.length >= 3) {
-    const pts = ringPts;
+  // One reference ring, drawn for VOR 1 (the selected / inspector / tuned station) and again for
+  // VOR 2's tuned station in its own colour, so both coverages read on the chart.
+  function drawVorRing(v, color) {
+    if (!v || !(v.coverageNm > 0) || typeof notamCirclePoints !== 'function') return;
+    const pts = notamCirclePoints(v.lat, v.lng, v.coverageNm, tune('vorRangeRingSteps'))
+      .map(c => proj({ lat: c[0], lng: c[1] }));
+    // Guarded like every other polygon path here: the step count is a tuning key the gist can
+    // set to 0, and pts[0] on an empty array threw inside draw(). Skip only the ring.
+    if (pts.length < 3) return;
     octx.save();
     octx.beginPath();
     octx.moveTo(pts[0].x, pts[0].y);
@@ -4309,30 +4351,45 @@ function drawVors(force) {
     octx.closePath();
     octx.setLineDash([tune('vorRangeRingDashPx'), tune('vorRangeRingGapPx')]);
     octx.lineWidth = tune('vorRangeRingWidthPx');
-    octx.strokeStyle = colorWithAlpha(tune('vorRangeRingColor'), tune('vorRangeRingAlpha'));
+    octx.strokeStyle = colorWithAlpha(color, tune('vorRangeRingAlpha'));
     octx.stroke();
     octx.setLineDash([]);
     if (tune('vorRangeRingLabel')) {
-      // Label at the ring's top so it reads without covering the station.
       const top = pts.reduce((a, b) => (b.y < a.y ? b : a), pts[0]);
-      const txt = selV.ident + ' ' + selV.coverageNm + ' NM';
-      octx.font = `bold ${tune('vorLabelFontPx')}px sans-serif`;
+      const txt = v.ident + ' ' + v.coverageNm + ' NM';
+      octx.font = `bold ${mapTextPx('vorLabelFontPx')}px sans-serif`;
       octx.textAlign = 'center';
       octx.textBaseline = 'bottom';
       octx.lineWidth = tune('overlayLabelHaloWidthPx');
       octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('overlayLabelHaloAlpha'));
       octx.strokeText(txt, top.x, top.y - tune('vorRangeRingLabelGapPx'));
-      octx.fillStyle = colorWithAlpha(tune('vorRangeRingColor'), tune('vorRangeRingLabelAlpha'));
+      octx.fillStyle = colorWithAlpha(color, tune('vorRangeRingLabelAlpha'));
       octx.fillText(txt, top.x, top.y - tune('vorRangeRingLabelGapPx'));
     }
     octx.restore();
   }
+  // Every reference rings, in its slot's colour, AND the selected station rings (what does it
+  // cover) -- opening one station's inspector must not hide the others' rings (reported: opening
+  // VOR 2 hid VOR 1's circle). A station tuned as VOR 2 always rings in VOR 2's colour, so
+  // pressing "Use as VOR 2" recolours it at once rather than on inspector close. Deduped by ident.
+  const ringColorFor = (id) => tune(id && typeof vorRef2 === 'string' && id === vorRef2
+    ? 'vorRangeRingColor2' : 'vorRangeRingColor');
+  const ringIds = [];
+  const addRing = (id) => { if (id && typeof id === 'string' && !ringIds.includes(id)) ringIds.push(id); };
+  addRing(selectedStation);                                              // the inspected station
+  addRing(typeof inspectorVorRef === 'string' ? inspectorVorRef : null); // per-view override
+  addRing(typeof vorRef === 'string' ? vorRef : null);                   // VOR 1
+  addRing(typeof vorRef2 === 'string' ? vorRef2 : null);                 // VOR 2
+  for (const id of ringIds) drawVorRing(vors.find(v => v.ident === id), ringColorFor(id));
 
   for (const v of vors) {
     const s = proj(v);
     const sel = v.ident === selIdent;
-    const col = sel ? tune('vorSelectedColor') : tune('vorMarkerColor');
-    drawVorSymbol(octx, s.x, s.y, r, col, tune('vorMarkerWidthPx') * (sel ? 1.6 : 1), undefined, v.type);
+    // VOR2's tuned station gets its own colour, so both references read apart on the map. VOR1
+    // wins when (improbably) the same station is both.
+    const sel2 = !sel && typeof vorRef2 === 'string' && vorRef2 && v.ident === vorRef2;
+    const col = sel ? tune('vorSelectedColor') : (sel2 ? tune('vorSelectedColor2') : tune('vorMarkerColor'));
+    drawVorSymbol(octx, s.x, s.y, r, col, tune('vorMarkerWidthPx') * ((sel || sel2) ? 1.6 : 1), undefined, v.type);
     if (showLabels) {
       const label = v.ident + '  ' + (typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(v) : v.freq);
       const lx = s.x + r + 6, ly = s.y;
@@ -4480,7 +4537,7 @@ function drawAtisMarker() {
   const atis = (typeof gpsDestinationAtis === 'function') ? gpsDestinationAtis() : null;
   const freq = atis ? atisShortFreq(atis.freq) : '';
   const label = freq ? base + ' ' + freq : base;
-  octx.font = 'bold ' + tune('atisMarkerFontPx') + 'px sans-serif';
+  octx.font = 'bold ' + mapTextPx('atisMarkerFontPx') + 'px sans-serif';
   octx.textAlign = 'center';
   octx.textBaseline = 'bottom';
   octx.lineWidth = tune('overlayLabelHaloWidthPx');
@@ -5685,6 +5742,14 @@ function drawClosedLegs() {
   const when = (typeof notamViewNow === 'function') ? notamViewNow() : Date.now();
   const idx = closedLegIndexes(when);
   window.closedLegs = idx;
+  // Tell the map clock when the route's closable state flips (route edited, NOTAMs arrived),
+  // so the slider enables as a closable corridor appears and relaxes when it is gone -- without
+  // re-running this on every draw. drawClosedLegs runs after each route/NOTAM change.
+  const closable = routeHasClosableLeg();
+  if (closable !== window.__routeClosable) {
+    window.__routeClosable = closable;
+    if (window.NavAid && typeof NavAid.refreshMapClock === 'function') NavAid.refreshMapClock();
+  }
   if (!idx.length) return;
   octx.save();
   octx.strokeStyle = tune('closedLegColor');
@@ -5702,6 +5767,27 @@ function drawClosedLegs() {
   octx.restore();
 }
 if (typeof window !== 'undefined') window.closedLegIndexes = closedLegIndexes;
+
+// Does the route touch a corridor any route-closure NOTAM names, regardless of whether it is
+// shut at the current clock? Time-independent on purpose: a leg closed now and a leg that will
+// shut later both make the map clock a live consumer, so the slider stays usable to scrub to
+// the hour the corridor opens or closes -- even with no Extra layer on. Reported: a closed
+// route is painted without any layer, but the slider was disabled so you could not see when it
+// opened.
+function routeHasClosableLeg() {
+  if (typeof fplNotamClosedPairs !== 'function') return false;
+  const wps = state.waypoints || [];
+  if (wps.length < 2) return false;
+  if (typeof notams === 'undefined' || !Array.isArray(notams) || !notams.length) return false;
+  const closable = fplNotamClosedPairs(null);   // null `when` -> every closure, in force or not
+  if (!closable.size) return false;
+  for (let i = 0; i < wps.length - 1; i++) {
+    const a = wps[i] && wps[i].name, b = wps[i + 1] && wps[i + 1].name;
+    if (a && b && closable.has([String(a).toUpperCase(), String(b).toUpperCase()].sort().join('|'))) return true;
+  }
+  return false;
+}
+if (typeof window !== 'undefined') window.routeHasClosableLeg = routeHasClosableLeg;
 
 function drawLegs() {
   const zoomScale = legZoomScale();
@@ -5968,7 +6054,7 @@ function drawWindArrow(x, y, latlng, wind, emphasis) {
   octx.closePath();
   octx.fill();
   const label = pad3(wind.dir) + '/' + wind.speed;
-  octx.font = 'bold ' + tune('windLabelFontPx') + 'px sans-serif';
+  octx.font = 'bold ' + mapTextPx('windLabelFontPx') + 'px sans-serif';
   octx.lineWidth = tune('windTextHaloWidthPx');                                 // text halo
   octx.strokeStyle = colorWithAlpha(tune('windTextHaloColor'), tune('windTextHaloAlpha'));
   octx.strokeText(label, x1 + 6, y1 + 3);
@@ -7585,7 +7671,7 @@ function drawHotspotOverlay() {
   octx.save();
   octx.lineWidth = tune('waypointHotspotRingWidthPx');
   octx.strokeStyle = tune('waypointHotspotRingColor');
-  octx.font = `bold ${tune('navWaypointLabelFontPx')}px sans-serif`;
+  octx.font = `bold ${mapTextPx('navWaypointLabelFontPx')}px sans-serif`;
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
   let n = 0;
@@ -7675,7 +7761,7 @@ function drawGraphLegs() {
   octx.save();
   octx.lineWidth = tune('graphLegWidthPx');
   octx.lineCap = 'round';
-  octx.font = 'bold ' + tune('graphLegLabelFontPx') + 'px sans-serif';
+  octx.font = 'bold ' + mapTextPx('graphLegLabelFontPx') + 'px sans-serif';
   octx.textAlign = 'center';
   octx.textBaseline = 'middle';
   const seen = new Set();

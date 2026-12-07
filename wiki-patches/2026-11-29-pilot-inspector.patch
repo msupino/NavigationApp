@@ -1,0 +1,44 @@
+From 01d2573eab96ac08f95314c1bc5012ff1ba04832 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Sun, 29 Nov 2026 13:03:20 +0000
+Subject: [PATCH] NavAid pilots: tap a pilot for its panel (altitude, speed,
+ track, heading, last update, Follow pilot)
+
+---
+ Extra-Layers-he.md | 6 ++++++
+ Extra-Layers.md    | 7 +++++++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index f5c05fd..69a2bd8 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -556,4 +556,10 @@ SIGWX), **מרחב אווירי** (בועות LSA), **תרשימי שדה** (ש
+ שורה מתחת לבקרה אומרת מה הבחירה אומרת — את מי אתם רואים, והאם הם רואים אתכם. ראו
+ [עקבו אחריי ← שיתוף ציבורי](Follow-Me-he#שיתוף-ציבורי-לראות-ולהיראות-על-ידי-כל-טייסי-navaid).
+ 
++**הקשה על טייס** פותחת את החלונית שלו, כמו לכלי טיס ב־ADS-B: אות הקריאה, ואחריה גובה, מהירות קרקע,
++כיוון (מגנטי ואז אמיתי), כיוון חרטום, **עדכון אחרון** (בכתום כשהוא שותק כבר זמן מה) ומיקום — מה
++שהטלפון שלו שלח, ללא עריכה. **עקוב אחר הטייס** שומר אותו בתצוגה עם כל מיקום חדש. החלונית מתעדכנת
++בכל מיקום חדש ונסגרת כשהוא מפסיק לשתף. היא נפתחת גם כשהמיקום שלכם מוצג (חלוניות אחרות ממתינות
++להגדרות): את הטייסים האחרים רואים רק כשאתם משתפים.
++
+ </div>
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 5ef25ec..0bdc839 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -631,3 +631,10 @@ relay — not ADS-B:
+ 
+ A public share turned on in the Follow me dialog shows here as **Share & see** too: being seen is
+ seeing. A line under the control says what the choice means — who you see, and whether they see you. See [Follow me → Public share](Follow-Me#public-share-see-and-be-seen-by-every-navaid-pilot).
++
++**Tap a pilot** for their panel, as for an ADS-B aircraft: the registration, then altitude, ground
++speed, track (magnetic, then true), heading, **last update** (amber once they have been silent a
++while) and position — what their own phone sent, nothing editable. **Follow pilot** keeps them in
++view as their fixes come in. The panel reads each new fix, and closes when they stop sharing. It
++opens even while your own position is showing (where other panels wait for Settings): you only see
++other pilots while you share yours.
+-- 
+2.43.0
+
