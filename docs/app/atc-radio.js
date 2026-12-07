@@ -15,6 +15,49 @@
   if (!modal || !frame || !opener || !closeButton) return;
 
   let loaded = false;
+  let nativeOpen = false;
+
+  // In the apps, ATC-IL opens as its own top-level page in a native WebView
+  // (@capacitor/inappbrowser), not in the iframe. An iframe always makes the WebView send
+  // Sec-Fetch-Dest: iframe / Sec-Fetch-Site: cross-site; a top-level page sends
+  // Sec-Fetch-Dest: document. App builds without the plugin keep using the iframe below.
+  function nativeBrowser() {
+    const p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InAppBrowser;
+    const native = window.Capacitor && typeof window.Capacitor.isPluginAvailable === 'function'
+      && window.Capacitor.isPluginAvailable('InAppBrowser');
+    return native && p && typeof p.openInWebView === 'function' ? p : null;
+  }
+
+  // The plugin's JS wrapper fills these in; called through Capacitor.Plugins we pass them all.
+  const WEBVIEW_OPTIONS = {
+    showToolbar: true,
+    showURL: false,
+    clearCache: false,
+    clearSessionCache: false,
+    mediaPlaybackRequiresUserAction: false,
+    closeButtonText: str('modalCloseTitle', 'Close'),
+    toolbarPosition: 0, // TOP
+    showNavigationButtons: false,
+    leftToRight: false,
+    customWebViewUserAgent: null,
+    // pauseMedia false: the radio keeps playing when the app goes to the background.
+    android: { allowZoom: false, hardwareBack: true, pauseMedia: false, isIsolated: true, successUrlPatterns: [] },
+    iOS: {
+      allowOverScroll: true, enableViewportScale: false, allowInLineMediaPlayback: true,
+      surpressIncrementalRendering: false, viewStyle: 2 /* FULL_SCREEN */,
+      animationEffect: 2 /* COVER_VERTICAL */, allowsBackForwardNavigationGestures: true,
+    },
+  };
+
+  function openNative(browser) {
+    nativeOpen = true;
+    updateOpener(true);
+    Promise.resolve(browser.openInWebView({ url: PROVIDER_URL, options: WEBVIEW_OPTIONS })).catch(() => {
+      // The native view failed to open: fall back to the iframe panel.
+      nativeOpen = false;
+      openFrame();
+    });
+  }
 
   function updateOpener(open) {
     opener.setAttribute('aria-pressed', open ? 'true' : 'false');
@@ -26,6 +69,12 @@
 
   function open() {
     if (!offered()) return;
+    const browser = nativeBrowser();
+    if (browser) { openNative(browser); return; }
+    openFrame();
+  }
+
+  function openFrame() {
     if (!loaded) {
       frame.src = PROVIDER_URL;
       loaded = true;
@@ -43,6 +92,11 @@
   // Removing the embedded document stops any audio it is playing. Closing the panel leaves the
   // provider page alive, matching the prior behavior where hiding the panel did not stop audio.
   function stop() {
+    if (nativeOpen) {
+      nativeOpen = false;
+      const browser = nativeBrowser();
+      if (browser) Promise.resolve(browser.close()).catch(() => {});
+    }
     if (loaded) {
       frame.src = 'about:blank';
       loaded = false;
@@ -62,6 +116,16 @@
       if (typeof orderMapControls === 'function') orderMapControls(wrap.parentNode);
     }
     if (!on) stop();
+  }
+
+  // The user closed the native view (its own close button or the back button).
+  const browserForEvents = nativeBrowser();
+  if (browserForEvents && typeof browserForEvents.addListener === 'function') {
+    browserForEvents.addListener('browserClosed', () => {
+      if (!nativeOpen) return;
+      nativeOpen = false;
+      updateOpener(false);
+    });
   }
 
   closeButton.addEventListener('click', close);
