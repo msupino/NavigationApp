@@ -334,6 +334,11 @@ NavAid.tuningDefaults = {
   legKiteHaloPx: { value: 7, min: 0, max: 20, step: 0.5, label: 'Leg label box halo width (px)' },
   legKiteTextPx: { value: 13, min: 4, max: 36, step: 1, label: 'Leg label box text size (px)' },
   legKiteHeadingTextPx: { value: 13, min: 4, max: 40, step: 1, label: 'Leg label box heading text size (px)' },
+  // Fit arrow size (the edit column): how much of the smaller box another may cover before the
+  // two count as overlapping. Boxes are measured round the arrow's point, which covers less.
+  kiteFitAllowPct: { value: 10, min: 0, max: 50, step: 1, label: 'Fit arrow size: overlap allowed (% of the smaller box)' },
+  kiteFitSlideStepPx: { value: 4, min: 1, max: 20, step: 1, label: 'Fit arrow size: slide step along the leg (px)' },
+  kiteFitGapPx: { value: 10, min: 0, max: 30, step: 1, label: 'Fit arrow size: clear gap left between slid arrows (px)' },
   legKiteHeadingAnchor: { value: 0.25, min: -0.5, max: 1, step: 0.01, label: 'Which corner the heading sits in, inside the leg label box' },
 
   // Where the cumulative-time kite sits around its waypoint, as an angle FROM the nav
@@ -1411,7 +1416,7 @@ NavAid.tuningGroups = [
   { name: 'GPS track', keys: ['gpsBreadcrumbColor', 'gpsBreadcrumbWidthPx'] },
   { name: 'Wind arrows', keys: ['windArrowColor', 'windArrowHaloColor', 'windTextHaloColor', 'windArrowHaloAlpha', 'windLabelFontPx', 'windTextHaloWidthPx', 'windTextHaloAlpha'] },
   { name: 'Default marker locations', keys: ['defaultLabelMarginPx', 'defaultKiteHalfWidthPx'] },
-  { name: 'Leg kites', keys: ['legKiteFillColor', 'returnKiteFillColor', 'legKiteHeightPx', 'legKiteCellWidthPx', 'legKiteTriangleLenPx', 'kitePrintHeightMm', 'legKiteBorderPx', 'legKiteDividerPx', 'legKiteHaloPx', 'legKiteTextPx', 'legKiteHeadingTextPx', 'legKiteHeadingAnchor'] },
+  { name: 'Leg kites', keys: ['legKiteFillColor', 'returnKiteFillColor', 'legKiteHeightPx', 'legKiteCellWidthPx', 'legKiteTriangleLenPx', 'kitePrintHeightMm', 'legKiteBorderPx', 'legKiteDividerPx', 'legKiteHaloPx', 'legKiteTextPx', 'legKiteHeadingTextPx', 'legKiteHeadingAnchor', 'kiteFitAllowPct', 'kiteFitSlideStepPx', 'kiteFitGapPx'] },
   { name: 'Compass', keys: ['featureCompass', 'compassHoldMs', 'compassHoldSlopPx', 'compassSmoothing', 'compassGpsMinKt', 'compassGpsMaxAgeS'] },
   { name: 'Cumulative kites', keys: ['cumKiteAngleDeg', 'cumKiteAngleReturnDeg', 'cumKiteFillColor', 'returnCumKiteFillColor', 'cumKiteHeightPx', 'cumKiteCellWidthPx', 'cumKiteTriangleLenPx', 'cumKitePrintHeightMm', 'cumKiteBorderPx', 'cumKiteTextPx'] },
   { name: 'Minute markers', keys: ['minuteMarkerToColor', 'minuteMarkerFromColor', 'minuteMarkerFontPx', 'minuteTickEvenPx', 'minuteTickOddPx', 'minuteTickEvenWidthPx', 'minuteTickOddWidthPx', 'minuteLabelOffsetPx'] },
@@ -3352,6 +3357,12 @@ window.S = Object.assign({
   tbReverse: '⇄ Reverse route (R)',
   tbReverseTitle: 'Reverse route order',
   tbUndo: '↶ Undo (Ctrl-Z)',
+  tbKiteFit: 'Fit arrow size',
+  tbKiteFitTitle: 'Make all leg arrows and time boxes one smaller size, the largest at which none covers another. Undo puts the size back.',
+  kiteFitDone: 'Arrow size {from} → {to}: no arrows overlap',
+  kiteFitNone: 'No arrows overlap — size unchanged',
+  kiteFitMoved: 'Arrows moved apart, size unchanged: no arrows overlap',
+  kiteFitStuck: 'Arrows still overlap at the smallest size — drag them apart',
   tbUndoTitle: 'Undo the last edit, move or delete',
   tbClear: '🗑 Clear map (C)',
   tbClearTitle: 'Remove all waypoints and notes',
