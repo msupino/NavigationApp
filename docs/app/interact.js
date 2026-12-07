@@ -1380,8 +1380,37 @@ function splitLegAt(legIndex, latlng) {
 }
 window.splitLegAt = splitLegAt;
 
+// Delete leg (asked): a one-leg route goes whole; the first leg takes the first waypoint with
+// it, the last leg the last one. A middle leg has no end of the route to take, so it is refused
+// with the reason (dim, never hide): deleting a waypoint is how a middle leg changes.
+function deleteLegWhy(idx) {
+  const n = state.legs.length;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= n) return S.deleteLegWhyNone || 'No leg selected';
+  if (n > 1 && idx > 0 && idx < n - 1) {
+    return S.deleteLegWhyMiddle || 'Only the first or last leg can be deleted -- delete a waypoint to change a middle leg';
+  }
+  return '';
+}
+window.deleteLegWhy = deleteLegWhy;
+function deleteLeg(idx) {
+  if (deleteLegWhy(idx)) return false;
+  const n = state.legs.length;
+  if (n === 1) { deleteWaypoint(1); deleteWaypoint(0); }
+  else if (idx === 0) deleteWaypoint(0);
+  else deleteWaypoint(n);       // the last leg ends at the last waypoint (index n)
+  state.selected = null;
+  draw(); showInspector();
+  if (typeof showToast === 'function') showToast(S.legDeletedToast || 'Leg deleted · Undo brings it back');
+  return true;
+}
+window.deleteLeg = deleteLeg;
+
 function deleteSelectedWpOrNote() {
-  if (state.selected.type === 'wp') {
+  if (state.selected.type === 'leg') {
+    const why = deleteLegWhy(state.selected.index);
+    if (why) { if (typeof showToast === 'function') showToast(why, { warn: true }); return; }
+    deleteLeg(state.selected.index);
+  } else if (state.selected.type === 'wp') {
     deleteWaypoint(state.selected.index);
     state.selected = null;
     draw(); showInspector();
@@ -4478,6 +4507,13 @@ function showInspector() {
     addRp.textContent = S.addReportPoint || 'Add identification-point marker';
     addRp.onclick = () => { addReportPointToLeg(idx); showInspector(); };
     body.appendChild(addRp);
+    const delLeg = document.createElement('button');
+    delLeg.className = 'insp-btn insp-btn-danger';
+    delLeg.id = 'insp-del-leg-btn';
+    delLeg.textContent = S.deleteLeg || '🗑 Delete leg (D)';
+    if (typeof setButtonWhy === 'function') setButtonWhy(delLeg, deleteLegWhy(idx));
+    delLeg.onclick = () => deleteLeg(idx);
+    body.appendChild(delLeg);
     appendInspNotams(body, legNotams(idx));
   } else if (state.selected.type === 'note') {
     const note = state.notes[state.selected.index];
