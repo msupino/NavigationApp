@@ -11373,12 +11373,6 @@ body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale
 /* Settings -> Pilot (app/pilot.js): label / input rows, a state chip beside each date. */
 .pilot-settings-body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 4px 2px; width: min(480px, calc(100vw - 64px)); box-sizing: border-box; }
 .pilot-field { display: contents; }
-.pilot-date { position: relative; display: block; min-width: 0; }
-.pilot-date input[type="date"] { color: transparent; }
-.pilot-date-shown { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 14px; direction: ltr; unicode-bidi: isolate; }
-.pilot-date-shown.pilot-date-empty { opacity: 0.55; }
-.pilot-date input[type="date"]:focus-visible { color: inherit; }
-.pilot-date input[type="date"]:focus-visible + .pilot-date-shown { visibility: hidden; }
 .pilot-field-k { font-size: 13px; }
 .pilot-settings-body input[type="text"], .pilot-settings-body input[type="date"], .pilot-settings-body input[type="tel"], .pilot-settings-body input[type="email"], .pilot-settings-body select { min-height: 32px; font-size: 14px; box-sizing: border-box; width: 100%; }
 body.deck-on .pilot-settings-body input, body.deck-on .pilot-settings-body select { min-height: 44px; }
@@ -11408,3 +11402,14 @@ body.theme-light .fp-pilot-row.fp-pilot-expired { color: #c0392b; }
 body.theme-light .fp-pilot-row.fp-pilot-soon { color: #8a5a00; }
 .fp-pilot-open { align-self: flex-start; min-height: 32px; }
 body.deck-on .fp-pilot-open { min-height: 44px; }
+
+/* A date field written in the app's date format over the native one (dateFieldShow). */
+.date-field { position: relative; display: inline-block; min-width: 0; vertical-align: middle; }
+.pilot-settings-body .date-field { display: block; }
+.date-field input[type="date"] { color: transparent; -webkit-text-fill-color: transparent; }
+.date-field input[type="date"]::-webkit-datetime-edit { opacity: 0; }
+.date-field-shown { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); pointer-events: none; font: inherit; font-size: 14px; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.date-field-shown.date-field-empty { opacity: 0.55; }
+.date-field.date-field-typing input[type="date"] { color: inherit; -webkit-text-fill-color: currentColor; }
+.date-field.date-field-typing input[type="date"]::-webkit-datetime-edit { opacity: 1; }
+.date-field.date-field-typing .date-field-shown { visibility: hidden; }

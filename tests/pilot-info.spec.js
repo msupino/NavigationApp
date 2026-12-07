@@ -275,7 +275,7 @@ test('a nav log opened before pilot.js loaded fills its Pilot button when it arr
 test('the window\'s dates are written in the app\'s date format, and follow a new pick', async ({ page }) => {
   await boot(page, { pilot: { medicalUntil: '2027-03-14', 'navaid.dateFormat': 'dmy' } });
   await page.evaluate(() => openPilotSettings());
-  const shown = (f) => page.locator(`#pilot-${f}`).locator('xpath=..').locator('.pilot-date-shown');
+  const shown = (f) => page.locator(`#pilot-${f}`).locator('xpath=..').locator('.date-field-shown');
   await expect(shown('medicalUntil')).toHaveText('14/03/2027');
   await expect(shown('licenceUntil')).toHaveText('DD/MM/YYYY');           // empty: the pattern
   await page.locator('#pilot-licenceUntil').fill('2028-01-02');
@@ -287,7 +287,7 @@ test('the window\'s dates are written in the app\'s date format, and follow a ne
 test('month-first and ISO formats too', async ({ page }) => {
   await boot(page, { pilot: { medicalUntil: '2027-03-14', 'navaid.dateFormat': 'mdy' } });
   await page.evaluate(() => openPilotSettings());
-  await expect(page.locator('#pilot-medicalUntil').locator('xpath=..').locator('.pilot-date-shown')).toHaveText('03/14/2027');
+  await expect(page.locator('#pilot-medicalUntil').locator('xpath=..').locator('.date-field-shown')).toHaveText('03/14/2027');
   await page.evaluate(() => { localStorage.setItem('navaid.dateFormat', 'ymd'); document.querySelector('.pilot-settings-modal .modal-close, .pilot-settings-modal [aria-label]')?.click(); openPilotSettings(); });
-  await expect(page.locator('#pilot-medicalUntil').locator('xpath=..').locator('.pilot-date-shown')).toHaveText('2027-03-14');
+  await expect(page.locator('#pilot-medicalUntil').locator('xpath=..').locator('.date-field-shown')).toHaveText('2027-03-14');
 });

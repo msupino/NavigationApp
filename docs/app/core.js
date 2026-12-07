@@ -6553,6 +6553,51 @@ function fmtDateParts(Y, M, D) {
     default:    return d + '/' + m + '/' + Y;
   }
 }
+// Day and month alone ("03/09"), for stamps whose year is never in doubt: the same order and
+// separator as the full date ('ymd' drops to MM-DD).
+function fmtDayMonth(M, D, sep) {
+  const m = String(M).padStart(2, '0'), d = String(D).padStart(2, '0');
+  const f = navDateFormat();
+  if (f === 'ymd') return m + (sep || '-') + d;
+  return f === 'mdy' ? m + (sep || '/') + d : d + (sep || '/') + m;
+}
+// A native <input type=date> writes its value the browser's way (mm/dd/yyyy on an English
+// Chrome) whatever navaid.dateFormat says (asked: "check all date fields follow settings").
+// Wrapped, the value shows the app's way over the field, an empty one shows the pattern, a
+// tap still opens the platform picker, and typing a key shows the native field until it blurs
+// (not on focus: a dialog that focuses its first field would show the browser's form).
+// Returns the wrapper to insert where the input was going to go. A value set from code
+// repaints too (the departure date is set from the plan in several places).
+function dateFieldShow(input) {
+  const wrap = document.createElement('span');
+  wrap.className = 'date-field';
+  const shown = document.createElement('span');
+  shown.className = 'date-field-shown';
+  shown.setAttribute('aria-hidden', 'true');
+  const paint = () => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
+    shown.textContent = m ? fmtDateParts(m[1], m[2], m[3]) : fmtDateParts('YYYY', 'MM', 'DD');
+    shown.classList.toggle('date-field-empty', !m);
+  };
+  input.addEventListener('change', paint);
+  input.addEventListener('input', paint);
+  input.addEventListener('click', () => {
+    try { if (!input.readOnly && input.showPicker) input.showPicker(); } catch (e) { /* no gesture */ }
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' && e.key !== 'Escape' && !input.readOnly) wrap.classList.add('date-field-typing');
+  });
+  input.addEventListener('blur', () => wrap.classList.remove('date-field-typing'));
+  const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  if (proto && proto.set) {
+    Object.defineProperty(input, 'value', { configurable: true,
+      get() { return proto.get.call(this); },
+      set(v) { proto.set.call(this, v); paint(); } });
+  }
+  wrap.append(input, shown);
+  paint();
+  return wrap;
+}
 function fmtDate(d) {
   const t = (d instanceof Date) ? d : new Date(d);
   if (isNaN(t)) return '';
@@ -7039,7 +7084,7 @@ function wxTafValidTo(raw, now) {
 function wxHhmmZ(epoch) {
   const d = new Date(epoch);
   const p2 = n => String(n).padStart(2, '0');
-  return p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + ' ' +
+  return fmtDayMonth(d.getUTCMonth() + 1, d.getUTCDate()) + ' ' +
          p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + 'Z';
 }
 
