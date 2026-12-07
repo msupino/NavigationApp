@@ -1384,6 +1384,10 @@ window.splitLegAt = splitLegAt;
 // it, the last leg the last one. A middle leg has no end of the route to take, so it is refused
 // with the reason (dim, never hide): deleting a waypoint is how a middle leg changes.
 function deleteLegWhy(idx) {
+  // A locked route (the padlock, or a live position) refuses it with the lock's own message.
+  if (typeof routeEditLocked === 'function' && routeEditLocked()) {
+    return S.editLockBlockedToast || 'Route is locked — unlock it to edit';
+  }
   const n = state.legs.length;
   if (!Number.isInteger(idx) || idx < 0 || idx >= n) return S.deleteLegWhyNone || 'No leg selected';
   if (n > 1 && idx > 0 && idx < n - 1) {
@@ -6606,7 +6610,8 @@ window.addEventListener('keydown', e => {
   const refusedByLock = () => {
     if (!(typeof routeEditLocked === 'function' && routeEditLocked())) return false;
     // A read-only pick (an airfield, a chart point) has nothing for these keys to change.
-    if (!state.selected || (state.selected.type !== 'wp' && state.selected.type !== 'note')) return false;
+    if (!state.selected || (state.selected.type !== 'wp' && state.selected.type !== 'note'
+      && state.selected.type !== 'leg')) return false;
     if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
     return true;
   };
@@ -6713,7 +6718,7 @@ window.addEventListener('keydown', e => {
     draw(); showInspector();
     return;
   }
-  // D (no modifier): delete the selected waypoint or note (freq callout goes with its waypoint).
+  // D (no modifier): delete the selected waypoint, note or end leg (freq callout goes with its waypoint).
   if (shortcutPlain(e, 'KeyD', 'd')) {
     if (modalOpen || !state.selected) return;
     if (refusedByLock()) return;

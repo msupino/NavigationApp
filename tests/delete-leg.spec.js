@@ -78,3 +78,17 @@ test('Hebrew: button and reason in Hebrew', async ({ page }) => {
   expect(await btn.textContent()).toMatch(/[֐-׿]/);
   expect(await btn.getAttribute('data-why')).toMatch(/[֐-׿]/);
 });
+
+test('a locked route: D and the button refuse with the lock message', async ({ page }) => {
+  await boot(page, 3);
+  await page.evaluate(() => { window.editLocked = true; window.editUnlockOverride = false; });
+  await selectLeg(page, 0);
+  const btn = page.locator('#insp-del-leg-btn');
+  await expect(btn).toHaveAttribute('aria-disabled', 'true');
+  await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  await page.keyboard.press('d');
+  expect(await names(page)).toEqual(['P0', 'P1', 'P2']);
+  await btn.click({ force: true });
+  expect(await names(page)).toEqual(['P0', 'P1', 'P2']);
+  await expect(page.locator('.toast.show').last()).toContainText(/locked/i);
+});
