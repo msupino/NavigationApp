@@ -209,6 +209,11 @@
     const input = await gather(onStep);
     const result = routeCheckFindings(input);
     result.weatherReports = input.weatherReports;
+    // The pilot's own documents and ratings (app/pilot.js): no feed to ask, so not one of the
+    // five sources -- read from this device for the same window.
+    if (typeof window.pilotRouteFindings === 'function') {
+      try { result.findings.push(...window.pilotRouteFindings(result.from, result.to)); } catch (e) { /* never break the check */ }
+    }
     for (const finding of result.findings) {
       if (Number.isInteger(finding.leg)) finding.leg = input.legIndexes[finding.leg];
     }
@@ -252,6 +257,7 @@
         : ((S2.routeCheckCrossedAt || 'crossed at') + ' ' + ft(f.altFt));
       return { head, detail: detail + ' · ' + band(f.lowerFt, f.upperFt), where, when: span(f.from, f.to) };
     }
+    if (f.kind === 'pilot') return { head: f.head || '', detail: f.detail || '', where: '', when: '' };
     if (f.kind === 'notam') {
       const head = (f.onField ? (f.icao || '') + ' · ' : '') + (f.id || 'NOTAM');
       return { head, detail: f.text || '', where, when: span(f.from, f.to) };
@@ -310,8 +316,18 @@
     // The verdict first, in one line a pilot cannot miss. A blocking finding sat in a collapsed
     // group, one line among warnings and drawn almost like one -- on Megiddo to Rosh Pina the
     // blocked legs were "not very noticeable" (reported).
-    const stops = result.findings.filter(f => f.severity === 'stop');
-    const warns = result.findings.length - stops.length;
+    // A pilot finding (an expired medical, a night arrival with no night rating) stops the
+    // pilot, not a leg: it has its own banner, and the blocked-legs verdict does not count it.
+    const pilotStops = result.findings.filter(f => f.kind === 'pilot' && f.severity === 'stop');
+    const stops = result.findings.filter(f => f.severity === 'stop' && f.kind !== 'pilot');
+    const warns = result.findings.length - stops.length - pilotStops.length;
+    if (pilotStops.length) {
+      const pb = document.createElement('div');
+      pb.className = 'route-check-verdict route-check-verdict-stop-pilot route-check-verdict-pilot';
+      pb.setAttribute('role', 'alert');
+      pb.textContent = '\u26d4 ' + (S2.routeCheckVerdictPilot || 'Pilot') + ': ' + pilotStops.map(f => f.head).join(' \u00b7 ');
+      body.appendChild(pb);
+    }
     if (stops.length) {
       // Named the way each finding below names its leg.
       const legs = [...new Set(stops.map(f => (Number.isInteger(f.leg) ? legName(f.leg) : '')).filter(Boolean))];
@@ -352,8 +368,9 @@
       hazards: S2.routeCheckSrcHazards || 'SIGMET/AIRMET',
       ceiling: S2.routeCheckSrcCeiling || 'aerodrome reports',
       cloud: S2.routeCheckSrcCloud || 'forecast along the route',
+      pilot: S2.routeCheckSrcPilot || 'pilot documents',
     };
-    const sourceFor = f => f.kind === 'hazard' ? 'hazards'
+    const sourceFor = f => f.kind === 'pilot' ? 'pilot' : f.kind === 'hazard' ? 'hazards'
       : f.kind === 'notam' ? 'notams' : f.kind === 'cloudbase' ? 'cloud'
         : f.kind === 'ceiling' || f.kind === 'layer' ? 'ceiling' : 'airspace';
     const frame = (key, label) => {
@@ -370,7 +387,7 @@
       return { section, content };
     };
     const lists = {};
-    for (const key of SOURCES) {
+    for (const key of SOURCES.concat('pilot')) {
       const count = result.findings.filter(f => sourceFor(f) === key).length;
       const missing = result.unchecked.includes(key);
       if (!count && !missing) continue;
