@@ -1,21 +1,21 @@
-From b31bca38abef1e7746030597ee41d2e47a275260 Mon Sep 17 00:00:00 2001
+From 55c8f26f27f2aec10c265f2b8c699f9cdc583960 Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
 Date: Sun, 6 Dec 2026 12:42:46 +0000
-Subject: [PATCH] Fit arrow size: the edit column sizes all leg arrows to clear
- each other (EN + HE)
+Subject: [PATCH] Fit arrow size: the edit column moves overlapping leg arrows
+ apart, or sizes them all to clear (EN + HE)
 
 ---
- Phone-Layout-he.md | 16 ++++++++++++++--
- Phone-Layout.md    | 17 +++++++++++++++--
+ Phone-Layout-he.md | 20 ++++++++++++++++++--
+ Phone-Layout.md    | 22 ++++++++++++++++++++--
  Toolbar-he.md      |  2 +-
  Toolbar.md         |  2 +-
- 4 files changed, 31 insertions(+), 6 deletions(-)
+ 4 files changed, 40 insertions(+), 6 deletions(-)
 
 diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
-index f92089b..cf3fcff 100644
+index f92089b..7dc5de1 100644
 --- a/Phone-Layout-he.md
 +++ b/Phone-Layout-he.md
-@@ -60,12 +60,24 @@
+@@ -60,12 +60,28 @@
  ## עמודת העריכה
  
  למעלה משמאל, מתחת לרצועה: **בדיקת מסלול** (סימן ✓), ואחריו **הוסף ציון דרך**, **הוסף הערה**, **ביטול**
@@ -27,11 +27,15 @@ index f92089b..cf3fcff 100644
  - **התאם** עושה מה שמקש **F** עושה במקלדת: מביא את מסגרת הדף שנבחרה (A4 / A3) למסך, או את
    המסלול כולו כשלא נבחר דף. הוא אף פעם לא מעומעם.
  
-+- **התאם גודל חיצים**: כשחיצי קטעים ותיבות זמן מכסים זה את זה (קטעים קצרים, קטעים זה לצד זה),
-+  לחיצה אחת הופכת **את כולם לגודל אחד קטן יותר**: הצעד הגדול ביותר של המחוון **גודל חץ קטע** שבו
-+  אף אחד מהם לא מכסה אחר. המחוון עובר לגודל הזה, והודעה אומרת
++- **התאם גודל חיצים**: כשחיצי קטעים ותיבות זמן מכסים זה את זה, לחיצה אחת **קודם מזיזה**: כל חץ
++  שמכסה חץ אחר (קודם החץ שגררת) זז למקום הפנוי הקרוב, עדיין בתחום אורך הקטע שלו, וכל החיצים שומרים
++  על גודלם: *החיצים הוזזו זה מזה, הגודל לא שונה: אין חיצים חופפים*. תיבות הזמן לא זזות.
++  **בטל** מחזיר את החיצים למקומם.
++- רק כשהזזה לא מפנה אותם (קטעים קצרים, קטעים זה לצד זה), אותה לחיצה הופכת **את כולם לגודל אחד
++  קטן יותר**: הצעד הגדול ביותר של המחוון **גודל חץ קטע** שבו אף אחד מהם לא מכסה אחר. המחוון עובר
++  לגודל הזה, והודעה אומרת
 +  *גודל החיצים שונה מ-<span dir="ltr">1.00</span> ל-<span dir="ltr">0.40</span>: אין חיצים חופפים*.
-+  שום דבר לא זז ואף חץ לא מקבל גודל משלו. **בטל** מחזיר את הגודל; אחרי שהזזת את המחוון בעצמך,
++  אף חץ לא מקבל גודל משלו. **בטל** מחזיר את הגודל; אחרי שהזזת את המחוון בעצמך,
 +  הגודל שקבעת נשאר ו**בטל** כבר לא מחזיר את הלחיצה.
 +  - כשאין חפיפה: *אין חיצים חופפים — הגודל לא שונה*.
 +  - כשהחיצים חופפים גם בגודל הקטן ביותר (שני חיצים באותה נקודה): הגודל נשאר, וההודעה אומרת
@@ -43,10 +47,10 @@ index f92089b..cf3fcff 100644
    אותו, ולכן הנעילה לא משפיעה עליו; הוא **מעומעם כשאין מסלול** (פחות משתי נקודות) ואומר *שרטטו קודם מסלול*.
  
 diff --git a/Phone-Layout.md b/Phone-Layout.md
-index 831a70d..768cfdb 100644
+index 831a70d..92d54b9 100644
 --- a/Phone-Layout.md
 +++ b/Phone-Layout.md
-@@ -63,12 +63,25 @@ green of a live fix.
+@@ -63,12 +63,30 @@ green of a live fix.
  ## The edit column
  
  Top left, below the strip: **Route check** (a tick), then **Add waypoint**, **Add note**, **Undo**
@@ -59,11 +63,16 @@ index 831a70d..768cfdb 100644
  - **Fit** does what the **F** key does on a keyboard: it brings the selected A4 / A3 page frame
    to the screen, or the whole route when no page is selected. It is never dimmed.
  
-+- **Fit arrow size**: where leg arrows and time boxes cover each other (short legs, legs side by
-+  side), one press makes **all of them one smaller size**: the largest step of the **Leg arrow
-+  size** slider at which none covers another. The slider moves to that size, and a message says
-+  *Arrow size 1.00 → 0.40: no arrows overlap*. Nothing is moved and no arrow is sized apart from
-+  the rest. **Undo** puts the size back; once you move the slider yourself, the size you set
++- **Fit arrow size**: where leg arrows and time boxes cover each other, one press **moves first**:
++  each arrow that covers another (the one you dragged first) moves to the nearest spot where it
++  clears the rest, still within its own leg's length, and every arrow keeps its size: *Arrows
++  moved apart, size unchanged: no arrows overlap*. Time boxes are not moved. **Undo** puts the
++  arrows back.
++- Only where moving cannot clear them (short legs, legs side by side), the same press makes
++  **all of them one smaller size**: the largest step of the **Leg arrow size** slider at which
++  none covers another. The slider moves to that size, and a message says
++  *Arrow size 1.00 → 0.40: no arrows overlap*. No arrow is sized apart from the rest.
++  **Undo** puts the size back; once you move the slider yourself, the size you set
 +  stands and Undo no longer reverts the press.
 +  - Nothing overlapping: *No arrows overlap — size unchanged*.
 +  - Still overlapping at the smallest size (two arrows on one spot): the size stays, and the
@@ -75,7 +84,7 @@ index 831a70d..768cfdb 100644
    than editing it, so the lock leaves it alone; it is **dimmed without a route** (fewer than two
    points) and says *Draw a route first*.
 diff --git a/Toolbar-he.md b/Toolbar-he.md
-index 8e71f61..f57be45 100644
+index 8e71f61..61124f4 100644
 --- a/Toolbar-he.md
 +++ b/Toolbar-he.md
 @@ -92,7 +92,7 @@
@@ -83,12 +92,12 @@ index 8e71f61..f57be45 100644
  | **הטקסט גדל עם הזום** | פעיל כברירת מחדל. בהגדלת המפה הטקסט שעליה גדל, עד פי <span dir="ltr">1.6</span>; בהקטנה הוא שומר על גודלו. לידה, *פי <span dir="ltr">1.32</span> בזום הנוכחי* מראה מה הזום הנוכחי מוסיף; המחוון עצמו לא זז. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
  | **גודל ציון דרך** | גודל עיגול ציון הדרך ותווית השם. |
 -| **גודל חץ קטע** | גודל מחוון הקטע (כיוון / גובה / זמן). |
-+| **גודל חץ קטע** | גודל מחוון הקטע (כיוון / גובה / זמן). כשחיצים מכסים זה את זה, **התאם גודל חיצים** ב[עמודת העריכה](Phone-Layout-he#עמודת-העריכה) קובע אותו בשבילך. |
++| **גודל חץ קטע** | גודל מחוון הקטע (כיוון / גובה / זמן). כשחיצים מכסים זה את זה, **התאם גודל חיצים** ב[עמודת העריכה](Phone-Layout-he#עמודת-העריכה) מזיז אותם זה מזה, או קובע את הגודל כשהזזה לא מספיקה. |
  | **עובי קו רגל** | עובי קו המסלול. |
  | **עובי קו סחיפה** | עובי קווי ייחוס הסחיפה של 10°. |
  
 diff --git a/Toolbar.md b/Toolbar.md
-index 8d8207b..17b0a18 100644
+index 8d8207b..a53c579 100644
 --- a/Toolbar.md
 +++ b/Toolbar.md
 @@ -96,7 +96,7 @@ compact — icon, dot and count, with words from 1440 px wide.
@@ -96,7 +105,7 @@ index 8d8207b..17b0a18 100644
  | **Text grows with zoom** | On by default. Zooming in makes the text on the map larger, up to 1.6 times; zoomed out it keeps its size. Beside it, *×1.32 at this zoom* shows what the current zoom adds; the slider itself never moves. Screen only; a print keeps the standard size. |
  | **Waypoint size** | Scale of the waypoint circle and name label. |
 -| **Leg arrow size** | Scale of the leg indicator (heading / altitude / time). |
-+| **Leg arrow size** | Scale of the leg indicator (heading / altitude / time). Where arrows cover each other, **Fit arrow size** in the [edit column](Phone-Layout#the-edit-column) sets it for you. |
++| **Leg arrow size** | Scale of the leg indicator (heading / altitude / time). Where arrows cover each other, **Fit arrow size** in the [edit column](Phone-Layout#the-edit-column) moves them apart, or sets the size where moving cannot. |
  | **Leg line width** | Route line thickness. |
  | **Drift line width** | Thickness of the 10° drift reference lines. |
  

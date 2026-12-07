@@ -12375,6 +12375,14 @@ LEGARROW_EL.oninput = e => {
 // the largest on the slider's grid at which none does (largestClearKiteSize, draw.js). One undo
 // step, carrying the size to put back (recordUndoExtra, io.js).
 function fitKiteSize() {
+  // Moving first: an arrow moved off another clears the overlap without shrinking every arrow.
+  // The moves change the route, so draw()'s persist records them as one undo step.
+  const moved = typeof clearKitesByMoving === 'function' ? clearKitesByMoving() : 0;
+  if (moved > 0) {
+    draw();
+    showToast(S.kiteFitMoved);
+    return;
+  }
   const from = legArrowSize;
   const to = largestClearKiteSize(from, LEGARROW_MIN, LEGARROW_STEP);
   if (to === null) { showToast(S.kiteFitStuck, { warn: true }); return; }

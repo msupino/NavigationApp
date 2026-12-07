@@ -5925,6 +5925,7 @@ function drawLegs() {
     // already gated by legAllowsReturn).
     const inboundBlocked = typeof legAltitudeIsBlocked === 'function' &&
       legAltitudeIsBlocked(leg, 'inboundAltitude');
+    _kiteTag = { i, which: 'in' };      // whose kite it is, for Fit arrow size's slide
     if (!inboundBlocked && !kiteOff) queueLegArrow(mid.x + dx * inAlong + nx * inPerp,
       mid.y + dy * inAlong + ny * inPerp,
       ang, pad3(magIn), timeStr, kiteAltitudeLabel(leg.inboundAltitude, leg, 'inboundAltitude'),
@@ -5948,6 +5949,7 @@ function drawLegs() {
       const cumAlong = cumP._default ? cumDef.along : (cumP.a || 0) * zoomScale;
       const cumX = sb.x + dx * cumAlong + nx * cumPerp;
       const cumY = sb.y + dy * cumAlong + ny * cumPerp;
+      _kiteTag = { i, which: 'cum' };
       queueCumTimeArrow(cumX, cumY,
         Math.atan2(sb.y - cumY, sb.x - cumX),
         cumInStr, tune('inkColor'), tintFill(tune('cumKiteFillColor'), tune('kiteNoteAlpha')), zoomScale,
@@ -5959,6 +5961,7 @@ function drawLegs() {
     const returnOn = showReturn &&
       (typeof showReturnFeatureOn !== 'function' || showReturnFeatureOn());
     if (returnOn && legAllowsReturn(i)) {
+      _kiteTag = { i, which: 'out' };
       if (!kiteOff) queueLegArrow(mid.x + dx * outAlong + nx * outPerp,
         mid.y + dy * outAlong + ny * outPerp, ang + Math.PI,
         pad3(magOut), timeStrOut, kiteAltitudeLabel(leg.outboundAltitude, leg, 'outboundAltitude'),
@@ -5977,6 +5980,7 @@ function drawLegs() {
         const cumRetAlong = cumRetP._default ? -cumDef.along : (cumRetP.a || 0) * zoomScale;
         const cumRetX = sa.x + dx * cumRetAlong + nx * cumRetPerp;
         const cumRetY = sa.y + dy * cumRetAlong + ny * cumRetPerp;
+        _kiteTag = { i, which: 'cumRet' };
         queueCumTimeArrow(cumRetX, cumRetY,
           Math.atan2(sa.y - cumRetY, sa.x - cumRetX),
           cumOutArr[i], tune('inkColor'), tintFill(tune('returnCumKiteFillColor'), tune('kiteNoteAlpha')), zoomScale, true,
@@ -6176,23 +6180,28 @@ function needsHalo(i, which) {
 // drawNotes(); queued rather than drawn twice, because the fills are semi-transparent and a
 // second pass would darken them.
 let _kiteQueue = [];
-function queueKite(fn, args) { _kiteQueue.push([fn, args]); }
+let _kiteTag = null;              // { i, which } of the kite queued next (set in the leg pass)
+function queueKite(fn, args) { _kiteQueue.push([fn, args, _kiteTag]); _kiteTag = null; }
 function queueCumTimeArrow(...args) { queueKite(drawCumTimeArrow, args); }
 function queueLegArrow(...args) { queueKite(drawLegArrow, args); }
 function flushKites() {
   const queued = _kiteQueue;
   _kiteQueue = [];
   // Measuring for Fit arrow size: where each box would be painted, nothing painted.
-  if (_kiteBoxes) { for (const [fn, args] of queued) _kiteBoxes.push(kiteBoxOf(fn, args)); return; }
+  if (_kiteBoxes) {
+    for (const [fn, args, tag] of queued) _kiteBoxes.push(Object.assign(kiteBoxOf(fn, args), { tag }));
+    return;
+  }
   for (const [fn, args] of queued) fn(...args);
 }
 
 // --- Fit arrow size --------------------------------------------------------------------------
 // Short legs and legs side by side put two arrows (or an arrow and a time box) on the same patch
-// of chart. The edit column's Fit arrow size makes them ALL one smaller size -- the largest step
-// of the Leg arrow size slider at which none covers another -- rather than moving any or sizing
-// one apart from the rest (asked: "all kites the same size to resolve the overlapping", on a
-// button). Offsets follow the size, so a smaller arrow also sits closer to its leg.
+// of chart. The edit column's Fit arrow size first moves overlapping arrows apart
+// (clearKitesByMoving, below); where that cannot clear them, it makes them ALL one smaller
+// size -- the largest step of the Leg arrow size slider at which none covers another -- never
+// sizing one apart from the rest (asked: "all kites the same size to resolve the overlapping",
+// on a button). Offsets follow the size, so a smaller arrow also sits closer to its leg.
 let _kiteBoxes = null;           // non-null while measuring: flushKites collects, does not paint
 // The painted box of a queued kite, as a rectangle { x, y, ang, hl, hw } round its outline (the
 // point included), from the same scale its draw function uses.
@@ -6251,10 +6260,14 @@ function _kiteBoxCover(a, b) {
 }
 // How many pairs of boxes cover each other past kiteFitAllowPct at the current size. A touch at
 // the edge is not an overlap: the boxes are measured round their points, which cover less.
-function kiteOverlapCount() {
+function measureKiteBoxes() {
   _kiteBoxes = [];
   let boxes;
   try { draw(); } finally { boxes = _kiteBoxes; _kiteBoxes = null; }
+  return boxes;
+}
+function kiteOverlapCount() {
+  const boxes = measureKiteBoxes();
   const allow = tune('kiteFitAllowPct') / 100;
   let n = 0;
   for (let i = 0; i < boxes.length; i++) {
@@ -6280,6 +6293,91 @@ function largestClearKiteSize(from, min, step) {
   }
 }
 window.largestClearKiteSize = largestClearKiteSize;
+// Before any resize, Fit tries moving (asked: "if I move a leg arrow to overlap another one, it
+// changes size again, instead of moving it off it -- resize is not always the right fix"). Each
+// arrow that covers another moves, the way a drag moves it, to the nearest spot where it clears
+// every other box -- the arrow the pilot dragged (a stored offset) first. Measured on the boxes
+// of one draw: a move shifts its box by the same pixels. All or
+// nothing: if some pair cannot be cleared by sliding, every move is put back and the caller
+// resizes instead. Returns how many arrows moved (0: none needed or none could).
+function clearKitesByMoving() {
+  const boxes = measureKiteBoxes();
+  const allow = tune('kiteFitAllowPct') / 100;
+  // A slide lands only where the arrow touches nothing: the allowance is for leaving a near-miss
+  // alone, not for choosing a spot where a point still pokes into the next box.
+  // Edge to edge still reads as touching, so each box is grown by half the gap first.
+  const half = tune('kiteFitGapPx') / 2;
+  const grow = (q) => Object.assign({}, q, { hl: q.hl + half, hw: q.hw + half });
+  const coverAt = (b, k) => { const g = grow(b); return boxes.some((o, j) => j !== k && _kiteBoxesOverlap(g, grow(o))); };
+  const sc = legZoomScale() || 1;
+  const stepPx = tune('kiteFitSlideStepPx');
+  const labelOf = (tag, make) => {
+    const leg = tag && state.legs[tag.i];
+    if (!leg || (tag.which !== 'in' && tag.which !== 'out')) return null;
+    const key = tag.which === 'in' ? 'inLabel' : 'outLabel';
+    if (!leg[key] && make) leg[key] = { a: 0, _default: 1, _m: 1 };
+    return leg[key] || null;
+  };
+  const movable = (k) => !!boxes[k].tag && (boxes[k].tag.which === 'in' || boxes[k].tag.which === 'out');
+  const dragged = (k) => { const l = labelOf(boxes[k].tag, false); return l && !l._default ? 1 : 0; };
+  const moved = new Map();            // label -> a copy of it before Fit
+  // The nearest spot, in any direction, where the arrow clears every other box: rings of
+  // candidates round where it is now, along its leg (a, kept on the leg as a drag keeps it) and
+  // across it (p), each ring tried nearest first.
+  const slide = (k) => {
+    const tag = boxes[k].tag;
+    const f = typeof legFrame === 'function' ? legFrame(tag.i) : null;
+    if (!f || !f.len) return false;
+    const label = labelOf(tag, true);
+    if (!label) return false;
+    const a0 = Number.isFinite(label.a) ? label.a : 0;
+    const c = typeof legLabelCenter === 'function' ? legLabelCenter(tag.i, tag.which) : null;
+    const perp0 = c ? (c.x - f.mx) * f.nx + (c.y - f.my) * f.ny : (label.p || 0) * sc;
+    const maxSteps = Math.ceil(f.len / stepPx);
+    for (let d = 1; d <= maxSteps; d++) {
+      const ring = [];
+      for (let u = -d; u <= d; u++) for (let v = -d; v <= d; v++) {
+        if (Math.max(Math.abs(u), Math.abs(v)) === d) ring.push([u, v]);
+      }
+      ring.sort((x, y) => (x[0] * x[0] + x[1] * x[1]) - (y[0] * y[0] + y[1] * y[1]) || Math.abs(x[1]) - Math.abs(y[1]));
+      for (const [u, v] of ring) {
+        const along = u * stepPx, across = v * stepPx;
+        const probe = { a: a0 + along / sc };
+        if (typeof clampLegLabelAlong === 'function') clampLegLabelAlong(tag.i, probe);
+        if (Math.abs(probe.a - (a0 + along / sc)) > 1e-6) continue;     // off the end of its leg
+        const nb = Object.assign({}, boxes[k], {
+          x: boxes[k].x + f.dx * along + f.nx * across,
+          y: boxes[k].y + f.dy * along + f.ny * across,
+        });
+        if (coverAt(nb, k)) continue;
+        if (!moved.has(label)) moved.set(label, Object.assign({}, label));
+        label.a = probe.a;
+        if (across) {                   // a sideways move stores the offset, as a drag does
+          label.p = (perp0 + across) / sc;
+          delete label._default;
+        }
+        boxes[k] = nb;
+        return true;
+      }
+    }
+    return false;
+  };
+  for (let guard = 0; guard <= boxes.length; guard++) {
+    let pair = null;
+    for (let i = 0; i < boxes.length && !pair; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        if (_kiteBoxCover(boxes[i], boxes[j]) > allow) { pair = [i, j]; break; }
+      }
+    }
+    if (!pair) return moved.size;
+    // The dragged one first; then the later one (it was painted over the other).
+    const order = pair.filter(movable).sort((x, y) => dragged(y) - dragged(x) || y - x);
+    if (!order.some(slide)) break;
+  }
+  for (const [label, was] of moved) { for (const key of Object.keys(label)) delete label[key]; Object.assign(label, was); }
+  return 0;
+}
+window.clearKitesByMoving = clearKitesByMoving;
 // Shared outline for cumulative-time markers and arrow-shaped text notes.
 // Coordinates are centred on the full shape, with the point on the right.
 function traceArrowBox(ctx, width, height, headLength) {
