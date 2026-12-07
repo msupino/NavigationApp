@@ -2237,7 +2237,11 @@ window.S = Object.assign({
       need + ' layer, load the route, then change layer after if required.';
   },
   deleteWp: '🗑 Delete waypoint (D)',
-  wpDeletedToast: 'Waypoint deleted · Undo brings it back',                  // inspector button
+  wpDeletedToast: 'Waypoint deleted · Undo brings it back',
+  deleteLeg: '🗑 Delete leg (D)',                                             // leg inspector
+  legDeletedToast: 'Leg deleted · Undo brings it back',
+  deleteLegWhyMiddle: 'Only the first or last leg can be deleted — delete a waypoint to change a middle leg',
+  deleteLegWhyNone: 'No leg selected',                  // inspector button
   inspHotspotSet: '🔥 Mark as hotspot',
   inspHotspotClear: '🔥 Clear hotspot',
   inspHotspotTitle: 'Highlight this route waypoint as a hotspot on the map',
