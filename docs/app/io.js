@@ -5331,7 +5331,7 @@ function showFlightPlan() {
     const open = document.createElement('button');
     open.type = 'button';
     open.className = 'fp-pilot-open';
-    open.textContent = S.pilotInfoCheckOpen || 'Open Pilot settings';
+    open.textContent = S.pilotInfoCheckOpen || 'Edit pilot details';
     open.onclick = () => { pilotCheck.open = false; if (typeof window.openPilotSettings === 'function') window.openPilotSettings(); };
     pcMenu.appendChild(open);
   }

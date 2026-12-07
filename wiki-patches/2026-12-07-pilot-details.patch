@@ -1,0 +1,152 @@
+From fbc27b2d5f25a916cd548d4dbff01b7fabb50e6b Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 7 Dec 2026 12:47:26 +0000
+Subject: [PATCH] Pilot details: Settings, the nav-log Pilot check, the route
+ check and filing (EN + HE)
+
+---
+ Flight-Plan-he.md        | 16 ++++++++++++++++
+ Flight-Plan.md           | 18 ++++++++++++++++++
+ Route-Check-he.md        | 12 ++++++++++++
+ Route-Check.md           | 13 +++++++++++++
+ Submit-Flight-Plan-he.md |  4 ++++
+ Submit-Flight-Plan.md    |  5 +++++
+ 6 files changed, 68 insertions(+)
+
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index 923366e..888e213 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -53,6 +53,22 @@
+ למיכלים; בלעדיו, יתרה ושהייה מציגות <span dir="ltr"><code>—</code></span> והערה מסבירה. הבלוק נכתב גם לייצוא
+ ה-**CSV**, כשורות תווית/ערך מתחת לטבלה.
+ 
++## פרטי טייס
++
++**הגדרות ← מסלול ← פרטי טייס** שומר את המסמכים שלך: שם הטייס ומספר הרישיון (אותם שדות שנשלחים
++בתוכנית הטיסה), סוג רישיון, הגדרים (לילה, מכשירים, רב־מנועי), ותאריך התוקף של כל פריט — רישיון,
++הגדר, תעודה רפואית (סוג 1 או 2) ורמת אנגלית (ELP). הקלידו כל תאריך כפי שהוא רשום במסמך; NavAid
++לא מחשב תוקף בעצמו, ותאריך ריק לא נבדק.
++
++כפתור **טייס** נמצא ליד **בדיקת דלק**. הוא בודק את המסמכים מול **תאריך ההמראה** של התוכנית
++(היום, כשלא נקבע): **טייס ✓** כשהכול בתוקף, **⚠ טייס** בכתום כשפריט פג תוך 30 יום, ובאדום כשפריט
++כבר פג עד אז. פתחו אותו לרשימה ולכפתור **עריכת פרטי טייס**. כשלא מולא אף תאריך, הכפתור לא מוצג.
++
++אותם תאריכים נבדקים גם בפתיחת האפליקציה (הודעה פעם ביום; הקשה עליה פותחת את פרטי הטייס),
++ב[בדיקת מסלול](Route-Check-he), ב[הגשת תוכנית טיסה](Submit-Flight-Plan-he#לפני-השליחה) ובתחילת הקלטה.
++שום דבר לא נחסם. ה־30 יום הם הכוונון <span dir="ltr"><code>pilotExpiryWarnDays</code></span>. הפרטים מסונכרנים
++עם Google Drive יחד עם שאר ההגדרות, כשהסנכרון פעיל.
++
+ ## שעת המראה, ETA ואור אחרון
+ 
+ ליד **עמודות** נמצא כפתור ההמראה — **המראה 10:00 ▾** (או <span dir="ltr">--:--</span> כשלא נקבעה) —
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index 0f2991b..cd03560 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -55,6 +55,24 @@ N gal”** warning — spelt out, not colour alone. Set the aircraft's **usable
+ comparison; without it, Remaining and Endurance read `—` and a note says so. The block is also
+ written into the **CSV** export, as label/value rows under the table.
+ 
++## Pilot details
++
++**Settings → Route → Pilot details** holds your own documents: pilot name and licence number (the
++same fields the flight plan files), licence type, ratings (Night, Instrument, Multi-engine), and
++the date each item stays valid until — licence, rating, medical (class 1 or 2) and English level
++(ELP). Type each date as written on the document; NavAid never works a validity out for you, and a
++blank date is never checked.
++
++A **Pilot** button sits beside **Fuel check**. It judges the documents against the plan's
++**departure date** (today when none is set): **Pilot ✓** when all are valid, an amber **⚠ Pilot**
++when one expires within 30 days, red when one has expired by then. Open it for the list and an
++**Edit pilot details** button. With no dates filled in, it is not shown.
++
++The same dates are also checked when the app opens (a notice once a day, tap it to update the
++details), in the [Route check](Route-Check), when you [submit a plan](Submit-Flight-Plan#before-it-can-be-sent)
++and when a recording starts. Nothing is ever blocked. The 30 days is the `pilotExpiryWarnDays`
++tunable. The details sync through Google Drive with your other settings, when sync is on.
++
+ ## Departure time, ETA and last light
+ 
+ Beside **Columns** is the departure button — **ETD 10:00 ▾** (or **ETD --:--** when none is
+diff --git a/Route-Check-he.md b/Route-Check-he.md
+index f8abb01..4bd1899 100644
+--- a/Route-Check-he.md
++++ b/Route-Check-he.md
+@@ -28,6 +28,18 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+ ״לא נמצאו ממצאים״ מתייחס רק למידע הזמין, למסלול ולחלון הזמן שנבדקו.
+ אין בכך קביעה שהטיסה בטוחה, מותרת או ללא מגבלות.
+ 
++## מסמכי טייס
++
++כש[פרטי הטייס](Flight-Plan-he#פרטי-טייס) ממולאים, קבוצת **מסמכי טייס** מצטרפת לתוצאות, לפי היום
++של חלון הבדיקה:
++
++- מסמך שפג עד אז מסומן באדום, עם באנר **⛔ טייס** משלו (הוא עוצר את הטייס, לא קטע, ולכן לא נספר
++  כקטע חסום);
++- מסמך שתוקפו פג תוך 30 יום הוא אזהרה;
++- טיסה שנוחתת אחרי הדמדומים האחרונים ביעד, כש**לילה** לא מסומן בהגדרים, מסומנת גם היא באדום.
++
++כשלא מולא דבר, אין קבוצה.
++
+ ## למה LLBG מופיע במסלול <span dir="ltr">LLHZ–LLHA</span>?
+ 
+ בחירת מזג האוויר כוללת את השדות שבמסלול וגם תחנות במרחק של עד **15 מייל ימי
+diff --git a/Route-Check.md b/Route-Check.md
+index ce3bbdb..4025fdf 100644
+--- a/Route-Check.md
++++ b/Route-Check.md
+@@ -26,6 +26,19 @@ flight. A hidden direction is excluded. Re-run the check after changing the plan
+ “Nothing found” means no finding from the available data for that plan and time window.
+ It does not establish that the flight is safe, legal, or free of restrictions.
+ 
++## Pilot documents
++
++When your [pilot details](Flight-Plan#pilot-details) are filled in, a **pilot documents** group
++joins the results, judged on the day of the checked window:
++
++- a document that has expired by then is red, with its own **⛔ Pilot** banner (it stops the
++  pilot, not a leg, so it is not counted as a blocked leg);
++- one that expires within 30 days is a warning;
++- a flight that lands after last light at the destination, when **Night** is not ticked in your
++  ratings, is red too.
++
++With nothing filled in, there is no group.
++
+ ## Why does LLBG appear on an LLHZ–LLHA route?
+ 
+ Weather selection includes named route airfields **and stations within 15 NM of sampled
+diff --git a/Submit-Flight-Plan-he.md b/Submit-Flight-Plan-he.md
+index 33620de..fb79fce 100644
+--- a/Submit-Flight-Plan-he.md
++++ b/Submit-Flight-Plan-he.md
+@@ -190,6 +190,10 @@ NavAid בונה את הודעת **תוכנית הטיסה בתקן ICAO** עבו
+ 
+ התדר הזה הוא *סימן* לשדה מבוקר ולא הצהרה עליו — הנוסח מבקש מכם ליצור קשר עם המגדל ואינו טוען ש־NavAid מכיר את סוג המרחב. בכל מקרה זו הצהרה שלכם; האפליקציה אינה מאמתת דבר. לשדה **ההמראה** אין סעיף: אתם עומדים עליו.
+ 
++**סעיף רביעי מופיע כשמסמך ב[פרטי הטייס](Flight-Plan-he#פרטי-טייס) פג עד תאריך ההמראה**, אחרי שורת
++אזהרה שמציינת אותו: *ידוע לי שתוקף המסמכים שלמעלה פג, ואני מגיש בכל זאת*. מסמך שתוקפו רק עומד
++לפוג מופיע כשורת אזהרה, בלי סעיף. טופס טיסת המרחב מציג את אותן שורות על המסך; הן לא מודפסות.
++
+ לחיצה על הגשה כשאחד מהם חסר תאמר *אשר את הסעיפים שלמעלה לפני הגשת התוכנית.* ותסמן אותם.
+ 
+ ## בקשת חנייה בשדה היעד
+diff --git a/Submit-Flight-Plan.md b/Submit-Flight-Plan.md
+index a01c783..e49891f 100644
+--- a/Submit-Flight-Plan.md
++++ b/Submit-Flight-Plan.md
+@@ -188,6 +188,11 @@ A **third appears when you are landing at a known airfield**, naming it — the
+ 
+ That frequency is a *proxy* for a controlled field, not a declaration of one — the wording asks you to call the tower and never claims NavAid knows the airspace class. It is your declaration either way; the app verifies nothing. The **departure** field gets no box: you are standing on it.
+ 
++A **fourth appears when a document in your [pilot details](Flight-Plan#pilot-details) has expired
++by the departure date**, after a warning line naming it: *I know my documents above have expired,
++and I am filing anyway*. A document that only expires soon is a warning line, with no box. The
++cross-country form shows the same lines on screen; they are not printed.
++
+ Press submit with any outstanding and it says *Confirm the checks above before submitting the plan.* and marks them.
+ 
+ ## Requesting parking at the destination
+-- 
+2.43.0
+

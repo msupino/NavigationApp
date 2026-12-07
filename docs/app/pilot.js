@@ -77,7 +77,11 @@ function pilotDocStatus(onIso) {
   }
   return out;
 }
-function pilotFlagged(list) { return (list || []).filter(x => x.state === 'expired' || x.state === 'soon'); }
+// Expired first: the line a pilot must not miss leads.
+function pilotFlagged(list) {
+  const rank = { expired: 0, soon: 1 };
+  return (list || []).filter(x => x.state in rank).sort((a, b) => rank[a.state] - rank[b.state]);
+}
 function pilotFmtIso(isoDay) {
   const [y, m, d] = isoDay.split('-').map(Number);
   return typeof fmtDateParts === 'function' ? fmtDateParts(y, m, d) : isoDay;
@@ -89,7 +93,7 @@ function pilotItemText(x) {
   if (x.state === 'soon') return S.pilotInfoExpiresOn ? S.pilotInfoExpiresOn(x.label, date) : x.label + ': expires on ' + date;
   return S.pilotInfoValidUntil ? S.pilotInfoValidUntil(x.label, date) : x.label + ': valid until ' + date;
 }
-function pilotIssuesText(list) { return (list || []).map(pilotItemText).join('; '); }
+function pilotIssuesText(list) { return (list || []).map(pilotItemText).join(' \u00b7 '); }
 
 // --- The route check (the ✓ on the map) -------------------------------------------------
 // Asked: "the map V icon should also notify about license issue (night, ... medical or license
@@ -125,7 +129,7 @@ function pilotRouteFindings(fromMs, toMs) {
       out.push({ kind: 'pilot', item: 'night', severity: 'stop',
         head: S.pilotInfoNightHead || 'Night flight, no night rating',
         detail: S.pilotInfoNightDetail ? S.pilotInfoNightDetail(clock(new Date(toMs)), clock(ll.lastLight))
-          : 'Lands at ' + clock(new Date(toMs)) + ', after last light (' + clock(ll.lastLight) + '). Night is not ticked in Pilot.' });
+          : 'Lands at ' + clock(new Date(toMs)) + ', after last light (' + clock(ll.lastLight) + '). Your pilot details have no night rating.' });
     }
   }
   return out;
@@ -135,7 +139,7 @@ function pilotRouteFindings(fromMs, toMs) {
 function openPilotSettings() {
   if (typeof createDraggableModal !== 'function' || document.querySelector('.pilot-settings-modal')) return;
   const onChange = () => refreshChips();
-  const m = createDraggableModal(S.pilotInfoTitle || 'Pilot', 'modal pilot-settings-modal',
+  const m = createDraggableModal(S.pilotInfoTitle || 'Pilot details', 'modal pilot-settings-modal',
     () => window.removeEventListener('navaid:pilot-changed', onChange));
   const body = document.createElement('div');
   body.className = 'pilot-settings-body';
@@ -150,13 +154,11 @@ function openPilotSettings() {
     sp.className = 'pilot-field-k';
     sp.textContent = labelText;
     lab.append(sp, el);
-    if (chipFor) {
-      const chip = document.createElement('span');
-      chip.className = 'pilot-chip';
-      chip.setAttribute('aria-live', 'polite');
-      chips[chipFor] = chip;
-      lab.appendChild(chip);
-    }
+    // Every row fills the grid's three cells; only a date row's third cell says anything.
+    const chip = document.createElement('span');
+    chip.className = 'pilot-chip';
+    if (chipFor) { chip.setAttribute('aria-live', 'polite'); chips[chipFor] = chip; }
+    lab.appendChild(chip);
     body.appendChild(lab);
     return lab;
   };
