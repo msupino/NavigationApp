@@ -73,6 +73,13 @@ test('Settings -> Pilot: shows the flight-plan name, saves a medical date', asyn
   await m.locator('#pilot-pic').fill('B PILOT');
   await m.locator('#pilot-pic').dispatchEvent('change');
   expect(await page.evaluate(() => localStorage.getItem('navaid.fpl.pic'))).toBe('B PILOT');
+  // Phone and email are the flight plan's own fields too.
+  await m.locator('#pilot-cell').fill('0501234567');
+  await m.locator('#pilot-cell').dispatchEvent('change');
+  await m.locator('#pilot-replyTo').fill('me@example.com');
+  await m.locator('#pilot-replyTo').dispatchEvent('change');
+  expect(await page.evaluate(() => [localStorage.getItem('navaid.fpl.cell'), localStorage.getItem('navaid.fpl.replyTo')])).toEqual(['0501234567', 'me@example.com']);
+  expect(await page.evaluate(() => { const p = fplProfileRead(); return [p.cell, p.replyTo]; })).toEqual(['0501234567', 'me@example.com']);
 });
 
 test('Hebrew: the window speaks Hebrew', async ({ page }) => {

@@ -162,7 +162,7 @@ function openPilotSettings() {
     body.appendChild(lab);
     return lab;
   };
-  const text = (id, value, onSave, opts) => {
+  const text = (id, value, onSave, opts) => {  // type text/date/tel/email
     const i = document.createElement('input');
     i.type = (opts && opts.type) || 'text'; i.id = id; i.value = value || '';
     if (opts && opts.inputMode) i.inputMode = opts.inputMode;
@@ -183,6 +183,10 @@ function openPilotSettings() {
 
   row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic')));
   row(S.fplLicense || 'License number', text('pilot-license', lsGetSafe(fplKey('license')), saveFpl('license'), { inputMode: 'numeric' }));
+  // The flight plan's contact fields too (asked: "phone number used in flight plan submit can
+  // also come from pilot info, and email"): one value, shown and edited in both places.
+  row(S.fplCell || 'Mobile #', text('pilot-cell', lsGetSafe(fplKey('cell')), saveFpl('cell'), { type: 'tel', inputMode: 'tel' }));
+  row(S.fplReplyTo || 'Your email (for the reply)', text('pilot-replyTo', lsGetSafe(fplKey('replyTo')), saveFpl('replyTo'), { type: 'email', inputMode: 'email' }));
   row(S.pilotInfoLicenceType || 'Licence type', select('pilot-licenceType', 'licenceType',
     [['', '—'], ['student', S.pilotInfoStudent || 'Student'], ['PPL', 'PPL'], ['CPL', 'CPL'], ['ATPL', 'ATPL']]));
   row(S.pilotInfoLicenceUntil || 'Licence valid until', date('licenceUntil'), 'licence');

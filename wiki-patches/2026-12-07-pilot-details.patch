@@ -1,4 +1,4 @@
-From fbc27b2d5f25a916cd548d4dbff01b7fabb50e6b Mon Sep 17 00:00:00 2001
+From 6d6e1266f511c65ccc7999989e2bf849efc06c47 Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
 Date: Mon, 7 Dec 2026 12:47:26 +0000
 Subject: [PATCH] Pilot details: Settings, the nav-log Pilot check, the route
@@ -14,7 +14,7 @@ Subject: [PATCH] Pilot details: Settings, the nav-log Pilot check, the route
  6 files changed, 68 insertions(+)
 
 diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
-index 923366e..888e213 100644
+index 923366e..e0cbc9b 100644
 --- a/Flight-Plan-he.md
 +++ b/Flight-Plan-he.md
 @@ -53,6 +53,22 @@
@@ -23,8 +23,8 @@ index 923366e..888e213 100644
  
 +## פרטי טייס
 +
-+**הגדרות ← מסלול ← פרטי טייס** שומר את המסמכים שלך: שם הטייס ומספר הרישיון (אותם שדות שנשלחים
-+בתוכנית הטיסה), סוג רישיון, הגדרים (לילה, מכשירים, רב־מנועי), ותאריך התוקף של כל פריט — רישיון,
++**הגדרות ← מסלול ← פרטי טייס** שומר את המסמכים שלך: שם הטייס, מספר הרישיון, הטלפון הנייד והדואל לקבלת התשובה
++(אותם שדות שנשלחים בתוכנית הטיסה, כך שעריכה במקום אחד מעדכנת את שניהם), סוג רישיון, הגדרים (לילה, מכשירים, רב־מנועי), ותאריך התוקף של כל פריט — רישיון,
 +הגדר, תעודה רפואית (סוג 1 או 2) ורמת אנגלית (ELP). הקלידו כל תאריך כפי שהוא רשום במסמך; NavAid
 +לא מחשב תוקף בעצמו, ותאריך ריק לא נבדק.
 +
@@ -41,7 +41,7 @@ index 923366e..888e213 100644
  
  ליד **עמודות** נמצא כפתור ההמראה — **המראה 10:00 ▾** (או <span dir="ltr">--:--</span> כשלא נקבעה) —
 diff --git a/Flight-Plan.md b/Flight-Plan.md
-index 0f2991b..cd03560 100644
+index 0f2991b..c9efd9b 100644
 --- a/Flight-Plan.md
 +++ b/Flight-Plan.md
 @@ -55,6 +55,24 @@ N gal”** warning — spelt out, not colour alone. Set the aircraft's **usable
@@ -50,8 +50,8 @@ index 0f2991b..cd03560 100644
  
 +## Pilot details
 +
-+**Settings → Route → Pilot details** holds your own documents: pilot name and licence number (the
-+same fields the flight plan files), licence type, ratings (Night, Instrument, Multi-engine), and
++**Settings → Route → Pilot details** holds your own documents: pilot name, licence number, mobile number and
++email for the reply (the same fields the flight plan files, so either place edits both), licence type, ratings (Night, Instrument, Multi-engine), and
 +the date each item stays valid until — licence, rating, medical (class 1 or 2) and English level
 +(ELP). Type each date as written on the document; NavAid never works a validity out for you, and a
 +blank date is never checked.
