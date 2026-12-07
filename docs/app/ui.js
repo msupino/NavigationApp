@@ -1492,7 +1492,7 @@ atcRadioCtrl.onAdd = function () {
   // The wrapper reserves its slot from first paint; the phase-2 feature gate hides only the button.
   // Off (the default), the empty slot ranks at the top of the column from the start, so the
   // radio module arriving later moves nothing.
-  const on = typeof tune === 'function' && tune('featureAtcIlEmbed') === true;
+  const on = atcRadioOffered();
   wrap.classList.toggle('atc-fab-off', !on);
   b.hidden = !on;
   L.DomEvent.disableClickPropagation(wrap);
@@ -13468,6 +13468,9 @@ function createTuningPanel() {
       if (typeof refreshEmptyRouteHint === 'function') refreshEmptyRouteHint();
       if (typeof refreshTrafficFeature === 'function') refreshTrafficFeature();
       if (typeof refreshPublicPilotsFeature === 'function') refreshPublicPilotsFeature();
+      // The ATC radio switch shows the button at once, as the gist does (asked: "should the
+      // checkbox show it immediately from the tune?").
+      if (typeof window.refreshAtcRadioFeature === 'function') window.refreshAtcRadioFeature();
       redrawAfterTune();
       return;
     }
@@ -14218,6 +14221,11 @@ document.addEventListener('click', (e) => {
 }, true);
 window.armAndroidBackButton = armAndroidBackButton;
 
+// The ATC-IL radio: the gist's featureAtcIlEmbed, in the apps only (atc-radio.js).
+function atcRadioOffered() {
+  return typeof tune === 'function' && tune('featureAtcIlEmbed') === true && isNativeCapacitorShell();
+}
+window.atcRadioOffered = atcRadioOffered;
 function isNativeCapacitorShell() {
   return location.hostname === 'app.navaid.local' ||
     location.protocol === 'capacitor:' ||

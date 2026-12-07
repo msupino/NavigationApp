@@ -10,7 +10,8 @@ const { test, expect } = require('./_setup');
 async function boot(browser, { w = 390, h = 700, atc = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
-  await page.addInitScript(() => { window.__navaidNoDisclaimer = true; });
+  // The radio is offered in the apps only: the app shell says it is native.
+  await page.addInitScript(() => { window.__navaidNoDisclaimer = true; window.Capacitor = { isNativePlatform: () => true, Plugins: {} }; });
   await page.goto(process.env.BASE_URL + '?lang=en&nogist');
   await page.waitForFunction(() => typeof draw === 'function' && typeof window.refreshAtcRadioFeature === 'function'
     && document.querySelector('.leaflet-bottom.leaflet-right .atc-fab-control'));
