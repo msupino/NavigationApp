@@ -4163,14 +4163,15 @@ function drawAirfields() {
   if (!showAirfields || !airfields || airfields.length === 0) return;
   if (!layerShownAtZoom('airfieldMinZoom')) return;
   const showLabels = map.getZoom() >= tune('airfieldLabelMinZoom');
-  const r = tune('airfieldMarkerRadiusPx') * symbolZoomScale();
-  const labelOffset = tune('airfieldLabelOffsetPx');
+  const shrink = chartZoomOutScale();
+  const r = tune('airfieldMarkerRadiusPx') * symbolZoomScale() * shrink;
+  const labelOffset = tune('airfieldLabelOffsetPx') * shrink;
   for (const af of airfields) {
     if (routeOccupiesPoint(af)) continue;
     const s = proj(af);                  // no viewport cull: also drawn into
                                          // the larger PNG-export canvas
     drawAirfieldSymbol(octx, s, r, af);
-    octx.font = `bold ${mapTextPx('airfieldLabelFontPx')}px sans-serif`;
+    octx.font = `bold ${chartZoomOutTextPx(mapTextPx('airfieldLabelFontPx'))}px sans-serif`;
     octx.textAlign = 'left';
     octx.textBaseline = 'middle';
     if (showLabels) {
@@ -4229,9 +4230,10 @@ function drawNavWaypoints() {
   // regardless of whether the WP name was changed after snapping.
   if (!layerShownAtZoom('navWpMinZoom')) return;
   const showLabels = map.getZoom() >= tune('navWpLabelMinZoom');
-  const r = tune('reportingPointRadiusPx') * symbolZoomScale();
-  const labelOffset = tune('navWaypointLabelOffsetPx');
-  octx.font = `bold ${mapTextPx('navWaypointLabelFontPx')}px sans-serif`;
+  const shrink = chartZoomOutScale();
+  const r = tune('reportingPointRadiusPx') * symbolZoomScale() * shrink;
+  const labelOffset = tune('navWaypointLabelOffsetPx') * shrink;
+  octx.font = `bold ${chartZoomOutTextPx(mapTextPx('navWaypointLabelFontPx'))}px sans-serif`;
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
   for (const wp of navWP) {
