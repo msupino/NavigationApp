@@ -107,4 +107,6 @@
     if (document.querySelector('.charts-alt-table')) queueEnhance();
   });
   observer.observe(document.body, { childList: true, subtree: true });
+  // Loaded after the first chart: a table the pilot opened before then is fixed now.
+  if (document.querySelector('.charts-alt-table')) queueEnhance();
 }());
