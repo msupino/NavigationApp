@@ -7567,7 +7567,7 @@ html[data-theme="light"] #insp-body .insp-actions {
      on screen. */
   :root { --navaid-map-ctrl-clear: 66px; }
   #rotate-hdg { min-height: 44px; min-width: 56px; font-size: 15px; }
-  #lang-select { min-height: 44px; font-size: 15px; }
+  #lang-select { min-height: 40px; font-size: 15px; }
   #search-close { min-width: 44px; min-height: 44px; }
   /* 44px tall, so a measured box and a thumb agree. It was drawn 30px with a 44px ::before ring
      reaching up. The negative margin takes back most of the 14px it adds, all of it above (the
@@ -7576,7 +7576,7 @@ html[data-theme="light"] #insp-body .insp-actions {
   .attrib-toggle { display: inline-flex; align-items: center; justify-content: center;
                    min-width: 44px; min-height: 44px; margin-top: -10px; position: relative; }
   /* The safety notice's language picker: the first control a new user may need. */
-  select.disclaimer-lang-select { min-height: 44px; }   /* outranks the base rule further down */
+  select.disclaimer-lang-select { min-height: 40px; }   /* outranks the base rule further down */
   /* The rest of the first-run notice, measured on a 390px phone: Terms and Privacy were 14px
      tall text links, and Accept was set at the modal-button size (11.5px) that keeps a row of
      four long labels on one line -- it is the only button here. */
@@ -8918,7 +8918,7 @@ body.theme-light .follow-me-banner.holding { color: #4a3608; background: rgba(25
   .parking-form { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   /* A checkbox stays beside its name: alone on a line it read as belonging to nothing. */
   .parking-row.parking-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-  .parking-row select, .parking-row .parking-when, .parking-row textarea { margin-bottom: 6px; min-height: 44px; }
+  .parking-row select, .parking-row .parking-when, .parking-row textarea { margin-bottom: 6px; min-height: 40px; }
 }
 .parking-preview { width: 100%; box-sizing: border-box; line-height: 1.5; resize: vertical; }
 /* The dialog's own action row: .fpl-actions is laid out for the filing step's wider modal,
@@ -10271,7 +10271,7 @@ body.deck-on #insp-close,
 body.deck-on #insp-zoom-in,
 body.deck-on #insp-zoom-out { min-width: 44px; min-height: 44px; }
 body.deck-on #inspector input:not([type=checkbox]):not([type=range]),
-body.deck-on #inspector select { min-height: 44px; }
+body.deck-on #inspector select { min-height: 40px; }
 /* The inspector's small controls, all raised to the 44px touch minimum on the phone: the
    frequency reset (28x26), the hours toggle (28 high), the satellite zoom pair (28x25) and the
    phone link (32). The round play button is already 32 drawn + a 6px ::after ring = 44. */
@@ -10848,7 +10848,7 @@ body.theme-light .route-template-swap { border-color: #c9c4c4; }
 /* A phone: fields a finger can hit (44 px, the touch-target minimum). */
 @media (max-width: 680px) {
   .route-template-row select,
-  .route-template-row input { min-height: 44px; font-size: 15px; }
+  .route-template-row input { min-height: 40px; font-size: 15px; }
 }
 
 /* Flight plan -> Aircraft. The panel's parts join the row (display: contents): the picker, then
