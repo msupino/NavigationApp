@@ -82,6 +82,27 @@ test('Settings -> Pilot: shows the flight-plan name, saves a medical date', asyn
   expect(await page.evaluate(() => { const p = fplProfileRead(); return [p.cell, p.replyTo]; })).toEqual(['0501234567', 'me@example.com']);
 });
 
+test('pilot name keeps only Latin letters; license keeps only digits', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => document.getElementById('pilot-settings').click());
+  const m = page.locator('.pilot-settings-modal');
+  await expect(m).toBeVisible();
+
+  // The flight-plan message cannot carry Hebrew: the name field strips non-Latin as you type.
+  const name = m.locator('#pilot-pic');
+  await name.fill("דן Cohen");           // "דן Cohen"
+  await expect(name).toHaveValue(' Cohen');        // Hebrew removed live; space kept until save
+  await name.dispatchEvent('change');
+  expect(await page.evaluate(() => localStorage.getItem('navaid.fpl.pic'))).toBe('Cohen');
+
+  // The licence is a number: letters and punctuation are stripped.
+  const lic = m.locator('#pilot-license');
+  await lic.fill('AB12-34');
+  await expect(lic).toHaveValue('1234');
+  await lic.dispatchEvent('change');
+  expect(await page.evaluate(() => localStorage.getItem('navaid.fpl.license'))).toBe('1234');
+});
+
 test('Hebrew: the window speaks Hebrew', async ({ page }) => {
   await boot(page, { lang: 'he' });
   await page.evaluate(() => document.getElementById('pilot-settings').click());

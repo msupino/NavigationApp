@@ -167,6 +167,22 @@ function openPilotSettings() {
     i.type = (opts && opts.type) || 'text'; i.id = id; i.value = value || '';
     if (opts && opts.inputMode) i.inputMode = opts.inputMode;
     i.dir = 'ltr';
+    // opts.strip: a global regex of characters to drop as they are typed or pasted -- the name is
+    // Latin-only and the licence is digits-only, because the flight-plan message carries neither
+    // Hebrew nor a lettered licence. Sanitise the stored value too, and keep the caret put.
+    const strip = opts && opts.strip;
+    if (strip) {
+      const clean = (s) => String(s).replace(strip, '');
+      if (clean(i.value) !== i.value) i.value = clean(i.value);
+      i.addEventListener('input', () => {
+        const before = i.value, caret = i.selectionStart;
+        const after = clean(before);
+        if (after === before) return;
+        const removedBeforeCaret = caret - clean(before.slice(0, caret)).length;
+        i.value = after;
+        try { i.setSelectionRange(caret - removedBeforeCaret, caret - removedBeforeCaret); } catch (e) { /* unsupported type */ }
+      });
+    }
     i.addEventListener('change', () => onSave(i.value.trim()));
     return i;
   };
@@ -182,8 +198,8 @@ function openPilotSettings() {
   const date = (field) => dateFieldShow(text('pilot-' + field, p[field], v => pilotWrite(field, PILOT_ISO_RE.test(v) ? v : ''), { type: 'date' }));
   const saveFpl = f => v => { try { if (v) localStorage.setItem(fplKey(f), v); else localStorage.removeItem(fplKey(f)); } catch (e) { /* storage off */ } };
 
-  row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic')));
-  row(S.fplLicense || 'License number', text('pilot-license', lsGetSafe(fplKey('license')), saveFpl('license'), { inputMode: 'numeric' }));
+  row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic'), { strip: /[^A-Za-z .'-]/g }));
+  row(S.fplLicense || 'License number', text('pilot-license', lsGetSafe(fplKey('license')), saveFpl('license'), { inputMode: 'numeric', strip: /[^0-9]/g }));
   // The flight plan's contact fields too (asked: "phone number used in flight plan submit can
   // also come from pilot info, and email"): one value, shown and edited in both places.
   row(S.fplCell || 'Mobile #', text('pilot-cell', lsGetSafe(fplKey('cell')), saveFpl('cell'), { type: 'tel', inputMode: 'tel' }));
