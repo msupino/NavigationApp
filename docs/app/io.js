@@ -5455,49 +5455,30 @@ function showFlightPlan() {
   }
   // The published-hours finding of the last refresh, for Submit to ask about ('' when none).
   let hoursProblem = '';
-  // Weather ceiling finding: a route airfield whose cloud ceiling may be below CVFR minima at
-  // the time it is reached -- the departure at the ETD, the destination at the arrival. An
-  // estimate at the 22 fields with no METAR (and it says so); reported at the five that publish
-  // one. Amber, kept apart from the red "outside its hours" finding: weather, not the field's
-  // hours. The store is the ceiling layer's; with the layer off it is filled once on demand.
+  // Weather ceiling finding: a route airfield whose cloud ceiling may be below CVFR minima at the
+  // time it is reached -- the departure at the ETD, the destination at the arrival. Amber, kept
+  // apart from the red "outside its hours" finding. The verdict and its wording live in the
+  // deferred ceiling layer (fplFindingText); here we only pick the waypoints and set the element.
+  // The store is that layer's; with the layer off it is filled once on demand.
   let ceilingFetchKicked = false;
   function updateCeilingFinding(dep, arrival, firstVisible, lastVisible) {
     const ac = window.NavAid && window.NavAid.afCeiling;
-    if (!ac || (typeof tune === 'function' && tune('featureAirfieldCeiling') === false)
-      || typeof airfieldAtWaypoint !== 'function') { ceilingFindingEl.textContent = ''; return; }
-    const atField = (af, whenMs) => {
-      const hrs = Number.isFinite(whenMs) ? (whenMs - Date.now()) / 3600000 : 0;
-      return ac.resolvedFor(af, hrs, Date.now());
-    };
-    const parts = [];
-    const seen = new Set();
-    const consider = (idx, whenMs) => {
+    if (!ac || !ac.fplFindingText || typeof airfieldAtWaypoint !== 'function') { ceilingFindingEl.textContent = ''; return; }
+    const entry = (idx, whenMs) => {
       const wp = state.waypoints[idx];
       const af = wp ? airfieldAtWaypoint(wp) : null;
-      if (!af) return;
-      const key = af.name || idx;
-      if (seen.has(key)) return;
-      seen.add(key);
-      const res = atField(af, whenMs);
-      const kind = ac.look(res, af);
-      if (kind !== 'below' && kind !== 'marginal') return;
-      const src = res && res.observed ? (S.afCeilingReported || 'reported') : (S.afCeilingFplEst || 'est.');
-      const phrase = kind === 'below'
-        ? (S.afCeilingFplBelow || 'may be below CVFR minima')
-        : (S.afCeilingFplMarginal || 'ceiling marginal for VFR');
-      parts.push(wpLabel(idx) + ' ' + phrase + ' (' + src + ')');
+      return af ? { label: wpLabel(idx), af, whenMs } : null;
     };
     const depIdx = Number.isInteger(firstVisible) ? firstVisible : 0;
     const destIdx = lastVisible >= 0 ? lastVisible + 1 : state.waypoints.length - 1;
-    consider(depIdx, dep ? +dep : Date.now());
-    consider(destIdx, arrival ? +arrival : null);
-    // The layer was never switched on this session, so there is no forecast to read: fetch it
-    // once (every field, one request). The redraw it triggers re-runs this with the data in.
+    const entries = [entry(depIdx, dep ? +dep : Date.now()), entry(destIdx, arrival ? +arrival : null)].filter(Boolean);
+    ceilingFindingEl.textContent = ac.fplFindingText(entries);
+    // Layer never switched on this session: fetch once (every field, one request); the redraw it
+    // triggers re-runs this with the data in.
     if (!ac._store() && !ceilingFetchKicked) {
       ceilingFetchKicked = true;
       Promise.resolve(ac.enable()).catch(() => { /* leave the finding blank */ });
     }
-    ceilingFindingEl.textContent = parts.join(' · ');
   }
 
   function refreshWhen(etd, dep, zulu, lastVisible, arrival, firstVisible) {

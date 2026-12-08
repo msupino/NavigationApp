@@ -3403,76 +3403,11 @@ function appendAirfieldRunways(body, af) {
 // (and it says which, every time). Weather suitability only -- never the field's hours or a
 // NOTAM. The store is the ceiling layer's; with the layer off it is populated on demand by a
 // single batched fetch, the way the weather box fetches its METAR on open.
+// The Ceiling row's builder lives in the deferred airfield-ceiling.js (loaded by the time a field
+// can be tapped), to keep it out of the boot bundle; this is the one-line hook into it.
 function appendAirfieldCeiling(body, af) {
   const ac = window.NavAid && window.NavAid.afCeiling;
-  if (!ac || !af) return;
-  if (typeof tune === 'function' && tune('featureAirfieldCeiling') === false) return;
-  const row = document.createElement('div');
-  row.className = 'row airfield-ceiling-row';
-  const lbl = document.createElement('label');
-  lbl.textContent = S.afCeilingRow || 'Ceiling';
-  const val = document.createElement('span');
-  val.className = 'val airfield-ceiling-val';
-  val.dir = 'ltr';
-  row.appendChild(lbl);
-  row.appendChild(val);
-  body.appendChild(row);
-
-  const fmtFt = (n) => Math.round(n / 100) * 100;
-  const lookColor = (k) => (typeof tune === 'function' ? tune({
-    ok: 'afCeilingDotOk', marginal: 'afCeilingDotMarginal', below: 'afCeilingDotBelow',
-  }[k]) : null);
-  const lookWord = (k) => ({
-    ok: S.afCeilingLookOk || 'VFR look: likely OK',
-    marginal: S.afCeilingLookMarginal || 'VFR look: marginal',
-    below: S.afCeilingLookBelow || 'VFR look: below CVFR minima',
-  }[k] || '');
-
-  const render = () => {
-    val.textContent = '';
-    // The inspector can outlive its airfield (switched to another field while the fetch was
-    // out); showInspector rebuilds from scratch, so a stale async render just writes to a row
-    // no longer on screen -- harmless, and guarded by the row still being in the document.
-    if (!row.isConnected) return;
-    const res = ac.resolvedFor(af, ac.lookaheadHours());
-    const kind = ac.look(res, af);
-    const inCtr = !!(ac.fieldHasCtr && ac.fieldHasCtr(af));
-    const add = (text, cls) => {
-      const bdi = document.createElement('bdi');
-      if (cls) bdi.className = cls;
-      bdi.textContent = text;
-      val.appendChild(bdi);
-    };
-    const sep = () => val.appendChild(document.createTextNode(' · '));
-    if (kind === 'nodata') { add(S.afCeilingNoData || 'no data'); return; }
-    const src = res.observed ? (S.afCeilingReported || 'reported') : (S.afCeilingEstimated || 'estimated');
-    if (res.noCeiling) {
-      add(S.afCeilingNoLid || 'No cloud ceiling');
-      sep(); add('(' + src + ')');
-    } else {
-      add('~' + fmtFt(res.ceilingFtAgl).toLocaleString('en-US') + ' ft ' + (S.afCeilingAgl || 'AGL'));
-      sep(); add('(' + src + ')');
-      sep(); add(inCtr ? (S.afCeilingRuleCtr || 'CTR: VFR needs a 1,500 ft ceiling (AIP ENR 1.2)')
-        : (S.afCeilingRule || 'CVFR: 1,000 ft below cloud'));
-    }
-    sep();
-    const look = document.createElement('bdi');
-    look.textContent = lookWord(kind);
-    const col = lookColor(kind);
-    if (col) { look.style.color = col; look.style.fontWeight = '600'; }
-    val.appendChild(look);
-  };
-
-  render();
-  // No store yet (layer off): one batched fetch fills it for every field, then re-render. It
-  // does not turn the dots on -- that is the layer toggle's own flag. If the forecast is in but
-  // the reports are not (never enabled this session), load just those; don't re-fetch what is
-  // already cached, which would also clobber a report with a failed refresh.
-  if (!ac._store()) {
-    Promise.resolve(ac.enable()).then(render).catch(() => render());
-  } else if (ac.loadObserved && ac._obs && !ac._obs()) {
-    Promise.resolve(ac.loadObserved()).then(render).catch(() => { /* keep estimate */ });
-  }
+  if (ac && ac.appendInspectorRow) ac.appendInspectorRow(body, af);
 }
 
 // What the wind is doing to each runway, at the look-ahead time the map is showing.

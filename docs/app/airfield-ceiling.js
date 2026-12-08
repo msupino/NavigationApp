@@ -247,7 +247,7 @@
       if (kind === 'nodata') {
         octx.fillStyle = tn('overlayLabelHaloColor', '#ffffff');
         octx.fill();
-        octx.lineWidth = 1.4; octx.strokeStyle = DOT_COLORS.nodata();
+        octx.lineWidth = tn('afCeilingDotRingWidthPx', 1.4); octx.strokeStyle = DOT_COLORS.nodata();
         octx.stroke();
       } else {
         octx.fillStyle = DOT_COLORS[kind]();
@@ -266,9 +266,111 @@
   }
   function clear() { store = null; obs = null; }
 
+  // --- inspector row ----------------------------------------------------------
+  // The airfield inspector's Ceiling row. It lives here, in the deferred layer file, not in the
+  // boot bundle: by the time a field can be tapped the second loader phase has run. interact.js
+  // keeps only a one-line hook. Figure - reported/estimated - the rule that applies (CTR or
+  // CVFR) - the coloured VFR look. Fills the store on demand if the layer was never switched on.
+  function appendInspectorRow(body, af) {
+    if (!af) return;
+    if (typeof tune === 'function' && tune('featureAirfieldCeiling') === false) return;
+    const row = document.createElement('div');
+    row.className = 'row airfield-ceiling-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = S.afCeilingRow || 'Ceiling';
+    const val = document.createElement('span');
+    val.className = 'val airfield-ceiling-val';
+    val.dir = 'ltr';
+    row.appendChild(lbl);
+    row.appendChild(val);
+    body.appendChild(row);
+
+    const fmtFt = (n) => Math.round(n / 100) * 100;
+    const lookColor = (k) => (typeof tune === 'function' ? tune({
+      ok: 'afCeilingDotOk', marginal: 'afCeilingDotMarginal', below: 'afCeilingDotBelow',
+    }[k]) : null);
+    const lookWord = (k) => ({
+      ok: S.afCeilingLookOk || 'VFR look: likely OK',
+      marginal: S.afCeilingLookMarginal || 'VFR look: marginal',
+      below: S.afCeilingLookBelow || 'VFR look: below CVFR minima',
+    }[k] || '');
+
+    const render = () => {
+      val.textContent = '';
+      // The inspector can outlive its airfield (switched away while the fetch was out); a stale
+      // async render just writes to a row no longer in the document -- guarded here, harmless.
+      if (!row.isConnected) return;
+      const res = resolvedFor(af, lookaheadHours());
+      const kind = look(res, af);
+      const inCtr = fieldHasCtr(af);
+      const add = (text, cls) => {
+        const bdi = document.createElement('bdi');
+        if (cls) bdi.className = cls;
+        bdi.textContent = text;
+        val.appendChild(bdi);
+      };
+      const sep = () => val.appendChild(document.createTextNode(' · '));
+      if (kind === 'nodata') { add(S.afCeilingNoData || 'no data'); return; }
+      const src = res.observed ? (S.afCeilingReported || 'reported') : (S.afCeilingEstimated || 'estimated');
+      if (res.noCeiling) {
+        add(S.afCeilingNoLid || 'No cloud ceiling');
+        sep(); add('(' + src + ')');
+      } else {
+        add('~' + fmtFt(res.ceilingFtAgl).toLocaleString('en-US') + ' ft ' + (S.afCeilingAgl || 'AGL'));
+        sep(); add('(' + src + ')');
+        sep(); add(inCtr ? (S.afCeilingRuleCtr || 'CTR: VFR needs a 1,500 ft ceiling (AIP ENR 1.2)')
+          : (S.afCeilingRule || 'CVFR: 1,000 ft below cloud'));
+      }
+      sep();
+      const el = document.createElement('bdi');
+      el.textContent = lookWord(kind);
+      const col = lookColor(kind);
+      if (col) { el.style.color = col; el.style.fontWeight = '600'; }
+      val.appendChild(el);
+    };
+
+    render();
+    // No store yet (layer off): one batched fetch fills it, then re-render -- without turning the
+    // dots on. Forecast in but reports not (never enabled this session): load just those; never
+    // re-fetch what is cached, which would clobber a report with a failed refresh.
+    if (!store) {
+      Promise.resolve(enable()).then(render).catch(() => render());
+    } else if (!obs) {
+      Promise.resolve(loadObserved()).then(render).catch(() => { /* keep estimate */ });
+    }
+  }
+
+  // --- flight-plan finding ----------------------------------------------------
+  // From route airfields (each {label, af, whenMs}) to the amber flight-plan caption: the fields
+  // whose ceiling may be below (or marginal for) CVFR minima at the time they are reached. Lives
+  // here with the rest of the ceiling logic and strings; io.js keeps only the wiring (which
+  // waypoints, their labels and times) and sets the element.
+  function fplFindingText(entries) {
+    if (typeof tune === 'function' && tune('featureAirfieldCeiling') === false) return '';
+    const parts = [], seen = new Set();
+    for (const e of (entries || [])) {
+      if (!e || !e.af) continue;
+      const key = e.af.name || e.label;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const hrs = Number.isFinite(e.whenMs) ? (e.whenMs - Date.now()) / 3600000 : 0;
+      const res = resolvedFor(e.af, hrs, Date.now());
+      const kind = look(res, e.af);
+      if (kind !== 'below' && kind !== 'marginal') continue;
+      const src = res && res.observed ? (S.afCeilingReported || 'reported') : (S.afCeilingFplEst || 'est.');
+      const phrase = kind === 'below'
+        ? (S.afCeilingFplBelow || 'may be below CVFR minima')
+        : (S.afCeilingFplMarginal || 'ceiling marginal for VFR');
+      parts.push(e.label + ' ' + phrase + ' (' + src + ')');
+    }
+    return parts.join(' · ');
+  }
+
   NS.afCeiling = {
     look,
     fieldHasCtr,
+    appendInspectorRow,
+    fplFindingText,
     ceilingCoverPct,
     fetchCeilings,
     loadObserved,
