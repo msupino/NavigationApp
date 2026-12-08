@@ -1715,6 +1715,34 @@ editColCtrl.onAdd = function () {
 };
 editColCtrl.addTo(map);
 
+// On app open, if the pilot has set neither their name nor their licence, blink the Pilot button
+// five times to draw attention to it (asked: "pilot name or license missing, blink to draw
+// attention", "5 blinks"). Runs once per load; the class is removed when the animation ends.
+function maybeBlinkPilotOnBoot() {
+  window.__pilotBlinkChecked = true;
+  let pic = '', lic = '';
+  try {
+    const p = (typeof fplProfileRead === 'function') ? fplProfileRead() : {};
+    pic = String(p.pic || '').trim(); lic = String(p.license || '').trim();
+  } catch (e) { return; }
+  if (pic && lic) return;                                   // both set: nothing to nudge
+  const b = document.getElementById('edit-col-pilot');
+  if (!b) return;
+  b.classList.remove('edit-col-blink'); void b.offsetWidth; // restart if already present
+  b.classList.add('edit-col-blink');
+  b.addEventListener('animationend', () => b.classList.remove('edit-col-blink'), { once: true });
+}
+// Wait for the safety notice (EULA) to be gone before nudging: it is a modal over the map, and a
+// button blinking behind it is both invisible and wrong. NavAid.disclaimerDone is true once the
+// notice is accepted, or at once when it is not shown this launch (same gate the tour/hint use).
+function blinkPilotWhenReady() {
+  const go = () => setTimeout(maybeBlinkPilotOnBoot, 300);
+  if (window.NavAid && window.NavAid.disclaimerDone) { go(); return; }
+  window.addEventListener('navaid-disclaimer-done', go, { once: true });
+}
+if (document.readyState === 'complete') blinkPilotWhenReady();
+else window.addEventListener('load', blinkPilotWhenReady, { once: true });
+
 // --- Quick layers -----------------------------------------------------------------------------
 // A popover beside the column's Layers button: the base chart (one of them, a radio list) and the
 // overlays a pilot turns on and off most. Every row presses the menu's own control -- the base-map
@@ -3464,6 +3492,13 @@ async function loadRouteTemplates() {
   return routeTemplates;
 }
 
+// The airfields a template departs from -- the only sensible home-base choices, since a home base
+// is used as the template chooser's default From. Loads the templates if needed. (pilot.js.)
+window.routeTemplateOrigins = async function routeTemplateOrigins() {
+  const list = await loadRouteTemplates();
+  return [...new Set((list || []).map(t => t && t.waypoints && t.waypoints[0]).filter(Boolean))];
+};
+
 function routeTemplateLeg(templateLeg, speed) {
   const hasExplicitAltitudes = templateLeg && typeof templateLeg === 'object' &&
     Object.prototype.hasOwnProperty.call(templateLeg, 'inboundAltitude') &&
@@ -3703,8 +3738,11 @@ function showRouteTemplatesModal() {
     const from = row(S.routeTemplateFrom || 'From', 'route-template-from');
     const to = row(S.routeTemplateTo || 'To', 'route-template-to');
     const via = row(S.routeTemplateVia || 'Via', 'route-template-via');
+    // The pilot's home base, marked with a star in the From list and used as its default below.
+    // Read through pilot.js's own accessor (not a raw key), so the key stays declared in one place.
+    const home = (typeof pilotRead === 'function' ? (pilotRead().homeBase || '') : '').toUpperCase();
     const origins = [...new Set(templates.map(t => ends(t).from))]
-      .map(c => ({ value: c, label: fieldName(c) })).sort(byName);
+      .map(c => ({ value: c, label: fieldName(c) + (c === home ? ' ★' : '') })).sort(byName);
     const pairTemplates = () => templates.filter(t => ends(t).from === from.sel.value && ends(t).to === to.sel.value);
     const refreshTo = () => {
       const dests = [...new Set(templates.filter(t => ends(t).from === from.sel.value).map(t => ends(t).to))]
@@ -3730,10 +3768,14 @@ function showRouteTemplatesModal() {
       to.sel.value = e.to; refreshVia();
       if (!via.sel.disabled) via.sel.value = t.id;
     };
+    // Home base (read above) is the default From when set and a template starts there (asked:
+    // "home base ... used as default source in template") -- it wins over the remembered last
+    // choice. Otherwise the last From/To/Via is restored, falling back to the first origin.
     let lastId = '';
     try { lastId = localStorage.getItem(LAST_KEY) || ''; } catch (e) { /* storage off */ }
     const last = templates.find(t => t.id === lastId);
-    if (last) setTo(last); else refreshTo();
+    if (home && origins.some(o => o.value === home)) { from.sel.value = home; refreshTo(); }
+    else if (last) setTo(last); else refreshTo();
     // The whole set, as the template id: what Build route and the details below read.
     const select = { get value() { return via.sel.value || (pairTemplates()[0] || {}).id; },
       focus() { from.sel.focus(); }, addEventListener(ev, fn) {

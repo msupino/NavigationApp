@@ -82,6 +82,80 @@ test('Settings -> Pilot: shows the flight-plan name, saves a medical date', asyn
   expect(await page.evaluate(() => { const p = fplProfileRead(); return [p.cell, p.replyTo]; })).toEqual(['0501234567', 'me@example.com']);
 });
 
+test('pilot name keeps only Latin letters; license keeps only digits', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => document.getElementById('pilot-settings').click());
+  const m = page.locator('.pilot-settings-modal');
+  await expect(m).toBeVisible();
+
+  // The flight-plan message cannot carry Hebrew: the name field strips non-Latin as you type.
+  const name = m.locator('#pilot-pic');
+  await name.fill("דן Cohen");           // "דן Cohen"
+  await expect(name).toHaveValue(' Cohen');        // Hebrew removed live; space kept until save
+  await name.dispatchEvent('change');
+  expect(await page.evaluate(() => localStorage.getItem('navaid.fpl.pic'))).toBe('Cohen');
+
+  // The licence is a number: letters and punctuation are stripped.
+  const lic = m.locator('#pilot-license');
+  await lic.fill('AB12-34');
+  await expect(lic).toHaveValue('1234');
+  await lic.dispatchEvent('change');
+  expect(await page.evaluate(() => localStorage.getItem('navaid.fpl.license'))).toBe('1234');
+});
+
+test('home base: the pilot sheet offers an airfield picker that saves', async ({ page }) => {
+  await boot(page);
+  await page.waitForFunction(() => Array.isArray(window.airfields) && airfields.length > 0);
+  await page.evaluate(() => document.getElementById('pilot-settings').click());
+  const m = page.locator('.pilot-settings-modal');
+  await expect(m).toBeVisible();
+  await expect(m.locator('#pilot-homeBase')).toHaveCount(1);
+  // Options load with the templates (only airfields a template departs from).
+  await expect(m.locator('#pilot-homeBase option[value="LLIB"]')).toHaveCount(1);
+  // A field with no template starting there is not offered.
+  await expect(m.locator('#pilot-homeBase option[value="LLBG"]')).toHaveCount(0);
+  await m.locator('#pilot-homeBase').selectOption('LLIB');
+  await m.locator('#pilot-homeBase').dispatchEvent('change');
+  expect(await page.evaluate(() => localStorage.getItem('navaid.pilot.homeBase'))).toBe('LLIB');
+});
+
+test('app open: the pilot map button blinks when the pilot name is missing', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.license': '48213' } });   // licence set, name missing
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
+});
+
+test('app open: the pilot map button blinks when the licence is missing', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.pic': 'DANA COHEN' } });  // name set, licence missing
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
+});
+
+test('app open: no blink when both name and licence are set', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.pic': 'DANA COHEN', 'navaid.fpl.license': '48213' } });
+  await page.waitForFunction(() => window.__pilotBlinkChecked === true);
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(0);
+});
+
+test('app open: the pilot button does not blink while the disclaimer is up, only after Accept', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear(); localStorage.setItem('navaid.tourSeen', '1');
+      for (const s of ['build', 'view', 'display', 'charts', 'export', 'print', 'settings']) localStorage.setItem('navaid.sec.' + s, '1');
+    } catch (e) {}
+    window.__navaidNoDisclaimer = false;   // let the EULA show (default-suppressed by _setup)
+  });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof draw === 'function');
+  await page.evaluate(() => { const b = document.getElementById('boot-loading'); if (b) b.remove(); });
+  await expect(page.locator('.disclaimer-back')).toBeVisible();
+  // Must not blink behind/under the notice -- wait past any boot-timer so a premature blink shows.
+  await page.waitForTimeout(800);
+  await expect(page.locator('.disclaimer-back')).toBeVisible();      // still up (not auto-dismissed)
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(0);
+  await page.locator('.disclaimer-accept').click();
+  // Now it may draw attention.
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
+});
+
 test('Hebrew: the window speaks Hebrew', async ({ page }) => {
   await boot(page, { lang: 'he' });
   await page.evaluate(() => document.getElementById('pilot-settings').click());

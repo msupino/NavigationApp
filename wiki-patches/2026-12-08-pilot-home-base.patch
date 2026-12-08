@@ -1,0 +1,75 @@
+From df0c354bc99c7b25c717226284b73d9655472be7 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Tue, 8 Dec 2026 12:28:14 +0000
+Subject: [PATCH] Pilot sheet: home base as template default, Latin/digit input
+ limits (EN + HE)
+
+---
+ Features-he.md    | 3 ++-
+ Features.md       | 4 +++-
+ Flight-Plan-he.md | 4 ++++
+ Flight-Plan.md    | 4 ++++
+ 4 files changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index 2c77f82..5511f7e 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -147,7 +147,8 @@
+ 
+ כפתור **🧭 תבניות** בקטע דפיות פותח רשימת מסלולים מוכנים (מתוך <span dir="ltr"><code>data/route-templates.json</code></span>). בוחרים אחד, קובעים מהירות שיוט, ו-**בנה מסלול** מחליף את המסלול הנוכחי בתבנית (עם אישור אם כבר קיים מסלול).
+ 
+-החלון זוכר את **מוצא / יעד / דרך** האחרונים ונפתח עליהם בפעם הבאה. כפתור **⇄** בין **מוצא** ל**יעד**
++החלון זוכר את **מוצא / יעד / דרך** האחרונים ונפתח עליהם בפעם הבאה. אם הגדרת **בסיס בית**
++(הגדרות ← מסלול ← פרטי טייס) ותבנית מתחילה שם, הבוחר נפתח איתו כ**מוצא**, מסומן ב-**★** ברשימה. כפתור **⇄** בין **מוצא** ל**יעד**
+ מחליף ביניהם, ובוחר את אותה דרך בכיוון ההפוך כשיש תבנית כזו.
+ 
+ תבנית אינה נושאת שינויי תדר משלה: הקריאות שלה נזרעות מנקודות החלפת התדר של התרשים בדיוק כמו במסלול
+diff --git a/Features.md b/Features.md
+index bc562fb..e82d2d6 100644
+--- a/Features.md
++++ b/Features.md
+@@ -155,7 +155,9 @@ The **🔍 Magnifying glass** (toolbar button or the **M** key) opens a loupe 
+ 
+ The **🧭 Templates** button in the Charts section opens a list of ready-made routes (from `data/route-templates.json`). Pick one, set a cruise speed, and **Build route** replaces the current route with the template (with a confirmation prompt if a route already exists).
+ 
+-The window remembers your last **From / To / Via** and opens on it next time. The **⇄** button
++The window remembers your last **From / To / Via** and opens on it next time. If you have set a
++**home base** (Settings → Route → Pilot details) and a template starts there, the chooser opens
++with it as the **From** instead, marked with a **★** in the list. The **⇄** button
+ between **From** and **To** swaps them, and picks the same way back where a template flies it.
+ 
+ A template carries no frequency changes of its own: its callouts are seeded from the chart's
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index a0cac7d..618ce8e 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -64,6 +64,10 @@
+ (היום, כשלא נקבע): **טייס ✓** כשהכול בתוקף, **⚠ טייס** בכתום כשפריט פג תוך 30 יום, ובאדום כשפריט
+ כבר פג עד אז. פתחו אותו לרשימה ולכפתור **עריכת פרטי טייס**. כשלא מולא אף תאריך, הכפתור לא מוצג.
+ 
++**בסיס הבית** שלך (כל שדה בישראל) קובע את ברירת המחדל של **מוצא** בבוחר [תבניות המסלול](Features-he#תבניות-מסלול),
++ושם הוא מסומן ב-**★**. שם הטייס מקבל **אותיות לטיניות בלבד** ומספר הרישיון **ספרות בלבד** — הודעת
++תכנית הטיסה אינה נושאת עברית ולא רישיון עם אותיות.
++
+ אותם תאריכים נבדקים גם בפתיחת האפליקציה (הודעה פעם ביום; הקשה עליה פותחת את פרטי הטייס),
+ ב[בדיקת מסלול](Route-Check-he), ב[הגשת תוכנית טיסה](Submit-Flight-Plan-he#לפני-השליחה) ובתחילת הקלטה.
+ שום דבר לא נחסם. ה־30 יום הם הכוונון <span dir="ltr"><code>pilotExpiryWarnDays</code></span>. הפרטים מסונכרנים
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index aff1c0d..ce8f722 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -63,6 +63,10 @@ the date each item stays valid until — licence, rating, medical (class 1 or 2)
+ (ELP). Type each date as written on the document; NavAid never works a validity out for you, and a
+ blank date is never checked.
+ 
++Your **home base** (any Israeli airfield) sets the default **From** in the [route-template](Features#route-templates)
++chooser, where it is marked with a **★**. The pilot name takes **Latin letters only** and the
++licence number **digits only** — the flight-plan message carries neither Hebrew nor a lettered licence.
++
+ A **Pilot** button sits beside **Fuel check**. It judges the documents against the plan's
+ **departure date** (today when none is set): **Pilot ✓** when all are valid, an amber **⚠ Pilot**
+ when one expires within 30 days, red when one has expired by then. Open it for the list and an
+-- 
+2.43.0
+
