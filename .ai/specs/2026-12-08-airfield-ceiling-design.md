@@ -119,3 +119,22 @@ field dot cannot disagree with the route check because both read the same helper
 - A **reported** field and an **estimated** field side by side → labels differ, never
   swapped.
 - **Slider at +0 vs +N** → ceiling and look update; estimate wording stays.
+
+## Update 2026-12-08: control-zone fields follow the AIP ceiling gate
+
+Verified against the Israel AIP (ENR 1.2 §1.2, valid 02 OCT 2025): at an aerodrome **inside a
+control zone**, a VFR flight may not take off, land, or enter the ATZ / traffic pattern when the
+**ceiling is below 1,500 ft** or **ground visibility is below 5 km**. "Ceiling" there is the ICAO
+term — the lowest BKN/OVC layer — so the BKN/OVC lid test already matches the rule; only the
+threshold is stricter than the general CVFR 1,000 ft band.
+
+Decision (user, 2026-12-08): the ~10 fields that have a CTR (from `data/ctr-boundaries.json`) use
+the **1,500 ft** gate — below it the field reads **below**, with a thin marginal band to 1,700 ft
+(`afCeilingCtrBelowFtAgl` / `afCeilingCtrMarginFtAgl`). Non-CTR fields keep the 1,000 ft band. A
+clear sky (no BKN/OVC lid) stays OK everywhere. `look(res, af)` takes the field so it can read its
+CTR status; the inspector shows `afCeilingRuleCtr` for CTR fields.
+
+Not folded in (out of scope, matches the deferred SCVFR work): the "clear of cloud / in sight of
+surface" regime, which is the Class-G-below-3,000-ft and Special-VFR rule, not standard CTR VFR —
+the 5 km ground-visibility half of §1.2 is also not modelled (the layer reasons about cloud, not
+visibility).
