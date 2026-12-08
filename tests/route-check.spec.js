@@ -1246,3 +1246,63 @@ test.describe('a forecast that could not be parsed', () => {
     await expect(page.locator('.route-check-asked-partial')).toHaveCount(0);
   });
 });
+
+// Reported on LLHZ to LLHA: the check named the Haifa CTR ("we are supposed to land in LLHA, not
+// pass the CTR") and Habonim (LLR20), which the coastal route only runs along ("we pass on its
+// border, not inside"). The route goes ~0.08 NM into R20 by the dataset's polygon.
+test('the destination\'s own CTR is not a finding; another field\'s CTR still is', async ({ page }) => {
+  await boot(page);
+  const square = (lat, lng, d) => [[lat - d, lng - d], [lat - d, lng + d], [lat + d, lng + d], [lat + d, lng - d]];
+  const r = await run(page, { airspace: [
+    { id: 'LLIB-CTR', kind: 'ctr', name: 'Rosh Pina CTR', lowerFt: 0, upperFt: 4000, ring: square(32.98, 35.57, 0.08) },
+    { id: 'LLHZ-CTR', kind: 'ctr', name: 'Herzliya CTR', lowerFt: 0, upperFt: 4000, ring: square(32.18, 34.83, 0.05) },
+    { id: 'XX-CTR', kind: 'ctr', name: 'Other CTR', lowerFt: 0, upperFt: 4000, ring: square(32.70, 35.25, 0.05) },
+  ] });
+  const names = r.findings.filter(f => f.kind === 'airspace').map(f => f.name);
+  expect(names).toEqual(['Other CTR']);
+});
+
+test('a leg that only grazes an area\'s edge is not inside it; one that goes in is', async ({ page }) => {
+  await boot(page);
+  // LLHZ -> BAZRA runs from (32.18,34.83) to (32.45,35.00). An area whose edge the leg just
+  // touches (0.05 NM in), and one it crosses through.
+  const graze = await page.evaluate(() => {
+    const a = { lat: 32.18, lng: 34.83 }, b = { lat: 32.45, lng: 35.00 };
+    const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+    // Unit normal to the leg, in degrees (lng scaled by cos(lat)).
+    const k = Math.cos(mid.lat * Math.PI / 180);
+    const dx = (b.lng - a.lng) * k, dy = b.lat - a.lat, L = Math.hypot(dx, dy);
+    const nx = -dy / L, ny = dx / L;            // left of the leg
+    const off = (nm) => ({ lat: mid.lat + ny * nm / 60, lng: mid.lng + nx * nm / 60 / k });
+    const along = (p, nm) => ({ lat: p.lat + (dy / L) * nm / 60, lng: p.lng + (dx / L) * nm / 60 / k });
+    // A box on the left side whose near edge is 0.05 NM to the RIGHT of the leg: the leg is
+    // 0.05 NM inside it along 4 NM.
+    const near = off(0.05), far = off(-3);
+    const ring = [along(near, -2), along(near, 2), along(far, 2), along(far, -2)].map(p => [p.lat, p.lng]);
+    const deep = off(-1), far2 = off(3);
+    const ring2 = [along(deep, -2), along(deep, 2), along(far2, 2), along(far2, -2)].map(p => [p.lat, p.lng]);
+    return { ring, ring2 };
+  });
+  const r = await run(page, { airspace: [
+    { id: 'LLR99', kind: 'restricted', name: 'Edge area', lowerFt: 0, upperFt: 12000, ring: graze.ring },
+    { id: 'LLR98', kind: 'restricted', name: 'Crossed area', lowerFt: 0, upperFt: 12000, ring: graze.ring2 },
+  ] });
+  expect(r.findings.filter(f => f.kind === 'airspace').map(f => f.name)).toEqual(['Crossed area']);
+});
+
+test('LLHZ to LLHA on the coastal template: neither the Haifa CTR nor Habonim', async ({ page }) => {
+  test.setTimeout(60000);
+  await boot(page);
+  await page.waitForFunction(() => typeof applyRouteTemplate === 'function' && typeof loadAirspace === 'function');
+  const ids = await page.evaluate(async () => {
+    if (typeof clearBootLoading === 'function') clearBootLoading();
+    const list = await (await fetch('data/route-templates.json')).json();
+    await applyRouteTemplate(list.templates.find(x => x.id === 'llhz-llha-coastal'), 90, false);
+    const areas = await loadAirspace();
+    const r = routeCheckFindings({ waypoints: state.waypoints, legs: state.legs,
+      legTimesH: state.legs.map(() => 0.1), departAtMs: Date.now(), airspace: areas,
+      contains: (a, p) => airspaceContains(a, p) });
+    return r.findings.filter(f => f.kind === 'airspace').map(f => f.name);
+  });
+  expect(ids.some(n => /Haifa CTR|Habonim/.test(n))).toBe(false);
+});

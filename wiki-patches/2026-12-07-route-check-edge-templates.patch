@@ -1,0 +1,83 @@
+From f27a90680a76c82d32d1eea2f4680c0db32858ff Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 7 Dec 2026 13:07:09 +0000
+Subject: [PATCH] Route check: an area's edge and the end fields' CTRs; route
+ templates remember and swap (EN + HE)
+
+---
+ Features-he.md    | 3 +++
+ Features.md       | 3 +++
+ Route-Check-he.md | 8 ++++++++
+ Route-Check.md    | 9 +++++++++
+ 4 files changed, 23 insertions(+)
+
+diff --git a/Features-he.md b/Features-he.md
+index e41ec4c..1e04187 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -147,6 +147,9 @@
+ 
+ כפתור **🧭 תבניות** בקטע דפיות פותח רשימת מסלולים מוכנים (מתוך <span dir="ltr"><code>data/route-templates.json</code></span>). בוחרים אחד, קובעים מהירות שיוט, ו-**בנה מסלול** מחליף את המסלול הנוכחי בתבנית (עם אישור אם כבר קיים מסלול).
+ 
++החלון זוכר את **מוצא / יעד / דרך** האחרונים ונפתח עליהם בפעם הבאה. כפתור **⇄** בין **מוצא** ל**יעד**
++מחליף ביניהם, ובוחר את אותה דרך בכיוון ההפוך כשיש תבנית כזו.
++
+ תבנית אינה נושאת שינויי תדר משלה: הקריאות שלה נזרעות מנקודות החלפת התדר של התרשים בדיוק כמו במסלול
+ שאתם משרטטים (ראו [שינויי תדר](Frequency-Changes-he)), כך שהן תמיד תואמות את מפת ה-CVFR. תבנית עדיין
+ יכולה לדלג על נקודות בתרשים שהמסלול שלה עובר בהן בכוונה בלי קריאה (<span dir="ltr"><code>commChangeSuppressions</code></span>).
+diff --git a/Features.md b/Features.md
+index 917f3d1..155ef9d 100644
+--- a/Features.md
++++ b/Features.md
+@@ -155,6 +155,9 @@ The **🔍 Magnifying glass** (toolbar button or the **M** key) opens a loupe 
+ 
+ The **🧭 Templates** button in the Charts section opens a list of ready-made routes (from `data/route-templates.json`). Pick one, set a cruise speed, and **Build route** replaces the current route with the template (with a confirmation prompt if a route already exists).
+ 
++The window remembers your last **From / To / Via** and opens on it next time. The **⇄** button
++between **From** and **To** swaps them, and picks the same way back where a template flies it.
++
+ A template carries no frequency changes of its own: its callouts are seeded from the chart's
+ comm-change points exactly as for a route you draw (see [Frequency Changes](Frequency-Changes)),
+ so they always match the CVFR map. A template can still skip chart points its route deliberately
+diff --git a/Route-Check-he.md b/Route-Check-he.md
+index f8abb01..2d49211 100644
+--- a/Route-Check-he.md
++++ b/Route-Check-he.md
+@@ -35,6 +35,14 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+ זהו מידע משדה סמוך, לא נקודה או יעד שנוספו למסלול. התנאים בשדה עשויים להיות
+ שונים מהתנאים לאורך הנתיב.
+ 
++## מתי קטע נחשב חוצה מרחב
++
++- קטע נחשב **בתוך** מרחב רק כשהוא נכנס יותר מ־<span dir="ltr">0.2 NM</span> מעבר לגבולו. מסלול שעובר לאורך
++  הגבול (המסלול החופי ליד הבונים, <span dir="ltr">LLR20</span>) לא מסומן. הערך הוא הכוונון
++  <span dir="ltr"><code>routeCheckAirspaceEdgeNm</code></span>.
++- **ה־CTR של שדה ההמראה או שדה היעד** אינו ממצא: שם ממריאים או נוחתים, ומדברים עם המגדל שלו.
++  CTR של שדה אחר בדרך עדיין מסומן.
++
+ ## מידע על עננות
+ 
+ הבדיקה מתייחסת לעננות ב־METAR ולתקופות TAF שחופפות לחלון הטיסה המתוכנן.
+diff --git a/Route-Check.md b/Route-Check.md
+index ce3bbdb..ec4f9bd 100644
+--- a/Route-Check.md
++++ b/Route-Check.md
+@@ -33,6 +33,15 @@ route points**. LLBG is close enough to the LLHZ end to be included. It is nearb
+ context, not an added waypoint or destination. Conditions at an aerodrome may differ from
+ those along your route.
+ 
++## What counts as crossing an area
++
++- A leg is **inside** an area only when it goes more than **0.2 NM** past its edge. A route
++  that runs along a boundary (the coastal route beside Habonim, LLR20) is not flagged.
++  The figure is the `routeCheckAirspaceEdgeNm` tunable.
++- The **CTR of the departure or destination field** is not a finding: that is where you
++  are taking off or landing, and you will be talking to its tower. Another field's CTR on the
++  way still is.
++
+ ## Cloud information
+ 
+ The check considers METAR clouds and TAF periods overlapping the planned window. Forecast
+-- 
+2.43.0
+

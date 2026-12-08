@@ -1438,6 +1438,16 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 }
 .leaflet-control.edit-col-ctrl button svg { display: block; }
 .leaflet-control.edit-col-ctrl button.edit-col-on { background: var(--navaid-mapbtn-on); }
+/* Pilot button, on app open with no pilot name or licence yet: pulse five times to the toolbar's
+   selected blue so the pilot notices their details are unset. Removed on animationend (ui.js). */
+@keyframes edit-col-blink {
+  0%, 100% { background: var(--navaid-mapbtn-bg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+  50% { background: #1d6fe0; box-shadow: 0 0 0 4px rgba(31, 111, 224, 0.4), 0 2px 6px rgba(0, 0, 0, 0.35); }
+}
+.leaflet-control.edit-col-ctrl button.edit-col-blink { animation: edit-col-blink 0.55s ease-in-out 5; }
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-control.edit-col-ctrl button.edit-col-blink { animation: none; }
+}
 .leaflet-control.edit-col-ctrl button:disabled,
 .leaflet-control.edit-col-ctrl button.is-dim { opacity: 0.45; }
 /* Quick layers: the popover beside the column's Layers button, in the map buttons' own dark. */
@@ -4386,6 +4396,9 @@ body.theme-light .fp-last-light.fp-last-light-closed { color: #b3261e; }
 .fp-dest-closed { font-size: 13px; }
 .fp-dest-closed::before { content: '\26A0  '; }
 .flight-table td.fp-eta-closed::after { content: ' \26A0'; }
+/* Ceiling is a WEATHER caution (amber, an estimate), not the red of a field shut by its hours. */
+.fp-dest-closed.fp-ceiling-finding { color: #ffcc80; font-weight: 600; }
+body.theme-light .fp-dest-closed.fp-ceiling-finding { color: #8a5300; }
 body.theme-light .fp-when-fields input { color: #1f252c; background: #fff; border-color: #b8c0cc; }
 body.theme-light .fp-last-light,
 body.theme-light .fp-last-light-short { color: #4a5360; }
@@ -7162,6 +7175,9 @@ body.theme-light .overlay-loading {
   pointer-events: none;
 }
 .toast.show { opacity: 1; }
+/* A toast that opens something (showToast's onClick): it takes taps, the rest stay click-through. */
+.toast.toast-action.show { pointer-events: auto; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.toast.toast-action:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
 /* A message is read now; the bottom chips that only describe the map wait behind it. They
    share its band at the bottom of a phone, and two dark pills one on the other read as one
    broken one. They come back the moment the message goes. */
@@ -8373,7 +8389,8 @@ body.theme-light .xc-input.xc-rw { background: #fff; border-color: #c9c4c4; }
   body.printing-xc .xc-scroll { overflow: visible !important; }
   body.printing-xc .xc-t { min-width: 0; }
   body.printing-xc #xc-clear,
-  body.printing-xc #xc-mail { display: none !important; }
+  body.printing-xc #xc-mail,
+  body.printing-xc .xc-pilot-warn { display: none !important; }
   /* Specific enough to beat the light-theme screen rules, which are themselves qualified
      with .xc-input. `border-color: transparent` on a locked box is for the screen only: a
      printed form with no line under a value is not the form. */
@@ -9904,11 +9921,11 @@ body.theme-light .navlog-table {
 .route-check-when-row { opacity: 1; font-variant-numeric: tabular-nums; }
 /* The verdict, first and unmissable; and a blocking finding no longer looks like a warning. */
 .route-check-verdict { border-radius: 8px; padding: 10px 12px; font-weight: 700; line-height: 1.35; }
-.route-check-verdict-stop { background: #7f1d1d; color: #fff; border: 2px solid #ef4444; }
+.route-check-verdict-stop, .route-check-verdict-pilot { background: #7f1d1d; color: #fff; border: 2px solid #ef4444; }
 .route-check-verdict-warn { background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; }
 .route-check-verdict-title { font-size: 15px; }
 .route-check-verdict-legs { margin-top: 4px; font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
-body.theme-light .route-check-verdict-stop { background: #fde8e8; color: #7f1d1d; border-color: #dc2626; }
+body.theme-light .route-check-verdict-stop, body.theme-light .route-check-verdict-pilot { background: #fde8e8; color: #7f1d1d; border-color: #dc2626; }
 body.theme-light .route-check-verdict-warn { background: #fff7e6; color: #7a4a00; border-color: #d97706; }
 .route-check-group.route-check-group-stop { border: 2px solid #ef4444; }
 body.theme-light .route-check-group.route-check-group-stop { border-color: #dc2626; }
@@ -10826,6 +10843,20 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
   gap: 3px;
 }
 .route-template-pair .route-template-row > span { font-size: 12px; }
+/* From ⇄ To: the swap button between the two, level with the fields (the labels sit above them). */
+.route-template-pair.route-template-pair-swap { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 6px; }
+.route-template-swap {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 32px; padding: 0; border-radius: 6px; cursor: pointer;
+  background: transparent; color: inherit; border: 1px solid #4a4545;
+}
+body.theme-light .route-template-swap { border-color: #c9c4c4; }
+.route-template-swap:hover { background: rgba(127, 127, 127, 0.15); }
+.route-template-swap:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
+.route-template-swap.is-dim { opacity: 0.45; cursor: not-allowed; }
+.route-template-swap .nav-icon { width: 18px; height: 18px; }
+/* The icon draws its arrows left-right: in Hebrew the fields swap sides, and the arrows read the same. */
+@media (max-width: 680px), (pointer: coarse) { .route-template-swap { width: 44px; height: 44px; } }
 .route-template-row select:disabled { opacity: 0.5; cursor: not-allowed; }   /* one route: nothing to choose */
 /* A phone: fields a finger can hit (44 px, the touch-target minimum). */
 @media (max-width: 680px) {
@@ -11365,3 +11396,111 @@ body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale
 /* Each weather chart's own "Valid time" row: the label stays on one line beside its select. */
 #toolbar .tb-group-box .navtoggle.tb-wx-time { align-items: center; }
 #toolbar .tb-wx-time > span { white-space: nowrap; }
+
+/* Settings -> Pilot (app/pilot.js): label / input rows, a state chip beside each date. */
+.pilot-settings-body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 4px 2px; width: min(480px, calc(100vw - 64px)); box-sizing: border-box; }
+.pilot-field { display: contents; }
+.pilot-field-k { font-size: 13px; }
+.pilot-settings-body input[type="text"], .pilot-settings-body input[type="date"], .pilot-settings-body input[type="tel"], .pilot-settings-body input[type="email"], .pilot-settings-body select { min-height: 32px; font-size: 14px; box-sizing: border-box; width: 100%; }
+/* Match the sibling Aircraft settings window (.ac-settings-body, 40 px) rather than the 44 px
+   touch default: the taller inputs made this list-heavy window look oversized (reported). */
+body.deck-on .pilot-settings-body input, body.deck-on .pilot-settings-body select { min-height: 40px; }
+/* A phone: the label column gives way so a date (dd/mm/yyyy and its picker) is never cut. */
+@media (max-width: 520px) { .pilot-settings-body { grid-template-columns: minmax(0, 1fr) minmax(10.5em, 1.2fr) auto; gap: 8px 6px; } .pilot-field-k { font-size: 12px; } }
+.pilot-ratings { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.pilot-ratings label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+body.deck-on .pilot-ratings label { min-height: 44px; }
+.pilot-chip { font-size: 12px; white-space: nowrap; color: #7fcf8a; min-width: 1em; }
+.pilot-chip-soon { color: #f0b44c; }
+.pilot-chip-expired { color: #ff9ea1; font-weight: 600; }
+body.theme-light .pilot-chip { color: #1e7a2e; }
+body.theme-light .pilot-chip-soon { color: #8a5a00; }
+body.theme-light .pilot-chip-expired { color: #c0392b; }
+.pilot-note { grid-column: 1 / -1; font-size: 12px; opacity: 0.8; margin: 6px 0 0; line-height: 1.4; }
+/* Nav log: the Pilot go/no-go beside Fuel check (io.js fillPilotCheck). */
+.fp-pilot.fp-pilot-expired summary { border-color: #c0392b; color: #ff9ea1; }
+.fp-pilot.fp-pilot-soon summary { border-color: #b7791f; color: #f0b44c; }
+body.theme-light .fp-pilot.fp-pilot-expired summary { color: #8a1f17; }
+body.theme-light .fp-pilot.fp-pilot-soon summary { color: #7a4d00; }
+.fp-pilot-menu { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+.fp-pilot-on { font-size: 12px; opacity: 0.8; }
+.fp-pilot-row { font-size: 13px; }
+.fp-pilot-row.fp-pilot-expired { color: #ff9ea1; font-weight: 600; }
+.fp-pilot-row.fp-pilot-soon { color: #f0b44c; }
+body.theme-light .fp-pilot-row.fp-pilot-expired { color: #c0392b; }
+body.theme-light .fp-pilot-row.fp-pilot-soon { color: #8a5a00; }
+.fp-pilot-open { align-self: flex-start; min-height: 32px; }
+body.deck-on .fp-pilot-open { min-height: 44px; }
+
+/* A date field written in the app's date format over the native one (dateFieldShow). */
+.date-field { position: relative; display: inline-block; min-width: 0; vertical-align: middle; }
+.pilot-settings-body .date-field { display: block; }
+.date-field input[type="date"] { color: transparent; -webkit-text-fill-color: transparent; }
+.date-field input[type="date"]::-webkit-datetime-edit { opacity: 0; }
+.date-field-shown { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); pointer-events: none; font: inherit; font-size: 14px; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.date-field-shown.date-field-empty { opacity: 0.55; }
+.date-field.date-field-typing input[type="date"] { color: inherit; -webkit-text-fill-color: currentColor; }
+.date-field.date-field-typing input[type="date"]::-webkit-datetime-edit { opacity: 1; }
+.date-field.date-field-typing .date-field-shown { visibility: hidden; }
+
+/* === Custom checkbox ================================================================
+   One 18 px checkbox in every engine. iOS WKWebView renders the native control larger
+   than its CSS box, so in a dialog the box is pushed against (reported: past) the right
+   edge -- the same cross-engine problem the selects solve by drawing their own chevron.
+   appearance:none + a drawn box and checkmark fixes it. Zero-specificity :where() so any
+   purpose-built checkbox (an explicit size, a toggle) keeps its own rule. */
+:where(input[type="checkbox"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 1px solid #7f7777;
+  border-radius: 4px;
+  background: #2f2b2b;
+  cursor: pointer;
+  vertical-align: middle;
+}
+:where(body.theme-light input[type="checkbox"]) {
+  border-color: #858f9c;
+  background: #fff;
+}
+:where(input[type="checkbox"]:checked) {
+  background-color: #1d6fe0;
+  border-color: #1d6fe0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3l2.4 2.4 4.8-5.1' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+:where(input[type="checkbox"]:focus-visible) {
+  outline: 2px solid #1d6fe0;
+  outline-offset: 1px;
+}
+/* The tick stays 18px even in the deck, where form fields are stretched to a 44px tap
+   target: for a checkbox that target is the label ROW, not the box (tests/phone-touch-targets
+   measures the row). Without this the deck's min-height turned the box into a tall rectangle. */
+input[type="checkbox"] { width: 18px !important; height: 18px !important; min-width: 0 !important; min-height: 0 !important; }
+
+/* === Shared form-field look ==========================================================
+   One look for every text-like form field across the app (reported: "look and feel should
+   be consistent"). The app already used the same colours in most windows (dark #2f2b2b /
+   #e8e8e8 / #443f3f, light #fff / #1f252c / #b8c0cc) but repeated them per window, so a
+   straggler like the Pilot window kept the browser's native field. These tokens + one
+   zero-specificity :where() base rule give every field the shared chrome by default; any
+   window with its own rule still overrides it (print tables, toolbar micro-inputs, the
+   transparent date overlay, etc. are unaffected because their rules have real specificity). */
+body { --nf-bg: #2f2b2b; --nf-text: #e8e8e8; --nf-border: #443f3f; --nf-radius: 4px; }
+body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="image"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+  select,
+  textarea
+) {
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  border: 1px solid var(--nf-border);
+  border-radius: var(--nf-radius);
+  box-sizing: border-box;
+  font: inherit;
+}

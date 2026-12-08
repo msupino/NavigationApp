@@ -1,0 +1,59 @@
+From ef81073c9e8cfa333844aa8a3a7c197d8637ee6a Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 7 Dec 2026 19:43:07 +0000
+Subject: [PATCH] Edit column: a Pilot details button under Fit, in the map
+ tour
+
+---
+ Phone-Layout-he.md | 6 +++++-
+ Phone-Layout.md    | 7 ++++++-
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index f92089b..264e6c2 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -60,12 +60,16 @@
+ ## עמודת העריכה
+ 
+ למעלה משמאל, מתחת לרצועה: **בדיקת מסלול** (סימן ✓), ואחריו **הוסף ציון דרך**, **הוסף הערה**, **ביטול**
+-ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]"), ככפתורים עגולים מזכוכית כהה
++ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]") ו**פרטי טייס** (ראש וכתפיים), ככפתורים עגולים מזכוכית כהה
+ כמו עמודת הטיסה מימין.
+ 
+ - **התאם** עושה מה שמקש **F** עושה במקלדת: מביא את מסגרת הדף שנבחרה (A4 / A3) למסך, או את
+   המסלול כולו כשלא נבחר דף. הוא אף פעם לא מעומעם.
+ 
++- **פרטי טייס**, הכפתור האחרון, פותח את [הגדרות ← טייס](Flight-Plan-he): הרישיון, ההגדרים, התעודה
++  הרפואית ורמת האנגלית שלך, עם התאריך שעד אליו כל אחד בתוקף. זהו חלון הגדרות, תמיד זמין, ולכן אינו
++  מעומעם או נעול בגלל המסלול.
++
+ - **בדיקת מסלול** פותח את [בדיקת המסלול](Route-Check-he) של התכנית. הוא קורא את המסלול ולא עורך
+   אותו, ולכן הנעילה לא משפיעה עליו; הוא **מעומעם כשאין מסלול** (פחות משתי נקודות) ואומר *שרטטו קודם מסלול*.
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 831a70d..15b078b 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -63,12 +63,17 @@ green of a live fix.
+ ## The edit column
+ 
+ Top left, below the strip: **Route check** (a tick), then **Add waypoint**, **Add note**, **Undo**
+-and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame), as round dark-glass
++and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame) and **Pilot details** (a
++head-and-shoulders), as round dark-glass
+ buttons like the in-flight column on the right.
+ 
+ - **Fit** does what the **F** key does on a keyboard: it brings the selected A4 / A3 page frame
+   to the screen, or the whole route when no page is selected. It is never dimmed.
+ 
++- **Pilot details**, the last button, opens [Settings → Pilot](Flight-Plan#pilot-details): your
++  licence, ratings, medical and English level, with the date each is valid until. It is a settings
++  window, always usable, so it is never dimmed or locked by the route.
++
+ - **Route check** opens the [route check](Route-Check) for the plan. It reads the route rather
+   than editing it, so the lock leaves it alone; it is **dimmed without a route** (fewer than two
+   points) and says *Draw a route first*.
+-- 
+2.43.0
+

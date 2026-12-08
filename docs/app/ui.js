@@ -201,7 +201,7 @@ const MENU_ICONS = {
   undo: 'undo', clear: 'trash', fit: 'fit', 'tool-reset-all-markers': 'reset',
   'tool-reset-all-wp-names': 'reset', 'tool-magnifier': 'magnifier',
   'autoroute-btn': 'map', 'force-snap-btn': 'addWp', 'ret-btn': 'direct',
-  'route-templates': 'templates', 'freq-table': 'antenna', 'aircraft-settings': 'plane', 'alt-pairs': 'altPairs',
+  'route-templates': 'templates', 'freq-table': 'antenna', 'aircraft-settings': 'plane', 'pilot-settings': 'pilot', 'alt-pairs': 'altPairs',
   'nav-log': 'form', charts: 'charts', 'sigwx-btn': 'globe', 'pwx-btn': 'wind',
   'sigmet-btn': 'warn', 'airmet-btn': 'warn', 'route-check-btn': 'check', 'notam-list-btn': 'list',
   'lsa-list-btn': 'list', 'mosaic-btn': 'mosaic', 'offline-tiles-btn': 'download',
@@ -952,8 +952,12 @@ try { headingUpOn = lsGet(HEADING_UP_KEY) === '1'; } catch (e) { /* storage unav
 // and everything above it -- the dial included -- jumped up a row. Reported from the
 // cockpit: the follow-me id pushes up the map dial. It belongs with the in-flight group it
 // was built for, next to the follow lock.
-const MAP_CONTROL_ORDER = ['voice-ctrl', 'orient-ctrl', 'follow-ctrl', 'follow-me-ctrl',
-  'editlock-ctrl', 'measure-ctrl', 'atc-fab-control', 'assistant-fab-control', 'rotate-ctrl'];
+// ATC radio heads the column: its slot is at the top whether the feature is on or off, so
+// turning it on (from the gist, in the apps) drops the button into a slot that is already there
+// and never pushes the buttons below it up (asked: "put the radio button on top, not push
+// existing up"). While off the slot is the empty reserved gap that overflows out of sight.
+const MAP_CONTROL_ORDER = ['atc-fab-control', 'voice-ctrl', 'orient-ctrl', 'follow-ctrl', 'follow-me-ctrl',
+  'editlock-ctrl', 'measure-ctrl', 'assistant-fab-control', 'rotate-ctrl'];
 // How far the bottom-right control column reaches in from the right edge, for what sits beside it
 // (coordinates, the Zulu clock, the empty-route hint) -- measured on the phone deck, where a short
 // screen wraps the column into a second one (style.css) and the fixed 52/66 px clearance let the
@@ -1083,6 +1087,23 @@ const MAP_ICONS = {
   fitFrame: '<rect x="8" y="8" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".18" stroke="none"/>'
     + '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9'
     + 'M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
+  // Pilot details: a head and shoulders, the same outlined family. Opens Settings -> Pilot.
+  pilotInfo: '<circle cx="12" cy="8" r="3.4" fill="currentColor" fill-opacity=".18"/>'
+    + '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>',
+  // Hide route: a route itself -- waypoints joined by legs. The lit state and title say whether
+  // it is hidden or shown; the icon names what the button acts on.
+  route: '<path d="M4 18.5 10 8.5 15 14 20 5.5"/>'
+    + '<circle cx="4" cy="18.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="10" cy="8.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="15" cy="14" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="20" cy="5.5" r="1.9" fill="currentColor" stroke="none"/>',
+  // The same route, struck through: shown on the button while the route is hidden.
+  routeHidden: '<path d="M4 18.5 10 8.5 15 14 20 5.5"/>'
+    + '<circle cx="4" cy="18.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="10" cy="8.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="15" cy="14" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="20" cy="5.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<path d="M3.5 4.5 20.5 20"/>',
 };
 function setMapIcon(btn, name) {
   if (!btn || btn.dataset.icon === name) return;
@@ -1492,7 +1513,7 @@ atcRadioCtrl.onAdd = function () {
   // The wrapper reserves its slot from first paint; the phase-2 feature gate hides only the button.
   // Off (the default), the empty slot ranks at the top of the column from the start, so the
   // radio module arriving later moves nothing.
-  const on = typeof tune === 'function' && tune('featureAtcIlEmbed') === true;
+  const on = atcRadioOffered();
   wrap.classList.toggle('atc-fab-off', !on);
   b.hidden = !on;
   L.DomEvent.disableClickPropagation(wrap);
@@ -1654,6 +1675,13 @@ editColCtrl.onAdd = function () {
     // Last, under Clear map: the F key's fit, for a phone that has no F key. The selected page
     // frame to the screen, or the route when no page is selected (fitToScreen).
     ['edit-col-fit', 'fitFrame', 'tbFitTitle', 'tbFit'],
+    // Under Fit: hide everything the pilot drew (legs, waypoints, notes, labels) for a clean look
+    // at the chart underneath, and show it again on a second tap. Lit while hiding; dim when there
+    // is nothing drawn to hide (refreshRouteButtons).
+    ['edit-col-route', 'route', 'tbRouteHideTitle', 'tbRouteHide'],
+    // Under the route toggle: Pilot details (Settings -> Pilot), so the licence/medical/English
+    // expiry dates are one tap from the map. A settings window, always usable -- never dimmed.
+    ['edit-col-pilot', 'pilotInfo', 'pilotInfoBtnTitle', 'pilotInfoBtn'],
   ];
   // Handlers are attached HERE, on every build: Leaflet rebuilds a control when it moves corner
   // (placeEditColumn: top right on a Hebrew desktop), and buttons wired once by id after the
@@ -1666,6 +1694,8 @@ editColCtrl.onAdd = function () {
     'edit-col-undo': () => document.getElementById('undo').click(),
     'edit-col-clear': () => document.getElementById('clear').click(),
     'edit-col-fit': () => { if (typeof fitToScreen === 'function') fitToScreen(); },
+    'edit-col-route': () => toggleRouteHidden(),
+    'edit-col-pilot': () => { if (typeof window.openPilotSettings === 'function') window.openPilotSettings(); },
   };
   for (const [id, icon, titleKey, nameKey] of items) {
     const b = document.createElement('button');
@@ -1685,13 +1715,41 @@ editColCtrl.onAdd = function () {
 };
 editColCtrl.addTo(map);
 
+// On app open, if the pilot has set neither their name nor their licence, blink the Pilot button
+// five times to draw attention to it (asked: "pilot name or license missing, blink to draw
+// attention", "5 blinks"). Runs once per load; the class is removed when the animation ends.
+function maybeBlinkPilotOnBoot() {
+  window.__pilotBlinkChecked = true;
+  let pic = '', lic = '';
+  try {
+    const p = (typeof fplProfileRead === 'function') ? fplProfileRead() : {};
+    pic = String(p.pic || '').trim(); lic = String(p.license || '').trim();
+  } catch (e) { return; }
+  if (pic && lic) return;                                   // both set: nothing to nudge
+  const b = document.getElementById('edit-col-pilot');
+  if (!b) return;
+  b.classList.remove('edit-col-blink'); void b.offsetWidth; // restart if already present
+  b.classList.add('edit-col-blink');
+  b.addEventListener('animationend', () => b.classList.remove('edit-col-blink'), { once: true });
+}
+// Wait for the safety notice (EULA) to be gone before nudging: it is a modal over the map, and a
+// button blinking behind it is both invisible and wrong. NavAid.disclaimerDone is true once the
+// notice is accepted, or at once when it is not shown this launch (same gate the tour/hint use).
+function blinkPilotWhenReady() {
+  const go = () => setTimeout(maybeBlinkPilotOnBoot, 300);
+  if (window.NavAid && window.NavAid.disclaimerDone) { go(); return; }
+  window.addEventListener('navaid-disclaimer-done', go, { once: true });
+}
+if (document.readyState === 'complete') blinkPilotWhenReady();
+else window.addEventListener('load', blinkPilotWhenReady, { once: true });
+
 // --- Quick layers -----------------------------------------------------------------------------
 // A popover beside the column's Layers button: the base chart (one of them, a radio list) and the
 // overlays a pilot turns on and off most. Every row presses the menu's own control -- the base-map
 // select, each layer's checkbox -- so the gist, the APK-only rules and each layer's own loading
 // stay in one place, and the popover reads them again each time it opens. A layer the gist has
 // taken away is not offered; one this device cannot show is dimmed, saying why.
-const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'traffic-cb', 'plate-enabled-cb'];
+const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'airfield-ceiling-cb', 'traffic-cb', 'plate-enabled-cb'];
 function quickLayersOpen() { return !!document.getElementById('quick-layers'); }
 function closeQuickLayers() {
   const p = document.getElementById('quick-layers');
@@ -1892,6 +1950,26 @@ function refreshEditColumn() {
 }
 window.refreshEditColumn = refreshEditColumn;
 refreshEditColumn();
+// Hide everything the pilot drew (legs, waypoints, notes, labels) to see the chart underneath,
+// and show it again. A transient peek -- not persisted, so a reload always comes up showing the
+// route. draw() reads window.routeHidden to skip the route draws; this flips it and redraws.
+function setRouteHidden(hidden) {
+  window.routeHidden = !!hidden;
+  const b = document.getElementById('edit-col-route');
+  if (b) {
+    b.classList.toggle('edit-col-on', window.routeHidden);
+    setMapIcon(b, window.routeHidden ? 'routeHidden' : 'route');   // struck through while hidden
+  }
+  if (typeof draw === 'function') draw();
+}
+function toggleRouteHidden() {
+  // Nothing drawn means nothing to hide: the button is dimmed, so ignore a stray press.
+  const hasDrawn = (state.waypoints && state.waypoints.length) || (state.notes && state.notes.length);
+  if (!window.routeHidden && !hasDrawn) return;
+  setRouteHidden(!window.routeHidden);
+}
+window.toggleRouteHidden = toggleRouteHidden;
+window.setRouteHidden = setRouteHidden;
 // Buttons that act on the route, dimmed while there is not enough route for them to do
 // anything -- each with the reason a tap used to refuse with, so the tap still says it
 // (setButtonWhy). Before, they all looked live and most answered an empty map with a refusal.
@@ -1915,6 +1993,21 @@ function refreshRouteButtons() {
     ? (S.whyNothingToFit || 'Nothing to fit yet — draw a route first.') : '';
   why('fit', noFit);
   why('edit-col-fit', noFit);
+  // Hide route: live once anything is drawn (waypoints or notes), dim otherwise. When the drawing
+  // is gone, drop the hidden state so a fresh route always comes up visible rather than invisible.
+  const notes = (state.notes || []).length;
+  const nothingToHide = !wps && !notes;
+  // Already inside draw() here, so clear the flag directly rather than via setRouteHidden (which
+  // would redraw). The emptied route has nothing to draw this frame anyway.
+  if (nothingToHide && window.routeHidden) window.routeHidden = false;
+  // Keep the lit state in step every draw: Leaflet rebuilds this control when it changes corner
+  // (a Hebrew desktop puts the column top right), and a fresh button would otherwise lose it.
+  const rb = document.getElementById('edit-col-route');
+  if (rb) {
+    rb.classList.toggle('edit-col-on', !!window.routeHidden);
+    setMapIcon(rb, window.routeHidden ? 'routeHidden' : 'route');
+  }
+  why('edit-col-route', nothingToHide ? (S.whyNothingToHide || 'Nothing drawn to hide yet — draw a route first.') : '');
   why('plan', noLegs);
   // The phone bar's Plan also closes an open plan, so it dims only while the plan is closed.
   const deckPlan = document.querySelector('.deck-btn-plan');
@@ -3399,6 +3492,13 @@ async function loadRouteTemplates() {
   return routeTemplates;
 }
 
+// The airfields a template departs from -- the only sensible home-base choices, since a home base
+// is used as the template chooser's default From. Loads the templates if needed. (pilot.js.)
+window.routeTemplateOrigins = async function routeTemplateOrigins() {
+  const list = await loadRouteTemplates();
+  return [...new Set((list || []).map(t => t && t.waypoints && t.waypoints[0]).filter(Boolean))];
+};
+
 function routeTemplateLeg(templateLeg, speed) {
   const hasExplicitAltitudes = templateLeg && typeof templateLeg === 'object' &&
     Object.prototype.hasOwnProperty.call(templateLeg, 'inboundAltitude') &&
@@ -3638,8 +3738,11 @@ function showRouteTemplatesModal() {
     const from = row(S.routeTemplateFrom || 'From', 'route-template-from');
     const to = row(S.routeTemplateTo || 'To', 'route-template-to');
     const via = row(S.routeTemplateVia || 'Via', 'route-template-via');
+    // The pilot's home base, marked with a star in the From list and used as its default below.
+    // Read through pilot.js's own accessor (not a raw key), so the key stays declared in one place.
+    const home = (typeof pilotRead === 'function' ? (pilotRead().homeBase || '') : '').toUpperCase();
     const origins = [...new Set(templates.map(t => ends(t).from))]
-      .map(c => ({ value: c, label: fieldName(c) })).sort(byName);
+      .map(c => ({ value: c, label: fieldName(c) + (c === home ? ' ★' : '') })).sort(byName);
     const pairTemplates = () => templates.filter(t => ends(t).from === from.sel.value && ends(t).to === to.sel.value);
     const refreshTo = () => {
       const dests = [...new Set(templates.filter(t => ends(t).from === from.sel.value).map(t => ends(t).to))]
@@ -3656,7 +3759,23 @@ function showRouteTemplatesModal() {
       via.sel.disabled = pair.length < 2;
     };
     fill(from.sel, origins);
-    refreshTo();
+    // The last template chosen, restored (asked: "remember last choice"): From, To and Via as the
+    // pilot left them. One that no longer exists falls back to the first, as before.
+    const LAST_KEY = 'navaid.routeTemplateLast';
+    const setTo = (t) => {
+      const e = ends(t);
+      from.sel.value = e.from; refreshTo();
+      to.sel.value = e.to; refreshVia();
+      if (!via.sel.disabled) via.sel.value = t.id;
+    };
+    // Home base (read above) is the default From when set and a template starts there (asked:
+    // "home base ... used as default source in template") -- it wins over the remembered last
+    // choice. Otherwise the last From/To/Via is restored, falling back to the first origin.
+    let lastId = '';
+    try { lastId = localStorage.getItem(LAST_KEY) || ''; } catch (e) { /* storage off */ }
+    const last = templates.find(t => t.id === lastId);
+    if (home && origins.some(o => o.value === home)) { from.sel.value = home; refreshTo(); }
+    else if (last) setTo(last); else refreshTo();
     // The whole set, as the template id: what Build route and the details below read.
     const select = { get value() { return via.sel.value || (pairTemplates()[0] || {}).id; },
       focus() { from.sel.focus(); }, addEventListener(ev, fn) {
@@ -3671,7 +3790,39 @@ function showRouteTemplatesModal() {
       r.append(...rows);
       return r;
     };
-    const routeRow = pairRow(from.row, to.row);
+    // Swap From and To (asked: "add a <> button to swap to and from"): the way back, by the same
+    // way where the pair has a route that is this one reversed, else the pair's first. Dimmed,
+    // with the reason on a tap, where the destination has no route back to the departure.
+    const swap = document.createElement('button');
+    swap.type = 'button';
+    swap.className = 'route-template-swap';
+    swap.setAttribute('aria-label', S.routeTemplateSwap || 'Swap From and To');
+    swap.title = S.routeTemplateSwap || 'Swap From and To';
+    if (typeof navIconSvg === 'function') swap.innerHTML = navIconSvg('reverse');
+    else swap.textContent = '\u21c4';
+    const reverseOf = () => {
+      const cur = templates.find(t => t.id === select.value);
+      if (!cur) return null;
+      const e = ends(cur);
+      const back = templates.filter(t => ends(t).from === e.to && ends(t).to === e.from);
+      const same = back.find(t => t.waypoints.join('>') === cur.waypoints.slice().reverse().join('>'));
+      return same || back[0] || null;
+    };
+    const syncSwap = () => {
+      const why = reverseOf() ? '' : (S.routeTemplateSwapNone || 'No route template goes back the other way');
+      if (typeof setButtonWhy === 'function') setButtonWhy(swap, why);
+      else swap.disabled = !!why;
+    };
+    swap.addEventListener('click', () => {
+      if (swap.getAttribute('aria-disabled') === 'true') return;
+      const back = reverseOf();
+      if (!back) return;
+      setTo(back);
+      from.sel.dispatchEvent(new Event('change'));
+      updateDetails();
+    });
+    const routeRow = pairRow(from.row, swap, to.row);
+    routeRow.classList.add('route-template-pair-swap');
 
     const speedRow = document.createElement('label');
     speedRow.className = 'route-template-row';
@@ -3708,7 +3859,14 @@ function showRouteTemplatesModal() {
       desc.hidden = !desc.textContent;
     };
     select.addEventListener('change', updateDetails);
+    // Remember the choice on every change, and keep the swap button's state in step.
+    const remember = () => {
+      try { if (select.value) localStorage.setItem(LAST_KEY, select.value); } catch (e) { /* storage off */ }
+      syncSwap();
+    };
+    select.addEventListener('change', remember);
     updateDetails();
+    syncSwap();
 
     apply.onclick = async () => {
       const template = selectedTemplate();
@@ -8076,6 +8234,82 @@ if (windDepartSlider) {
   if (cb.checked) enable();
 }());
 
+// The airfield cloud-ceiling layer (app/airfield-ceiling.js): same shape as the wind switch.
+// One batched fetch on switch-on; the shared slider re-samples what was fetched. Off by default.
+(function airfieldCeilingControl() {
+  const cb = document.getElementById('airfield-ceiling-cb');
+  if (!cb) return;
+  const statusEl = document.getElementById('airfield-ceiling-status');
+  const timeSlider = document.getElementById('airfield-ceiling-time');
+  const legendEl = document.getElementById('airfield-ceiling-legend');
+  const KEY = 'navaid.airfieldCeiling';
+  const af = () => (window.NavAid && window.NavAid.afCeiling) || null;
+
+  function featureOn() {
+    return typeof tune !== 'function' || tune('featureAirfieldCeiling') !== false;
+  }
+  function legend() {
+    if (!legendEl) return;
+    legendEl.hidden = !cb.checked;
+    legendEl.textContent = cb.checked ? (S.afCeilingLegend || '') : '';
+  }
+  function say(msg, loading) {
+    if (!statusEl) return;
+    statusEl.classList.toggle('windfield-loading', !!loading);
+    statusEl.style.display = msg ? '' : 'none';
+    statusEl.textContent = msg || '';
+  }
+  function refreshFeature() {
+    const on = featureOn();
+    const row = cb.closest('label');
+    if (row) row.hidden = !on;
+    if (!on) {
+      window.showAirfieldCeiling = false;
+      cb.checked = false;
+      say('');
+      if (af()) af().clear();
+      if (typeof draw === 'function') draw();
+    }
+  }
+  NavAid.refreshAirfieldCeilingFeature = refreshFeature;
+
+  let busy = false;
+  let gen = 0;
+  async function enable() {
+    const a = af();
+    if (!a) { say(S.afCeilingErr || 'Airfield ceiling unavailable'); cb.checked = false; return; }
+    busy = true;
+    const mine = ++gen;
+    say(S.afCeilingLoading || 'Loading airfield ceiling…', true);
+    let ok = false;
+    try { ok = await a.enable(); } catch (e) { ok = false; }
+    busy = false;
+    if (mine !== gen) { if (cb.checked) enable(); return; }
+    if (!cb.checked) return;
+    say(ok ? '' : (S.afCeilingErr || 'Airfield ceiling unavailable'));
+    if (!ok) { cb.checked = false; window.showAirfieldCeiling = false; }
+  }
+
+  cb.onchange = () => {
+    gen++;
+    window.showAirfieldCeiling = cb.checked;
+    try { localStorage.setItem(KEY, cb.checked ? '1' : '0'); } catch (e) { /* storage blocked */ }
+    if (cb.checked) { if (!busy) enable(); } else { say(''); }
+    legend();
+    if (typeof draw === 'function') draw();
+  };
+  if (timeSlider) {
+    timeSlider.addEventListener('input', () => {
+      if (window.showAirfieldCeiling && typeof draw === 'function') draw();
+    });
+  }
+  refreshFeature();
+  try { if (lsGet(KEY) === '1' && featureOn()) cb.checked = true; } catch (e) { /* storage blocked */ }
+  window.showAirfieldCeiling = !!cb.checked;
+  legend();
+  if (cb.checked) enable();
+}());
+
 // The surface weather layer lives in app/surface-wx.js; this is its switch and its field
 // picker. One batched fetch on switch-on; the shared slider re-samples what was fetched.
 (function surfaceWxControl() {
@@ -8266,7 +8500,7 @@ if (windDepartSlider) {
 (function () {
   const master = document.getElementById('lookahead-time');
   const masterVal = document.getElementById('lookahead-time-val');
-  const fixed = ['notam-time', 'wind-depart', 'windfield-time', 'airfield-wind-time', 'surface-wx-time'].map(id => document.getElementById(id));
+  const fixed = ['notam-time', 'wind-depart', 'windfield-time', 'airfield-wind-time', 'surface-wx-time', 'airfield-ceiling-time'].map(id => document.getElementById(id));
   // The density-altitude slider is built fresh inside each airfield inspector and destroyed
   // with it, so it cannot be looked up once at boot like the others. Collected at each sync
   // instead: a mirror that exists right now is a mirror that gets the value, and one that
@@ -13468,6 +13702,9 @@ function createTuningPanel() {
       if (typeof refreshEmptyRouteHint === 'function') refreshEmptyRouteHint();
       if (typeof refreshTrafficFeature === 'function') refreshTrafficFeature();
       if (typeof refreshPublicPilotsFeature === 'function') refreshPublicPilotsFeature();
+      // The ATC radio switch shows the button at once, as the gist does (asked: "should the
+      // checkbox show it immediately from the tune?").
+      if (typeof window.refreshAtcRadioFeature === 'function') window.refreshAtcRadioFeature();
       redrawAfterTune();
       return;
     }
@@ -14218,6 +14455,11 @@ document.addEventListener('click', (e) => {
 }, true);
 window.armAndroidBackButton = armAndroidBackButton;
 
+// The ATC-IL radio: the gist's featureAtcIlEmbed, in the apps only (atc-radio.js).
+function atcRadioOffered() {
+  return typeof tune === 'function' && tune('featureAtcIlEmbed') === true && isNativeCapacitorShell();
+}
+window.atcRadioOffered = atcRadioOffered;
 function isNativeCapacitorShell() {
   return location.hostname === 'app.navaid.local' ||
     location.protocol === 'capacitor:' ||
@@ -14797,7 +15039,7 @@ const NavWxTime = (function () {
   // Which layers actually answer to a clock. Plates, airspace and terrain do not, so with
   // only those up the control has nothing to move and says so by going quiet.
   const TIMED = ['notam-cb', 'airmet-cb', 'show-wind-cb', 'windfield-cb', 'airfield-wind-cb', 'surface-wx-cb',
-                 'ims-pwx-cb', 'sigwx-ov-cb'];
+                 'airfield-ceiling-cb', 'ims-pwx-cb', 'sigwx-ov-cb'];
   const anyTimedLayer = () => TIMED.some(id => {
     const cb = document.getElementById(id);
     return !!(cb && cb.checked);
@@ -15137,7 +15379,7 @@ const NavWxAvailability = (function () {
     const r = (t && t.run) || manifest.run || '';
     if (!/^\d{12}$/.test(r)) return;
     runEl.textContent = (S.tbImsPwxRun || 'Model run') + ': ' +
-      r.slice(6, 8) + '/' + r.slice(4, 6) + ' ' + r.slice(8, 10) + ':' + r.slice(10, 12) + 'Z';
+      fmtDayMonth(r.slice(4, 6), r.slice(6, 8)) + ' ' + r.slice(8, 10) + ':' + r.slice(10, 12) + 'Z';
   }
   function updateLayer() {
     showRun();
@@ -16175,6 +16417,7 @@ NavAid.defaultVisibilityMap = [
   ['windfield-cb', 'navaid.windField', 'defaultWindField'],
   ['airfield-wind-cb', 'navaid.airfieldWind', 'defaultAirfieldWind'],
   ['surface-wx-cb', 'navaid.surfaceWx', 'defaultSurfaceWx'],
+  ['airfield-ceiling-cb', 'navaid.airfieldCeiling', 'defaultAirfieldCeiling'],
   ['ims-pwx-cb', 'navaid.imsPwx', 'defaultImsPwx'],
   ['sigwx-ov-cb', 'navaid.sigwxOv', 'defaultSigwxOv'],
   ['lsa-cb', 'navaid.showLsaBubbles', 'defaultShowLsaBubbles'],
