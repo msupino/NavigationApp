@@ -11430,6 +11430,45 @@ body.deck-on .fp-pilot-open { min-height: 44px; }
 .date-field.date-field-typing input[type="date"]::-webkit-datetime-edit { opacity: 1; }
 .date-field.date-field-typing .date-field-shown { visibility: hidden; }
 
+/* === Custom checkbox ================================================================
+   One 18 px checkbox in every engine. iOS WKWebView renders the native control larger
+   than its CSS box, so in a dialog the box is pushed against (reported: past) the right
+   edge -- the same cross-engine problem the selects solve by drawing their own chevron.
+   appearance:none + a drawn box and checkmark fixes it. Zero-specificity :where() so any
+   purpose-built checkbox (an explicit size, a toggle) keeps its own rule. */
+:where(input[type="checkbox"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 1px solid #7f7777;
+  border-radius: 4px;
+  background: #2f2b2b;
+  cursor: pointer;
+  vertical-align: middle;
+}
+:where(body.theme-light input[type="checkbox"]) {
+  border-color: #858f9c;
+  background: #fff;
+}
+:where(input[type="checkbox"]:checked) {
+  background-color: #1d6fe0;
+  border-color: #1d6fe0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3l2.4 2.4 4.8-5.1' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+:where(input[type="checkbox"]:focus-visible) {
+  outline: 2px solid #1d6fe0;
+  outline-offset: 1px;
+}
+/* The tick stays 18px even in the deck, where form fields are stretched to a 44px tap
+   target: for a checkbox that target is the label ROW, not the box (tests/phone-touch-targets
+   measures the row). Without this the deck's min-height turned the box into a tall rectangle. */
+input[type="checkbox"] { width: 18px !important; height: 18px !important; min-width: 0 !important; min-height: 0 !important; }
+
 /* === Shared form-field look ==========================================================
    One look for every text-like form field across the app (reported: "look and feel should
    be consistent"). The app already used the same colours in most windows (dark #2f2b2b /
