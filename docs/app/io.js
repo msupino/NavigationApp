@@ -1727,7 +1727,7 @@ function showParkingRequestModal(res, park, opts) {
   const untilTime = document.createElement('input');
   untilTime.type = 'time';
   untilTime.required = true;
-  untilWrap.append(untilDate, untilTime);
+  untilWrap.append(dateFieldShow(untilDate), untilTime);
   field(fplParkingUntilLabel(), untilWrap);
   // What the message prints: the local conventions the desk reads, not the ISO the input holds.
   const untilText = () => {
@@ -2585,6 +2585,14 @@ function buildIcaoFpl(profile, opts) {
   const nowRef = o.now instanceof Date ? o.now : new Date();
   if (opens && nowRef.getTime() < opens.getTime()) warns.push('warnFplEarly');
   if (mixedSpeed) warns.push('warnFplMixedSpeed');
+  // The pilot's documents against the plan's own departure day (Settings -> Pilot). Never
+  // blocks: an expired item needs a tick in the dialog ("filing anyway"), a soon one is a line.
+  if (typeof window.pilotDocStatus === 'function' && /^\d{4}-\d{2}-\d{2}$/.test(String(o.dateLocal || ''))) {
+    const fl = window.pilotFlagged(window.pilotDocStatus(String(o.dateLocal)));
+    const ex = fl.filter(x => x.state === 'expired'), so = fl.filter(x => x.state === 'soon');
+    if (ex.length) warns.push({ code: 'warnFplPilotExpired', text: window.pilotIssuesText(ex) });
+    if (so.length) warns.push({ code: 'warnFplPilotSoon', text: window.pilotIssuesText(so) });
+  }
   // The graph could not bridge a pair, so those published points are missing from field 15.
   // Said out loud: the alternative is a plan that silently names fewer points than flown.
   if (expandedUnresolved.length) {
@@ -3549,7 +3557,7 @@ function defaultSavedRouteName() {
   // map-clicked routes apart.
   const d = new Date();
   const p = n => String(n).padStart(2, '0');
-  const when = p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  const when = fmtDayMonth(d.getMonth() + 1, d.getDate(), '.') + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   return (typeof S.routeDefaultName === 'function') ? S.routeDefaultName(when) : 'Route ' + when;
 }
 // Save the current route as a new named library entry. Returns the entry or null.
@@ -4525,7 +4533,7 @@ function showFlightPlan() {
   etdLbl.textContent = S.fpEtd || 'Departure (ETD)';
   const etdFields = document.createElement('div');
   etdFields.className = 'fp-when-fields';
-  etdFields.append(etdDate, etdPicker.el, etdUtc);
+  etdFields.append(dateFieldShow(etdDate), etdPicker.el, etdUtc);
   const zuluLbl = document.createElement('label');
   zuluLbl.className = 'fp-eta-zulu';
   zuluLbl.title = S.fpEtaZuluTitle || '';
@@ -4602,6 +4610,13 @@ function showFlightPlan() {
   destClosedEl.className = 'fp-dest-closed';
   destClosedEl.id = 'fp-dest-closed';
   destClosedEl.setAttribute('role', 'status');
+  // A WEATHER caution, kept apart from the red hours finding above: a route airfield whose cloud
+  // ceiling may be below CVFR minima at the time it is reached. An estimate (and it says so);
+  // amber, never the red of a field that is actually shut. Weather, not the field's hours.
+  const ceilingFindingEl = document.createElement('span');
+  ceilingFindingEl.className = 'fp-dest-closed fp-ceiling-finding';
+  ceilingFindingEl.id = 'fp-ceiling-finding';
+  ceilingFindingEl.setAttribute('role', 'status');
   // With "Times in UTC" on, the departure is shown and typed in UTC too -- the same clock as
   // every ETA beside it. Stored local either way (the filing dialog's clock).
   const pad2 = n => String(n).padStart(2, '0');
@@ -4875,7 +4890,7 @@ function showFlightPlan() {
   // Columns, the departure popover and last light share one row.
   const fpTools = document.createElement('div');
   fpTools.className = 'fp-tools';
-  fpTools.append(colWrap, whenWrap, lastLightShort, destClosedEl);
+  fpTools.append(colWrap, whenWrap, lastLightShort, destClosedEl, ceilingFindingEl);
   box.appendChild(fpTools);
 
   const scrollArea = document.createElement('div');
@@ -5279,6 +5294,59 @@ function showFlightPlan() {
   fsMenu.appendChild(fsGrid);
   fsMenu.appendChild(fsWarn);
   fuelSummary.appendChild(fsMenu);
+  // The pilot's documents against the departure date (Settings -> Pilot, app/pilot.js): a
+  // go/no-go button beside Fuel check, in the same popover style. "Pilot ✓" when every dated
+  // item is valid on that day, "⚠ Pilot" (amber soon, red expired) otherwise; the popover lists
+  // them and opens Pilot. Hidden when no date is filled in -- nothing to check, nothing to say.
+  const pilotCheck = document.createElement('details');
+  pilotCheck.id = 'fp-pilot-check';
+  pilotCheck.className = 'fp-fuel fp-pilot';
+  pilotCheck.hidden = true;
+  const pcBtn = document.createElement('summary');
+  pcBtn.title = S.pilotInfoCheckTitle || '';
+  pilotCheck.appendChild(pcBtn);
+  const pcMenu = document.createElement('div');
+  pcMenu.className = 'fp-fuel-menu fp-pilot-menu';
+  pilotCheck.appendChild(pcMenu);
+  function fillPilotCheck() {
+    if (typeof window.pilotDocStatus !== 'function') { pilotCheck.hidden = true; return; }
+    const etd = typeof etdRead === 'function' ? etdRead() : null;
+    const on = etd && etd.date ? etd.date : null;
+    const st = window.pilotDocStatus(on);
+    if (!st.length) { pilotCheck.hidden = true; return; }
+    pilotCheck.hidden = false;
+    const expired = st.some(x => x.state === 'expired');
+    const soon = !expired && st.some(x => x.state === 'soon');
+    pilotCheck.classList.toggle('fp-pilot-expired', expired);
+    pilotCheck.classList.toggle('fp-pilot-soon', soon);
+    pcBtn.textContent = (expired || soon ? '\u26a0 ' : '') + (S.pilotInfoCheck || 'Pilot') + (expired || soon ? '' : ' \u2713');
+    pcMenu.textContent = '';
+    if (on) {
+      const head = document.createElement('div');
+      head.className = 'fp-pilot-on';
+      const [y, mo, d] = on.split('-').map(Number);
+      const ds = typeof fmtDateParts === 'function' ? fmtDateParts(y, mo, d) : on;
+      head.textContent = S.pilotInfoCheckAgainst ? S.pilotInfoCheckAgainst(ds) : 'As of the departure date, ' + ds;
+      pcMenu.appendChild(head);
+    }
+    for (const x of st) {
+      const r = document.createElement('div');
+      r.className = 'fp-pilot-row fp-pilot-' + x.state;
+      r.textContent = (x.state === 'ok' ? '\u2713 ' : '\u26a0 ') + (typeof window.pilotItemText === 'function' ? window.pilotItemText(x) : x.label);
+      pcMenu.appendChild(r);
+    }
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'fp-pilot-open';
+    open.textContent = S.pilotInfoCheckOpen || 'Edit pilot details';
+    open.onclick = () => { pilotCheck.open = false; if (typeof window.openPilotSettings === 'function') window.openPilotSettings(); };
+    pcMenu.appendChild(open);
+  }
+  const onPilotChanged = () => {
+    if (!pilotCheck.isConnected) { window.removeEventListener('navaid:pilot-changed', onPilotChanged); return; }
+    fillPilotCheck();
+  };
+  window.addEventListener('navaid:pilot-changed', onPilotChanged);
   // A gallons figure for the block: one decimal, with the unit as its own isolated run so RTL
   // keeps "12.3 gal" in order. Blank renders as an em dash.
   const fuelGal = n => (n == null || !Number.isFinite(n)) ? '—' : n.toFixed(1) + ' gal';
@@ -5387,7 +5455,34 @@ function showFlightPlan() {
   }
   // The published-hours finding of the last refresh, for Submit to ask about ('' when none).
   let hoursProblem = '';
+  // Weather ceiling finding: a route airfield whose cloud ceiling may be below CVFR minima at the
+  // time it is reached -- the departure at the ETD, the destination at the arrival. Amber, kept
+  // apart from the red "outside its hours" finding. The verdict and its wording live in the
+  // deferred ceiling layer (fplFindingText); here we only pick the waypoints and set the element.
+  // The store is that layer's; with the layer off it is filled once on demand.
+  let ceilingFetchKicked = false;
+  function updateCeilingFinding(dep, arrival, firstVisible, lastVisible) {
+    const ac = window.NavAid && window.NavAid.afCeiling;
+    if (!ac || !ac.fplFindingText || typeof airfieldAtWaypoint !== 'function') { ceilingFindingEl.textContent = ''; return; }
+    const entry = (idx, whenMs) => {
+      const wp = state.waypoints[idx];
+      const af = wp ? airfieldAtWaypoint(wp) : null;
+      return af ? { label: wpLabel(idx), af, whenMs } : null;
+    };
+    const depIdx = Number.isInteger(firstVisible) ? firstVisible : 0;
+    const destIdx = lastVisible >= 0 ? lastVisible + 1 : state.waypoints.length - 1;
+    const entries = [entry(depIdx, dep ? +dep : Date.now()), entry(destIdx, arrival ? +arrival : null)].filter(Boolean);
+    ceilingFindingEl.textContent = ac.fplFindingText(entries);
+    // Layer never switched on this session: fetch once (every field, one request); the redraw it
+    // triggers re-runs this with the data in.
+    if (!ac._store() && !ceilingFetchKicked) {
+      ceilingFetchKicked = true;
+      Promise.resolve(ac.enable()).catch(() => { /* leave the finding blank */ });
+    }
+  }
+
   function refreshWhen(etd, dep, zulu, lastVisible, arrival, firstVisible) {
+    updateCeilingFinding(dep, arrival, firstVisible, lastVisible);
     // The filing dialog may have set the departure under the open panel.
     if (etd && document.activeElement !== etdDate && !etdPicker.el.contains(document.activeElement)) {
       showEtd(etd, zulu);
@@ -5608,6 +5703,7 @@ function showFlightPlan() {
     // The go/no-go fuel block, from the same trip total shown above (taxi already in `tf`).
     window.__fpTripGal = ac ? tf : 0;
     fillFuelSummary(ac ? tf : 0, ac);
+    fillPilotCheck();
     refreshWhen(etd, dep, zulu, lastVisible, arrival, firstVisible);
     // Keep the narrow-screen summary in step with the table it summarises.
     if (mobileSummary) {
@@ -5846,6 +5942,8 @@ function showFlightPlan() {
   // out of sight. The button carries the verdict; the popover holds the breakdown.
   if (colWrap && colWrap.parentElement) colWrap.insertAdjacentElement('afterend', fuelSummary);
   else fpTools.appendChild(fuelSummary);
+  fuelSummary.insertAdjacentElement('afterend', pilotCheck);
+  fillPilotCheck();
   syncFpColumnVisibility();
 
 
@@ -10966,6 +11064,16 @@ function showToast(msg, opts) {
   const el = document.createElement('div');
   el.className = 'toast' + (o.blink ? ' toast-blink' : '');
   el.textContent = text;
+  // A toast that leads somewhere (opts.onClick): tappable, and reachable by keyboard. Tapping
+  // it does the thing and dismisses it. Every other toast stays click-through.
+  if (typeof o.onClick === 'function') {
+    el.classList.add('toast-action');
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    const go = () => { dismiss(el); try { o.onClick(); } catch (e) { /* the target failed: the toast still goes */ } };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  }
   st.appendChild(el);
   const live = [...st.children].filter(t => t.classList.contains('show'));
   while (live.length >= TOAST_MAX) dismiss(live.shift());
@@ -13015,6 +13123,10 @@ function showFplDialog(opts) {
       ['fpl-ack-aip', S.fplAckAip || 'I checked this plan against the AIP and the published NOTAMs'],
       ['fpl-ack-wx', S.fplAckWx || 'I checked the weather forecast'],
     ] : [];
+    // An expired document (Settings -> Pilot) is filed only knowingly: one more box, never a block.
+    if (wantAcks && (res.warns || []).some(w => w && w.code === 'warnFplPilotExpired')) {
+      ackList.push(['fpl-ack-pilot', S.fplAckPilot || 'I know my documents above have expired, and I am filing anyway']);
+    }
     // Third box when the flight lands at a site we can name. Controlled fields get the
     // tower wording (א׳-11 §2.ח: coordinated with the tower, continuous radio contact);
     // everywhere else it is the site's operator, as the filing page words it.
@@ -13426,6 +13538,21 @@ function showFplXcForm(opts) {
   legend.className = 'xc-note xc-legend';
   legend.dir = uiDir;
   fplSetBidiText(legend, S.xcLegend || '');
+  // The pilot's documents against this form's date (Settings -> Pilot): a line on screen only,
+  // never on the printed sheet.
+  const pilotWarns = [];
+  if (typeof window.pilotDocStatus === 'function') {
+    const fl = window.pilotFlagged(window.pilotDocStatus(flightDate));
+    for (const [state, code] of [['expired', 'warnFplPilotExpired'], ['soon', 'warnFplPilotSoon']]) {
+      const these = fl.filter(x => x.state === state);
+      if (!these.length) continue;
+      const w = document.createElement('div');
+      w.className = 'fpl-warn xc-pilot-warn';
+      w.dir = uiDir;
+      fplSetBidiText(w, '\u26a0 ' + fplErrText({ code, text: window.pilotIssuesText(these) }));
+      pilotWarns.push(w);
+    }
+  }
 
   const dateLine = document.createElement('div');
   dateLine.className = 'xc-date-line';
@@ -13433,7 +13560,7 @@ function showFplXcForm(opts) {
   dateLabel.textContent = 'לתאריך :';
   const dateInput = fplXcInput(flightDate, { type: 'date', fromDialog: true });
   dateInput.id = 'xc-date';
-  dateLine.append(dateLabel, dateInput);
+  dateLine.append(dateLabel, dateFieldShow(dateInput));
 
   // --- block 1: aircraft and pilot ------------------------------------
   const t1 = mkTable();
@@ -13808,7 +13935,7 @@ function showFplXcForm(opts) {
   btns.append(save, mailBtn, clearBtn, cancel);
   addModalCloseX(box, close);
 
-  box.append(header, legend, dateLine, scrollWrap(t1), scrollWrap(t2), scrollWrap(t3),
+  box.append(header, legend, ...pilotWarns, dateLine, scrollWrap(t1), scrollWrap(t2), scrollWrap(t3),
     lines, sigs, footer, attribution);
   if (recipientNote) box.appendChild(recipientNote);
   box.appendChild(btns);

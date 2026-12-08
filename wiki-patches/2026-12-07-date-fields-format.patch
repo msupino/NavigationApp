@@ -1,0 +1,40 @@
+From dc6131d198a729fc706da635973357e954dea5b8 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 7 Dec 2026 14:14:07 +0000
+Subject: [PATCH] Date format: the date boxes and the day-month stamps follow
+ it too (EN + HE)
+
+---
+ Toolbar-he.md | 2 +-
+ Toolbar.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 8e71f61..a169fcf 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -122,7 +122,7 @@
+ |---|---|
+ | **שפה** | English / עברית. מוצע גם בהפעלה הראשונה (מסך התנאים), כך שגם מי שלא קורא אף אחד מהתפריטים יכול להחליף. |
+ | **מצב תצוגה** | **בהיר** (ברירת המחדל) או **כהה** (נשמר ב-<span dir="ltr"><code>navaid.theme</code></span>). ממש מתחת לשפה, באותה צורה של שורה. |
+-| **פורמט תאריך** | כיצד נכתב כל תאריך שהטייס רואה: **DD/MM/YYYY** (ברירת המחדל — הסדר האזרחי בישראל), **MM/DD/YYYY** או **YYYY-MM-DD**. חל בכל מקום שמוצג בו תאריך — שורות ה**עודכן** של NOTAM / SIGMET / AIRMET, תאריך תכנית הטיסה — בעוד השעה נשארת זולו. שמות קבצים ושדות התכנית המוגשת נשארים בתבנית ISO. נשמר ב-<span dir="ltr"><code>navaid.dateFormat</code></span>. |
++| **פורמט תאריך** | כיצד נכתב כל תאריך שהטייס רואה: **DD/MM/YYYY** (ברירת המחדל — הסדר האזרחי בישראל), **MM/DD/YYYY** או **YYYY-MM-DD**. חל בכל מקום שמוצג בו תאריך — שורות ה**עודכן** של NOTAM / SIGMET / AIRMET, חותמות דיווחי מזג האוויר וריצות המודל (יום וחודש), תאריך תכנית הטיסה, ושדות התאריך עצמם (תאריך ההמראה, *עד* בבקשת החנייה, טופס תוכנית לטיסת מרחב, פרטי הטייס), שמציגים את התאריך כך מעל בורר התאריך של המכשיר — בעוד השעה נשארת זולו. שמות קבצים ושדות התכנית המוגשת נשארים בתבנית ISO, והודעת החנייה לשדה שומרת על <span dir="ltr">DD/MM/YYYY</span> של הדלפק. נשמר ב-<span dir="ltr"><code>navaid.dateFormat</code></span>. |
+ | **מהירות ברירת מחדל (קשר)** | מהירות ההתחלה לקטע שאין לפניו קטע להעתיק ממנו — קובעים פעם אחת למטוס. <span dir="ltr"><code>navaid.defaultSpeed</code></span>; **↻** מחזיר לברירת המחדל. |
+ | **נטייה מגנטית** | **אוטומטית** (מודל השדה המגנטי העולמי, ללא רשת) או **ידנית** (מעלות שלמות, E או W). <span dir="ltr"><code>navaid.magVarAuto</code></span> / <span dir="ltr"><code>navaid.magVarManual</code></span>. |
+ | **📡 טבלת תדרים** | עורך הניתן לחיפוש לברירות תדר מקומיות — דריסת תדר של אות-קריאה, איפוס שורה, או שחזור מקור. ראו [שינויי תדר](Frequency-Changes-he). |
+diff --git a/Toolbar.md b/Toolbar.md
+index 8d8207b..8f04ead 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -128,7 +128,7 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ |---|---|
+ | **Language** | English / עברית. Also offered at first start (the terms screen), so a pilot who reads neither menu can still switch. |
+ | **Theme** | **Light** (the default) or **Dark** (persisted to `navaid.theme`). Right under Language, the same kind of row. |
+-| **Date format** | How every user-visible date is written: **DD/MM/YYYY** (the default — Israel's civil order), **MM/DD/YYYY** or **YYYY-MM-DD**. Applies everywhere a date shows — the NOTAM / SIGMET / AIRMET **Updated** lines, the flight-plan date — while the time stays Zulu. File names and the filed-plan fields keep the ISO form. Persists to `navaid.dateFormat`. |
++| **Date format** | How every user-visible date is written: **DD/MM/YYYY** (the default — Israel's civil order), **MM/DD/YYYY** or **YYYY-MM-DD**. Applies everywhere a date shows — the NOTAM / SIGMET / AIRMET **Updated** lines, the weather report and model-run stamps (day and month), the flight-plan date, and the date boxes themselves (the departure date, the parking request's *until*, the cross-country flight plan form, the pilot details), which show their date this way over the phone's own picker — while the time stays Zulu. File names and the filed-plan fields keep the ISO form, and the parking message to the airfield keeps the desk's DD/MM/YYYY. Persists to `navaid.dateFormat`. |
+ | **Default speed (kt)** | Seed speed for a leg with no earlier leg to copy from — set it once for your aircraft. Drives the `defaultLegSpeedKt` tuning key and outranks the remote config, so it survives a reload. Accepts 20–400; anything else snaps back to the value in force. Persists to `navaid.defaultSpeed`. **↻** beside it returns to the default — the gist's speed if it sets one, else the built-in — and moves the legs that follow it; dimmed when the default is already in force. |
+ | **Magnetic variation** | **Automatic** (World Magnetic Model at the aircraft / route / map centre, offline) or **Manual** (whole degrees, E or W, read as a chart writes it: `5 E`). The fields always show the value in force — read-only in Automatic, with where it was taken in the tooltip. Persists to `navaid.magVarAuto` / `navaid.magVarManual`; outranks the gist. |
+ | **📡 Freq table** | Searchable editor for local frequency defaults — override any call sign's frequency, reset a row, or restore originals. See [Frequency Changes](Frequency-Changes). |
+-- 
+2.43.0
+

@@ -28,6 +28,7 @@
     "@capacitor/device": "^8.0.3",
     "@capacitor/filesystem": "^8.0.1",
     "@capacitor/haptics": "^8.0.2",
+    "@capacitor/inappbrowser": "^4.1.1",
     "@capacitor/ios": "8.4.3",
     "@capacitor/local-notifications": "^8.2.1",
     "@capacitor/network": "^8.0.1",
@@ -41,7 +42,7 @@
   },
   "overrides": {
     "brace-expansion": ">=5.0.12",
-    "tar": ">=7.5.21",
+    "tar": ">=8.0.2",
     "glob": ">=15.0.0"
   }
 }

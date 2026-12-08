@@ -18,7 +18,8 @@
       "@capacitor/app",
       "@capacitor/device",
       "@capacitor/haptics",
-      "@capacitor/status-bar"
+      "@capacitor/status-bar",
+      "@capacitor/inappbrowser"
     ]
   },
   "plugins": {

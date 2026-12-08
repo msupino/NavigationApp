@@ -88,6 +88,7 @@ export function remoteConfig() {
         '@capacitor/device',
         '@capacitor/haptics',
         '@capacitor/status-bar',
+        '@capacitor/inappbrowser',
       ],
     },
     // The updater is installed in both modes -- one plugin graph, one thing to get wrong --

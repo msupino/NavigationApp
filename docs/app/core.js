@@ -408,6 +408,13 @@ NavAid.tuningDefaults = {
   // Chart symbols by zoom. A zoomed-out chart was a carpet of fixed-size triangles and squares.
   // Symbols shrink toward symbolScaleSmallest at or below symbolScaleMinZoom and are full size from
   // symbolScaleFullZoom; each layer can also hide below a zoom. Defaults change nothing.
+  // Zooming out, the chart shrinks under the airfields and reporting points; they shrink with it,
+  // part of the way (reported: "should not grow when zooming out"). Below chartShrinkFromZoom
+  // the scale is 2^((zoom - from) * rate): rate 1 follows the chart exactly, 0 turns it off.
+  chartShrinkFromZoom: { value: 12, min: 6, max: 16, step: 0.25, label: 'Airfields and reporting points: zoom below which they shrink with the chart' },
+  chartShrinkRate: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Airfields and reporting points: how much they follow the chart when zooming out (0 = never, 1 = fully)' },
+  chartShrinkSmallest: { value: 0.7, min: 0.3, max: 1, step: 0.05, label: 'Airfields and reporting points: smallest size when zoomed out (x)' },
+  chartShrinkMinTextPx: { value: 9, min: 5, max: 14, step: 0.5, label: 'Airfields and reporting points: smallest name size (px)' },
   symbolScaleSmallest: { value: 1, min: 0.3, max: 1, step: 0.05, label: 'Chart symbols: size when zoomed out (1 = always full size)' },
   symbolScaleMinZoom: { value: 8, min: 4, max: 14, step: 1, label: 'Chart symbols: zoom at or below which they are smallest' },
   symbolScaleFullZoom: { value: 11, min: 5, max: 16, step: 1, label: 'Chart symbols: zoom from which they are full size' },
@@ -516,6 +523,8 @@ NavAid.tuningDefaults = {
   defaultLegSpeedKt: { value: 90, min: 20, max: 400, step: 5, label: 'Default leg speed (kt)' },
   // Flight-plan filing rules, from AIP Israel א׳-11. Tunable so an AIP amendment can be
   // followed from the gist instead of waiting for a release.
+  routeCheckAirspaceEdgeNm: { value: 0.2, min: 0, max: 2, step: 0.05, label: 'Route check: a leg this close to an area\'s edge (NM) is along it, not inside' },
+  pilotExpiryWarnDays: { value: 30, min: 0, max: 180, step: 1, label: 'Pilot documents: flag an item this many days before it expires' },
   fplMinLeadMin: { value: 60, min: 0, max: 240, step: 5,
     label: 'FPL: file at least this long before departure (min)' },
   fplSameDayAfterMin: { value: 1020, min: 0, max: 1439, step: 15,
@@ -856,6 +865,23 @@ NavAid.tuningDefaults = {
   afWindModelLabelAlpha: { value: 0.75, min: 0.2, max: 1, step: 0.05, label: 'Airfield wind forecast label opacity' },
   afWindObsMaxAgeMin: { value: 0, min: 0, max: 360, step: 5, label: 'Airfield wind: reported wind counts as current for (min, 0 = follow the weather setting)' },
   featureAirfieldWind: { value: true, type: 'bool', label: 'Feature: airfield surface-wind barbs' },
+  // Airfield cloud ceiling + VFR look. Bands are ceiling AGL against the CVFR 1,000 ft rule.
+  afCeilingOkFtAgl: { value: 1500, min: 500, max: 5000, step: 100, label: 'Airfield ceiling: at/above this is "likely OK" (ft AGL)' },
+  afCeilingMarginFtAgl: { value: 1000, min: 300, max: 4000, step: 100, label: 'Airfield ceiling: at/above this is "marginal", below it is "below CVFR minima" (ft AGL)' },
+  afCeilingCtrBelowFtAgl: { value: 1500, min: 500, max: 4000, step: 100, label: 'Airfield ceiling in a control zone: below this the field is "below" (AIP ENR 1.2: 1,500 ft) (ft AGL)' },
+  afCeilingCtrMarginFtAgl: { value: 1700, min: 600, max: 5000, step: 100, label: 'Airfield ceiling in a control zone: below this (but at/above the 1,500 ft floor) is "marginal" (ft AGL)' },
+  afCeilingDotRingWidthPx: { value: 1.4, min: 0.5, max: 4, step: 0.1, label: 'Airfield ceiling: no-data dot ring width (px)' },
+  afCeilingCoverPct: { value: 62, min: 25, max: 100, step: 1, label: 'Airfield ceiling: low-cloud cover that counts as a ceiling (%)' },
+  afCeilingSampleToleranceMin: { value: 90, min: 15, max: 360, step: 15, label: 'Airfield ceiling: draw nothing past the forecast by (min)' },
+  afCeilingObsMaxAgeMin: { value: 0, min: 0, max: 360, step: 5, label: 'Airfield ceiling: reported ceiling counts as current for (min, 0 = follow the weather setting)' },
+  afCeilingMinZoom: { value: 8, min: 3, max: 14, step: 1, label: 'Airfield ceiling: least zoom to draw the dot' },
+  afCeilingDotRadiusPx: { value: 4, min: 1, max: 12, step: 0.5, label: 'Airfield ceiling dot radius (px)' },
+  afCeilingDotOffsetPx: { value: 11, min: 0, max: 40, step: 1, label: 'Airfield ceiling dot offset from the triangle (px)' },
+  afCeilingDotOk: { value: '#2e9b4f', type: 'color', label: 'Airfield ceiling dot: likely OK' },
+  afCeilingDotMarginal: { value: '#d9951f', type: 'color', label: 'Airfield ceiling dot: marginal' },
+  afCeilingDotBelow: { value: '#cc3b36', type: 'color', label: 'Airfield ceiling dot: below CVFR minima' },
+  afCeilingDotNoData: { value: '#8a8a8a', type: 'color', label: 'Airfield ceiling dot: no data' },
+  featureAirfieldCeiling: { value: true, type: 'bool', label: 'Feature: airfield cloud ceiling + VFR look' },
   featureSurfaceWx: { value: true, type: 'bool', label: 'Feature: surface weather grid (dew point, temperature, MSL pressure, cloud base)' },
   swxDotRingWidthPx: { value: 1.5, min: 0, max: 5, step: 0.5, label: 'Surface weather dot ring width (px)' },
   swxMinZoom: { value: 7, min: 3, max: 14, step: 1, label: 'Surface weather: least zoom to draw' },
@@ -1275,7 +1301,7 @@ NavAid.tuningDefaults = {
   featureLiveTraffic: { value: false, type: 'bool', label: 'Feature: live ADS-B traffic' },
   // ATC-IL embeds its own controls in the native app. The old direct stream feature remains
   // disabled: the provider page creates its own session and signed stream URLs.
-  featureAtcIlEmbed: { value: false, type: 'bool', label: 'Feature: embedded ATC-IL radio (web and apps)' },
+  featureAtcIlEmbed: { value: false, type: 'bool', label: 'Feature: embedded ATC-IL radio (apps only)' },
   featureDensityAltitude: { value: true, type: 'bool', label: 'Feature: density altitude in the airfield panel' },
   defaultShowAirspace: { value: false, type: 'bool', label: 'Default: show airspace areas' },
   airspaceProhibitedColor: { value: '#c0392b', type: 'color', label: 'Prohibited area outline color' },
@@ -1417,7 +1443,7 @@ NavAid.tuningGroups = [
   { name: 'Minute markers', keys: ['minuteMarkerToColor', 'minuteMarkerFromColor', 'minuteMarkerFontPx', 'minuteTickEvenPx', 'minuteTickOddPx', 'minuteTickEvenWidthPx', 'minuteTickOddWidthPx', 'minuteLabelOffsetPx'] },
   { name: 'Distance badges', keys: ['distanceBadgeRadiusPx', 'distanceBadgeBorderPx', 'distanceBadgeFontPx', 'distanceBadgeFillColor'] },
   { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
-  { name: 'Chart symbols by zoom', keys: ['symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
+  { name: 'Chart symbols by zoom', keys: ['chartShrinkFromZoom', 'chartShrinkRate', 'chartShrinkSmallest', 'chartShrinkMinTextPx', 'symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
   { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldRunwayMinPx', 'airfieldRunwayMinZoom', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
   { name: 'Nav waypoints', keys: ['reportingPointRadiusPx', 'navWaypointStrokeWidthPx', 'navWaypointLabelFontPx', 'navWaypointLabelOffsetPx', 'navWaypointLabelHaloPx', 'navWaypointDotColor'] },
   { name: 'Overlay labels', keys: ['overlayLabelHaloColor', 'overlayLabelHaloAlpha', 'metLabelFontPx', 'metLabelHaloWidthPx', 'metLabelHaloAlpha', 'airspaceLabelHaloColor', 'airspaceLabelHaloAlpha', 'airspaceLabelHaloWidthPx'] },
@@ -1425,6 +1451,7 @@ NavAid.tuningGroups = [
   { name: 'Notes', keys: ['noteFontPx', 'notePadXPx', 'notePadYPx', 'noteLineHeightPx', 'noteMinWidthPx', 'notePrintWidthMm', 'notePrintHeightMm', 'noteStrokeWidthPx', 'noteSelectedStrokeWidthPx', 'noteDefaultFillColor'] },
   { name: 'Page frame', keys: ['pageFrameLineWidthPx', 'pageFrameDashOnPx', 'pageFrameDashOffPx', 'pageFrameScrimColor', 'pageFrameScrimAlpha', 'pageFrameLocked', 'pageFrameHitPx', 'a4x2CutLineWidthPx', 'a4x2CutDashOnPx', 'a4x2CutDashOffPx', 'a4x2CutLineColor', 'a4x2CutLineAlpha', 'a4x2MarkLabelMm', 'a4x2MarkGuideMm', 'a4x2MarkLabelBgColor', 'a4x2MarkLabelInkColor', 'a4x2MarkGuideColor', 'a4x2MarkGuideAlpha', 'a4x2MarkGuideDashMm', 'a4x2MarkGuideGapMm'] },
   { name: 'Route defaults', keys: ['defaultLegSpeedKt', 'unknownProfileAltFt', 'legLabelMaxScale'] },
+  { name: 'Pilot documents', keys: ['pilotExpiryWarnDays'] },
   { name: 'Flight plan filing (AIP א׳-11)', keys: ['fplMinLeadMin', 'fplSameDayAfterMin',
     'fplEveOpenMin', 'fplWindowBeforeMin', 'fplWindowAfterVfrMin', 'fplEetRoundMin',
     'fplSignatureInk', 'fplSignatureWidthPx'] },
@@ -1448,8 +1475,9 @@ NavAid.tuningGroups = [
   // The map's own clock: one control for every time-dependent layer, so it is not a
   // setting that belongs under any single layer's heading.
   { name: 'Map clock', keys: ['featureMapClock', 'hideMapClockWhileLive', 'hideIdleMapClockOnPhone', 'mapClockHoursAhead'] },
-  { name: 'Route check', keys: ['featureRouteCheck'] },
+  { name: 'Route check', keys: ['featureRouteCheck', 'routeCheckAirspaceEdgeNm'] },
   { name: 'Airfield wind', keys: ['afWindBarbLenPx', 'afWindBarbTickPx', 'afWindBarbTickGapPx', 'afWindBarbWidthPx', 'afWindCalmRadiusPx', 'afWindBarbColor', 'afWindOffsetPx', 'afWindLabelFontPx', 'afWindLabelHaloPx', 'afWindMinZoom', 'afWindLabelMinZoom', 'afWindGustDeltaKt', 'afWindRunwayMinKt', 'afWindCalmMaxKt', 'afWindCrossDeadbandKt', 'afWindCacheMin', 'afWindForecastDays', 'afWindSampleToleranceMin', 'afWindPennantWidthFactor', 'afWindPennantGapFactor', 'afWindFullTickSlantFactor', 'afWindHalfTickSlantFactor', 'afWindHalfTickLenFactor', 'afWindStartGapPx', 'afWindBarbHaloPx', 'afWindObsColor', 'afWindModelDashPx', 'afWindModelGapPx', 'afWindModelLabelAlpha', 'afWindObsMaxAgeMin', 'featureAirfieldWind'] },
+  { name: 'Airfield ceiling', keys: ['afCeilingOkFtAgl', 'afCeilingMarginFtAgl', 'afCeilingCtrBelowFtAgl', 'afCeilingCtrMarginFtAgl', 'afCeilingCoverPct', 'afCeilingSampleToleranceMin', 'afCeilingObsMaxAgeMin', 'afCeilingMinZoom', 'afCeilingDotRadiusPx', 'afCeilingDotOffsetPx', 'afCeilingDotOk', 'afCeilingDotMarginal', 'afCeilingDotBelow', 'afCeilingDotNoData', 'afCeilingDotRingWidthPx', 'featureAirfieldCeiling'] },
   { name: 'Surface weather', keys: ['featureSurfaceWx', 'swxDotRingWidthPx', 'swxMinZoom', 'swxDotRadiusPx', 'swxLabelFontPx', 'swxLabelHaloPx', 'swxStationGapPx', 'swxMinSpacingPx', 'swxStationSpacingFactor', 'swxTempColor', 'swxWarnColor', 'swxCautionColor', 'swxQuietColor', 'swxSpreadWarnC', 'swxSpreadCautionC', 'swxBaseFtPerC', 'swxBaseWarnFt', 'swxBaseCautionFt', 'swxIsobarColor', 'swxIsobarWidthPx', 'swxIsobarMinLines', 'swxCentreFontPx', 'swxHighColor', 'swxLowColor', 'swxCentreRadiusSteps', 'swxCentreMinHpa', 'swxGridSouth', 'swxGridNorth', 'swxGridWest', 'swxGridEast', 'swxGridStepDeg', 'swxCacheMin', 'swxForecastDays', 'swxSampleToleranceMin', 'swxRetryMin'] },
   { name: 'Wind field', keys: ['windFieldDefaultAltFt', 'windFieldDefaultOpacity', 'windFieldGridDeg', 'windFieldFollowMap', 'windFieldMaxPoints', 'windFieldWest', 'windFieldEast', 'windFieldSouth', 'windFieldNorth', 'windFieldVelocityScale', 'windFieldParticleAge', 'windFieldParticleMultiplier', 'windFieldLineWidth', 'windFieldMaxVelocity', 'windFieldMinVelocity', 'windFieldFrameRate', 'windFieldHoursAhead', 'windFieldForecastDays'] },
   { name: 'Chrome layout', keys: ['inspectorDefaultTopPx', 'inspectorBottomGapPx', 'floatingPanelGapPx', 'zuluClockMovable', 'zuluClockMinWidthPx', 'zuluClockPadYPx', 'zuluClockPadXPx', 'zuluClockMarginTopPx', 'zuluClockMarginRightPx', 'zuluClockFontPx', 'zuluClockFontWeight', 'zuluClockLineHeight', 'zuluClockTextColor', 'zuluClockBgColor', 'zuluClockBgAlpha', 'zuluClockBorderColor', 'zuluClockBorderWidthPx', 'zuluClockBorderRadiusPx', 'zuluClockShadowYPx', 'zuluClockShadowBlurPx', 'zuluClockShadowAlpha', 'compassNeedleColor'] },
@@ -1998,7 +2026,7 @@ window.S = Object.assign({
   tourCheckTitle: 'Check the route',
   tourCheckText: 'Airspace, NOTAMs, SIGMET/AIRMET and ceiling against the route, at the time you plan to fly it. Dimmed until there is a route. Above it, Layers switches the chart and its overlays.',
   tourEditTitle: 'Edit the route',
-  tourEditText: 'Add a waypoint or a note, undo, clear the map; Fit sizes the page or the route to the screen. Tap a lit button again to stop.',
+  tourEditText: 'Add a waypoint or a note, undo, clear the map; Fit sizes the page or the route to the screen; the last button opens your pilot details. Tap a lit button again to stop.',
   tourMeasureTitle: 'Measure',
   tourMeasureText: 'With your position showing, tap the ruler, then a point: distance, bearing and time from the aircraft. Nothing is added to the route.',
   tourLockTitle: 'Edit lock',
@@ -2224,6 +2252,8 @@ window.S = Object.assign({
   routeTemplateTo: 'To',
   routeTemplateVia: 'Via',
   routeTemplateSpeed: 'Speed (kt)',
+  routeTemplateSwap: 'Swap From and To',
+  routeTemplateSwapNone: 'No route template goes back the other way',
   routeTemplateApply: 'Build route',
   routeTemplateEmpty: 'No route templates available',
   routeTemplateLoadError: 'Could not load route templates.',
@@ -2608,6 +2638,47 @@ window.S = Object.assign({
   tbAircraftCustom: 'Custom figures',
   tbAircraftSettings: 'Aircraft',
   tbAircraftSettingsTitle: 'Your aircraft: call sign, type, fuel and climb figures. No route needed',
+  // Settings -> Pilot (app/pilot.js): the pilot's documents and the date each is valid until.
+  pilotInfoBtn: 'Pilot details',
+  pilotInfoBtnTitle: 'Your licence, ratings, medical and English level, with their expiry dates. Flagged before they run out',
+  pilotInfoTitle: 'Pilot details',
+  pilotHomeBase: 'Home base',
+  pilotHomeBaseNone: '—',
+  pilotInfoLicenceType: 'Licence type',
+  pilotInfoStudent: 'Student',
+  pilotInfoLicenceUntil: 'Licence valid until',
+  pilotInfoRatings: 'Ratings',
+  pilotInfoNight: 'Night',
+  pilotInfoIr: 'Instrument',
+  pilotInfoMe: 'Multi-engine',
+  pilotInfoRatingUntil: 'Rating valid until',
+  pilotInfoMedicalClass: 'Medical class',
+  pilotInfoMedicalUntil: 'Medical valid until',
+  pilotInfoElpLevel: 'English level (ELP)',
+  pilotInfoElpUntil: 'English level valid until',
+  pilotInfoNote: 'Type each date as written on the document. Items that have expired or expire soon are flagged when the app opens, in the nav log, when you file a plan and when a recording starts. Nothing is blocked.',
+  pilotInfoLicenceItem: 'Licence',
+  pilotInfoRatingItem: 'Rating',
+  pilotInfoMedicalItem: function (c) { return 'Medical' + (c ? ' (class ' + c + ')' : ''); },
+  pilotInfoElpItem: function (l) { return 'English level' + (l ? ' ' + l : ''); },
+  pilotInfoExpiredOn: function (item, d) { return item + ': expired on ' + d; },
+  pilotInfoExpiresOn: function (item, d) { return item + ': expires on ' + d; },
+  pilotInfoValidUntil: function (item, d) { return item + ': valid until ' + d; },
+  pilotInfoChipExpired: 'Expired',
+  pilotInfoChipSoon: function (n) { return n === 0 ? 'Last day' : n === 1 ? '1 day left' : n + ' days left'; },
+  pilotInfoOpenNotice: function (t) { return 'Pilot documents — ' + t + '. Tap to update your pilot details.'; },
+  pilotInfoCheck: 'Pilot',
+  pilotInfoCheckTitle: 'Your documents against the departure date: licence, rating, medical, English level',
+  pilotInfoCheckOpen: 'Edit pilot details',
+  pilotInfoCheckAgainst: function (d) { return 'As of the departure date, ' + d; },
+  warnFplPilotExpired: function (o) { return 'Pilot documents expired by the departure date: ' + (o && o.text || '') + '.'; },
+  warnFplPilotSoon: function (o) { return 'Pilot documents expiring soon: ' + (o && o.text || '') + '.'; },
+  fplAckPilot: 'I know my documents above have expired, and I am filing anyway',
+  pilotInfoNightHead: 'Night flight, no night rating',
+  pilotInfoNightDetail: function (land, ll) { return 'Lands at ' + land + ', after last light (' + ll + '). Your pilot details have no night rating.'; },
+  routeCheckSrcPilot: 'pilot documents',
+  routeCheckVerdictPilot: 'Pilot',
+  pilotInfoRecWarn: function (t) { return 'Recording — note: ' + t + '.'; },
   tbAircraftType: 'Aircraft type',
   tbAircraftTypeTitle: 'Fills the figures below with the type\u2019s typical values, and is the type the flight plan files',
   tbUsableFuel: 'Usable fuel (gal)',
@@ -3007,6 +3078,26 @@ window.S = Object.assign({
   tbAirfieldWindTitle: 'Surface wind barb at every airfield, at the look-ahead time above',
   afWindLoading: 'Loading airfield wind…',
   afWindErr: 'Airfield wind unavailable',
+  tbAirfieldCeiling: 'Show airfield ceiling',
+  tbAirfieldCeilingTitle: 'Cloud ceiling and a VFR look at every airfield, at the look-ahead time above. Weather only — not the field’s hours or NOTAMs',
+  afCeilingLoading: 'Loading airfield ceiling…',
+  afCeilingErr: 'Airfield ceiling unavailable',
+  afCeilingLegend: 'Green = likely OK · amber = marginal · red = below CVFR minima · ring = no data',
+  // Inspector + flight plan. "look" is the advisory word; the estimate always says it is one.
+  afCeilingReported: 'reported',
+  afCeilingEstimated: 'estimated',
+  afCeilingNoLid: 'No cloud ceiling',
+  afCeilingNoData: 'Ceiling: no data',
+  afCeilingRow: 'Ceiling',
+  afCeilingAgl: 'AGL',
+  afCeilingRule: 'CVFR: 1,000 ft below cloud',
+  afCeilingRuleCtr: 'CTR: VFR needs a 1,500 ft ceiling (AIP ENR 1.2)',
+  afCeilingLookOk: 'VFR look: likely OK',
+  afCeilingLookMarginal: 'VFR look: marginal',
+  afCeilingLookBelow: 'VFR look: below CVFR minima',
+  afCeilingFplBelow: 'may be below CVFR minima',
+  afCeilingFplMarginal: 'ceiling marginal for VFR',
+  afCeilingFplEst: 'est.',
   afWindCalmLabel: 'CALM',
   afWindRunwayLabel: 'Wind on runway',
   afWindHead: 'head',
@@ -3430,6 +3521,9 @@ window.S = Object.assign({
   tbFit: '⌖ Fit to screen (F)',
   pageFrameOffForLocation: 'Page frame off while your position shows — pick A4 / A3 again to print',
   tbFitTitle: 'Fit the selected page to view, or fit the route when no page is selected (F)',
+  tbRouteHide: 'Hide route',
+  tbRouteHideTitle: 'Hide everything you drew — legs, waypoints and notes — for a clean look at the chart. Tap again to show it',
+  whyNothingToHide: 'Nothing drawn to hide yet — draw a route first.',
   tbPlan: 'Flight plan',
   tbPlanTitle: 'Show flight plan table',
   tbFreqTable: '📡 Freq table',
@@ -4274,6 +4368,7 @@ const NAV_ICONS = {
   broadcast: '<circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M8.3 8.3a5.2 5.2 0 0 0 0 7.4M15.7 8.3a5.2 5.2 0 0 1 0 7.4M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>',
   hotspot: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity=".35"/>',
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18.5 6.5l1.5-1.5"/>',
+  pilot: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/><path d="M8.5 5.5h7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   // Straight to a point: a line from here to a target.
   direct: '<circle cx="17.5" cy="6.5" r="2.5"/><path d="M4 20 15.5 8.5M9.5 8h6.5v6.5"/>',
@@ -4991,7 +5086,26 @@ function layerShownAtZoom(key) {
   const z0 = Number(tune(key)) || 0;
   return !(z0 > 0 && map.getZoom() < z0);
 }
-if (typeof window !== 'undefined') { window.symbolZoomScale = symbolZoomScale; window.layerShownAtZoom = layerShownAtZoom; }
+// The airfields' and reporting points' scale as the map zooms out: 1 from chartShrinkFromZoom up,
+// then 2^((zoom - from) * rate) down to chartShrinkSmallest. A print keeps 1 -- it is drawn at its own scale.
+function chartZoomOutScale() {
+  if (typeof NavAid !== 'undefined' && NavAid.printOverride) return 1;
+  if (typeof tune !== 'function' || typeof map !== 'object' || !map || !map.getZoom) return 1;
+  const rate = Number(tune('chartShrinkRate')), from = Number(tune('chartShrinkFromZoom'));
+  const min = Math.max(0.3, Math.min(1, Number(tune('chartShrinkSmallest')) || 1));
+  const z = map.getZoom();
+  if (!(rate > 0) || !Number.isFinite(from) || !(z < from)) return 1;
+  const f = Math.pow(2, (z - from) * rate);
+  return Number.isFinite(f) ? Math.max(min, Math.min(1, f)) : 1;
+}
+// A chart label's px at that scale, never under chartShrinkMinTextPx (nor above its own size).
+function chartZoomOutTextPx(px) {
+  const k = chartZoomOutScale();
+  if (k === 1) return px;
+  const floor = Number(tune('chartShrinkMinTextPx')) || 8;
+  return Math.min(px, Math.max(floor, Math.round(px * k * 2) / 2));
+}
+if (typeof window !== 'undefined') { window.symbolZoomScale = symbolZoomScale; window.layerShownAtZoom = layerShownAtZoom; window.chartZoomOutScale = chartZoomOutScale; window.chartZoomOutTextPx = chartZoomOutTextPx; }
 // --- magnetic variation ---------------------------------------------
 // Signed the way the app always has: magnetic = true + variation, so 5°E is -5.
 //
@@ -6511,6 +6625,51 @@ function fmtDateParts(Y, M, D) {
     default:    return d + '/' + m + '/' + Y;
   }
 }
+// Day and month alone ("03/09"), for stamps whose year is never in doubt: the same order and
+// separator as the full date ('ymd' drops to MM-DD).
+function fmtDayMonth(M, D, sep) {
+  const m = String(M).padStart(2, '0'), d = String(D).padStart(2, '0');
+  const f = navDateFormat();
+  if (f === 'ymd') return m + (sep || '-') + d;
+  return f === 'mdy' ? m + (sep || '/') + d : d + (sep || '/') + m;
+}
+// A native <input type=date> writes its value the browser's way (mm/dd/yyyy on an English
+// Chrome) whatever navaid.dateFormat says (asked: "check all date fields follow settings").
+// Wrapped, the value shows the app's way over the field, an empty one shows the pattern, a
+// tap still opens the platform picker, and typing a key shows the native field until it blurs
+// (not on focus: a dialog that focuses its first field would show the browser's form).
+// Returns the wrapper to insert where the input was going to go. A value set from code
+// repaints too (the departure date is set from the plan in several places).
+function dateFieldShow(input) {
+  const wrap = document.createElement('span');
+  wrap.className = 'date-field';
+  const shown = document.createElement('span');
+  shown.className = 'date-field-shown';
+  shown.setAttribute('aria-hidden', 'true');
+  const paint = () => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
+    shown.textContent = m ? fmtDateParts(m[1], m[2], m[3]) : fmtDateParts('YYYY', 'MM', 'DD');
+    shown.classList.toggle('date-field-empty', !m);
+  };
+  input.addEventListener('change', paint);
+  input.addEventListener('input', paint);
+  input.addEventListener('click', () => {
+    try { if (!input.readOnly && input.showPicker) input.showPicker(); } catch (e) { /* no gesture */ }
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' && e.key !== 'Escape' && !input.readOnly) wrap.classList.add('date-field-typing');
+  });
+  input.addEventListener('blur', () => wrap.classList.remove('date-field-typing'));
+  const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  if (proto && proto.set) {
+    Object.defineProperty(input, 'value', { configurable: true,
+      get() { return proto.get.call(this); },
+      set(v) { proto.set.call(this, v); paint(); } });
+  }
+  wrap.append(input, shown);
+  paint();
+  return wrap;
+}
 function fmtDate(d) {
   const t = (d instanceof Date) ? d : new Date(d);
   if (isNaN(t)) return '';
@@ -6997,7 +7156,7 @@ function wxTafValidTo(raw, now) {
 function wxHhmmZ(epoch) {
   const d = new Date(epoch);
   const p2 = n => String(n).padStart(2, '0');
-  return p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + ' ' +
+  return fmtDayMonth(d.getUTCMonth() + 1, d.getUTCDate()) + ' ' +
          p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + 'Z';
 }
 
@@ -8630,12 +8789,24 @@ function routeCheckFindings(input) {
   // pilot planned for, and a check that shouted about it would be a check nobody reads.
   if (!Array.isArray(o.airspace)) out.unchecked.push('airspace');
   else {
+    const edgeNm = typeof tune === 'function' && Number.isFinite(Number(tune('routeCheckAirspaceEdgeNm')))
+      ? Number(tune('routeCheckAirspaceEdgeNm')) : 0.2;
+    const ends = [wps[0], wps[wps.length - 1]].filter(Boolean);
     for (const a of o.airspace) {
       if (!a || typeof o.contains !== 'function') continue;
+      // The CTR of the field the flight leaves from or lands at is where it is going, not
+      // something it crosses: the pilot is talking to that tower anyway (reported on LLHZ-LLHA:
+      // "we supposed to land in llha, not pass ctr"). Another field's CTR on the way still is.
+      if (a.kind === 'ctr' && ends.some(p => o.contains(a, p))) continue;
       for (let i = 0; i < legs.length; i++) {
         const w1 = wps[i], w2 = wps[i + 1];
         if (!w1 || !w2) continue;
-        const hit = routeCheckSamples(w1, w2).some(p => o.contains(a, p));
+        // Inside means further in than the edge tolerance: a published route that runs along an
+        // area's boundary sits a few hundred feet either side of the drawn line, and flagging it
+        // was wrong (reported: Habonim on LLHZ-LLHA, "we pass on its border, not inside" -- the
+        // coastal route is ~0.08 NM in by the polygon).
+        const hit = routeCheckSamples(w1, w2).some(p => o.contains(a, p)
+          && !(Array.isArray(a.ring) && routeCheckNmToRing(p, a.ring) <= edgeNm));
         if (!hit) continue;
         const alt = altOf(i);
         const inBand = routeCheckAltInBand(alt, a.lowerFt, a.upperFt);
@@ -8846,6 +9017,21 @@ function routeCheckCeilingFt(clouds) {
 }
 // Ray casting on lat/lng directly: these polygons are a degree or two across, where the
 // difference from a projected test is far below the width of the areas themselves.
+// The distance in NM from a point to the nearest edge of a ring of [lat, lng] -- how far inside
+// (or outside) an area the point is. Flat-earth per edge, which is exact enough at these sizes.
+function routeCheckNmToRing(p, ring) {
+  const kx = 60 * Math.cos(p.lat * Math.PI / 180), ky = 60;
+  let best = Infinity;
+  for (let j = 0; j < ring.length; j++) {
+    const A = ring[j], B = ring[(j + 1) % ring.length];
+    const ax = (A[1] - p.lng) * kx, ay = (A[0] - p.lat) * ky;
+    const dx = (B[1] - A[1]) * kx, dy = (B[0] - A[0]) * ky;
+    const L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
 function routeCheckPointInRing(pt, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -8857,6 +9043,7 @@ function routeCheckPointInRing(pt, ring) {
 }
 if (typeof window !== 'undefined') {
   window.routeCheckFindings = routeCheckFindings;
+  window.routeCheckNmToRing = routeCheckNmToRing;
   window.routeCheckWindows = routeCheckWindows;
   window.routeCheckCeilingFt = routeCheckCeilingFt;
   window.routeCheckLayersBelow = routeCheckLayersBelow;

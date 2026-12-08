@@ -756,6 +756,16 @@
             <div id="surface-wx-status" class="wind-fetch-status" style="display:none"></div>
             <div id="surface-wx-legend" class="af-wind-legend swx-legend" hidden></div>
           </div>
+          <!-- Cloud ceiling + a plain-language VFR look at each airfield, at the look-ahead
+               time above. Weather suitability only, not the field's hours or NOTAMs. -->
+          <div class="tb-group-box">
+            <label class="navtoggle" data-i18n-title="tbAirfieldCeilingTitle">
+              <input type="checkbox" id="airfield-ceiling-cb"> <span data-i18n="tbAirfieldCeiling"></span>
+            </label>
+            <input type="range" id="airfield-ceiling-time" min="0" max="24" step="1" value="0" hidden>
+            <div id="airfield-ceiling-status" class="wind-fetch-status" style="display:none"></div>
+            <div id="airfield-ceiling-legend" class="af-wind-legend" hidden></div>
+          </div>
         </div>
         <div class="tb-layer-frame">
         <div class="tb-frame-title" data-i18n="tbGrpWxCharts"></div>
@@ -1124,6 +1134,9 @@
              The button opens the flight plan's aircraft panel in a window of its own (ui.js). -->
         <div class="tb-group" data-i18n="tbSecRoute"></div>
         <button id="aircraft-settings" type="button" data-i18n="tbAircraftSettings" data-i18n-title="tbAircraftSettingsTitle"></button>
+        <!-- The pilot's own documents: licence, ratings, medical, English level, each with the
+             date it is valid until (app/pilot.js). Flagged on opening, in the nav log, at filing. -->
+        <button id="pilot-settings" type="button" data-i18n="pilotInfoBtn" data-i18n-title="pilotInfoBtnTitle"></button>
         <!-- Reference tables a pilot sets up once and consults: the frequency table and the
              altitude pairs, moved here from Charts. -->
         <div class="tb-group-separator" aria-hidden="true"></div>
@@ -1348,7 +1361,7 @@
       <h3 class="sim-modal-title" id="atc-modal-title" data-i18n="atcRadio">ATC radio</h3>
       <p class="atc-note" data-i18n="atcRadioNote"></p>
       <iframe id="atc-il-frame" class="atc-il-frame" title="ATC-IL radio" src="about:blank"
-              loading="lazy" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              loading="lazy" allow="autoplay" referrerpolicy="no-referrer"></iframe>
       <a class="atc-open-provider" href="https://www.atc-il.live/" target="_blank" rel="noopener noreferrer"
          data-i18n="atcOpenProvider">Open ATC-IL separately</a>
     </div>
@@ -1507,7 +1520,6 @@
         'app/draw.js' + v,
         'app/interact.js' + v,
         'app/io.js' + v,
-        'app/alt-pair-directions.js' + v,
         'app/gdrive.js' + v,
         'app/gps.js' + v,
         'app/gyro-turn.js' + v,
@@ -1534,10 +1546,14 @@
         'app/density-altitude.js' + v,
         'app/airfield-wind.js' + v,
         'app/surface-wx.js' + v,
+        'app/airfield-ceiling.js' + v,
         // IAA NOTAMs directly, in the apps; the shared parser of the Update NOTAMs Action.
         'app/notam-iaa.js' + v,
         'app/airfield-hours.js' + v,
         'app/airways.js' + v,
+        // Direction columns for the altitude-pairs table: nothing on the first chart needs them.
+        'app/alt-pair-directions.js' + v,
+        'app/pilot.js' + v,
         'app/editor.js' + v,
         'app/assistant.js' + v,
         'app/offline-tiles.js' + v,

@@ -25,7 +25,14 @@ const DOCS = path.join(ROOT, 'docs');
 // 520.3 KB on 2026-12-06 with the IFR Airways layer (#3128): its toggle, tunables and EN/HE
 // inspector strings load at boot (~1 KB); the layer's code and data are deferred. 524 leaves
 // ~0.7% of room -- the next raise should come with a trim.
-const CRITICAL_PATH_BUDGET_KB = 524;
+// 523.8 KB on 2026-12-07 with pilot details, route templates' swap and the chart shrink on
+// zoom-out, after the trim: alt-pair-directions.js moved to the second phase (-1 KB). 526
+// leaves ~0.4% of room.
+// 526.9 KB on 2026-12-08 with the airfield cloud-ceiling layer (#3169): its toggle, tunables and
+// EN/HE strings load at boot (~1 KB, like the IFR Airways layer); the layer's own code -- the dot
+// drawing, the inspector row and the flight-plan finding -- is deferred to the second phase. 529
+// leaves ~0.4% of room again.
+const CRITICAL_PATH_BUDGET_KB = 529;
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

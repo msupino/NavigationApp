@@ -371,7 +371,7 @@ const GDRIVE_SETTINGS_KEYS = [
   'navaid.highlightDiff', 'navaid.limitLegKites', 'navaid.showMsa',
   'navaid.showReporting', 'navaid.forceSnap', 'navaid.showReturn',
   'navaid.legDirFilter',
-  'navaid.showWind', 'navaid.windField', 'navaid.airfieldWind', 'navaid.surfaceWx', 'navaid.surfaceWxField', 'navaid.surfaceWxPoints', 'navaid.surfaceWxIsobars', 'navaid.imsPwx',
+  'navaid.showWind', 'navaid.windField', 'navaid.airfieldWind', 'navaid.airfieldCeiling', 'navaid.surfaceWx', 'navaid.surfaceWxField', 'navaid.surfaceWxPoints', 'navaid.surfaceWxIsobars', 'navaid.imsPwx',
   // NOTAM visibility is remembered per chart (see notamPrefKey), so the shared
   // 'navaid.showNotam' this list used to carry is no longer written by anything —
   // syncing it silently stopped carrying the pilot's choice between devices.
@@ -408,6 +408,8 @@ const GDRIVE_SETTINGS_KEYS = [
   'navaid.cvfrOpacity', 'navaid.heliOpacity', 'navaid.circuitOpacity',
   'navaid.plateOpacity', 'navaid.ifrOpacity', 'navaid.commfailOpacity', 'navaid.mapOpacity.v2',
   // flight-plan columns, aircraft profile, user data corrections
+  // The last route template chosen (From / To / Via), restored when the window opens.
+  'navaid.routeTemplateLast',
   'navaid.fpColumns', 'navaid.aircraft', 'navaid.aircraftProfiles', 'navaid.airfieldFreqOverrides',
   'navaid.commFreqOverrides', 'navaid.overlayBoundsOverrides',
   // Siblings of the above that were never added: the VOR corrections belong with
@@ -423,6 +425,10 @@ const GDRIVE_SETTINGS_KEYS = [
   ...['reg', 'type', 'wake', 'equip', 'surv', 'pic', 'license', 'cell',
     'endurance', 'persons', 'kind', 'replyTo',
     'company', 'purpose', 'altField', 'altGal'].map(f => 'navaid.fpl.' + f),
+  // The pilot's documents and their dates (app/pilot.js). Not navaid.pilot.notifiedOn: which
+  // items this device has already announced today is the device's own business.
+  ...['licenceType', 'ratingNight', 'ratingIr', 'ratingMe', 'ratingUntil',
+    'medicalClass', 'medicalUntil', 'elpLevel', 'elpUntil', 'licenceUntil', 'homeBase'].map(f => 'navaid.pilot.' + f),
   // AI assistant: active provider and per-provider model. API keys stay on the device.
   // navaid.ai.baseUrl.<provider> excluded — it decides where data is sent.
   // Per PROVIDER now, and still device-local: a synced proxy URL would carry a synced key to

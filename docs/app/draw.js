@@ -1620,21 +1620,27 @@ function draw() {
   // Surface-wind barbs sit on top of the airfield triangles they belong to.
   if (typeof drawSurfaceWx === 'function') drawSurfaceWx();
   if (typeof drawAirfieldWind === 'function') drawAirfieldWind();
+  if (typeof drawAirfieldCeiling === 'function') drawAirfieldCeiling();
   drawVors();
   if (window.showNotam && Array.isArray(notams) && notams.length) drawNotams();
   if (window.showAirmet && typeof activeAirmets === 'function' && activeAirmets().length) drawAirmets();
   if (window.showSigmet && typeof activeSigmets === 'function' && activeSigmets().length) drawSigmets();
-  drawLegs();
-  drawClosedLegs();   // over the route line, under the waypoint discs
-  drawWaypoints();
-  // After the route and its discs, not before: drawn underneath, the line ran straight through
-  // the marker and a route shorter than the lead time hid it completely under the departure
-  // waypoint -- reported as "I still don't see the ATIS marker".
-  if (typeof drawAtisMarker === 'function') drawAtisMarker();
-  // NOTAM airport count badges on top of waypoints so a route waypoint on the
-  // field doesn't cover them (and they stay clickable).
-  if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
-  drawNotes();
+  // The edit column's hide-route toggle (window.routeHidden): skip everything the pilot drew --
+  // legs, waypoint discs, notes and the labels/kites those draws queue -- for a clean look at the
+  // chart underneath. The chart, airspace and overlays above stay. A transient peek, not persisted.
+  if (!window.routeHidden) {
+    drawLegs();
+    drawClosedLegs();   // over the route line, under the waypoint discs
+    drawWaypoints();
+    // After the route and its discs, not before: drawn underneath, the line ran straight through
+    // the marker and a route shorter than the lead time hid it completely under the departure
+    // waypoint -- reported as "I still don't see the ATIS marker".
+    if (typeof drawAtisMarker === 'function') drawAtisMarker();
+    // NOTAM airport count badges on top of waypoints so a route waypoint on the
+    // field doesn't cover them (and they stay clickable).
+    if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
+    drawNotes();
+  }
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
   if (window.showProfile) drawProfileMarkers();
   if (typeof drawTracks === 'function') drawTracks();       // saved-track overlays (flown lines)
@@ -4163,14 +4169,15 @@ function drawAirfields() {
   if (!showAirfields || !airfields || airfields.length === 0) return;
   if (!layerShownAtZoom('airfieldMinZoom')) return;
   const showLabels = map.getZoom() >= tune('airfieldLabelMinZoom');
-  const r = tune('airfieldMarkerRadiusPx') * symbolZoomScale();
-  const labelOffset = tune('airfieldLabelOffsetPx');
+  const shrink = chartZoomOutScale();
+  const r = tune('airfieldMarkerRadiusPx') * symbolZoomScale() * shrink;
+  const labelOffset = tune('airfieldLabelOffsetPx') * shrink;
   for (const af of airfields) {
     if (routeOccupiesPoint(af)) continue;
     const s = proj(af);                  // no viewport cull: also drawn into
                                          // the larger PNG-export canvas
     drawAirfieldSymbol(octx, s, r, af);
-    octx.font = `bold ${mapTextPx('airfieldLabelFontPx')}px sans-serif`;
+    octx.font = `bold ${chartZoomOutTextPx(mapTextPx('airfieldLabelFontPx'))}px sans-serif`;
     octx.textAlign = 'left';
     octx.textBaseline = 'middle';
     if (showLabels) {
@@ -4229,9 +4236,10 @@ function drawNavWaypoints() {
   // regardless of whether the WP name was changed after snapping.
   if (!layerShownAtZoom('navWpMinZoom')) return;
   const showLabels = map.getZoom() >= tune('navWpLabelMinZoom');
-  const r = tune('reportingPointRadiusPx') * symbolZoomScale();
-  const labelOffset = tune('navWaypointLabelOffsetPx');
-  octx.font = `bold ${mapTextPx('navWaypointLabelFontPx')}px sans-serif`;
+  const shrink = chartZoomOutScale();
+  const r = tune('reportingPointRadiusPx') * symbolZoomScale() * shrink;
+  const labelOffset = tune('navWaypointLabelOffsetPx') * shrink;
+  octx.font = `bold ${chartZoomOutTextPx(mapTextPx('navWaypointLabelFontPx'))}px sans-serif`;
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
   for (const wp of navWP) {
