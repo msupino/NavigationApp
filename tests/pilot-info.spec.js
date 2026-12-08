@@ -135,6 +135,27 @@ test('app open: no blink when both name and licence are set', async ({ page }) =
   await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(0);
 });
 
+test('app open: the pilot button does not blink while the disclaimer is up, only after Accept', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.clear(); localStorage.setItem('navaid.tourSeen', '1');
+      for (const s of ['build', 'view', 'display', 'charts', 'export', 'print', 'settings']) localStorage.setItem('navaid.sec.' + s, '1');
+    } catch (e) {}
+    window.__navaidNoDisclaimer = false;   // let the EULA show (default-suppressed by _setup)
+  });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof draw === 'function');
+  await page.evaluate(() => { const b = document.getElementById('boot-loading'); if (b) b.remove(); });
+  await expect(page.locator('.disclaimer-back')).toBeVisible();
+  // Must not blink behind/under the notice -- wait past any boot-timer so a premature blink shows.
+  await page.waitForTimeout(800);
+  await expect(page.locator('.disclaimer-back')).toBeVisible();      // still up (not auto-dismissed)
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(0);
+  await page.locator('.disclaimer-accept').click();
+  // Now it may draw attention.
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
+});
+
 test('Hebrew: the window speaks Hebrew', async ({ page }) => {
   await boot(page, { lang: 'he' });
   await page.evaluate(() => document.getElementById('pilot-settings').click());

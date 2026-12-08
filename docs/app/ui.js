@@ -1732,8 +1732,16 @@ function maybeBlinkPilotOnBoot() {
   b.classList.add('edit-col-blink');
   b.addEventListener('animationend', () => b.classList.remove('edit-col-blink'), { once: true });
 }
-if (document.readyState === 'complete') setTimeout(maybeBlinkPilotOnBoot, 300);
-else window.addEventListener('load', () => setTimeout(maybeBlinkPilotOnBoot, 300), { once: true });
+// Wait for the safety notice (EULA) to be gone before nudging: it is a modal over the map, and a
+// button blinking behind it is both invisible and wrong. NavAid.disclaimerDone is true once the
+// notice is accepted, or at once when it is not shown this launch (same gate the tour/hint use).
+function blinkPilotWhenReady() {
+  const go = () => setTimeout(maybeBlinkPilotOnBoot, 300);
+  if (window.NavAid && window.NavAid.disclaimerDone) { go(); return; }
+  window.addEventListener('navaid-disclaimer-done', go, { once: true });
+}
+if (document.readyState === 'complete') blinkPilotWhenReady();
+else window.addEventListener('load', blinkPilotWhenReady, { once: true });
 
 // --- Quick layers -----------------------------------------------------------------------------
 // A popover beside the column's Layers button: the base chart (one of them, a radio list) and the
