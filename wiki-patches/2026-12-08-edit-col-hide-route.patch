@@ -1,6 +1,6 @@
-From febb270f04cac34d3f88c4b2478f867af04e55ba Mon Sep 17 00:00:00 2001
+From 3c39c51bb5c8702f552e7cbf91d787e9c2f9855a Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
-Date: Tue, 8 Dec 2026 07:30:30 +0000
+Date: Tue, 8 Dec 2026 07:49:50 +0000
 Subject: [PATCH] Edit column: a Hide route button between Fit and Pilot (EN +
  HE)
 
@@ -10,7 +10,7 @@ Subject: [PATCH] Edit column: a Hide route button between Fit and Pilot (EN +
  2 files changed, 9 insertions(+), 2 deletions(-)
 
 diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
-index 264e6c2..94ca9db 100644
+index 264e6c2..7376775 100644
 --- a/Phone-Layout-he.md
 +++ b/Phone-Layout-he.md
 @@ -60,12 +60,15 @@
@@ -25,13 +25,13 @@ index 264e6c2..94ca9db 100644
    המסלול כולו כשלא נבחר דף. הוא אף פעם לא מעומעם.
  
 +- **הסתר מסלול** מסתיר את כל מה ששרטטת — קטעים, ציוני דרך, הערות והתוויות שלהם — למבט נקי על
-+  המפה שמתחת, ומציג הכול שוב בהקשה נוספת. הוא נדלק כשהמסלול מוסתר, ו**מעומעם כשאין מה להסתיר**.
++  המפה שמתחת, ומציג הכול שוב בהקשה נוספת. הוא נדלק — והסמל שלו מציג את המסלול עם קו חוצה — כשהמסלול מוסתר, ו**מעומעם כשאין מה להסתיר**.
 +
  - **פרטי טייס**, הכפתור האחרון, פותח את [הגדרות ← טייס](Flight-Plan-he): הרישיון, ההגדרים, התעודה
    הרפואית ורמת האנגלית שלך, עם התאריך שעד אליו כל אחד בתוקף. זהו חלון הגדרות, תמיד זמין, ולכן אינו
    מעומעם או נעול בגלל המסלול.
 diff --git a/Phone-Layout.md b/Phone-Layout.md
-index 15b078b..8e308b4 100644
+index 15b078b..69a6345 100644
 --- a/Phone-Layout.md
 +++ b/Phone-Layout.md
 @@ -63,13 +63,17 @@ green of a live fix.
@@ -47,8 +47,8 @@ index 15b078b..8e308b4 100644
    to the screen, or the whole route when no page is selected. It is never dimmed.
  
 +- **Hide route** hides everything you drew — legs, waypoints, notes and their labels — for a
-+  clean look at the chart underneath, and shows it all again on a second tap. It lights up while
-+  the route is hidden, and is **dimmed when nothing is drawn** to hide.
++  clean look at the chart underneath, and shows it all again on a second tap. It lights up — and its icon shows the route struck through — while the route is hidden, and is
++  **dimmed when nothing is drawn** to hide.
 +
  - **Pilot details**, the last button, opens [Settings → Pilot](Flight-Plan#pilot-details): your
    licence, ratings, medical and English level, with the date each is valid until. It is a settings
