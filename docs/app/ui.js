@@ -1661,8 +1661,12 @@ editColCtrl.onAdd = function () {
     // Last, under Clear map: the F key's fit, for a phone that has no F key. The selected page
     // frame to the screen, or the route when no page is selected (fitToScreen).
     ['edit-col-fit', 'fitFrame', 'tbFitTitle', 'tbFit'],
-    // Under Fit: Pilot details (Settings -> Pilot), so the licence/medical/English expiry dates
-    // are one tap from the map. A settings window, always usable -- never dimmed or locked.
+    // Under Fit: hide everything the pilot drew (legs, waypoints, notes, labels) for a clean look
+    // at the chart underneath, and show it again on a second tap. Lit while hiding; dim when there
+    // is nothing drawn to hide (refreshRouteButtons).
+    ['edit-col-route', 'hide', 'tbRouteHideTitle', 'tbRouteHide'],
+    // Under the route toggle: Pilot details (Settings -> Pilot), so the licence/medical/English
+    // expiry dates are one tap from the map. A settings window, always usable -- never dimmed.
     ['edit-col-pilot', 'pilotInfo', 'pilotInfoBtnTitle', 'pilotInfoBtn'],
   ];
   // Handlers are attached HERE, on every build: Leaflet rebuilds a control when it moves corner
@@ -1676,6 +1680,7 @@ editColCtrl.onAdd = function () {
     'edit-col-undo': () => document.getElementById('undo').click(),
     'edit-col-clear': () => document.getElementById('clear').click(),
     'edit-col-fit': () => { if (typeof fitToScreen === 'function') fitToScreen(); },
+    'edit-col-route': () => toggleRouteHidden(),
     'edit-col-pilot': () => { if (typeof window.openPilotSettings === 'function') window.openPilotSettings(); },
   };
   for (const [id, icon, titleKey, nameKey] of items) {
@@ -1903,6 +1908,23 @@ function refreshEditColumn() {
 }
 window.refreshEditColumn = refreshEditColumn;
 refreshEditColumn();
+// Hide everything the pilot drew (legs, waypoints, notes, labels) to see the chart underneath,
+// and show it again. A transient peek -- not persisted, so a reload always comes up showing the
+// route. draw() reads window.routeHidden to skip the route draws; this flips it and redraws.
+function setRouteHidden(hidden) {
+  window.routeHidden = !!hidden;
+  const b = document.getElementById('edit-col-route');
+  if (b) b.classList.toggle('edit-col-on', window.routeHidden);
+  if (typeof draw === 'function') draw();
+}
+function toggleRouteHidden() {
+  // Nothing drawn means nothing to hide: the button is dimmed, so ignore a stray press.
+  const hasDrawn = (state.waypoints && state.waypoints.length) || (state.notes && state.notes.length);
+  if (!window.routeHidden && !hasDrawn) return;
+  setRouteHidden(!window.routeHidden);
+}
+window.toggleRouteHidden = toggleRouteHidden;
+window.setRouteHidden = setRouteHidden;
 // Buttons that act on the route, dimmed while there is not enough route for them to do
 // anything -- each with the reason a tap used to refuse with, so the tap still says it
 // (setButtonWhy). Before, they all looked live and most answered an empty map with a refusal.
@@ -1926,6 +1948,18 @@ function refreshRouteButtons() {
     ? (S.whyNothingToFit || 'Nothing to fit yet — draw a route first.') : '';
   why('fit', noFit);
   why('edit-col-fit', noFit);
+  // Hide route: live once anything is drawn (waypoints or notes), dim otherwise. When the drawing
+  // is gone, drop the hidden state so a fresh route always comes up visible rather than invisible.
+  const notes = (state.notes || []).length;
+  const nothingToHide = !wps && !notes;
+  // Already inside draw() here, so clear the flag and lit class directly rather than via
+  // setRouteHidden (which would redraw). The emptied route has nothing to draw this frame anyway.
+  if (nothingToHide && window.routeHidden) {
+    window.routeHidden = false;
+    const rb = document.getElementById('edit-col-route');
+    if (rb) rb.classList.remove('edit-col-on');
+  }
+  why('edit-col-route', nothingToHide ? (S.whyNothingToHide || 'Nothing drawn to hide yet — draw a route first.') : '');
   why('plan', noLegs);
   // The phone bar's Plan also closes an open plan, so it dims only while the plan is closed.
   const deckPlan = document.querySelector('.deck-btn-plan');
