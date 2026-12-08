@@ -1090,6 +1090,9 @@ const MAP_ICONS = {
   // Pilot details: a head and shoulders, the same outlined family. Opens Settings -> Pilot.
   pilotInfo: '<circle cx="12" cy="8" r="3.4" fill="currentColor" fill-opacity=".18"/>'
     + '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>',
+  // Hide route: an eye struck through -- what is drawn is not shown. Same outlined family.
+  hide: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="currentColor" fill-opacity=".18"/>'
+    + '<circle cx="12" cy="12" r="2.6"/><path d="M4 4 20 20"/>',
 };
 function setMapIcon(btn, name) {
   if (!btn || btn.dataset.icon === name) return;
