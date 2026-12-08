@@ -428,7 +428,7 @@ const GDRIVE_SETTINGS_KEYS = [
   // The pilot's documents and their dates (app/pilot.js). Not navaid.pilot.notifiedOn: which
   // items this device has already announced today is the device's own business.
   ...['licenceType', 'ratingNight', 'ratingIr', 'ratingMe', 'ratingUntil',
-    'medicalClass', 'medicalUntil', 'elpLevel', 'elpUntil', 'licenceUntil'].map(f => 'navaid.pilot.' + f),
+    'medicalClass', 'medicalUntil', 'elpLevel', 'elpUntil', 'licenceUntil', 'homeBase'].map(f => 'navaid.pilot.' + f),
   // AI assistant: active provider and per-provider model. API keys stay on the device.
   // navaid.ai.baseUrl.<provider> excluded — it decides where data is sent.
   // Per PROVIDER now, and still device-local: a synced proxy URL would carry a synced key to

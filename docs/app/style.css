@@ -1438,6 +1438,16 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 }
 .leaflet-control.edit-col-ctrl button svg { display: block; }
 .leaflet-control.edit-col-ctrl button.edit-col-on { background: var(--navaid-mapbtn-on); }
+/* Pilot button, on app open with no pilot name or licence yet: pulse five times to the toolbar's
+   selected blue so the pilot notices their details are unset. Removed on animationend (ui.js). */
+@keyframes edit-col-blink {
+  0%, 100% { background: var(--navaid-mapbtn-bg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+  50% { background: #1d6fe0; box-shadow: 0 0 0 4px rgba(31, 111, 224, 0.4), 0 2px 6px rgba(0, 0, 0, 0.35); }
+}
+.leaflet-control.edit-col-ctrl button.edit-col-blink { animation: edit-col-blink 0.55s ease-in-out 5; }
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-control.edit-col-ctrl button.edit-col-blink { animation: none; }
+}
 .leaflet-control.edit-col-ctrl button:disabled,
 .leaflet-control.edit-col-ctrl button.is-dim { opacity: 0.45; }
 /* Quick layers: the popover beside the column's Layers button, in the map buttons' own dark. */

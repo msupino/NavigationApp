@@ -14,7 +14,7 @@
 
 const PILOT_PREFIX = 'navaid.pilot.';
 const PILOT_FIELDS = ['licenceType', 'ratingNight', 'ratingIr', 'ratingMe', 'ratingUntil',
-  'medicalClass', 'medicalUntil', 'elpLevel', 'elpUntil', 'licenceUntil'];
+  'medicalClass', 'medicalUntil', 'elpLevel', 'elpUntil', 'licenceUntil', 'homeBase'];
 // Device-local: which items this device has already announced today.
 const PILOT_NOTIFIED_KEY = PILOT_PREFIX + 'notifiedOn';
 const PILOT_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -167,6 +167,22 @@ function openPilotSettings() {
     i.type = (opts && opts.type) || 'text'; i.id = id; i.value = value || '';
     if (opts && opts.inputMode) i.inputMode = opts.inputMode;
     i.dir = 'ltr';
+    // opts.strip: a global regex of characters to drop as they are typed or pasted -- the name is
+    // Latin-only and the licence is digits-only, because the flight-plan message carries neither
+    // Hebrew nor a lettered licence. Sanitise the stored value too, and keep the caret put.
+    const strip = opts && opts.strip;
+    if (strip) {
+      const clean = (s) => String(s).replace(strip, '');
+      if (clean(i.value) !== i.value) i.value = clean(i.value);
+      i.addEventListener('input', () => {
+        const before = i.value, caret = i.selectionStart;
+        const after = clean(before);
+        if (after === before) return;
+        const removedBeforeCaret = caret - clean(before.slice(0, caret)).length;
+        i.value = after;
+        try { i.setSelectionRange(caret - removedBeforeCaret, caret - removedBeforeCaret); } catch (e) { /* unsupported type */ }
+      });
+    }
     i.addEventListener('change', () => onSave(i.value.trim()));
     return i;
   };
@@ -182,12 +198,33 @@ function openPilotSettings() {
   const date = (field) => dateFieldShow(text('pilot-' + field, p[field], v => pilotWrite(field, PILOT_ISO_RE.test(v) ? v : ''), { type: 'date' }));
   const saveFpl = f => v => { try { if (v) localStorage.setItem(fplKey(f), v); else localStorage.removeItem(fplKey(f)); } catch (e) { /* storage off */ } };
 
-  row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic')));
-  row(S.fplLicense || 'License number', text('pilot-license', lsGetSafe(fplKey('license')), saveFpl('license'), { inputMode: 'numeric' }));
+  row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic'), { strip: /[^A-Za-z .'-]/g }));
+  row(S.fplLicense || 'License number', text('pilot-license', lsGetSafe(fplKey('license')), saveFpl('license'), { inputMode: 'numeric', strip: /[^0-9]/g }));
   // The flight plan's contact fields too (asked: "phone number used in flight plan submit can
   // also come from pilot info, and email"): one value, shown and edited in both places.
   row(S.fplCell || 'Mobile #', text('pilot-cell', lsGetSafe(fplKey('cell')), saveFpl('cell'), { type: 'tel', inputMode: 'tel' }));
   row(S.fplReplyTo || 'Your email (for the reply)', text('pilot-replyTo', lsGetSafe(fplKey('replyTo')), saveFpl('replyTo'), { type: 'email', inputMode: 'email' }));
+  // Home base: the pilot's usual departure. The route template chooser opens with this as its
+  // From (asked: "pilot can set home base ... used as the default source in template"), so the
+  // choices are only the airfields a template actually departs from -- not every field. Options
+  // load with the templates; a stored value no longer an origin stays selectable so it is not
+  // silently lost.
+  const L = (typeof window !== 'undefined' && window.__navLang) || 'en';
+  const homeSel = select('pilot-homeBase', 'homeBase', [['', S.pilotHomeBaseNone || '—']]);
+  row(S.pilotHomeBase || 'Home base', homeSel);
+  (async () => {
+    let origins = [];
+    try { origins = (typeof routeTemplateOrigins === 'function') ? await routeTemplateOrigins() : []; } catch (e) { /* templates offline */ }
+    const byIcao = new Map((Array.isArray(window.airfields) ? window.airfields : []).map(a => [a.name, a]));
+    const label = (code) => { const a = byIcao.get(code); const nm = a && (L === 'he' ? a.he : a.en); return code + (nm ? ' / ' + nm : ''); };
+    const opts = [['', S.pilotHomeBaseNone || '—']]
+      .concat(origins.map(c => [c, label(c)]).sort((x, y) => x[1].localeCompare(y[1], L)));
+    const cur = p.homeBase || '';
+    if (cur && !origins.includes(cur)) opts.push([cur, label(cur)]);   // keep a stored non-origin
+    homeSel.textContent = '';
+    for (const [v, t] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = t; homeSel.appendChild(o); }
+    homeSel.value = cur;
+  })();
   row(S.pilotInfoLicenceType || 'Licence type', select('pilot-licenceType', 'licenceType',
     [['', '—'], ['student', S.pilotInfoStudent || 'Student'], ['PPL', 'PPL'], ['CPL', 'CPL'], ['ATPL', 'ATPL']]));
   row(S.pilotInfoLicenceUntil || 'Licence valid until', date('licenceUntil'), 'licence');

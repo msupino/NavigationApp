@@ -1,0 +1,41 @@
+From f3eb7b3d73a0a7ee956c52535e9a9d7e8a276767 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Tue, 8 Dec 2026 13:55:36 +0000
+Subject: [PATCH] Pilot button blinks on open when name or licence is unset (EN
+ + HE)
+
+---
+ Flight-Plan-he.md | 2 ++
+ Flight-Plan.md    | 3 +++
+ 2 files changed, 5 insertions(+)
+
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index 618ce8e..9bfbacd 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -68,6 +68,8 @@
+ ושם הוא מסומן ב-**★**. שם הטייס מקבל **אותיות לטיניות בלבד** ומספר הרישיון **ספרות בלבד** — הודעת
+ תכנית הטיסה אינה נושאת עברית ולא רישיון עם אותיות.
+ 
++כשפותחים את היישום בלי שם ובלי מספר רישיון, כפתור **טייס** שבעמודת העריכה של המפה מהבהב כמה פעמים כדי להפנות אותך לכאן.
++
+ אותם תאריכים נבדקים גם בפתיחת האפליקציה (הודעה פעם ביום; הקשה עליה פותחת את פרטי הטייס),
+ ב[בדיקת מסלול](Route-Check-he), ב[הגשת תוכנית טיסה](Submit-Flight-Plan-he#לפני-השליחה) ובתחילת הקלטה.
+ שום דבר לא נחסם. ה־30 יום הם הכוונון <span dir="ltr"><code>pilotExpiryWarnDays</code></span>. הפרטים מסונכרנים
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index ce8f722..5b92119 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -67,6 +67,9 @@ Your **home base** (any Israeli airfield) sets the default **From** in the [rout
+ chooser, where it is marked with a **★**. The pilot name takes **Latin letters only** and the
+ licence number **digits only** — the flight-plan message carries neither Hebrew nor a lettered licence.
+ 
++When you open the app with neither a name nor a licence number set, the **Pilot** button on the
++map's edit column blinks a few times to point you here.
++
+ A **Pilot** button sits beside **Fuel check**. It judges the documents against the plan's
+ **departure date** (today when none is set): **Pilot ✓** when all are valid, an amber **⚠ Pilot**
+ when one expires within 30 days, red when one has expired by then. Open it for the list and an
+-- 
+2.43.0
+
