@@ -794,6 +794,7 @@ window.S = {
   pilotInfoBtn: 'פרטי טייס',
   pilotInfoBtnTitle: 'הרישיון, ההגדרים, התעודה הרפואית ורמת האנגלית שלך, עם תאריכי התוקף. מסומנים לפני שפג תוקפם',
   pilotInfoTitle: 'פרטי טייס',
+  pilotHomeBase: 'בסיס בית',
   pilotInfoLicenceType: 'סוג רישיון',
   pilotInfoStudent: 'חניך',
   pilotInfoLicenceUntil: 'רישיון בתוקף עד',

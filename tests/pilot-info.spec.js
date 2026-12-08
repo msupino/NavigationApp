@@ -103,6 +103,18 @@ test('pilot name keeps only Latin letters; license keeps only digits', async ({ 
   expect(await page.evaluate(() => localStorage.getItem('navaid.fpl.license'))).toBe('1234');
 });
 
+test('home base: the pilot sheet offers an airfield picker that saves', async ({ page }) => {
+  await boot(page);
+  await page.waitForFunction(() => Array.isArray(window.airfields) && airfields.length > 0);
+  await page.evaluate(() => document.getElementById('pilot-settings').click());
+  const m = page.locator('.pilot-settings-modal');
+  await expect(m).toBeVisible();
+  await expect(m.locator('#pilot-homeBase')).toHaveCount(1);
+  await m.locator('#pilot-homeBase').selectOption('LLIB');
+  await m.locator('#pilot-homeBase').dispatchEvent('change');
+  expect(await page.evaluate(() => localStorage.getItem('navaid.pilot.homeBase'))).toBe('LLIB');
+});
+
 test('Hebrew: the window speaks Hebrew', async ({ page }) => {
   await boot(page, { lang: 'he' });
   await page.evaluate(() => document.getElementById('pilot-settings').click());

@@ -3703,8 +3703,11 @@ function showRouteTemplatesModal() {
     const from = row(S.routeTemplateFrom || 'From', 'route-template-from');
     const to = row(S.routeTemplateTo || 'To', 'route-template-to');
     const via = row(S.routeTemplateVia || 'Via', 'route-template-via');
+    // The pilot's home base, marked with a star in the From list and used as its default below.
+    // Read through pilot.js's own accessor (not a raw key), so the key stays declared in one place.
+    const home = (typeof pilotRead === 'function' ? (pilotRead().homeBase || '') : '').toUpperCase();
     const origins = [...new Set(templates.map(t => ends(t).from))]
-      .map(c => ({ value: c, label: fieldName(c) })).sort(byName);
+      .map(c => ({ value: c, label: fieldName(c) + (c === home ? ' ★' : '') })).sort(byName);
     const pairTemplates = () => templates.filter(t => ends(t).from === from.sel.value && ends(t).to === to.sel.value);
     const refreshTo = () => {
       const dests = [...new Set(templates.filter(t => ends(t).from === from.sel.value).map(t => ends(t).to))]
@@ -3730,10 +3733,14 @@ function showRouteTemplatesModal() {
       to.sel.value = e.to; refreshVia();
       if (!via.sel.disabled) via.sel.value = t.id;
     };
+    // Home base (read above) is the default From when set and a template starts there (asked:
+    // "home base ... used as default source in template") -- it wins over the remembered last
+    // choice. Otherwise the last From/To/Via is restored, falling back to the first origin.
     let lastId = '';
     try { lastId = localStorage.getItem(LAST_KEY) || ''; } catch (e) { /* storage off */ }
     const last = templates.find(t => t.id === lastId);
-    if (last) setTo(last); else refreshTo();
+    if (home && origins.some(o => o.value === home)) { from.sel.value = home; refreshTo(); }
+    else if (last) setTo(last); else refreshTo();
     // The whole set, as the template id: what Build route and the details below read.
     const select = { get value() { return via.sel.value || (pairTemplates()[0] || {}).id; },
       focus() { from.sel.focus(); }, addEventListener(ev, fn) {

@@ -14,7 +14,7 @@
 
 const PILOT_PREFIX = 'navaid.pilot.';
 const PILOT_FIELDS = ['licenceType', 'ratingNight', 'ratingIr', 'ratingMe', 'ratingUntil',
-  'medicalClass', 'medicalUntil', 'elpLevel', 'elpUntil', 'licenceUntil'];
+  'medicalClass', 'medicalUntil', 'elpLevel', 'elpUntil', 'licenceUntil', 'homeBase'];
 // Device-local: which items this device has already announced today.
 const PILOT_NOTIFIED_KEY = PILOT_PREFIX + 'notifiedOn';
 const PILOT_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -204,6 +204,16 @@ function openPilotSettings() {
   // also come from pilot info, and email"): one value, shown and edited in both places.
   row(S.fplCell || 'Mobile #', text('pilot-cell', lsGetSafe(fplKey('cell')), saveFpl('cell'), { type: 'tel', inputMode: 'tel' }));
   row(S.fplReplyTo || 'Your email (for the reply)', text('pilot-replyTo', lsGetSafe(fplKey('replyTo')), saveFpl('replyTo'), { type: 'email', inputMode: 'email' }));
+  // Home base: the pilot's usual departure. Every Israeli airfield, by ICAO and name; the route
+  // template chooser opens with this as its From (asked: "pilot can set home base ... used as the
+  // default source in template"). Options are built from the loaded airfield set.
+  const L = (typeof window !== 'undefined' && window.__navLang) || 'en';
+  const homeOpts = [['', S.pilotHomeBaseNone || '—']].concat(
+    (Array.isArray(window.airfields) ? window.airfields : [])
+      .filter(a => a && a.name)
+      .map(a => [a.name, a.name + ((L === 'he' ? a.he : a.en) ? ' / ' + (L === 'he' ? a.he : a.en) : '')])
+      .sort((x, y) => x[1].localeCompare(y[1], L)));
+  row(S.pilotHomeBase || 'Home base', select('pilot-homeBase', 'homeBase', homeOpts));
   row(S.pilotInfoLicenceType || 'Licence type', select('pilot-licenceType', 'licenceType',
     [['', '—'], ['student', S.pilotInfoStudent || 'Student'], ['PPL', 'PPL'], ['CPL', 'CPL'], ['ATPL', 'ATPL']]));
   row(S.pilotInfoLicenceUntil || 'Licence valid until', date('licenceUntil'), 'licence');

@@ -74,6 +74,21 @@ test.describe('route templates', () => {
     }
   });
 
+  test('a set home base is the default From when the chooser opens', async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.clear(); sessionStorage.clear();
+        for (const s of ['build', 'view', 'display', 'charts', 'export', 'print', 'settings']) localStorage.setItem('navaid.sec.' + s, '1');
+        localStorage.setItem('navaid.pilot.homeBase', 'LLIB');   // a template origin
+      } catch (e) {}
+    });
+    await page.goto('?lang=en');
+    await page.waitForFunction(() => typeof showRouteTemplatesModal === 'function');
+    await page.locator('.tb-section[data-sec="charts"] #route-templates').click();
+    await expect(page.locator('.route-template-modal')).toBeVisible();
+    await expect(page.locator('.route-template-from')).toHaveValue('LLIB');
+  });
+
   test('From and To are separate lists, in order, with only the pairs that exist', async ({ page }) => {
     await boot(page);
     await page.locator('.tb-section[data-sec="charts"] #route-templates').click();
