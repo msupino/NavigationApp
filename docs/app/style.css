@@ -11429,3 +11429,26 @@ body.deck-on .fp-pilot-open { min-height: 44px; }
 .date-field.date-field-typing input[type="date"] { color: inherit; -webkit-text-fill-color: currentColor; }
 .date-field.date-field-typing input[type="date"]::-webkit-datetime-edit { opacity: 1; }
 .date-field.date-field-typing .date-field-shown { visibility: hidden; }
+
+/* === Shared form-field look ==========================================================
+   One look for every text-like form field across the app (reported: "look and feel should
+   be consistent"). The app already used the same colours in most windows (dark #2f2b2b /
+   #e8e8e8 / #443f3f, light #fff / #1f252c / #b8c0cc) but repeated them per window, so a
+   straggler like the Pilot window kept the browser's native field. These tokens + one
+   zero-specificity :where() base rule give every field the shared chrome by default; any
+   window with its own rule still overrides it (print tables, toolbar micro-inputs, the
+   transparent date overlay, etc. are unaffected because their rules have real specificity). */
+body { --nf-bg: #2f2b2b; --nf-text: #e8e8e8; --nf-border: #443f3f; --nf-radius: 4px; }
+body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="image"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+  select,
+  textarea
+) {
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  border: 1px solid var(--nf-border);
+  border-radius: var(--nf-radius);
+  box-sizing: border-box;
+  font: inherit;
+}
