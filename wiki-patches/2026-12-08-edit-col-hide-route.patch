@@ -1,6 +1,6 @@
-From 7092ce08d44eeb062823a9959a6b05fedd59e730 Mon Sep 17 00:00:00 2001
+From febb270f04cac34d3f88c4b2478f867af04e55ba Mon Sep 17 00:00:00 2001
 From: Marco <marco@supino.org>
-Date: Tue, 8 Dec 2026 07:27:49 +0000
+Date: Tue, 8 Dec 2026 07:30:30 +0000
 Subject: [PATCH] Edit column: a Hide route button between Fit and Pilot (EN +
  HE)
 
@@ -10,7 +10,7 @@ Subject: [PATCH] Edit column: a Hide route button between Fit and Pilot (EN +
  2 files changed, 9 insertions(+), 2 deletions(-)
 
 diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
-index 264e6c2..318a502 100644
+index 264e6c2..94ca9db 100644
 --- a/Phone-Layout-he.md
 +++ b/Phone-Layout-he.md
 @@ -60,12 +60,15 @@
@@ -18,7 +18,7 @@ index 264e6c2..318a502 100644
  
  למעלה משמאל, מתחת לרצועה: **בדיקת מסלול** (סימן ✓), ואחריו **הוסף ציון דרך**, **הוסף הערה**, **ביטול**
 -ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]") ו**פרטי טייס** (ראש וכתפיים), ככפתורים עגולים מזכוכית כהה
-+ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]"), **הסתר מסלול** (עין חצויה) ו**פרטי טייס** (ראש וכתפיים), ככפתורים עגולים מזכוכית כהה
++ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]"), **הסתר מסלול** (מסלול, ציוני דרך מחוברים בקטעים) ו**פרטי טייס** (ראש וכתפיים), ככפתורים עגולים מזכוכית כהה
  כמו עמודת הטיסה מימין.
  
  - **התאם** עושה מה שמקש **F** עושה במקלדת: מביא את מסגרת הדף שנבחרה (A4 / A3) למסך, או את
@@ -31,7 +31,7 @@ index 264e6c2..318a502 100644
    הרפואית ורמת האנגלית שלך, עם התאריך שעד אליו כל אחד בתוקף. זהו חלון הגדרות, תמיד זמין, ולכן אינו
    מעומעם או נעול בגלל המסלול.
 diff --git a/Phone-Layout.md b/Phone-Layout.md
-index 15b078b..8ccd9c8 100644
+index 15b078b..8e308b4 100644
 --- a/Phone-Layout.md
 +++ b/Phone-Layout.md
 @@ -63,13 +63,17 @@ green of a live fix.
@@ -39,7 +39,7 @@ index 15b078b..8ccd9c8 100644
  
  Top left, below the strip: **Route check** (a tick), then **Add waypoint**, **Add note**, **Undo**
 -and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame) and **Pilot details** (a
-+and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame), **Hide route** (an eye struck through) and **Pilot details** (a
++and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame), **Hide route** (a route, waypoints joined by legs) and **Pilot details** (a
  head-and-shoulders), as round dark-glass
  buttons like the in-flight column on the right.
  

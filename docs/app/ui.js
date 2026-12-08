@@ -1090,9 +1090,13 @@ const MAP_ICONS = {
   // Pilot details: a head and shoulders, the same outlined family. Opens Settings -> Pilot.
   pilotInfo: '<circle cx="12" cy="8" r="3.4" fill="currentColor" fill-opacity=".18"/>'
     + '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>',
-  // Hide route: an eye struck through -- what is drawn is not shown. Same outlined family.
-  hide: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="currentColor" fill-opacity=".18"/>'
-    + '<circle cx="12" cy="12" r="2.6"/><path d="M4 4 20 20"/>',
+  // Hide route: a route itself -- waypoints joined by legs. The lit state and title say whether
+  // it is hidden or shown; the icon names what the button acts on.
+  route: '<path d="M4 18.5 10 8.5 15 14 20 5.5"/>'
+    + '<circle cx="4" cy="18.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="10" cy="8.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="15" cy="14" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="20" cy="5.5" r="1.9" fill="currentColor" stroke="none"/>',
 };
 function setMapIcon(btn, name) {
   if (!btn || btn.dataset.icon === name) return;
@@ -1667,7 +1671,7 @@ editColCtrl.onAdd = function () {
     // Under Fit: hide everything the pilot drew (legs, waypoints, notes, labels) for a clean look
     // at the chart underneath, and show it again on a second tap. Lit while hiding; dim when there
     // is nothing drawn to hide (refreshRouteButtons).
-    ['edit-col-route', 'hide', 'tbRouteHideTitle', 'tbRouteHide'],
+    ['edit-col-route', 'route', 'tbRouteHideTitle', 'tbRouteHide'],
     // Under the route toggle: Pilot details (Settings -> Pilot), so the licence/medical/English
     // expiry dates are one tap from the map. A settings window, always usable -- never dimmed.
     ['edit-col-pilot', 'pilotInfo', 'pilotInfoBtnTitle', 'pilotInfoBtn'],
