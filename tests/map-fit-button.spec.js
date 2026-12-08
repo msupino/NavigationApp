@@ -23,7 +23,7 @@ test('the Fit button sits under Clear map, named, with the frame icon', async ({
   await boot(page);
   const ids = await page.evaluate(() => [...document.querySelectorAll('.edit-col-ctrl button')].map(b => b.id));
   // Fit sits under Clear map; the Pilot details button was added below Fit.
-  expect(ids.slice(-3)).toEqual(['edit-col-clear', 'edit-col-fit', 'edit-col-pilot']);
+  expect(ids.slice(-4)).toEqual(['edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
   await expect(page.locator('#edit-col-fit')).toHaveAttribute('aria-label', /Fit to screen/);
   await expect(page.locator('#edit-col-fit')).toHaveAttribute('data-icon', 'fitFrame');
 });

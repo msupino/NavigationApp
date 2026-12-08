@@ -1624,17 +1624,22 @@ function draw() {
   if (window.showNotam && Array.isArray(notams) && notams.length) drawNotams();
   if (window.showAirmet && typeof activeAirmets === 'function' && activeAirmets().length) drawAirmets();
   if (window.showSigmet && typeof activeSigmets === 'function' && activeSigmets().length) drawSigmets();
-  drawLegs();
-  drawClosedLegs();   // over the route line, under the waypoint discs
-  drawWaypoints();
-  // After the route and its discs, not before: drawn underneath, the line ran straight through
-  // the marker and a route shorter than the lead time hid it completely under the departure
-  // waypoint -- reported as "I still don't see the ATIS marker".
-  if (typeof drawAtisMarker === 'function') drawAtisMarker();
-  // NOTAM airport count badges on top of waypoints so a route waypoint on the
-  // field doesn't cover them (and they stay clickable).
-  if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
-  drawNotes();
+  // The edit column's hide-route toggle (window.routeHidden): skip everything the pilot drew --
+  // legs, waypoint discs, notes and the labels/kites those draws queue -- for a clean look at the
+  // chart underneath. The chart, airspace and overlays above stay. A transient peek, not persisted.
+  if (!window.routeHidden) {
+    drawLegs();
+    drawClosedLegs();   // over the route line, under the waypoint discs
+    drawWaypoints();
+    // After the route and its discs, not before: drawn underneath, the line ran straight through
+    // the marker and a route shorter than the lead time hid it completely under the departure
+    // waypoint -- reported as "I still don't see the ATIS marker".
+    if (typeof drawAtisMarker === 'function') drawAtisMarker();
+    // NOTAM airport count badges on top of waypoints so a route waypoint on the
+    // field doesn't cover them (and they stay clickable).
+    if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
+    drawNotes();
+  }
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
   if (window.showProfile) drawProfileMarkers();
   if (typeof drawTracks === 'function') drawTracks();       // saved-track overlays (flown lines)
