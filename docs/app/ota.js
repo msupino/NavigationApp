@@ -496,7 +496,8 @@
 
   // --- A new APK ----------------------------------------------------------------------------
   // Native changes (a plugin, a permission) cannot come over the air: they need the next APK.
-  // The releases are on GitHub (android-vX.Y.Z); the installed one says its own version. When a
+  // The releases are on GitHub (android-vX.Y.Z); the installed one says its own version -- unless
+  // Google Play installed it, which brings its own updates (below). When a
   // newer one is out, say so once and open its release page -- the browser downloads the APK
   // and Android's installer puts it over this one, keeping the data.
   const RELEASES = 'https://api.github.com/repos/msupino/NavigationApp/releases/latest';
@@ -524,6 +525,16 @@
     if (!app || typeof app.getInfo !== 'function') return '';
     try { const i = await app.getInfo(); return (i && i.version) || ''; } catch (e) { return ''; }
   }
+  // Who installed this app (InstallSource, a native plugin from the Play-era APK on). Google Play
+  // is 'com.android.vending'. '' when unknown -- an older APK without the plugin -- which keeps
+  // the GitHub check as it was for the APKs that were installed from GitHub.
+  async function installerPackage() {
+    const cap = window.Capacitor;
+    const src = cap && cap.Plugins && cap.Plugins.InstallSource;
+    if (!src || typeof src.get !== 'function') return '';
+    try { const r = await src.get(); return (r && typeof r.installer === 'string') ? r.installer : ''; } catch (e) { return ''; }
+  }
+  const PLAY_INSTALLER = 'com.android.vending';
   function openOutside(url) {
     // Capacitor hands a navigation to another host to the system (ACTION_VIEW): the browser
     // opens the release page and downloads the APK from there.
@@ -534,6 +545,11 @@
     const cap = window.Capacitor;
     const android = cap && typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android';
     if (!o.force && !(android && cap.isNativePlatform && cap.isNativePlatform())) return { offered: false, reason: 'not the Android app' };
+    // From Google Play, updates come through Play: never send its users to a GitHub APK (Play's
+    // policy forbids updating outside it, and a differently signed APK would not install anyway).
+    if ((o.installer !== undefined ? o.installer : await installerPackage()) === PLAY_INSTALLER) {
+      return { offered: false, reason: 'installed from Google Play' };
+    }
     const installed = o.installed || await installedApkVersion();
     const latest = o.latest || await latestApk();
     if (!installed || !latest || !/^https:\/\/github\.com\//.test(latest.url)) return { offered: false, reason: 'unknown' };
