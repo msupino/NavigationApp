@@ -1620,6 +1620,7 @@ function draw() {
   // Surface-wind barbs sit on top of the airfield triangles they belong to.
   if (typeof drawSurfaceWx === 'function') drawSurfaceWx();
   if (typeof drawAirfieldWind === 'function') drawAirfieldWind();
+  if (typeof drawAirfieldCeiling === 'function') drawAirfieldCeiling();
   drawVors();
   if (window.showNotam && Array.isArray(notams) && notams.length) drawNotams();
   if (window.showAirmet && typeof activeAirmets === 'function' && activeAirmets().length) drawAirmets();

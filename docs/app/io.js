@@ -4610,6 +4610,13 @@ function showFlightPlan() {
   destClosedEl.className = 'fp-dest-closed';
   destClosedEl.id = 'fp-dest-closed';
   destClosedEl.setAttribute('role', 'status');
+  // A WEATHER caution, kept apart from the red hours finding above: a route airfield whose cloud
+  // ceiling may be below CVFR minima at the time it is reached. An estimate (and it says so);
+  // amber, never the red of a field that is actually shut. Weather, not the field's hours.
+  const ceilingFindingEl = document.createElement('span');
+  ceilingFindingEl.className = 'fp-dest-closed fp-ceiling-finding';
+  ceilingFindingEl.id = 'fp-ceiling-finding';
+  ceilingFindingEl.setAttribute('role', 'status');
   // With "Times in UTC" on, the departure is shown and typed in UTC too -- the same clock as
   // every ETA beside it. Stored local either way (the filing dialog's clock).
   const pad2 = n => String(n).padStart(2, '0');
@@ -4883,7 +4890,7 @@ function showFlightPlan() {
   // Columns, the departure popover and last light share one row.
   const fpTools = document.createElement('div');
   fpTools.className = 'fp-tools';
-  fpTools.append(colWrap, whenWrap, lastLightShort, destClosedEl);
+  fpTools.append(colWrap, whenWrap, lastLightShort, destClosedEl, ceilingFindingEl);
   box.appendChild(fpTools);
 
   const scrollArea = document.createElement('div');
@@ -5448,7 +5455,34 @@ function showFlightPlan() {
   }
   // The published-hours finding of the last refresh, for Submit to ask about ('' when none).
   let hoursProblem = '';
+  // Weather ceiling finding: a route airfield whose cloud ceiling may be below CVFR minima at the
+  // time it is reached -- the departure at the ETD, the destination at the arrival. Amber, kept
+  // apart from the red "outside its hours" finding. The verdict and its wording live in the
+  // deferred ceiling layer (fplFindingText); here we only pick the waypoints and set the element.
+  // The store is that layer's; with the layer off it is filled once on demand.
+  let ceilingFetchKicked = false;
+  function updateCeilingFinding(dep, arrival, firstVisible, lastVisible) {
+    const ac = window.NavAid && window.NavAid.afCeiling;
+    if (!ac || !ac.fplFindingText || typeof airfieldAtWaypoint !== 'function') { ceilingFindingEl.textContent = ''; return; }
+    const entry = (idx, whenMs) => {
+      const wp = state.waypoints[idx];
+      const af = wp ? airfieldAtWaypoint(wp) : null;
+      return af ? { label: wpLabel(idx), af, whenMs } : null;
+    };
+    const depIdx = Number.isInteger(firstVisible) ? firstVisible : 0;
+    const destIdx = lastVisible >= 0 ? lastVisible + 1 : state.waypoints.length - 1;
+    const entries = [entry(depIdx, dep ? +dep : Date.now()), entry(destIdx, arrival ? +arrival : null)].filter(Boolean);
+    ceilingFindingEl.textContent = ac.fplFindingText(entries);
+    // Layer never switched on this session: fetch once (every field, one request); the redraw it
+    // triggers re-runs this with the data in.
+    if (!ac._store() && !ceilingFetchKicked) {
+      ceilingFetchKicked = true;
+      Promise.resolve(ac.enable()).catch(() => { /* leave the finding blank */ });
+    }
+  }
+
   function refreshWhen(etd, dep, zulu, lastVisible, arrival, firstVisible) {
+    updateCeilingFinding(dep, arrival, firstVisible, lastVisible);
     // The filing dialog may have set the departure under the open panel.
     if (etd && document.activeElement !== etdDate && !etdPicker.el.contains(document.activeElement)) {
       showEtd(etd, zulu);

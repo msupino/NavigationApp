@@ -4386,6 +4386,9 @@ body.theme-light .fp-last-light.fp-last-light-closed { color: #b3261e; }
 .fp-dest-closed { font-size: 13px; }
 .fp-dest-closed::before { content: '\26A0  '; }
 .flight-table td.fp-eta-closed::after { content: ' \26A0'; }
+/* Ceiling is a WEATHER caution (amber, an estimate), not the red of a field shut by its hours. */
+.fp-dest-closed.fp-ceiling-finding { color: #ffcc80; font-weight: 600; }
+body.theme-light .fp-dest-closed.fp-ceiling-finding { color: #8a5300; }
 body.theme-light .fp-when-fields input { color: #1f252c; background: #fff; border-color: #b8c0cc; }
 body.theme-light .fp-last-light,
 body.theme-light .fp-last-light-short { color: #4a5360; }
