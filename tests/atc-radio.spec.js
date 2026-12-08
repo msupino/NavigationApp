@@ -112,3 +112,39 @@ test('the tuning panel\'s switch shows and hides the button at once', async ({ p
   await flip(false);
   await expect(page.locator('#tool-atc-radio')).toBeHidden();
 });
+
+test('with the InAppBrowser plugin, ATC-IL opens as a top-level native page, not the iframe', async ({ page }) => {
+  // A top-level page makes the WebView send Sec-Fetch-Dest: document, not iframe.
+  await page.addInitScript(() => {
+    window.__iab = { opened: [], closed: 0, listeners: {} };
+    window.Capacitor = {
+      isNativePlatform: () => true,
+      isPluginAvailable: (n) => n === 'InAppBrowser',
+      Plugins: {
+        InAppBrowser: {
+          openInWebView: async (m) => { window.__iab.opened.push(m); },
+          close: async () => { window.__iab.closed++; },
+          addListener: (ev, fn) => { window.__iab.listeners[ev] = fn; return { remove() {} }; },
+        },
+      },
+    };
+  });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => !!(window.atcRadio && document.getElementById('tool-atc-radio')));
+  await enableNativeEmbed(page);
+  await page.locator('#tool-atc-radio').click();
+  const opened = await page.evaluate(() => window.__iab.opened);
+  expect(opened).toHaveLength(1);
+  expect(opened[0].url).toBe('https://www.atc-il.live/');
+  expect(opened[0].options.android.pauseMedia).toBe(false);
+  await expect(page.locator('#atc-modal')).toHaveClass(/hidden/);
+  await expect(page.locator('#atc-il-frame')).toHaveAttribute('src', 'about:blank');
+  await expect(page.locator('#tool-atc-radio')).toHaveAttribute('aria-pressed', 'true');
+  // Closing the native view resets the button.
+  await page.evaluate(() => window.__iab.listeners.browserClosed());
+  await expect(page.locator('#tool-atc-radio')).toHaveAttribute('aria-pressed', 'false');
+  // Turning the feature off closes an open native view.
+  await page.locator('#tool-atc-radio').click();
+  await page.evaluate(() => { NavAid.tuning.featureAtcIlEmbed = false; refreshAtcRadioFeature(); });
+  expect(await page.evaluate(() => window.__iab.closed)).toBe(1);
+});

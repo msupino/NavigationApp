@@ -68,6 +68,8 @@ const expectedIosPlugins = [
   '@capacitor/device',
   '@capacitor/haptics',
   '@capacitor/status-bar',
+  // ATC-IL radio opens as a top-level page in a native WebView (atc-radio.js).
+  '@capacitor/inappbrowser',
 ];
 if (JSON.stringify(config.ios?.includePlugins) !== JSON.stringify(expectedIosPlugins)) {
   fail('iOS plugin allowlist must exclude Android-only background geolocation');
