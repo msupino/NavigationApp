@@ -108,7 +108,7 @@ for (const [name, size, phoneLayout, lang] of [['phone', { width: 390, height: 8
         box.r = box.l + parseFloat(spot.style.width); box.b = box.t + parseFloat(spot.style.height);
         const inside = (sel) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return null;
           const r = e.getBoundingClientRect(); return r.left >= box.l - 4 && r.right <= box.r + 4 && r.top >= box.t - 4 && r.bottom <= box.b + 4; };   // the spot stops just inside the screen edge
-        res.lit[keys[k]] = { fit: inside('#edit-col-fit'), zoom: inside('.leaflet-control-zoom'), lang: inside('.deck-strip-lang'),
+        res.lit[keys[k]] = { fit: inside('#edit-col-fit'), pilot: inside('#edit-col-pilot'), zoom: inside('.leaflet-control-zoom'), lang: inside('.deck-strip-lang'),
           plan: inside('.deck-btn-plan'), record: inside('.deck-btn-record'), legend: inside('.map-legend'), toolbar: inside('#toolbar'),
           legendBtn: inside('#legend-toggle'), routeTotals: inside('#route-summary'), dial: inside('.rotate-ctrl'),
           text: document.querySelector('#map-tour .tour-text').textContent };
@@ -127,6 +127,8 @@ for (const [name, size, phoneLayout, lang] of [['phone', { width: 390, height: 8
       expect(out.lit.Legend.text).toMatch(/legs, distance, time and fuel/);
     }
     expect(out.lit.Edit.fit).toBe(true);
+    // The Pilot details button joins the Edit step (no new step), lit with the column.
+    expect(out.lit.Edit.pilot).toBe(true);
     // Fit is named in words now, not drawn as "[ ]" (UI review: a bracket pair is not an icon).
     expect(out.lit.Edit.text).not.toContain('[ ]');
     expect(out.lit.Edit.text).toMatch(/Fit|התאם למסך/);

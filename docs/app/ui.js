@@ -1087,6 +1087,9 @@ const MAP_ICONS = {
   fitFrame: '<rect x="8" y="8" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".18" stroke="none"/>'
     + '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9'
     + 'M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
+  // Pilot details: a head and shoulders, the same outlined family. Opens Settings -> Pilot.
+  pilotInfo: '<circle cx="12" cy="8" r="3.4" fill="currentColor" fill-opacity=".18"/>'
+    + '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>',
 };
 function setMapIcon(btn, name) {
   if (!btn || btn.dataset.icon === name) return;
@@ -1658,6 +1661,9 @@ editColCtrl.onAdd = function () {
     // Last, under Clear map: the F key's fit, for a phone that has no F key. The selected page
     // frame to the screen, or the route when no page is selected (fitToScreen).
     ['edit-col-fit', 'fitFrame', 'tbFitTitle', 'tbFit'],
+    // Under Fit: Pilot details (Settings -> Pilot), so the licence/medical/English expiry dates
+    // are one tap from the map. A settings window, always usable -- never dimmed or locked.
+    ['edit-col-pilot', 'pilotInfo', 'pilotInfoBtnTitle', 'pilotInfoBtn'],
   ];
   // Handlers are attached HERE, on every build: Leaflet rebuilds a control when it moves corner
   // (placeEditColumn: top right on a Hebrew desktop), and buttons wired once by id after the
@@ -1670,6 +1676,7 @@ editColCtrl.onAdd = function () {
     'edit-col-undo': () => document.getElementById('undo').click(),
     'edit-col-clear': () => document.getElementById('clear').click(),
     'edit-col-fit': () => { if (typeof fitToScreen === 'function') fitToScreen(); },
+    'edit-col-pilot': () => { if (typeof window.openPilotSettings === 'function') window.openPilotSettings(); },
   };
   for (const [id, icon, titleKey, nameKey] of items) {
     const b = document.createElement('button');
