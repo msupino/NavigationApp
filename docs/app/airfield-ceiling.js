@@ -1,0 +1,261 @@
+// Airfield cloud ceiling + a plain-language VFR look.
+//
+// The surface-wind layer draws what the windsock will do on arrival; this draws the other
+// number that decides a VFR arrival: how low the cloud is, and whether that still allows
+// CVFR. For each airfield it resolves a ceiling two ways -- the lowest BKN/OVC base from a
+// real METAR at the five fields that publish one (labelled "reported"), and an Open-Meteo
+// forecast estimate everywhere else (labelled "estimated", every time) -- then reads it
+// against the CVFR rule the route check already encodes: 1,000 ft of clearance under a lid.
+//
+// The estimate is the SAME helper the route-check cloud-base finding uses
+// (routeCheckCloudBaseAglFt + ROUTE_CHECK_CEILING_COVER_PCT), so a field's dot cannot
+// disagree with the route's own cloud finding. One batched request covers every field, and
+// the shared look-ahead slider re-samples what was fetched without touching the network.
+//
+// This is WEATHER suitability only. Whether a field is actually open is its published hours
+// and its NOTAMs -- both already in the app, and deliberately not folded in here: "the
+// weather is below CVFR minima" and "the field is closed" are different claims.
+(function () {
+  'use strict';
+  const NS = (window.NavAid = window.NavAid || {});
+
+  const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))
+    ? null : Number(v));
+  const tn = (k, d) => {
+    if (typeof tune !== 'function') return d;
+    const v = tune(k);
+    return v === undefined || v === null ? d : v;
+  };
+  const fieldKey = (af) => (af && (af.name || af.en || (af.lat + ',' + af.lng))) || '';
+
+  // --- cover threshold --------------------------------------------------------
+  // A ceiling is a LID: BKN or OVC. Few and scattered are not. The estimate has only a low-
+  // cloud-cover percentage, so the same percentage the route check calls a ceiling is the
+  // one used here, so the two never split on what counts as a lid.
+  function ceilingCoverPct() {
+    return tn('afCeilingCoverPct',
+      (typeof ROUTE_CHECK_CEILING_COVER_PCT === 'number') ? ROUTE_CHECK_CEILING_COVER_PCT : 62);
+  }
+
+  // --- the VFR look -----------------------------------------------------------
+  // From a resolved ceiling to one of four words. No cloud lid (cover below BKN) is fine for
+  // VFR whatever the base; a lid is judged against the CVFR rule, in tunable bands. Nothing
+  // resolved is "nodata", never a false green.
+  function look(res) {
+    if (!res) return 'nodata';
+    if (res.noCeiling) return 'ok';
+    const c = num(res.ceilingFtAgl);
+    if (c === null) return 'nodata';
+    if (c >= tn('afCeilingOkFtAgl', 1500)) return 'ok';
+    if (c >= tn('afCeilingMarginFtAgl', 1000)) return 'marginal';
+    return 'below';
+  }
+
+  // --- fetch (one batched request for every field) ----------------------------
+  const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
+  let store = null;          // { times:[ms], keys:[], temp:[[]], dew:[[]], cover:[[]] }
+  let inflight = null;
+
+  function dedupe(afs) {
+    const keys = [], use = [];
+    for (const af of (afs || [])) {
+      if (!af || !Number.isFinite(af.lat) || !Number.isFinite(af.lng)) continue;
+      const k = fieldKey(af);
+      if (keys.indexOf(k) >= 0) continue;
+      keys.push(k); use.push(af);
+    }
+    return { keys, use };
+  }
+
+  function fetchCeilings(afs, opts) {
+    if (inflight) return inflight;
+    const o = opts || {};
+    const doFetch = o.fetch || (typeof fetch === 'function' ? fetch : null);
+    const { keys, use } = dedupe(afs);
+    if (!doFetch || !use.length) return Promise.resolve(null);
+    const lat = use.map(a => a.lat.toFixed(3)).join(',');
+    const lng = use.map(a => a.lng.toFixed(3)).join(',');
+    const url = OPEN_METEO + '?latitude=' + lat + '&longitude=' + lng
+      + '&hourly=temperature_2m,dew_point_2m,cloud_cover_low&timezone=UTC&forecast_days=2';
+    inflight = (async () => {
+      try {
+        const r = await doFetch(url);
+        if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status));
+        const j = await r.json();
+        const locs = Array.isArray(j) ? j : [j];
+        const h0 = locs[0] && locs[0].hourly;
+        const times = (h0 && h0.time) || [];
+        if (!times.length) throw new Error('no hourly data');
+        const ms = times.map(t => Date.parse(String(t).length <= 16 ? t + ':00Z' : t));
+        const temp = [], dew = [], cover = [];
+        for (let i = 0; i < use.length; i++) {
+          const h = (locs[i] && locs[i].hourly) || {};
+          temp.push((h.temperature_2m || []).map(num));
+          dew.push((h.dew_point_2m || []).map(num));
+          cover.push((h.cloud_cover_low || []).map(num));
+        }
+        store = { at: Date.now(), times: ms, keys, temp, dew, cover };
+        return store;
+      } catch (e) {
+        return null;
+      } finally {
+        inflight = null;
+      }
+    })();
+    return inflight;
+  }
+
+  // --- observed ceiling (the five METAR fields) -------------------------------
+  // The lowest BKN/OVC base from the field's own report, while that report is current. A
+  // measurement beats a model, and says so: the inspector and the dot both key off `observed`.
+  let obs = null;            // ICAO -> { ceilingFtAgl|null, noCeiling, at }
+  async function loadObserved(opts) {
+    const o = opts || {};
+    const load = o.loadWxFile || (typeof loadWxFile === 'function' ? loadWxFile : null);
+    if (!load) { obs = obs || {}; return obs; }
+    try {
+      const file = await load();
+      const out = {};
+      for (const icao of Object.keys((file && file.stations) || {})) {
+        const m = file.stations[icao] && file.stations[icao].metar;
+        if (!m || !Array.isArray(m.clouds)) continue;
+        const ceil = (typeof routeCheckCeilingFt === 'function') ? routeCheckCeilingFt(m.clouds) : null;
+        const at = (typeof wxIssuedAt === 'function') ? wxIssuedAt(m) : null;
+        out[icao.toUpperCase()] = {
+          ceilingFtAgl: Number.isFinite(ceil) ? ceil : null,
+          noCeiling: !Number.isFinite(ceil),       // a report with no BKN/OVC layer = no lid
+          at,
+        };
+      }
+      obs = out;
+    } catch (e) { obs = obs || {}; }
+    return obs;
+  }
+  function observedFor(af) {
+    const icao = String((af && af.name) || '').toUpperCase();
+    const o = obs && obs[icao];
+    if (!o) return null;
+    const maxAge = tn('afCeilingObsMaxAgeMin', 0) || tn('wxStaleAfterMin', 75);
+    if (o.at !== null && o.at !== undefined && Date.now() - o.at > maxAge * 60e3) return null;
+    return o;
+  }
+
+  // --- sampling by look-ahead -------------------------------------------------
+  function sampleAt(idx, hoursAhead, nowMs) {
+    if (!store || !store.times.length) return null;
+    const want = (Number.isFinite(nowMs) ? nowMs : Date.now()) + (Number(hoursAhead) || 0) * 3600e3;
+    let best = -1, bestGap = Infinity;
+    for (let i = 0; i < store.times.length; i++) {
+      const gap = Math.abs(store.times[i] - want);
+      if (gap < bestGap) { best = i; bestGap = gap; }
+    }
+    if (best < 0 || bestGap > tn('afCeilingSampleToleranceMin', 90) * 60e3) return null;
+    const t = store.temp[idx] && store.temp[idx][best];
+    const d = store.dew[idx] && store.dew[idx][best];
+    const c = store.cover[idx] && store.cover[idx][best];
+    if (!Number.isFinite(t) || !Number.isFinite(d)) return null;
+    return { t: store.times[best], tempC: t, dewC: d, coverPct: Number.isFinite(c) ? c : null };
+  }
+
+  // The estimate: a cloud BASE from the temperature/dew-point spread (the route check's own
+  // helper), counted as a ceiling only when the low cloud is broken or worse. Below that it is
+  // not a lid -- VFR has a way through -- so there is no ceiling to judge.
+  function estimateFrom(s) {
+    if (!s) return null;
+    const baseAgl = (typeof routeCheckCloudBaseAglFt === 'function')
+      ? routeCheckCloudBaseAglFt(s.tempC, s.dewC) : null;
+    const isLid = Number.isFinite(s.coverPct) && s.coverPct >= ceilingCoverPct();
+    return {
+      estimated: true, observed: false,
+      coverPct: Number.isFinite(s.coverPct) ? Math.round(s.coverPct) : null,
+      noCeiling: !isLid,
+      ceilingFtAgl: isLid && Number.isFinite(baseAgl) ? baseAgl : null,
+      t: s.t,
+    };
+  }
+
+  // What to show for one field at one look-ahead: its own report at live when current, the
+  // estimate otherwise. The resolved object is what `look`, the dot and the inspector all read.
+  function resolvedFor(af, hoursAhead, nowMs) {
+    const hrs = Number(hoursAhead) || 0;
+    if (hrs === 0) {
+      const o = observedFor(af);
+      if (o) return { observed: true, estimated: false, noCeiling: !!o.noCeiling, ceilingFtAgl: o.ceilingFtAgl, t: o.at };
+    }
+    const i = store ? store.keys.indexOf(fieldKey(af)) : -1;
+    if (i < 0) return null;
+    return estimateFrom(sampleAt(i, hrs, nowMs));
+  }
+
+  function lookaheadHours() {
+    const el = document.getElementById('airfield-ceiling-time');
+    return el ? (parseInt(el.value, 10) || 0) : 0;
+  }
+
+  // --- rendering --------------------------------------------------------------
+  // A small disc at each field, green/amber/red for the three looks (grey ring for no data),
+  // on the overlay canvas through the same proj() as the airfield triangles.
+  const DOT_COLORS = {
+    ok: () => tn('afCeilingDotOk', '#2e9b4f'),
+    marginal: () => tn('afCeilingDotMarginal', '#d9951f'),
+    below: () => tn('afCeilingDotBelow', '#cc3b36'),
+    nodata: () => tn('afCeilingDotNoData', '#8a8a8a'),
+  };
+  function drawAirfieldCeiling() {
+    if (!window.showAirfieldCeiling) return;
+    if (typeof airfields === 'undefined' || !airfields || !airfields.length) return;
+    if (typeof octx === 'undefined' || !octx || typeof proj !== 'function') return;
+    const zoom = (typeof map !== 'undefined' && map.getZoom) ? map.getZoom() : 99;
+    if (zoom < tn('afCeilingMinZoom', 8)) return;
+    const hrs = lookaheadHours();
+    const r = tn('afCeilingDotRadiusPx', 4);
+    const off = tn('afCeilingDotOffsetPx', 11);     // beside the triangle, clear of the wind barb
+    octx.save();
+    for (const af of airfields) {
+      const res = resolvedFor(af, hrs);
+      const kind = look(res);
+      const p = proj(af);
+      const x = p.x - off, y = p.y - off;
+      octx.beginPath();
+      octx.arc(x, y, r + 1.4, 0, Math.PI * 2);        // halo, like every symbol on this chart
+      octx.fillStyle = tn('overlayLabelHaloColor', '#ffffff');
+      octx.fill();
+      octx.beginPath();
+      octx.arc(x, y, r, 0, Math.PI * 2);
+      if (kind === 'nodata') {
+        octx.fillStyle = tn('overlayLabelHaloColor', '#ffffff');
+        octx.fill();
+        octx.lineWidth = 1.4; octx.strokeStyle = DOT_COLORS.nodata();
+        octx.stroke();
+      } else {
+        octx.fillStyle = DOT_COLORS[kind]();
+        octx.fill();
+      }
+    }
+    octx.restore();
+  }
+
+  async function enable(opts) {
+    const list = (typeof airfields !== 'undefined' && airfields) || [];
+    const [got] = await Promise.all([fetchCeilings(list, opts), loadObserved(opts)]);
+    if (typeof draw === 'function') draw();
+    return !!got;
+  }
+  function clear() { store = null; obs = null; }
+
+  NS.afCeiling = {
+    look,
+    ceilingCoverPct,
+    fetchCeilings,
+    loadObserved,
+    observedFor,
+    sampleAt,
+    estimateFrom,
+    resolvedFor,
+    lookaheadHours,
+    enable,
+    clear,
+    _store: () => store,
+  };
+  window.drawAirfieldCeiling = drawAirfieldCeiling;
+}());
