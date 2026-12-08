@@ -11389,7 +11389,9 @@ body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale
 .pilot-field { display: contents; }
 .pilot-field-k { font-size: 13px; }
 .pilot-settings-body input[type="text"], .pilot-settings-body input[type="date"], .pilot-settings-body input[type="tel"], .pilot-settings-body input[type="email"], .pilot-settings-body select { min-height: 32px; font-size: 14px; box-sizing: border-box; width: 100%; }
-body.deck-on .pilot-settings-body input, body.deck-on .pilot-settings-body select { min-height: 44px; }
+/* Match the sibling Aircraft settings window (.ac-settings-body, 40 px) rather than the 44 px
+   touch default: the taller inputs made this list-heavy window look oversized (reported). */
+body.deck-on .pilot-settings-body input, body.deck-on .pilot-settings-body select { min-height: 40px; }
 /* A phone: the label column gives way so a date (dd/mm/yyyy and its picker) is never cut. */
 @media (max-width: 520px) { .pilot-settings-body { grid-template-columns: minmax(0, 1fr) minmax(10.5em, 1.2fr) auto; gap: 8px 6px; } .pilot-field-k { font-size: 12px; } }
 .pilot-ratings { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -11466,3 +11468,26 @@ body.deck-on .fp-pilot-open { min-height: 44px; }
    target: for a checkbox that target is the label ROW, not the box (tests/phone-touch-targets
    measures the row). Without this the deck's min-height turned the box into a tall rectangle. */
 input[type="checkbox"] { width: 18px !important; height: 18px !important; min-width: 0 !important; min-height: 0 !important; }
+
+/* === Shared form-field look ==========================================================
+   One look for every text-like form field across the app (reported: "look and feel should
+   be consistent"). The app already used the same colours in most windows (dark #2f2b2b /
+   #e8e8e8 / #443f3f, light #fff / #1f252c / #b8c0cc) but repeated them per window, so a
+   straggler like the Pilot window kept the browser's native field. These tokens + one
+   zero-specificity :where() base rule give every field the shared chrome by default; any
+   window with its own rule still overrides it (print tables, toolbar micro-inputs, the
+   transparent date overlay, etc. are unaffected because their rules have real specificity). */
+body { --nf-bg: #2f2b2b; --nf-text: #e8e8e8; --nf-border: #443f3f; --nf-radius: 4px; }
+body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="image"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+  select,
+  textarea
+) {
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  border: 1px solid var(--nf-border);
+  border-radius: var(--nf-radius);
+  box-sizing: border-box;
+  font: inherit;
+}
