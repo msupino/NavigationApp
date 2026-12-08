@@ -3464,6 +3464,13 @@ async function loadRouteTemplates() {
   return routeTemplates;
 }
 
+// The airfields a template departs from -- the only sensible home-base choices, since a home base
+// is used as the template chooser's default From. Loads the templates if needed. (pilot.js.)
+window.routeTemplateOrigins = async function routeTemplateOrigins() {
+  const list = await loadRouteTemplates();
+  return [...new Set((list || []).map(t => t && t.waypoints && t.waypoints[0]).filter(Boolean))];
+};
+
 function routeTemplateLeg(templateLeg, speed) {
   const hasExplicitAltitudes = templateLeg && typeof templateLeg === 'object' &&
     Object.prototype.hasOwnProperty.call(templateLeg, 'inboundAltitude') &&

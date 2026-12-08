@@ -204,16 +204,27 @@ function openPilotSettings() {
   // also come from pilot info, and email"): one value, shown and edited in both places.
   row(S.fplCell || 'Mobile #', text('pilot-cell', lsGetSafe(fplKey('cell')), saveFpl('cell'), { type: 'tel', inputMode: 'tel' }));
   row(S.fplReplyTo || 'Your email (for the reply)', text('pilot-replyTo', lsGetSafe(fplKey('replyTo')), saveFpl('replyTo'), { type: 'email', inputMode: 'email' }));
-  // Home base: the pilot's usual departure. Every Israeli airfield, by ICAO and name; the route
-  // template chooser opens with this as its From (asked: "pilot can set home base ... used as the
-  // default source in template"). Options are built from the loaded airfield set.
+  // Home base: the pilot's usual departure. The route template chooser opens with this as its
+  // From (asked: "pilot can set home base ... used as the default source in template"), so the
+  // choices are only the airfields a template actually departs from -- not every field. Options
+  // load with the templates; a stored value no longer an origin stays selectable so it is not
+  // silently lost.
   const L = (typeof window !== 'undefined' && window.__navLang) || 'en';
-  const homeOpts = [['', S.pilotHomeBaseNone || '—']].concat(
-    (Array.isArray(window.airfields) ? window.airfields : [])
-      .filter(a => a && a.name)
-      .map(a => [a.name, a.name + ((L === 'he' ? a.he : a.en) ? ' / ' + (L === 'he' ? a.he : a.en) : '')])
-      .sort((x, y) => x[1].localeCompare(y[1], L)));
-  row(S.pilotHomeBase || 'Home base', select('pilot-homeBase', 'homeBase', homeOpts));
+  const homeSel = select('pilot-homeBase', 'homeBase', [['', S.pilotHomeBaseNone || '—']]);
+  row(S.pilotHomeBase || 'Home base', homeSel);
+  (async () => {
+    let origins = [];
+    try { origins = (typeof routeTemplateOrigins === 'function') ? await routeTemplateOrigins() : []; } catch (e) { /* templates offline */ }
+    const byIcao = new Map((Array.isArray(window.airfields) ? window.airfields : []).map(a => [a.name, a]));
+    const label = (code) => { const a = byIcao.get(code); const nm = a && (L === 'he' ? a.he : a.en); return code + (nm ? ' / ' + nm : ''); };
+    const opts = [['', S.pilotHomeBaseNone || '—']]
+      .concat(origins.map(c => [c, label(c)]).sort((x, y) => x[1].localeCompare(y[1], L)));
+    const cur = p.homeBase || '';
+    if (cur && !origins.includes(cur)) opts.push([cur, label(cur)]);   // keep a stored non-origin
+    homeSel.textContent = '';
+    for (const [v, t] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = t; homeSel.appendChild(o); }
+    homeSel.value = cur;
+  })();
   row(S.pilotInfoLicenceType || 'Licence type', select('pilot-licenceType', 'licenceType',
     [['', '—'], ['student', S.pilotInfoStudent || 'Student'], ['PPL', 'PPL'], ['CPL', 'CPL'], ['ATPL', 'ATPL']]));
   row(S.pilotInfoLicenceUntil || 'Licence valid until', date('licenceUntil'), 'licence');

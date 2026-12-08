@@ -110,6 +110,10 @@ test('home base: the pilot sheet offers an airfield picker that saves', async ({
   const m = page.locator('.pilot-settings-modal');
   await expect(m).toBeVisible();
   await expect(m.locator('#pilot-homeBase')).toHaveCount(1);
+  // Options load with the templates (only airfields a template departs from).
+  await expect(m.locator('#pilot-homeBase option[value="LLIB"]')).toHaveCount(1);
+  // A field with no template starting there is not offered.
+  await expect(m.locator('#pilot-homeBase option[value="LLBG"]')).toHaveCount(0);
   await m.locator('#pilot-homeBase').selectOption('LLIB');
   await m.locator('#pilot-homeBase').dispatchEvent('change');
   expect(await page.evaluate(() => localStorage.getItem('navaid.pilot.homeBase'))).toBe('LLIB');
