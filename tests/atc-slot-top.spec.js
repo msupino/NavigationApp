@@ -45,10 +45,12 @@ test('ATC off: its empty slot goes to the top, and voice stays in the column abo
   }
 });
 
-test('ATC on: the button keeps its place under the ruler', async ({ browser }) => {
+test('ATC on: the button sits at the top of the column, above voice (so turning it on does not push the others up)', async ({ browser }) => {
   const { ctx, page } = await boot(browser, { h: 844, atc: true });
   const g = await geo(page);
-  expect(g.atc.left).toBe(g.measure.left);
-  expect(g.atc.top).toBeGreaterThanOrEqual(g.measure.bottom);
+  // Same column as the rest...
+  expect(g.atc.left).toBe(g.voice.left);
+  // ...and at the very top: above the voice button, which heads the rest of the column.
+  expect(g.atc.bottom).toBeLessThanOrEqual(g.voice.top);
   await ctx.close();
 });
