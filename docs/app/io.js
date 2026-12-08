@@ -5479,7 +5479,7 @@ function showFlightPlan() {
       if (seen.has(key)) return;
       seen.add(key);
       const res = atField(af, whenMs);
-      const kind = ac.look(res);
+      const kind = ac.look(res, af);
       if (kind !== 'below' && kind !== 'marginal') return;
       const src = res && res.observed ? (S.afCeilingReported || 'reported') : (S.afCeilingFplEst || 'est.');
       const phrase = kind === 'below'

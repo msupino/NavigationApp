@@ -37,15 +37,37 @@
       (typeof ROUTE_CHECK_CEILING_COVER_PCT === 'number') ? ROUTE_CHECK_CEILING_COVER_PCT : 62);
   }
 
+  // Does this field sit in a control zone? CTR fields carry a stricter cloud rule (below). The
+  // list is the app's own CTR boundary data (data/ctr-boundaries.json), keyed by ICAO; never a
+  // second copy here. Not yet loaded: kick the load and answer "no CTR" for now -- the redraw
+  // that the load schedules re-runs the look with the real answer.
+  function fieldHasCtr(af) {
+    const icao = String((af && af.name) || '').toUpperCase();
+    if (typeof ctrBoundaries === 'object' && ctrBoundaries) return !!ctrBoundaries[icao];
+    if (typeof loadCtrBoundaries === 'function') loadCtrBoundaries();
+    return false;
+  }
+
   // --- the VFR look -----------------------------------------------------------
   // From a resolved ceiling to one of four words. No cloud lid (cover below BKN) is fine for
-  // VFR whatever the base; a lid is judged against the CVFR rule, in tunable bands. Nothing
-  // resolved is "nodata", never a false green.
-  function look(res) {
+  // VFR whatever the base; a lid is judged against the rule that applies to the field, in
+  // tunable bands. Nothing resolved is "nodata", never a false green.
+  //
+  // Inside a CONTROL ZONE the AIP is stricter and citable: ENR 1.2 1.2 bars a VFR take-off,
+  // landing or circuit at a CTR aerodrome when the ceiling is below 1,500 ft (or ground
+  // visibility below 5 km). So a CTR field reads "below" under 1,500 ft, with a thin marginal
+  // band just above it. Outside a CTR the general CVFR rule stands: 1,000 ft of clearance under
+  // the lid, "likely OK" from 1,500 ft.
+  function look(res, af) {
     if (!res) return 'nodata';
     if (res.noCeiling) return 'ok';
     const c = num(res.ceilingFtAgl);
     if (c === null) return 'nodata';
+    if (fieldHasCtr(af)) {
+      if (c < tn('afCeilingCtrBelowFtAgl', 1500)) return 'below';
+      if (c < tn('afCeilingCtrMarginFtAgl', 1700)) return 'marginal';
+      return 'ok';
+    }
     if (c >= tn('afCeilingOkFtAgl', 1500)) return 'ok';
     if (c >= tn('afCeilingMarginFtAgl', 1000)) return 'marginal';
     return 'below';
@@ -213,7 +235,7 @@
     octx.save();
     for (const af of airfields) {
       const res = resolvedFor(af, hrs);
-      const kind = look(res);
+      const kind = look(res, af);
       const p = proj(af);
       const x = p.x - off, y = p.y - off;
       octx.beginPath();
@@ -237,6 +259,7 @@
 
   async function enable(opts) {
     const list = (typeof airfields !== 'undefined' && airfields) || [];
+    if (typeof loadCtrBoundaries === 'function') loadCtrBoundaries();   // for the stricter CTR rule
     const [got] = await Promise.all([fetchCeilings(list, opts), loadObserved(opts)]);
     if (typeof draw === 'function') draw();
     return !!got;
@@ -245,6 +268,7 @@
 
   NS.afCeiling = {
     look,
+    fieldHasCtr,
     ceilingCoverPct,
     fetchCeilings,
     loadObserved,

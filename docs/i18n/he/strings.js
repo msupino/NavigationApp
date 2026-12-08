@@ -1219,6 +1219,7 @@ window.S = {
   afCeilingRow: 'בסיס עננים',
   afCeilingAgl: 'מעל הקרקע',
   afCeilingRule: 'CVFR: 1,000 רגל מתחת לעננים',
+  afCeilingRuleCtr: 'CTR: ל-VFR נדרש בסיס עננים 1,500 רגל (AIP ENR 1.2)',
   afCeilingLookOk: 'מבט VFR: ככל הנראה תקין',
   afCeilingLookMarginal: 'מבט VFR: גבולי',
   afCeilingLookBelow: 'מבט VFR: מתחת למינימום CVFR',

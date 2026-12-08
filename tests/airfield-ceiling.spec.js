@@ -29,6 +29,37 @@ test('VFR look bands from ceiling AGL vs the CVFR rule', async ({ page }) => {
   });
 });
 
+test('a control-zone field uses the AIP 1,500 ft ceiling gate; others keep the 1,000 ft band', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => loadAirfields());
+  await page.waitForFunction(() => Array.isArray(window.airfields) && airfields.length > 0);
+  await page.evaluate(async () => { if (typeof loadCtrBoundaries === 'function') await loadCtrBoundaries(); });
+  const r = await page.evaluate(() => {
+    const ac = NavAid.afCeiling;
+    const af = (n) => airfields.find(a => a.name === n);
+    const ceil = (c) => ({ ceilingFtAgl: c, observed: false, estimated: true, noCeiling: false });
+    const hz = af('LLHZ');   // in a CTR
+    const rs = af('LLRS');   // not in a CTR
+    return {
+      hzHasCtr: ac.fieldHasCtr(hz), rsHasCtr: ac.fieldHasCtr(rs),
+      hz1200: ac.look(ceil(1200), hz),  // < 1500 -> below
+      hz1600: ac.look(ceil(1600), hz),  // 1500..1700 -> marginal
+      hz1800: ac.look(ceil(1800), hz),  // >= 1700 -> ok
+      rs1200: ac.look(ceil(1200), rs),  // non-CTR, >= 1000 -> marginal
+      rs900: ac.look(ceil(900), rs),    // non-CTR, < 1000 -> below
+      hzClear: ac.look({ noCeiling: true }, hz),  // no lid -> ok even in a CTR
+    };
+  });
+  expect(r.hzHasCtr).toBe(true);
+  expect(r.rsHasCtr).toBe(false);
+  expect(r.hz1200).toBe('below');
+  expect(r.hz1600).toBe('marginal');
+  expect(r.hz1800).toBe('ok');
+  expect(r.rs1200).toBe('marginal');
+  expect(r.rs900).toBe('below');
+  expect(r.hzClear).toBe('ok');
+});
+
 test('estimate: broken low cloud is a ceiling, few/scattered is not', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(() => {

@@ -3435,7 +3435,8 @@ function appendAirfieldCeiling(body, af) {
     // no longer on screen -- harmless, and guarded by the row still being in the document.
     if (!row.isConnected) return;
     const res = ac.resolvedFor(af, ac.lookaheadHours());
-    const kind = ac.look(res);
+    const kind = ac.look(res, af);
+    const inCtr = !!(ac.fieldHasCtr && ac.fieldHasCtr(af));
     const add = (text, cls) => {
       const bdi = document.createElement('bdi');
       if (cls) bdi.className = cls;
@@ -3451,7 +3452,8 @@ function appendAirfieldCeiling(body, af) {
     } else {
       add('~' + fmtFt(res.ceilingFtAgl).toLocaleString('en-US') + ' ft ' + (S.afCeilingAgl || 'AGL'));
       sep(); add('(' + src + ')');
-      sep(); add(S.afCeilingRule || 'CVFR: 1,000 ft below cloud');
+      sep(); add(inCtr ? (S.afCeilingRuleCtr || 'CTR: VFR needs a 1,500 ft ceiling (AIP ENR 1.2)')
+        : (S.afCeilingRule || 'CVFR: 1,000 ft below cloud'));
     }
     sep();
     const look = document.createElement('bdi');
