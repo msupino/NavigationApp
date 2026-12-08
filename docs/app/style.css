@@ -11462,3 +11462,7 @@ body.deck-on .fp-pilot-open { min-height: 44px; }
   outline: 2px solid #1d6fe0;
   outline-offset: 1px;
 }
+/* The tick stays 18px even in the deck, where form fields are stretched to a 44px tap
+   target: for a checkbox that target is the label ROW, not the box (tests/phone-touch-targets
+   measures the row). Without this the deck's min-height turned the box into a tall rectangle. */
+input[type="checkbox"] { width: 18px !important; height: 18px !important; min-width: 0 !important; min-height: 0 !important; }
