@@ -81,3 +81,28 @@ test('version order is numeric, not alphabetical', async ({ page }) => {
     NavAid.ota.newerVersion('1.10.0', '1.9'), NavAid.ota.newerVersion('1.22.0', '1.22'),
     NavAid.ota.newerVersion('2.0', '1.99'), NavAid.ota.newerVersion('1.22', '1.23.0')])).toEqual([true, false, true, false]);
 });
+
+// Installed from Google Play: updates come through Play, and Play's policy does not allow an app
+// to send its users to install a build from anywhere else. The GitHub APK check stays silent;
+// an APK from GitHub (or one too old to say who installed it) is still told of a new release.
+test('installed from Google Play: a newer GitHub APK is not offered', async ({ page }) => {
+  await boot(page);
+  await stub(page);
+  const run = (installer) => page.evaluate((who) => {
+    window.Capacitor.Plugins.InstallSource = who === null ? undefined
+      : { get: async () => ({ installer: who }) };
+    try { localStorage.removeItem('navaid.apkAskedVersion'); } catch (e) {}
+    return NavAid.ota.checkForNewApk({ installed: '1.22',
+      latest: { version: '1.23.0', url: 'https://github.com/msupino/NavigationApp/releases/tag/android-v1.23.0' },
+      open: () => {} });
+  }, installer);
+  expect((await run('com.android.vending')).reason).toBe('installed from Google Play');
+  await expect(question(page)).toHaveCount(0);
+  // Sideloaded (the browser or a package installer), or no plugin in an older APK: asked as before.
+  for (const who of ['com.google.android.packageinstaller', null]) {
+    const p = run(who);
+    await expect(question(page)).toContainText('NavAid 1.23.0 is available');
+    await page.locator('.follow-me-ask-cancel').click();
+    expect((await p).offered).toBe(true);
+  }
+});
