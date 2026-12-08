@@ -2643,6 +2643,7 @@ window.S = Object.assign({
   pilotInfoBtnTitle: 'Your licence, ratings, medical and English level, with their expiry dates. Flagged before they run out',
   pilotInfoTitle: 'Pilot details',
   pilotHomeBase: 'Home base',
+  pilotHomeBaseNone: '—',
   pilotInfoLicenceType: 'Licence type',
   pilotInfoStudent: 'Student',
   pilotInfoLicenceUntil: 'Licence valid until',

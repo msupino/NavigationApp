@@ -119,6 +119,22 @@ test('home base: the pilot sheet offers an airfield picker that saves', async ({
   expect(await page.evaluate(() => localStorage.getItem('navaid.pilot.homeBase'))).toBe('LLIB');
 });
 
+test('app open: the pilot map button blinks when the pilot name is missing', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.license': '48213' } });   // licence set, name missing
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
+});
+
+test('app open: the pilot map button blinks when the licence is missing', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.pic': 'DANA COHEN' } });  // name set, licence missing
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
+});
+
+test('app open: no blink when both name and licence are set', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.pic': 'DANA COHEN', 'navaid.fpl.license': '48213' } });
+  await page.waitForFunction(() => window.__pilotBlinkChecked === true);
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(0);
+});
+
 test('Hebrew: the window speaks Hebrew', async ({ page }) => {
   await boot(page, { lang: 'he' });
   await page.evaluate(() => document.getElementById('pilot-settings').click());

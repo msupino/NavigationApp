@@ -1715,6 +1715,26 @@ editColCtrl.onAdd = function () {
 };
 editColCtrl.addTo(map);
 
+// On app open, if the pilot has set neither their name nor their licence, blink the Pilot button
+// five times to draw attention to it (asked: "pilot name or license missing, blink to draw
+// attention", "5 blinks"). Runs once per load; the class is removed when the animation ends.
+function maybeBlinkPilotOnBoot() {
+  window.__pilotBlinkChecked = true;
+  let pic = '', lic = '';
+  try {
+    const p = (typeof fplProfileRead === 'function') ? fplProfileRead() : {};
+    pic = String(p.pic || '').trim(); lic = String(p.license || '').trim();
+  } catch (e) { return; }
+  if (pic && lic) return;                                   // both set: nothing to nudge
+  const b = document.getElementById('edit-col-pilot');
+  if (!b) return;
+  b.classList.remove('edit-col-blink'); void b.offsetWidth; // restart if already present
+  b.classList.add('edit-col-blink');
+  b.addEventListener('animationend', () => b.classList.remove('edit-col-blink'), { once: true });
+}
+if (document.readyState === 'complete') setTimeout(maybeBlinkPilotOnBoot, 300);
+else window.addEventListener('load', () => setTimeout(maybeBlinkPilotOnBoot, 300), { once: true });
+
 // --- Quick layers -----------------------------------------------------------------------------
 // A popover beside the column's Layers button: the base chart (one of them, a radio list) and the
 // overlays a pilot turns on and off most. Every row presses the menu's own control -- the base-map
