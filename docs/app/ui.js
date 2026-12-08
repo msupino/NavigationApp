@@ -1955,13 +1955,13 @@ function refreshRouteButtons() {
   // is gone, drop the hidden state so a fresh route always comes up visible rather than invisible.
   const notes = (state.notes || []).length;
   const nothingToHide = !wps && !notes;
-  // Already inside draw() here, so clear the flag and lit class directly rather than via
-  // setRouteHidden (which would redraw). The emptied route has nothing to draw this frame anyway.
-  if (nothingToHide && window.routeHidden) {
-    window.routeHidden = false;
-    const rb = document.getElementById('edit-col-route');
-    if (rb) rb.classList.remove('edit-col-on');
-  }
+  // Already inside draw() here, so clear the flag directly rather than via setRouteHidden (which
+  // would redraw). The emptied route has nothing to draw this frame anyway.
+  if (nothingToHide && window.routeHidden) window.routeHidden = false;
+  // Keep the lit state in step every draw: Leaflet rebuilds this control when it changes corner
+  // (a Hebrew desktop puts the column top right), and a fresh button would otherwise lose it.
+  const rb = document.getElementById('edit-col-route');
+  if (rb) rb.classList.toggle('edit-col-on', !!window.routeHidden);
   why('edit-col-route', nothingToHide ? (S.whyNothingToHide || 'Nothing drawn to hide yet — draw a route first.') : '');
   why('plan', noLegs);
   // The phone bar's Plan also closes an open plan, so it dims only while the plan is closed.
