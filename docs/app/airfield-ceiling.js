@@ -256,6 +256,7 @@
     enable,
     clear,
     _store: () => store,
+    _obs: () => obs,
   };
   window.drawAirfieldCeiling = drawAirfieldCeiling;
 }());
