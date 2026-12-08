@@ -1,0 +1,45 @@
+From fbbd5e768c9918dfd663a809f1c6be67816c3713 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Tue, 8 Dec 2026 11:26:16 +0000
+Subject: [PATCH] Airfield ceiling: control-zone fields use the AIP 1,500 ft
+ gate (EN + HE)
+
+---
+ Extra-Layers-he.md | 4 ++++
+ Extra-Layers.md    | 5 +++++
+ 2 files changed, 9 insertions(+)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 62d4e4d..198e7fd 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -180,6 +180,10 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
+   הקרקע ומעלה, *גבולי* עד 1,000 רגל, *מתחת למינימום CVFR* מתחת לכך.
+ - כשהשכבה דולקת — או בכל שדה שמקישים עליו — [החלונית](Inspector-he) מוסיפה שורת **בסיס עננים**:
+   המספר, אם הוא מדווח או מוערך, כלל ה-CVFR ומבט ה-VFR. [תכנית הטיסה](Flight-Plan-he) מסמנת שדה במסלול שעשוי להיות מתחת למינימום CVFR בזמן ההגעה.
++- **בתוך אזור בקרה (CTR)** ה-AIP מחמיר: ENR 1.2 1.2 אוסר המראה, נחיתה או הקפה ב-VFR בשדה שבתוך CTR
++  כאשר **בסיס העננים נמוך מ-1,500 רגל** (או הראות בקרקע מתחת ל-5 ק"מ). לכן שדות עם CTR נקראים *מתחת*
++  כבר בבסיס 1,500 רגל (<span dir="ltr"><code>afCeilingCtrBelowFtAgl</code></span>), והחלונית מציגה כלל זה
++  במקום כלל ה-1,000 רגל. שמיים בהירים תקינים בכל מקום.
+ - זו **מזג אוויר בלבד** — לא שעות הפעילות או NOTAM של השדה. “מתחת למינימום CVFR” ו“השדה סגור”
+   הן טענות שונות.
+ - כבוי כברירת מחדל (<span dir="ltr"><code>defaultAirfieldCeiling</code></span>); ה-gist יכול לבטל אותו (<span dir="ltr"><code>featureAirfieldCeiling</code></span>).
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index ec36da6..b528efd 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -202,6 +202,11 @@ next 48 hours — one Open-Meteo request on switch-on, re-sampled by the time sl
+ - The **VFR look** reads the ceiling against the CVFR rule (1,000 ft below cloud): *likely OK* at
+   or above 1,500 ft AGL, *marginal* down to 1,000 ft, *below CVFR minima* under that. Tunable
+   (`afCeilingOkFtAgl`, `afCeilingMarginFtAgl`).
++- **Inside a control zone** the AIP is stricter: ENR 1.2 1.2 bars a VFR take-off, landing or
++  circuit at a CTR aerodrome when the **ceiling is below 1,500 ft** (or ground visibility below
++  5 km). So the fields that have a CTR read *below* under a 1,500 ft ceiling (tunable
++  `afCeilingCtrBelowFtAgl`), and the inspector shows that rule in place of the 1,000 ft one. A
++  clear sky is fine everywhere.
+ - While it is on — or on any airfield you tap — the [inspector](Inspector) adds a **Ceiling** row:
+   the figure, whether it is reported or estimated, the CVFR rule, and the VFR look. The
+   [flight plan](Flight-Plan#departure-time-eta-and-last-light) flags a route field that may be
+-- 
+2.43.0
+
