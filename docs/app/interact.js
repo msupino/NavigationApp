@@ -3398,6 +3398,18 @@ function appendAirfieldRunways(body, af) {
   appendRunwayWind(body, af);
 }
 
+// The cloud ceiling at this field and a plain-language VFR look, at the look-ahead time the
+// map is showing. Reported at the five fields that publish a METAR, estimated everywhere else
+// (and it says which, every time). Weather suitability only -- never the field's hours or a
+// NOTAM. The store is the ceiling layer's; with the layer off it is populated on demand by a
+// single batched fetch, the way the weather box fetches its METAR on open.
+// The Ceiling row's builder lives in the deferred airfield-ceiling.js (loaded by the time a field
+// can be tapped), to keep it out of the boot bundle; this is the one-line hook into it.
+function appendAirfieldCeiling(body, af) {
+  const ac = window.NavAid && window.NavAid.afCeiling;
+  if (ac && ac.appendInspectorRow) ac.appendInspectorRow(body, af);
+}
+
 // What the wind is doing to each runway, at the look-ahead time the map is showing.
 // A runway designator is magnetic and the model wind is true, so the wind is converted --
 // see the note in app/airfield-wind.js. Only the components are shown, never a "use this
@@ -3623,6 +3635,7 @@ function appendAirfieldDetailRows(body, af, label) {
   // Density altitude lives under Weather, because temperature and QNH are what it is made
   // of -- and the METAR it reads them from is printed directly below it.
   appendAirfieldWeather(body, af);
+  appendAirfieldCeiling(body, af);
   // The runways, and what the wind is doing to each of them, come straight after: density
   // altitude and head/crosswind are two halves of one question -- can this aeroplane use
   // this runway today -- and they were being read a satellite photograph apart.

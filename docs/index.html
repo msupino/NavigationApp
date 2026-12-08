@@ -756,6 +756,16 @@
             <div id="surface-wx-status" class="wind-fetch-status" style="display:none"></div>
             <div id="surface-wx-legend" class="af-wind-legend swx-legend" hidden></div>
           </div>
+          <!-- Cloud ceiling + a plain-language VFR look at each airfield, at the look-ahead
+               time above. Weather suitability only, not the field's hours or NOTAMs. -->
+          <div class="tb-group-box">
+            <label class="navtoggle" data-i18n-title="tbAirfieldCeilingTitle">
+              <input type="checkbox" id="airfield-ceiling-cb"> <span data-i18n="tbAirfieldCeiling"></span>
+            </label>
+            <input type="range" id="airfield-ceiling-time" min="0" max="24" step="1" value="0" hidden>
+            <div id="airfield-ceiling-status" class="wind-fetch-status" style="display:none"></div>
+            <div id="airfield-ceiling-legend" class="af-wind-legend" hidden></div>
+          </div>
         </div>
         <div class="tb-layer-frame">
         <div class="tb-frame-title" data-i18n="tbGrpWxCharts"></div>
@@ -1536,6 +1546,7 @@
         'app/density-altitude.js' + v,
         'app/airfield-wind.js' + v,
         'app/surface-wx.js' + v,
+        'app/airfield-ceiling.js' + v,
         // IAA NOTAMs directly, in the apps; the shared parser of the Update NOTAMs Action.
         'app/notam-iaa.js' + v,
         'app/airfield-hours.js' + v,

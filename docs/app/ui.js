@@ -1721,7 +1721,7 @@ editColCtrl.addTo(map);
 // select, each layer's checkbox -- so the gist, the APK-only rules and each layer's own loading
 // stay in one place, and the popover reads them again each time it opens. A layer the gist has
 // taken away is not offered; one this device cannot show is dimmed, saying why.
-const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'traffic-cb', 'plate-enabled-cb'];
+const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'airfield-ceiling-cb', 'traffic-cb', 'plate-enabled-cb'];
 function quickLayersOpen() { return !!document.getElementById('quick-layers'); }
 function closeQuickLayers() {
   const p = document.getElementById('quick-layers');
@@ -8192,6 +8192,82 @@ if (windDepartSlider) {
   if (cb.checked) enable();
 }());
 
+// The airfield cloud-ceiling layer (app/airfield-ceiling.js): same shape as the wind switch.
+// One batched fetch on switch-on; the shared slider re-samples what was fetched. Off by default.
+(function airfieldCeilingControl() {
+  const cb = document.getElementById('airfield-ceiling-cb');
+  if (!cb) return;
+  const statusEl = document.getElementById('airfield-ceiling-status');
+  const timeSlider = document.getElementById('airfield-ceiling-time');
+  const legendEl = document.getElementById('airfield-ceiling-legend');
+  const KEY = 'navaid.airfieldCeiling';
+  const af = () => (window.NavAid && window.NavAid.afCeiling) || null;
+
+  function featureOn() {
+    return typeof tune !== 'function' || tune('featureAirfieldCeiling') !== false;
+  }
+  function legend() {
+    if (!legendEl) return;
+    legendEl.hidden = !cb.checked;
+    legendEl.textContent = cb.checked ? (S.afCeilingLegend || '') : '';
+  }
+  function say(msg, loading) {
+    if (!statusEl) return;
+    statusEl.classList.toggle('windfield-loading', !!loading);
+    statusEl.style.display = msg ? '' : 'none';
+    statusEl.textContent = msg || '';
+  }
+  function refreshFeature() {
+    const on = featureOn();
+    const row = cb.closest('label');
+    if (row) row.hidden = !on;
+    if (!on) {
+      window.showAirfieldCeiling = false;
+      cb.checked = false;
+      say('');
+      if (af()) af().clear();
+      if (typeof draw === 'function') draw();
+    }
+  }
+  NavAid.refreshAirfieldCeilingFeature = refreshFeature;
+
+  let busy = false;
+  let gen = 0;
+  async function enable() {
+    const a = af();
+    if (!a) { say(S.afCeilingErr || 'Airfield ceiling unavailable'); cb.checked = false; return; }
+    busy = true;
+    const mine = ++gen;
+    say(S.afCeilingLoading || 'Loading airfield ceiling…', true);
+    let ok = false;
+    try { ok = await a.enable(); } catch (e) { ok = false; }
+    busy = false;
+    if (mine !== gen) { if (cb.checked) enable(); return; }
+    if (!cb.checked) return;
+    say(ok ? '' : (S.afCeilingErr || 'Airfield ceiling unavailable'));
+    if (!ok) { cb.checked = false; window.showAirfieldCeiling = false; }
+  }
+
+  cb.onchange = () => {
+    gen++;
+    window.showAirfieldCeiling = cb.checked;
+    try { localStorage.setItem(KEY, cb.checked ? '1' : '0'); } catch (e) { /* storage blocked */ }
+    if (cb.checked) { if (!busy) enable(); } else { say(''); }
+    legend();
+    if (typeof draw === 'function') draw();
+  };
+  if (timeSlider) {
+    timeSlider.addEventListener('input', () => {
+      if (window.showAirfieldCeiling && typeof draw === 'function') draw();
+    });
+  }
+  refreshFeature();
+  try { if (lsGet(KEY) === '1' && featureOn()) cb.checked = true; } catch (e) { /* storage blocked */ }
+  window.showAirfieldCeiling = !!cb.checked;
+  legend();
+  if (cb.checked) enable();
+}());
+
 // The surface weather layer lives in app/surface-wx.js; this is its switch and its field
 // picker. One batched fetch on switch-on; the shared slider re-samples what was fetched.
 (function surfaceWxControl() {
@@ -8382,7 +8458,7 @@ if (windDepartSlider) {
 (function () {
   const master = document.getElementById('lookahead-time');
   const masterVal = document.getElementById('lookahead-time-val');
-  const fixed = ['notam-time', 'wind-depart', 'windfield-time', 'airfield-wind-time', 'surface-wx-time'].map(id => document.getElementById(id));
+  const fixed = ['notam-time', 'wind-depart', 'windfield-time', 'airfield-wind-time', 'surface-wx-time', 'airfield-ceiling-time'].map(id => document.getElementById(id));
   // The density-altitude slider is built fresh inside each airfield inspector and destroyed
   // with it, so it cannot be looked up once at boot like the others. Collected at each sync
   // instead: a mirror that exists right now is a mirror that gets the value, and one that
@@ -14921,7 +14997,7 @@ const NavWxTime = (function () {
   // Which layers actually answer to a clock. Plates, airspace and terrain do not, so with
   // only those up the control has nothing to move and says so by going quiet.
   const TIMED = ['notam-cb', 'airmet-cb', 'show-wind-cb', 'windfield-cb', 'airfield-wind-cb', 'surface-wx-cb',
-                 'ims-pwx-cb', 'sigwx-ov-cb'];
+                 'airfield-ceiling-cb', 'ims-pwx-cb', 'sigwx-ov-cb'];
   const anyTimedLayer = () => TIMED.some(id => {
     const cb = document.getElementById(id);
     return !!(cb && cb.checked);
@@ -16299,6 +16375,7 @@ NavAid.defaultVisibilityMap = [
   ['windfield-cb', 'navaid.windField', 'defaultWindField'],
   ['airfield-wind-cb', 'navaid.airfieldWind', 'defaultAirfieldWind'],
   ['surface-wx-cb', 'navaid.surfaceWx', 'defaultSurfaceWx'],
+  ['airfield-ceiling-cb', 'navaid.airfieldCeiling', 'defaultAirfieldCeiling'],
   ['ims-pwx-cb', 'navaid.imsPwx', 'defaultImsPwx'],
   ['sigwx-ov-cb', 'navaid.sigwxOv', 'defaultSigwxOv'],
   ['lsa-cb', 'navaid.showLsaBubbles', 'defaultShowLsaBubbles'],
