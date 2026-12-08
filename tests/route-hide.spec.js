@@ -52,12 +52,14 @@ test('tapping hides the drawn route, tapping again shows it', async ({ page }) =
   await btn.click();
   expect(await page.evaluate(() => window.routeHidden)).toBe(true);
   await expect(btn).toHaveClass(/edit-col-on/);
+  await expect(btn).toHaveAttribute('data-icon', 'routeHidden');   // the route, struck through
   const hiddenCalls = await page.evaluate(() => { window.__legCalls = 0; draw(); return window.__legCalls; });
   expect(hiddenCalls).toBe(0);   // legs not drawn while hidden
 
   await btn.click();
   expect(await page.evaluate(() => window.routeHidden)).toBe(false);
   await expect(btn).not.toHaveClass(/edit-col-on/);
+  await expect(btn).toHaveAttribute('data-icon', 'route');   // plain route again
   const shownCalls = await page.evaluate(() => { window.__legCalls = 0; draw(); return window.__legCalls; });
   expect(shownCalls).toBeGreaterThan(0);   // legs drawn again
 });

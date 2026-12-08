@@ -1097,6 +1097,13 @@ const MAP_ICONS = {
     + '<circle cx="10" cy="8.5" r="1.9" fill="currentColor" stroke="none"/>'
     + '<circle cx="15" cy="14" r="1.9" fill="currentColor" stroke="none"/>'
     + '<circle cx="20" cy="5.5" r="1.9" fill="currentColor" stroke="none"/>',
+  // The same route, struck through: shown on the button while the route is hidden.
+  routeHidden: '<path d="M4 18.5 10 8.5 15 14 20 5.5"/>'
+    + '<circle cx="4" cy="18.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="10" cy="8.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="15" cy="14" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<circle cx="20" cy="5.5" r="1.9" fill="currentColor" stroke="none"/>'
+    + '<path d="M3.5 4.5 20.5 20"/>',
 };
 function setMapIcon(btn, name) {
   if (!btn || btn.dataset.icon === name) return;
@@ -1921,7 +1928,10 @@ refreshEditColumn();
 function setRouteHidden(hidden) {
   window.routeHidden = !!hidden;
   const b = document.getElementById('edit-col-route');
-  if (b) b.classList.toggle('edit-col-on', window.routeHidden);
+  if (b) {
+    b.classList.toggle('edit-col-on', window.routeHidden);
+    setMapIcon(b, window.routeHidden ? 'routeHidden' : 'route');   // struck through while hidden
+  }
   if (typeof draw === 'function') draw();
 }
 function toggleRouteHidden() {
@@ -1965,7 +1975,10 @@ function refreshRouteButtons() {
   // Keep the lit state in step every draw: Leaflet rebuilds this control when it changes corner
   // (a Hebrew desktop puts the column top right), and a fresh button would otherwise lose it.
   const rb = document.getElementById('edit-col-route');
-  if (rb) rb.classList.toggle('edit-col-on', !!window.routeHidden);
+  if (rb) {
+    rb.classList.toggle('edit-col-on', !!window.routeHidden);
+    setMapIcon(rb, window.routeHidden ? 'routeHidden' : 'route');
+  }
   why('edit-col-route', nothingToHide ? (S.whyNothingToHide || 'Nothing drawn to hide yet — draw a route first.') : '');
   why('plan', noLegs);
   // The phone bar's Plan also closes an open plan, so it dims only while the plan is closed.
