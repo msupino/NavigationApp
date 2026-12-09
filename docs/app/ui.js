@@ -13372,6 +13372,23 @@ function refreshMapAfterToolbarModeChange() {
     const body = sec.querySelector('.tb-section-body');
     if (!body) return;
     body.style.transform = '';
+    // Deck Menu: the open section's rows scroll inside the sheet rather than lengthening it, so one
+    // long section can't push the other sections far below. There are enough section heads to fill
+    // the sheet on their own, so the body is bounded to part of the sheet (not the leftover room) --
+    // past that short scroll the next heads are there. Sticky heads (style.css) keep it labelled.
+    if (document.body.classList.contains('deck-on') && !toolbarUsesDesktopMenu()) {
+      body.style.maxHeight = '';
+      body.style.overflowY = '';
+      if (!open) return;
+      const sheetBody = document.querySelector('#deck-sheet .deck-sheet-body');
+      if (!sheetBody) return;
+      const avail = Math.max(180, Math.round(sheetBody.clientHeight * 0.62));
+      if (body.scrollHeight > avail) {
+        body.style.maxHeight = avail + 'px';
+        body.style.overflowY = 'auto';
+      }
+      return;
+    }
     if (!open || !toolbarUsesDesktopMenu()) return;
     const r = body.getBoundingClientRect();
     const vw = window.innerWidth;
