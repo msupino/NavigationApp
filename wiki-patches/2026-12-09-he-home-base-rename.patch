@@ -1,0 +1,43 @@
+From 4739903449f6f390ff80b48f0fd3682a1ee1f62b Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Wed, 9 Dec 2026 10:01:37 +0000
+Subject: [PATCH] =?UTF-8?q?Hebrew:=20rename=20home=20base=20label=20to=20?=
+ =?UTF-8?q?=D7=A9=D7=93=D7=94=20=D7=91=D7=99=D7=AA=20(matches=20the=20app)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ Features-he.md        | 2 +-
+ Video-Tutorials-he.md | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index bb182cc..58ebf59 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -147,7 +147,7 @@
+ 
+ כפתור **🧭 תבניות** בקטע דפיות פותח רשימת מסלולים מוכנים (מתוך <span dir="ltr"><code>data/route-templates.json</code></span>). בוחרים אחד, קובעים מהירות שיוט, ו-**בנה מסלול** מחליף את המסלול הנוכחי בתבנית (עם אישור אם כבר קיים מסלול).
+ 
+-החלון זוכר את **מוצא / יעד / דרך** האחרונים ונפתח עליהם בפעם הבאה. אם הגדרת **בסיס בית**
++החלון זוכר את **מוצא / יעד / דרך** האחרונים ונפתח עליהם בפעם הבאה. אם הגדרת **שדה בית**
+ (הגדרות ← מסלול ← פרטי טייס) ותבנית מתחילה שם, הבוחר נפתח איתו כ**מוצא**, מסומן ב-**★** ברשימה. כפתור **⇄** בין **מוצא** ל**יעד**
+ מחליף ביניהם, ובוחר את אותה דרך בכיוון ההפוך כשיש תבנית כזו.
+ 
+diff --git a/Video-Tutorials-he.md b/Video-Tutorials-he.md
+index f470344..25c2705 100644
+--- a/Video-Tutorials-he.md
++++ b/Video-Tutorials-he.md
+@@ -17,7 +17,7 @@
+ 
+ [![תכנון טיסה, מפרטי הטייס ועד ההגשה](img/video-plan-he.jpg)](https://raw.githubusercontent.com/wiki/msupino/NavigationApp/files/videos/navaid-plan-he.mp4)
+ 
+-1. ממלאים את פרטי הטייס: שם, מספר רישיון ובסיס בית — ראו [תכנית הטיסה](Flight-Plan-he). בסיס הבית משמש כברירת מחדל לנקודת היציאה, והשם והרישיון עוברים לתוך טופס ההגשה.
++1. ממלאים את פרטי הטייס: שם, מספר רישיון ושדה בית — ראו [תכנית הטיסה](Flight-Plan-he). בסיס הבית משמש כברירת מחדל לנקודת היציאה, והשם והרישיון עוברים לתוך טופס ההגשה.
+ 2. בונים מסלול: מקלידים קודים של נקודות בחיפוש (<span dir="ltr"><code>LLHZ BAZRA DEROR SHARO HADRA FRDIS LLHA</code></span>) ולוחצים Enter — ראו [מסלול וקטעי טיסה](Route-and-Legs-he).
+ 3. לחיצה על נקודה מציגה את כל המידע עליה — ראו [החלונית למידע נוסף](Inspector-he).
+ 4. [תכנית הטיסה](Flight-Plan-he): זמנים, דלק ותדרים; שעת המראה נותנת ETA לכל נקודה, אור אחרון ושעות הפעילות של השדות.
+-- 
+2.43.0
+

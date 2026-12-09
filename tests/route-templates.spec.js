@@ -341,6 +341,26 @@ test.describe('route templates', () => {
       ],
     },
     {
+      id: 'llhz-llmz-negev',
+      name: 'Herzliya to Masada (via Beer Sheva)',
+      waypoints: ['LLHZ', 'SFAIM', 'APOLN', 'ARENA', 'HTZUK', 'RIDNG', 'CLORE', 'TYONA',
+        'SUPER', 'NTAIM', 'BOVED', 'NAGID', 'YAVNE', 'ZASHD', 'NMASD', 'ZDAFA', 'NITZA',
+        'HODYA', 'REVAH', 'NOAAM', 'BKAMA', 'ZLHAV', 'ZGOAL', 'NCITY', 'OMMER', 'SOKET',
+        'MYTAR', 'TARAD', 'ARRAD', 'LLMZ'],
+      alts: {},   // altitudes come from the shared CVFR table, pinned by other tests
+      notes: [],
+    },
+    {
+      id: 'llmz-llhz-negev',
+      name: 'Masada to Herzliya (via Beer Sheva)',
+      waypoints: ['LLMZ', 'MMORR', 'ARRAD', 'TARAD', 'MYTAR', 'SOKET', 'OMMER', 'NCITY',
+        'ZGOAL', 'ZLHAV', 'BKAMA', 'NOAAM', 'REVAH', 'HODYA', 'NITZA', 'ZDAFA', 'NMASD',
+        'ZASHD', 'YAVNE', 'NAGID', 'BOVED', 'NTAIM', 'SUPER', 'TYONA', 'CLORE', 'RIDNG',
+        'HTZUK', 'KNTRY', 'LLHZ'],
+      alts: {},
+      notes: [],
+    },
+    {
       id: 'llhz-llbs-south',
       name: 'Herzliya to Teyman',
       waypoints: ['LLHZ', 'SFAIM', 'HTZUK', 'RIDNG', 'CLORE', 'TYONA', 'NTAIM',
@@ -418,6 +438,30 @@ test.describe('route templates', () => {
       expect(route.notes).toEqual(expect.arrayContaining(templateCase.notes));
     });
   }
+});
+
+// Reversing a known template route takes the PUBLISHED return template, not a waypoint flip:
+// the way back enters each CTR by that direction's own gate (the Negev return comes in over
+// MMORR and leaves over KNTRY), which a flip of the outbound points would get wrong.
+test('the toolbar reverse button loads the return template for a known route', async ({ page }) => {
+  await boot(page);
+  await page.locator('#route-templates').click();
+  await pickTemplate(page, 'llhz-llmz-negev');
+  await page.locator('.route-template-modal button', { hasText: 'Build route' }).click();
+  await expect(page.locator('.route-template-modal')).toHaveCount(0);
+  const fwd = await page.evaluate(() => state.waypoints.map(w => w.name));
+  expect(fwd[0]).toBe('LLHZ');
+  expect(fwd[fwd.length - 1]).toBe('LLMZ');
+  await page.evaluate(() => document.getElementById('reverse').click());
+  await page.waitForFunction(() => state.waypoints[0] && state.waypoints[0].name === 'LLMZ');
+  const rev = await page.evaluate(() => state.waypoints.map(w => w.name));
+  // The return TEMPLATE (llmz-llhz-negev), not fwd reversed.
+  expect(rev[0]).toBe('LLMZ');
+  expect(rev[rev.length - 1]).toBe('LLHZ');
+  expect(rev).toContain('MMORR');     // the return's own entry; not in the outbound list
+  expect(rev).toContain('KNTRY');
+  expect(rev).not.toEqual(fwd.slice().reverse());
+  expect(rev.length).toBe(29);
 });
 
 // Templates used to carry their own frequency-change notes, written by hand, and six of the

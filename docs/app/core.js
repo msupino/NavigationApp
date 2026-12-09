@@ -2268,6 +2268,9 @@ window.S = Object.assign({
   routeTemplateReady: function(name, speed) {
     return name + ' template loaded at ' + speed + ' kt';
   },
+  routeTemplateReturnLoaded: function(name) {
+    return 'Reversed onto the published return route (' + name + ')';
+  },
   routeTemplateWrongLayer: function(name, current, need) {
     return 'Can\'t load "' + name + '" on the ' + current + ' layer. Switch to the ' +
       need + ' layer, load the route, then change layer after if required.';
