@@ -1,0 +1,151 @@
+name: Android Play release
+
+# Builds the signed Android App Bundle (.aab) and uploads it to Google Play, where it
+# lands on the chosen track as a draft (nothing goes live to users without you finishing
+# the release in the Play Console). Run by hand: Actions -> Android Play release -> Run workflow.
+#
+# Repository secrets:
+#   ANDROID_KEYSTORE_BASE64     base64 of the upload keystore (navaid-release.jks):
+#                               `base64 -w0 navaid-release.jks`
+#   ANDROID_KEYSTORE_PASSWORD   the keystore (store) password
+#   ANDROID_KEY_ALIAS           the key alias (navaid)
+#   ANDROID_KEY_PASSWORD        the key password
+#   PLAY_SERVICE_ACCOUNT_JSON   a Google Cloud service-account JSON key, granted release
+#                               permission in Play Console -> Users and permissions.
+#
+# Play re-signs the uploaded bundle with its own Play App Signing key; the keystore above is
+# only the upload key. The versionCode in mobile/android/app/build.gradle must be higher than
+# any bundle already uploaded (Play rejects a duplicate) -- bump it per release, as with 29->30.
+# The very first upload of a package has to be made by hand in the Console; later ones (this
+# app is past that) can go through the API.
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play track to upload to'
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      status:
+        description: 'Release status (draft = never auto-goes-live)'
+        type: choice
+        options: [draft, completed]
+        default: draft
+      charts:
+        description: 'Bundle the CVFR chart tiles (z7-z12, ~32 MB)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+jobs:
+  play-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=""
+          for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS \
+                   ANDROID_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
+
+      - name: Install mobile dependencies
+        run: npm ci --prefix mobile
+
+      # The CVFR tiles, kept between runs: ~1,500 fetches from the mirror on every build is what it
+      # rate-limits (HTTP 429). Each run saves its own copy; the next restores the newest.
+      - name: Cache chart tiles
+        if: ${{ inputs.charts }}
+        uses: actions/cache@v4
+        with:
+          path: mobile/.chart-cache
+          key: chart-tiles-cvfr-${{ github.run_id }}
+          restore-keys: chart-tiles-cvfr-
+
+      - name: Bundle the web app (embedded) and sync Android
+        env:
+          NAVAID_CHARTS: ${{ inputs.charts && '1' || '0' }}
+          NAVAID_CHART_CONCURRENCY: '3'
+        run: |
+          cd mobile
+          npm run bundle:check
+          # Android-only embed (the `embed` script's `cap sync` also touches iOS, which needs
+          # CocoaPods/macOS): bundle the web app, validate, sync just Android, fix the hostname.
+          node scripts/bundle-web.mjs --embed
+          npm run validate
+          npx cap sync android
+          node scripts/bundle-web.mjs --android-hostname
+
+      - name: Decode the upload keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/navaid-release.jks"
+          # build.gradle reads mobile/android/keystore.properties for the release signing config.
+          cat > mobile/android/keystore.properties <<PROPS
+          storeFile=$RUNNER_TEMP/navaid-release.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          PROPS
+
+      - name: Build the release bundle (.aab)
+        run: |
+          cd mobile/android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon bundleRelease
+          v=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
+          code=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle)
+          echo "Built NavAid $v (code $code)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+
+      - name: Summary
+        run: |
+          echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status }}**." >> "$GITHUB_STEP_SUMMARY"
+          echo "Finish the release in the Play Console to roll it out." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/navaid-release.jks" mobile/android/keystore.properties
