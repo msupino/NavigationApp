@@ -351,6 +351,16 @@ test.describe('route templates', () => {
       notes: [],
     },
     {
+      id: 'llmz-llhz-negev',
+      name: 'Masada to Herzliya (via Beer Sheva)',
+      waypoints: ['LLMZ', 'MMORR', 'ARRAD', 'TARAD', 'MYTAR', 'SOKET', 'OMMER', 'NCITY',
+        'ZGOAL', 'ZLHAV', 'BKAMA', 'NOAAM', 'REVAH', 'HODYA', 'NITZA', 'ZDAFA', 'NMASD',
+        'ZASHD', 'YAVNE', 'NAGID', 'BOVED', 'NTAIM', 'SUPER', 'TYONA', 'CLORE', 'RIDNG',
+        'HTZUK', 'KNTRY', 'LLHZ'],
+      alts: {},
+      notes: [],
+    },
+    {
       id: 'llhz-llbs-south',
       name: 'Herzliya to Teyman',
       waypoints: ['LLHZ', 'SFAIM', 'HTZUK', 'RIDNG', 'CLORE', 'TYONA', 'NTAIM',
