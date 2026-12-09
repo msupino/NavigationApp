@@ -41,6 +41,9 @@ android {
             // Keep-rules that protect Capacitor, the capgo plugins, the Facebook SDK and
             // Credential Manager live in proguard-rules.pro.
             minifyEnabled true
+            // Strip unused res/ resources too (Play's R8 optimization hint). Capacitor's web
+            // app lives in assets/, so it is untouched; only unreferenced Android resources go.
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropsFile.exists()) {
                 signingConfig signingConfigs.release
