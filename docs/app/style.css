@@ -544,6 +544,9 @@ body.deck-on #deck-sheet .tb-section-head {
   min-height: 52px; padding: 6px 4px; gap: 12px; justify-content: flex-start;
   font-size: 16px; font-weight: 650; text-transform: none; letter-spacing: 0;
   color: inherit; border-radius: 0; border-bottom: 1px solid rgba(127, 140, 153, .25);
+  /* The open section's rows scroll inside the sheet (ui.js clampSectionBody caps the body), so
+     the head stays anchored while they move under it, and the other section heads stay reachable. */
+  position: sticky; top: 0; z-index: 2; background: var(--navaid-ctrl-bg);
 }
 body.deck-on #deck-sheet .tb-section-head::after { margin-inline-start: auto; font-size: 10px; opacity: .55; }
 body.deck-on #deck-sheet .tb-section-head > .tb-sec-icon,

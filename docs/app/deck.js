@@ -177,6 +177,11 @@
     sheet.style.transition = animate === false ? 'none' : '';
     sheet.style.height = Math.round(sheetSpace() * DETENTS[sheetDetent]) + 'px';
     sheet.style.transform = '';
+    // The Menu's open section is capped to the sheet's height so it scrolls inside it; a taller or
+    // shorter sheet changes that cap. Recompute once the new height has settled.
+    if (typeof window.reclampToolbarSections === 'function') {
+      requestAnimationFrame(() => window.reclampToolbarSections());
+    }
   }
 
   function buildSheet() {
