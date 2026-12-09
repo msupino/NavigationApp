@@ -3660,12 +3660,16 @@ async function applyRouteTemplate(template, speed, closeModal, opts) {
 // known template and a route the other way exists. Reversing a known route this way enters each
 // CTR by the return direction's own gate -- not all CTR entrances are the same both ways, so a
 // plain flip of the outbound points would route in through the wrong one.
-async function reverseTemplateForRoute() {
-  if (typeof loadRouteTemplates !== 'function') return null;
+function reverseTemplateForRoute() {
+  // Synchronous on purpose: the reverse button's flip path must stay sync so a click reverses
+  // immediately. Reads the already-loaded template cache; if it is cold, warms it (for next
+  // time) and returns null, so this click just flips.
   if (!state.waypoints || state.waypoints.length < 2) return null;
-  let tpls;
-  try { tpls = await loadRouteTemplates(); } catch (e) { return null; }
-  if (!Array.isArray(tpls)) return null;
+  const tpls = routeTemplates;
+  if (!Array.isArray(tpls)) {
+    if (typeof loadRouteTemplates === 'function') loadRouteTemplates();
+    return null;
+  }
   const pfx = (typeof layerDataPrefix === 'function') ? layerDataPrefix() : 'cvfr';
   const onLayer = (t) => !t.layer || t.layer === 'any' || t.layer === pfx;
   const names = state.waypoints.map(w => w.name).join('>');
@@ -5603,17 +5607,18 @@ document.addEventListener('click', e => {
     closeSearch();
   }
 });
-document.getElementById('reverse').onclick = async () => {
+document.getElementById('reverse').onclick = () => {
   // A known template route reverses by its PUBLISHED return template, not a waypoint flip: the
   // way back enters each CTR by that direction's own gate. Only when the route on the map is
-  // exactly a template and a route the other way exists; otherwise fall through to the flip.
-  const backTpl = await reverseTemplateForRoute();
+  // exactly a template (templates already loaded) and a route the other way exists; otherwise
+  // fall through to the plain flip, which stays synchronous.
+  const backTpl = reverseTemplateForRoute();
   if (backTpl) {
     const speed = (state.legs[0] && state.legs[0].flightSpeed) || backTpl.defaultSpeed;
     const name = routeTemplateLabel(backTpl);
     const toast = typeof S.routeTemplateReturnLoaded === 'function'
       ? S.routeTemplateReturnLoaded(name) : null;
-    await applyRouteTemplate(backTpl, speed, null, { noConfirm: true, toast });
+    applyRouteTemplate(backTpl, speed, null, { noConfirm: true, toast });
     return;
   }
   // Nothing to reverse: an empty map, or a single point with no leg. Say so plainly rather
