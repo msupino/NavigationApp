@@ -3608,7 +3608,8 @@ async function routeFromTemplate(template, speed) {
   };
 }
 
-async function applyRouteTemplate(template, speed, closeModal) {
+async function applyRouteTemplate(template, speed, closeModal, opts) {
+  const o = opts || {};
   // A template's waypoints live in its own layer's dataset; loading it on a
   // different base layer would miss those points. Warn instead of failing.
   const pfx = (typeof layerDataPrefix === 'function') ? layerDataPrefix() : 'cvfr';
@@ -3623,7 +3624,7 @@ async function applyRouteTemplate(template, speed, closeModal) {
   const route = await routeFromTemplate(template, speed);
   const verr = typeof validateRoute === 'function' ? validateRoute(route) : null;
   if (verr) throw new Error(verr);
-  if ((state.waypoints.length || state.notes.length) &&
+  if (!o.noConfirm && (state.waypoints.length || state.notes.length) &&
       !(await appConfirm(S.routeTemplateReplaceConfirm ||
         S.searchReplaceConfirm ||
         'Replace the current route?'))) return false;
@@ -3647,12 +3648,37 @@ async function applyRouteTemplate(template, speed, closeModal) {
   if (typeof closeModal === 'function') closeModal();
   if (typeof showToast === 'function') {
     const name = routeTemplateLabel(template);
-    const msg = typeof S.routeTemplateReady === 'function'
+    const msg = o.toast || (typeof S.routeTemplateReady === 'function'
       ? S.routeTemplateReady(name, speed)
-      : name + ' template loaded';
+      : name + ' template loaded');
     showToast(msg);
   }
   return true;
+}
+
+// The published return template for the route currently on the map, if that route is itself a
+// known template and a route the other way exists. Reversing a known route this way enters each
+// CTR by the return direction's own gate -- not all CTR entrances are the same both ways, so a
+// plain flip of the outbound points would route in through the wrong one.
+async function reverseTemplateForRoute() {
+  if (typeof loadRouteTemplates !== 'function') return null;
+  if (!state.waypoints || state.waypoints.length < 2) return null;
+  let tpls;
+  try { tpls = await loadRouteTemplates(); } catch (e) { return null; }
+  if (!Array.isArray(tpls)) return null;
+  const pfx = (typeof layerDataPrefix === 'function') ? layerDataPrefix() : 'cvfr';
+  const onLayer = (t) => !t.layer || t.layer === 'any' || t.layer === pfx;
+  const names = state.waypoints.map(w => w.name).join('>');
+  const ends = (t) => ({ from: t.waypoints[0], to: t.waypoints[t.waypoints.length - 1] });
+  const cur = tpls.find(t => onLayer(t) && t.waypoints.join('>') === names);
+  if (!cur) return null;
+  const e = ends(cur);
+  const back = tpls.filter(t => onLayer(t) && ends(t).from === e.to && ends(t).to === e.from);
+  const same = back.find(t => t.waypoints.join('>') === cur.waypoints.slice().reverse().join('>'));
+  // The return that goes the same way: matched by its Via label (the Negev outbound returns by
+  // the Negev route, not the Dead Sea one that shares the same airfield pair).
+  const byVia = cur.via ? back.find(t => t.via === cur.via) : null;
+  return same || byVia || back[0] || null;
 }
 
 function showRouteTemplatesModal() {
@@ -3806,7 +3832,8 @@ function showRouteTemplatesModal() {
       const e = ends(cur);
       const back = templates.filter(t => ends(t).from === e.to && ends(t).to === e.from);
       const same = back.find(t => t.waypoints.join('>') === cur.waypoints.slice().reverse().join('>'));
-      return same || back[0] || null;
+      const byVia = cur.via ? back.find(t => t.via === cur.via) : null;
+      return same || byVia || back[0] || null;
     };
     const syncSwap = () => {
       const why = reverseOf() ? '' : (S.routeTemplateSwapNone || 'No route template goes back the other way');
@@ -5576,7 +5603,19 @@ document.addEventListener('click', e => {
     closeSearch();
   }
 });
-document.getElementById('reverse').onclick = () => {
+document.getElementById('reverse').onclick = async () => {
+  // A known template route reverses by its PUBLISHED return template, not a waypoint flip: the
+  // way back enters each CTR by that direction's own gate. Only when the route on the map is
+  // exactly a template and a route the other way exists; otherwise fall through to the flip.
+  const backTpl = await reverseTemplateForRoute();
+  if (backTpl) {
+    const speed = (state.legs[0] && state.legs[0].flightSpeed) || backTpl.defaultSpeed;
+    const name = routeTemplateLabel(backTpl);
+    const toast = typeof S.routeTemplateReturnLoaded === 'function'
+      ? S.routeTemplateReturnLoaded(name) : null;
+    await applyRouteTemplate(backTpl, speed, null, { noConfirm: true, toast });
+    return;
+  }
   // Nothing to reverse: an empty map, or a single point with no leg. Say so plainly rather
   // than either staying silent (leaving the pilot wondering whether the button worked) or
   // raising the corridor warning, which would be warning about a route that does not exist

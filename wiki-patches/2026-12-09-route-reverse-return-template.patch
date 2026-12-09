@@ -1,0 +1,40 @@
+From d7ce653abaf82fd783080f9cb31e17ca9039eeee Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Wed, 9 Dec 2026 10:20:51 +0000
+Subject: [PATCH] Route templates: toolbar reverse loads the published return
+ template for a known route
+
+---
+ Features-he.md | 2 ++
+ Features.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/Features-he.md b/Features-he.md
+index 58ebf59..cbc81e5 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -153,6 +153,8 @@
+ 
+ כשלזוג **מוצא / יעד** יש יותר ממסלול אחד, **דרך** נותן שם לכל אחד — הרצליה למצדה, למשל, עוברת דרך **אלמוג** (דרך ירושלים וים המלח) או **באר שבע** (לאורך החוף, דרך הנגב). כשלזוג יש מסלול אחד בלבד, **דרך** מעומעם.
+ 
++היפוך בכפתור **⇄** שבסרגל הכלים עושה את אותו הדבר למסלול שנטען מתבנית: הוא עובר ל**תבנית החזרה** המפורסמת — הדרך חזרה לפי כניסות ה-CTR שלה — במקום להפוך את נקודות היציאה.
++
+ תבנית אינה נושאת שינויי תדר משלה: הקריאות שלה נזרעות מנקודות החלפת התדר של התרשים בדיוק כמו במסלול
+ שאתם משרטטים (ראו [שינויי תדר](Frequency-Changes-he)), כך שהן תמיד תואמות את מפת ה-CVFR. תבנית עדיין
+ יכולה לדלג על נקודות בתרשים שהמסלול שלה עובר בהן בכוונה בלי קריאה (<span dir="ltr"><code>commChangeSuppressions</code></span>).
+diff --git a/Features.md b/Features.md
+index 23c8423..d414123 100644
+--- a/Features.md
++++ b/Features.md
+@@ -162,6 +162,8 @@ between **From** and **To** swaps them, and picks the same way back where a temp
+ 
+ Where a **From / To** pair has more than one route, **Via** names each — Herzliya to Masada, for example, goes by **Almog** (through Jerusalem and the Dead Sea) or **Beer Sheva** (down the coast, through the Negev). Where a pair has only one route, **Via** is dimmed.
+ 
++Reversing with the toolbar **⇄** does the same for a route you loaded from a template: it swaps to the published **return template** — the way back by its own CTR entries — rather than flipping the outbound points.
++
+ A template carries no frequency changes of its own: its callouts are seeded from the chart's
+ comm-change points exactly as for a route you draw (see [Frequency Changes](Frequency-Changes)),
+ so they always match the CVFR map. A template can still skip chart points its route deliberately
+-- 
+2.43.0
+

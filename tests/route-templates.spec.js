@@ -440,6 +440,30 @@ test.describe('route templates', () => {
   }
 });
 
+// Reversing a known template route takes the PUBLISHED return template, not a waypoint flip:
+// the way back enters each CTR by that direction's own gate (the Negev return comes in over
+// MMORR and leaves over KNTRY), which a flip of the outbound points would get wrong.
+test('the toolbar reverse button loads the return template for a known route', async ({ page }) => {
+  await boot(page);
+  await page.locator('#route-templates').click();
+  await pickTemplate(page, 'llhz-llmz-negev');
+  await page.locator('.route-template-modal button', { hasText: 'Build route' }).click();
+  await expect(page.locator('.route-template-modal')).toHaveCount(0);
+  const fwd = await page.evaluate(() => state.waypoints.map(w => w.name));
+  expect(fwd[0]).toBe('LLHZ');
+  expect(fwd[fwd.length - 1]).toBe('LLMZ');
+  await page.evaluate(() => document.getElementById('reverse').click());
+  await page.waitForFunction(() => state.waypoints[0] && state.waypoints[0].name === 'LLMZ');
+  const rev = await page.evaluate(() => state.waypoints.map(w => w.name));
+  // The return TEMPLATE (llmz-llhz-negev), not fwd reversed.
+  expect(rev[0]).toBe('LLMZ');
+  expect(rev[rev.length - 1]).toBe('LLHZ');
+  expect(rev).toContain('MMORR');     // the return's own entry; not in the outbound list
+  expect(rev).toContain('KNTRY');
+  expect(rev).not.toEqual(fwd.slice().reverse());
+  expect(rev.length).toBe(29);
+});
+
 // Templates used to carry their own frequency-change notes, written by hand, and six of the
 // eighteen had drifted from the chart (reported: "they seem not aligned with the CVFR map").
 // They are now derived from the route graph like any drawn route, so none may come back.

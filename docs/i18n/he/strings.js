@@ -412,6 +412,9 @@ window.S = {
   routeTemplateReady: function(name, speed) {
     return 'תבנית ' + name + ' נטענה במהירות ' + speed + ' קשר';
   },
+  routeTemplateReturnLoaded: function(name) {
+    return 'הופך לכיוון החזרה לפי המסלול המפורסם (' + name + ')';
+  },
   routeTemplateWrongLayer: function(name, current, need) {
     return 'לא ניתן לטעון את "' + name + '" בשכבת ' + current + '. עבור לשכבת ' +
       need + ', טען את המסלול, ושנה שכבה לאחר מכן במידת הצורך.';
