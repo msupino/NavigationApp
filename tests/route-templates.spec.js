@@ -342,7 +342,7 @@ test.describe('route templates', () => {
     },
     {
       id: 'llhz-llmz-negev',
-      name: 'Herzliya to Masada (via the Negev)',
+      name: 'Herzliya to Masada (via Beer Sheva)',
       waypoints: ['LLHZ', 'SFAIM', 'APOLN', 'ARENA', 'HTZUK', 'RIDNG', 'CLORE', 'TYONA',
         'SUPER', 'NTAIM', 'BOVED', 'NAGID', 'YAVNE', 'ZASHD', 'NMASD', 'ZDAFA', 'NITZA',
         'HODYA', 'REVAH', 'NOAAM', 'BKAMA', 'ZLHAV', 'ZGOAL', 'NCITY', 'OMMER', 'SOKET',
