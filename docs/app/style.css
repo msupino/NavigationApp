@@ -545,9 +545,12 @@ body.deck-on #deck-sheet .tb-section-head {
   font-size: 16px; font-weight: 650; text-transform: none; letter-spacing: 0;
   color: inherit; border-radius: 0; border-bottom: 1px solid rgba(127, 140, 153, .25);
   /* The open section's rows scroll inside the sheet (ui.js clampSectionBody caps the body), so
-     the head stays anchored while they move under it, and the other section heads stay reachable. */
-  position: sticky; top: 0; z-index: 2; background: var(--navaid-ctrl-bg);
+     the head stays anchored while they move under it, and the other section heads stay reachable.
+     The background must match the sheet so rows don't show through -- the sheet sets it per theme
+     (not via --navaid-ctrl-bg, which is white in both), so the head does too. */
+  position: sticky; top: 0; z-index: 2; background: #fff;
 }
+body.theme-dark.deck-on #deck-sheet .tb-section-head { background: #161e26; }
 body.deck-on #deck-sheet .tb-section-head::after { margin-inline-start: auto; font-size: 10px; opacity: .55; }
 body.deck-on #deck-sheet .tb-section-head > .tb-sec-icon,
 body.deck-on #deck-sheet .tb-sec-row > .tb-sec-icon,

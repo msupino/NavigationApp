@@ -65,3 +65,28 @@ test('an open section scrolls inside the sheet; the sheet itself does not', asyn
   expect(r.clientH).toBeLessThan(r.sheetClient);              // bounded within the sheet
   expect(r.headSticky).toBe('sticky');
 });
+
+// The sticky head paints a background so scrolled rows don't show through it; that background must
+// match the sheet in BOTH themes. --navaid-ctrl-bg is white in both, so a sticky head that used it
+// went white-on-light-text in dark mode (reported from the phone).
+for (const theme of ['light', 'dark']) {
+  test(`the sticky section head matches the sheet in ${theme} mode`, async ({ page }) => {
+    await page.addInitScript((t) => { try { localStorage.setItem('navaid.theme', t); } catch (e) {} }, theme);
+    await page.goto('?lang=he&nogist');
+    await page.waitForFunction(() => typeof NavAid !== 'undefined' && NavAid.deckSheetOpen);
+    await page.locator('.deck-btn-menu').click();
+    await page.waitForFunction(() => NavAid.deckSheetOpen());
+    const r = await page.evaluate(() => {
+      const head = document.querySelector('#deck-sheet .tb-section:not(.tb-standalone) .tb-section-head');
+      const sheet = document.querySelector('#deck-sheet');
+      const lum = (c) => { const m = c.match(/\d+/g).map(Number); return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]; };
+      return { headBg: getComputedStyle(head).backgroundColor, sheetBg: getComputedStyle(sheet).backgroundColor,
+        headLum: lum(getComputedStyle(head).backgroundColor), textLum: lum(getComputedStyle(head).color) };
+    });
+    // The head background sits on the same side of mid-grey as the sheet's -- not a light head in a
+    // dark sheet. And it contrasts with its own text (heads stay readable).
+    const sheetDark = r.sheetBg.includes('22, 30, 38') || r.sheetBg.match(/\d+/g).map(Number).slice(0,3).every(v => v < 90);
+    expect(r.headLum < 128).toBe(!!sheetDark);
+    expect(Math.abs(r.headLum - r.textLum)).toBeGreaterThan(90);   // head readable
+  });
+}
