@@ -341,6 +341,16 @@ test.describe('route templates', () => {
       ],
     },
     {
+      id: 'llhz-llmz-negev',
+      name: 'Herzliya to Masada (via the Negev)',
+      waypoints: ['LLHZ', 'SFAIM', 'APOLN', 'ARENA', 'HTZUK', 'RIDNG', 'CLORE', 'TYONA',
+        'SUPER', 'NTAIM', 'BOVED', 'NAGID', 'YAVNE', 'ZASHD', 'NMASD', 'ZDAFA', 'NITZA',
+        'HODYA', 'REVAH', 'NOAAM', 'BKAMA', 'ZLHAV', 'ZGOAL', 'NCITY', 'OMMER', 'SOKET',
+        'MYTAR', 'TARAD', 'ARRAD', 'LLMZ'],
+      alts: {},   // altitudes come from the shared CVFR table, pinned by other tests
+      notes: [],
+    },
+    {
       id: 'llhz-llbs-south',
       name: 'Herzliya to Teyman',
       waypoints: ['LLHZ', 'SFAIM', 'HTZUK', 'RIDNG', 'CLORE', 'TYONA', 'NTAIM',
