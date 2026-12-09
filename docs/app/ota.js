@@ -564,11 +564,66 @@
     return { offered: true, accepted: yes, version: latest.version };
   }
 
+  // --- Google Play in-app update (flexible) -------------------------------------------------
+  // Installed from Play, the next build arrives through Play, not a GitHub APK. Play's flexible
+  // flow downloads it in the background and keeps the app usable; NavAid then asks to restart
+  // onto it -- once per available version, and never while a position is live. The gist can turn
+  // it off with featurePlayInAppUpdate. Uses @capawesome/capacitor-app-update (Android only; on
+  // other platforms the plugin reports no update, so the installer check alone gates it).
+  const PLAY_UPDATE_ASKED_KEY = 'navaid.playUpdateAskedVersion';
+  const UPDATE_AVAILABLE = 2;     // AppUpdateAvailability.UPDATE_AVAILABLE
+  const RESULT_OK = 0;            // AppUpdateResultCode.OK -- user accepted and the download finished
+  const playFeatureOn = () => typeof tune !== 'function' || tune('featurePlayInAppUpdate') !== false;
+  function appUpdatePlugin() {
+    const cap = window.Capacitor;
+    return (cap && cap.Plugins && cap.Plugins.AppUpdate) || null;
+  }
+  async function checkForPlayUpdate(opts) {
+    const o = opts || {};
+    const cap = window.Capacitor;
+    const android = cap && typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android';
+    if (!o.force && !(android && cap.isNativePlatform && cap.isNativePlatform())) return { offered: false, reason: 'not the Android app' };
+    if (!playFeatureOn()) return { offered: false, reason: 'disabled' };
+    if ((o.installer !== undefined ? o.installer : await installerPackage()) !== PLAY_INSTALLER) {
+      return { offered: false, reason: 'not Google Play' };
+    }
+    const plugin = o.plugin || appUpdatePlugin();
+    if (!plugin || typeof plugin.getAppUpdateInfo !== 'function') return { offered: false, reason: 'no plugin' };
+    let info;
+    try { info = await plugin.getAppUpdateInfo(); } catch (e) { return { offered: false, reason: 'no info' }; }
+    if (!info || info.updateAvailability !== UPDATE_AVAILABLE) return { offered: false, reason: 'up to date' };
+    if (!info.flexibleUpdateAllowed) return { offered: false, reason: 'flexible not allowed' };
+    const version = String(info.availableVersionCode || '');
+    if (version && lsGetSafe(PLAY_UPDATE_ASKED_KEY) === version) return { offered: false, reason: 'asked already' };
+    // Not in the air: Play's consent sheet and the restart both wait for the ground.
+    await onTheGround(o.pollMs);
+    lsSetSafe(PLAY_UPDATE_ASKED_KEY, version);
+    let res;
+    try { res = await plugin.startFlexibleUpdate(); } catch (e) { return { offered: true, accepted: false, reason: 'start failed', version }; }
+    if (!res || res.code !== RESULT_OK) return { offered: true, accepted: false, reason: 'declined', version };
+    const yes = await ask(S.playUpdateReadyTitle || 'Update downloaded',
+      typeof S.playUpdateReadyText === 'function' ? S.playUpdateReadyText(version)
+        : 'A new version of NavAid has been downloaded from Google Play. Restart now to use it? Your route and settings stay.',
+      S.appUpdateRestart || 'Restart now', S.appUpdateLater || 'Later');
+    if (yes) { try { await plugin.completeFlexibleUpdate(); } catch (e) { /* Play will finish it on next cold start */ } }
+    return { offered: true, accepted: yes, version };
+  }
+
+  // One native-update entry point: Play installs go through Play's in-app flow, everything else
+  // (sideloaded, or an APK too old to say who installed it) through the GitHub APK check. One
+  // installerPackage() call decides, shared by both so neither asks twice.
+  async function checkForApp(opts) {
+    const o = opts || {};
+    const installer = o.installer !== undefined ? o.installer : await installerPackage();
+    if (installer === PLAY_INSTALLER) return checkForPlayUpdate(Object.assign({}, o, { installer }));
+    return checkForNewApk(Object.assign({}, o, { installer }));
+  }
+
   window.NavAid = window.NavAid || {};
   NavAid.ota = {
     notifyReady, checkForUpdate, readManifest, appIsUp, installPendingAtStartup, MANIFEST,
     status, downloadNow, downloading, onUnmeteredConnection, sameBuild, updateBytes,
-    restartNow, offerRestart, checkForNewApk, newerVersion,
+    restartNow, offerRestart, checkForNewApk, checkForPlayUpdate, checkForApp, newerVersion,
   };
 
   async function boot() {
@@ -593,7 +648,7 @@
         // Downloaded now, or earlier and still waiting: offer it (once per version).
         if (r && (r.updated || r.pending)) return offerRestart(r.version || '', { plugin: p });
         // Nothing for the web app: is there a new APK? One question at a time, never both.
-        return apkToo ? checkForNewApk() : null;
+        return apkToo ? checkForApp() : null;
       }).catch(() => {}).finally(() => {
         checking = null;
         // Settings -> App version shows what it is waiting for: say it again now.

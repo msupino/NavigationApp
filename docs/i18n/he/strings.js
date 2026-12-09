@@ -226,6 +226,11 @@ window.S = {
   apkUpdateTitle: function (v) { return 'NavAid \u2066' + v + '\u2069 זמינה'; },
   apkUpdateText: 'יצאה גרסה חדשה של האפליקציה. הורידו אותה והתקינו מעל הקיימת: המסלולים וההגדרות נשמרים. אין להסיר את ההתקנה קודם.',
   apkUpdateDownload: 'הורד',
+  playUpdateReadyTitle: 'העדכון הורד',
+  playUpdateReadyText: function (v) {
+    return 'גרסה חדשה של NavAid הורדה מ-Google Play. להפעיל מחדש עכשיו כדי להשתמש בה? ' +
+      'זה לוקח שתיים-שלוש שניות, והמסלול וההגדרות נשמרים.';
+  },
   appUpdateUnknown: 'לא ניתן לבדוק עדכונים (אין חיבור?)',
   appUpdateChecking: 'בודק…',
   appUpdateDownloading: 'מוריד…',
