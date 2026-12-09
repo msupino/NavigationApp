@@ -1,21 +1,44 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# NavAid release ProGuard/R8 rules.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# R8 (minifyEnabled true) shrinks and obfuscates the release build so Google Play's
+# code-optimization metric is satisfied. Capacitor, its plugins, the bundled Facebook SDK
+# and Google's Credential Manager all use reflection, so the classes they reach by name are
+# kept below. If sign-in, Drive sync or a plugin breaks after enabling R8, the missing keep
+# is almost always here.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# --- Attributes reflection and the JS bridge need -------------------------------------------
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod, Exceptions
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# --- Capacitor core + every plugin (bridge resolves plugins by annotation, reflectively) ----
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep class * extends com.getcapacitor.Plugin { *; }
+-keepclassmembers class * {
+    @com.getcapacitor.annotation.PluginMethod <methods>;
+    @com.getcapacitor.PluginMethod <methods>;
+}
+-keep class com.getcapacitor.plugin.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# --- Capgo plugins: social-login (Google/Facebook) and updater ------------------------------
+-keep class ee.forgr.capacitor.social.login.** { *; }
+-keep class ee.forgr.capacitor_updater.** { *; }
+
+# --- Facebook SDK (bundled by capacitor-social-login; heavy reflection) ---------------------
+-keep class com.facebook.** { *; }
+-keepnames class com.facebook.** { *; }
+-dontwarn com.facebook.**
+
+# --- Google Sign-In via Credential Manager (googleid credential read reflectively) ----------
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
+-dontwarn com.google.android.gms.**
+-keep class androidx.credentials.** { *; }
+-dontwarn androidx.credentials.**
+
+# --- GSON model (de)serialization used by the plugins ---------------------------------------
+-keepattributes AnnotatedElement
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.gson.**
