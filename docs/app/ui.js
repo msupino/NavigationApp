@@ -14451,7 +14451,8 @@ function backButtonStep() {
   return false;
 }
 
-function armAndroidBackButton(attempt) {
+let backButtonArming = false;
+async function armAndroidBackButton(attempt) {
   if (!isNativeCapacitorShell()) return;
   const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
   if (!app || typeof app.addListener !== 'function') {
@@ -14462,6 +14463,14 @@ function armAndroidBackButton(attempt) {
     if (n <= 20) setTimeout(() => armAndroidBackButton(n), 250);
     return;
   }
+  if (backButtonArming) return;                         // don't let the retry chain stack a second
+  backButtonArming = true;
+  // A build-update check reloads the web view, which re-runs this file while the native backButton
+  // listener from the previous load is still attached. Two listeners meant one Back both closed a
+  // panel (the first handler) and offered to quit (the second) -- reported from the app with the
+  // Layers panel open. App's only listener here is backButton, so clearing all of them before we
+  // add ours leaves exactly one, whatever stacked up across reloads.
+  try { if (typeof app.removeAllListeners === 'function') await app.removeAllListeners(); } catch (e) { /* add ours anyway */ }
   app.addListener('backButton', async () => {
     if (backButtonStep()) return;                       // something on screen to close first
     // Nothing left to close: this press leaves NavAid. Asked every time, because the press
