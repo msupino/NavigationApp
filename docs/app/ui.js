@@ -13371,14 +13371,16 @@ function refreshMapAfterToolbarModeChange() {
   function clampSectionBody(sec, open) {
     const body = sec.querySelector('.tb-section-body');
     if (!body) return;
+    // Cleared up front so neither the deck cap below nor a layout switch (deck -> desktop with a
+    // section open) leaves a stale inline height on the body.
     body.style.transform = '';
+    body.style.maxHeight = '';
+    body.style.overflowY = '';
     // Deck Menu: the open section's rows scroll inside the sheet rather than lengthening it, so one
     // long section can't push the other sections far below. There are enough section heads to fill
     // the sheet on their own, so the body is bounded to part of the sheet (not the leftover room) --
     // past that short scroll the next heads are there. Sticky heads (style.css) keep it labelled.
     if (document.body.classList.contains('deck-on') && !toolbarUsesDesktopMenu()) {
-      body.style.maxHeight = '';
-      body.style.overflowY = '';
       if (!open) return;
       const sheetBody = document.querySelector('#deck-sheet .deck-sheet-body');
       if (!sheetBody) return;
