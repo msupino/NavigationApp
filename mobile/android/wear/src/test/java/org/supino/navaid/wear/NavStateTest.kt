@@ -1,0 +1,101 @@
+package org.supino.navaid.wear
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+// The phone's messages (docs/app/wear.js) and how the watch turns them into what it shows.
+class NavStateTest {
+    private val navJson = """
+        {"v":1,"fix":true,"t":1000,"lat":32.18,"lng":34.9,"trkTrue":88,"trkMag":83,"gs":100,"alt":2500,
+         "magVar":-5,"next":{"idx":1,"name":"MID","distNm":5.1,"brgTrue":90,"brgMag":85,"eteSec":184},
+         "dest":{"name":"LLBG","distNm":17.4,"eteSec":626}}
+    """.trimIndent()
+
+    @Test fun parsesTheFullPicture() {
+        val n = NavState.parse(navJson)!!
+        assertTrue(n.fix)
+        assertEquals(32.18, n.lat!!, 1e-9)
+        assertEquals(83, n.trkMag)
+        assertEquals(88, n.trkTrue)   // the map turns by the true track: its route is in true
+        assertEquals(100, n.gs)
+        assertEquals(2500, n.alt)
+        assertEquals("MID", n.next!!.name)
+        assertEquals(1, n.next!!.idx)   // its index in the route: the map rings that point
+        assertEquals(5.1, n.next!!.distNm, 1e-9)
+        assertEquals(85, n.next!!.brgMag)
+        assertEquals(184, n.next!!.eteSec)
+        assertEquals("LLBG", n.dest!!.name)
+    }
+
+    @Test fun noFixHasNoFigures() {
+        val n = NavState.parse("""{"v":1,"fix":false,"t":5}""")!!
+        assertFalse(n.fix)
+        assertNull(n.next)
+        assertNull(n.gs)
+    }
+
+    @Test fun nullsStayNull() {
+        val n = NavState.parse("""{"v":1,"fix":true,"t":1,"lat":1,"lng":2,"trkMag":null,"gs":null,"alt":null,"next":{"idx":1,"name":"X","distNm":1,"brgMag":10,"eteSec":null},"dest":null}""")!!
+        assertNull(n.trkMag)
+        assertNull(n.gs)
+        assertNull(n.next!!.eteSec)
+        assertNull(n.dest)
+    }
+
+    @Test fun garbageOrAFutureVersionIsIgnored() {
+        assertNull(NavState.parse("not json"))
+        assertNull(NavState.parse("""{"v":2,"fix":true}"""))
+        assertNull(NavState.parse(""))
+    }
+
+    @Test fun routePoints() {
+        val r = RouteState.parse("""{"v":1,"pts":[[32.18,34.83,"LLHZ"],[32.18,35.0,"MID"]]}""")!!
+        assertEquals(2, r.points.size)
+        assertEquals("MID", r.points[1].name)
+        assertEquals(35.0, r.points[1].lng, 1e-9)
+        assertEquals(0, RouteState.parse("""{"v":1,"pts":[]}""")!!.points.size)
+    }
+
+    // --- formatting: the same conventions the phone app uses ---------------------------------
+
+    @Test fun headingsAreThreeDigits() {
+        assertEquals("004", Fmt.heading(4))
+        assertEquals("085", Fmt.heading(85))
+        assertEquals("360", Fmt.heading(360))
+        assertEquals("---", Fmt.heading(null))
+    }
+
+    @Test fun distanceTenthsBelowTenThenWhole() {
+        assertEquals("5.1", Fmt.distNm(5.14))
+        assertEquals("0.4", Fmt.distNm(0.36))
+        assertEquals("17", Fmt.distNm(17.4))
+        assertEquals("--", Fmt.distNm(null))
+    }
+
+    @Test fun eteMinutesSecondsThenHoursMinutes() {
+        assertEquals("3:04", Fmt.ete(184))
+        assertEquals("0:45", Fmt.ete(45))
+        assertEquals("1:02h", Fmt.ete(3720))
+        assertEquals("--:--", Fmt.ete(null))
+    }
+
+    // The arrow on the watch points where the waypoint is relative to where the aircraft is going.
+    @Test fun relativeBearingIsSignedShortestTurn() {
+        assertEquals(0, Fmt.relativeBearing(85, 85))
+        assertEquals(10, Fmt.relativeBearing(95, 85))
+        assertEquals(-10, Fmt.relativeBearing(75, 85))
+        assertEquals(20, Fmt.relativeBearing(10, 350))     // across north: right 20, not left 340
+        assertEquals(-20, Fmt.relativeBearing(350, 10))
+        assertEquals(180, Fmt.relativeBearing(265, 85))
+        // No track (stationary): the arrow is drawn north-up, so the bearing itself.
+        assertEquals(85, Fmt.relativeBearing(85, null))
+    }
+
+    @Test fun staleAfterTwentySeconds() {
+        assertFalse(NavState.isStale(receivedAt = 1_000, now = 20_999))
+        assertTrue(NavState.isStale(receivedAt = 1_000, now = 21_001))
+    }
+}

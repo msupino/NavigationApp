@@ -54,7 +54,9 @@ jobs:
       github.head_ref != 'dev' ||
       github.base_ref != 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 20: the unit tests now include the Wear OS watch app's (Kotlin compile + screenshot
+    # rendering, whose renderer downloads on a cold cache).
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v6

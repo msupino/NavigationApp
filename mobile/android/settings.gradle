@@ -1,4 +1,6 @@
 include ':app'
+// The Wear OS companion: a native watch app showing the phone's live navigation picture.
+include ':wear'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 
