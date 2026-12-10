@@ -50,6 +50,15 @@ class ScreenshotTest {
     @Test fun cardWaiting() = shoot(false) { NavCard(View.Waiting) }
     @Test fun cardWaitingHe() = shoot(true) { NavCard(View.Waiting) }
     @Test fun cardStale() = shoot(false) { NavCard(View.Stale) }
+    // The watch's largest font size: the live card holds its layout, the message wraps.
+    @Test fun cardLiveLargeFont() {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
+        paparazzi.snapshot { Face { NavCard(View.Live(live)) } }
+    }
+    @Test fun cardWaitingLargeFont() {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
+        paparazzi.snapshot { Face { NavCard(View.Waiting) } }
+    }
     @Test fun map() = shoot(false) { MapPage(View.Live(live), route) }
     @Test fun mapHe() = shoot(true) { MapPage(View.Live(live), route) }
 }

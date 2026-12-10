@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -50,8 +53,19 @@ internal fun Message(text: String, color: Color = Dim) {
     }
 }
 
+// A fixed glance layout whose figures are already large (the distance is 32 sp): at the watch's
+// larger font sizes its bottom lines ran off the round face, so it does not grow past 1.0. The
+// message screens and the map keep the full font size.
 @Composable
 private fun LiveCard(nav: NavState) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = minOf(d.fontScale, 1f))) {
+        LiveCardBody(nav)
+    }
+}
+
+@Composable
+private fun LiveCardBody(nav: NavState) {
     val next = nav.next
     Column(
         // Extra room at the bottom: the page dots sit there.
