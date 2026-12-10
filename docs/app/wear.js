@@ -62,7 +62,7 @@
     };
     const legIdx = (typeof gpsAlertLegIndex !== 'undefined' && Number.isInteger(gpsAlertLegIndex)) ? gpsAlertLegIndex : 0;
     const next = wps[legIdx + 1];
-    if (next && typeof geo === 'function') {
+    if (next && finite(next.lat) && finite(next.lng) && typeof geo === 'function') {
       const g = geo(own, next);
       msg.next = {
         idx: legIdx + 1, name: label(next, legIdx + 1),
@@ -84,13 +84,14 @@
     const now = Date.now();
     if (!force && now - lastAt < MIN_INTERVAL_MS) return;
     lastAt = now;
-    const wps = ((typeof state !== 'undefined' && state.waypoints) || []).filter(w => w && finite(w.lat) && finite(w.lng));
+    // Unfiltered: gpsAlertLegIndex and the watch's next.idx both index state.waypoints as it is.
+    const wps = (typeof state !== 'undefined' && state.waypoints) || [];
     try {
       const route = routeMessage(wps);
       const key = JSON.stringify(route.pts);
       if (key !== lastRouteKey && typeof P.publishRoute === 'function') {
         lastRouteKey = key;
-        Promise.resolve(P.publishRoute({ json: key === '[]' ? JSON.stringify({ v: 1, pts: [] }) : JSON.stringify(route) })).catch(() => {});
+        Promise.resolve(P.publishRoute({ json: JSON.stringify(route) })).catch(() => {});
       }
       Promise.resolve(P.publishNav({ json: JSON.stringify(navMessage(wps)) })).catch(() => {});
     } catch (e) { /* never let the watch feed break a position fix */ }

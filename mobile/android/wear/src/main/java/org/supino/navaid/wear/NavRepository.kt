@@ -13,9 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 
-// What the watch currently knows from the phone. receivedAt is the WATCH's clock when the latest
-// nav message arrived: staleness is judged on the watch's own clock, never the phone's (the two
-// can disagree by seconds).
+// What the watch currently knows from the phone. receivedAt: when the latest nav message was sent
+// (NavState.receivedAt), judged against the watch's clock for staleness.
 data class Snapshot(
     val nav: NavState? = null,
     val receivedAt: Long = 0L,
@@ -61,10 +60,14 @@ class NavRepository(context: Context) : DataClient.OnDataChangedListener {
 
     private fun apply(item: DataItem) {
         val path = item.uri.path ?: return
-        val json = DataMapItem.fromDataItem(item).dataMap.getString("json") ?: return
+        val map = DataMapItem.fromDataItem(item).dataMap
+        val json = map.getString("json") ?: return
         when (path) {
             PATH_NAV -> NavState.parse(json)?.let { n ->
-                _state.update { it.copy(nav = n, receivedAt = System.currentTimeMillis()) }
+                // From the phone's send time: an item left from the last flight, read on opening,
+                // is stale at once instead of showing as live.
+                val sentAt = if (map.containsKey("at")) map.getLong("at") else null
+                _state.update { it.copy(nav = n, receivedAt = NavState.receivedAt(sentAt, System.currentTimeMillis())) }
             }
             PATH_ROUTE -> RouteState.parse(json)?.let { r -> _state.update { it.copy(route = r) } }
         }

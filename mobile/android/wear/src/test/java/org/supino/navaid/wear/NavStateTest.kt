@@ -94,6 +94,16 @@ class NavStateTest {
         assertEquals(85, Fmt.relativeBearing(85, null))
     }
 
+    // An item read when the app opens may be hours old (the last flight): it counts from when the
+    // phone sent it, not from now, or an old position would show as live for 20 s.
+    @Test fun receivedAtIsWhenThePhoneSentIt() {
+        assertEquals(5_000L, NavState.receivedAt(sentAt = 5_000L, now = 3_600_000L))
+        assertTrue(NavState.isStale(NavState.receivedAt(sentAt = 5_000L, now = 3_600_000L), now = 3_600_000L))
+        // A phone clock ahead of the watch's cannot make a message newer than now; none sent: now.
+        assertEquals(10_000L, NavState.receivedAt(sentAt = 12_000L, now = 10_000L))
+        assertEquals(10_000L, NavState.receivedAt(sentAt = null, now = 10_000L))
+    }
+
     @Test fun staleAfterTwentySeconds() {
         assertFalse(NavState.isStale(receivedAt = 1_000, now = 20_999))
         assertTrue(NavState.isStale(receivedAt = 1_000, now = 21_001))

@@ -1,6 +1,5 @@
 package org.supino.navaid;
 
-import android.net.Uri;
 import android.util.Log;
 
 import com.getcapacitor.JSObject;
@@ -8,7 +7,6 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.google.android.gms.wearable.DataClient;
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.PutDataRequest;
 import com.google.android.gms.wearable.Wearable;
@@ -20,7 +18,8 @@ import com.google.android.gms.wearable.Wearable;
 // A DataItem is the right carrier: it is kept, so a watch app opened mid-flight reads the latest
 // picture at once, and a newer put replaces the older one instead of queueing behind it.
 // Without a paired watch (or without Google Play services) the put fails quietly: the phone app
-// never depends on it.
+// never depends on it. A picture left from the last flight shows as stale on the watch: it carries
+// its send time ("at").
 @CapacitorPlugin(name = "NavAidWear")
 public class WearBridgePlugin extends Plugin {
   static final String PATH_NAV = "/navaid/nav";
@@ -29,28 +28,15 @@ public class WearBridgePlugin extends Plugin {
 
   @PluginMethod
   public void publishNav(PluginCall call) {
-    put(call, PATH_NAV, true);
+    put(call, PATH_NAV);
   }
 
   @PluginMethod
   public void publishRoute(PluginCall call) {
-    put(call, PATH_ROUTE, true);
+    put(call, PATH_ROUTE);
   }
 
-  // Clears both items, so a watch opened after the flight does not show a stale picture.
-  @PluginMethod
-  public void clear(PluginCall call) {
-    try {
-      DataClient dc = Wearable.getDataClient(getContext());
-      // wear:///navaid with a prefix filter: both items, from this node.
-      dc.deleteDataItems(new Uri.Builder().scheme("wear").path("/navaid").build(), DataClient.FILTER_PREFIX);
-    } catch (Exception e) {
-      Log.w(TAG, "clear failed", e);
-    }
-    call.resolve();
-  }
-
-  private void put(PluginCall call, String path, boolean urgent) {
+  private void put(PluginCall call, String path) {
     String json = call.getString("json");
     if (json == null) {
       call.reject("json is required");
@@ -63,7 +49,7 @@ public class WearBridgePlugin extends Plugin {
       req.getDataMap().putLong("at", System.currentTimeMillis());
       PutDataRequest pdr = req.asPutDataRequest();
       // Urgent: delivered now rather than batched for battery -- this is a live instrument.
-      if (urgent) pdr.setUrgent();
+      pdr.setUrgent();
       Wearable.getDataClient(getContext()).putDataItem(pdr)
           .addOnFailureListener(e -> Log.d(TAG, "put " + path + " failed: " + e.getMessage()));
       JSObject r = new JSObject();

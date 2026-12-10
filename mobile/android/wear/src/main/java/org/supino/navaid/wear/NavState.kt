@@ -29,6 +29,10 @@ data class NavState(
 
         fun isStale(receivedAt: Long, now: Long): Boolean = now - receivedAt > STALE_MS
 
+        // When a message counts from: when the phone sent it (WearBridgePlugin's "at"), never
+        // later than now. Wear OS keeps the watch's clock synced to the phone's.
+        fun receivedAt(sentAt: Long?, now: Long): Long = if (sentAt == null || sentAt > now) now else sentAt
+
         // null for anything the watch cannot read -- garbage, or a newer message version this
         // build does not know -- so an old watch app never shows a misread figure.
         fun parse(json: String): NavState? = try {

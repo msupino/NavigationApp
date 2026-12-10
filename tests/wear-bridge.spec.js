@@ -6,11 +6,10 @@ const { test, expect } = require('./_setup');
 
 async function boot(page, opts = {}) {
   await page.addInitScript((o) => {
-    window.__wear = { nav: [], route: [], clear: 0 };
+    window.__wear = { nav: [], route: [] };
     const W = {
       publishNav: async (a) => { window.__wear.nav.push(JSON.parse(a.json)); return { ok: true }; },
       publishRoute: async (a) => { window.__wear.route.push(JSON.parse(a.json)); return { ok: true }; },
-      clear: async () => { window.__wear.clear++; },
     };
     window.Capacitor = { isNativePlatform: () => !!o.native, getPlatform: () => (o.native ? 'android' : 'web'),
       Plugins: o.noPlugin ? {} : { NavAidWear: W } };
