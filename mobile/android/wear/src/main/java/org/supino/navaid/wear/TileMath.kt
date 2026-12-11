@@ -27,6 +27,13 @@ object ChartLayer {
         "Helicopters" to "Israel-Helicopters",
     )
     fun fromPhone(name: String?): String = MIRROR[name] ?: DEFAULT
+
+    // What the watch's layer button offers, in the app's order (the phone's names).
+    val CHOICES = listOf("CVFR", "Navigation", "Low Alt", "Helicopters")
+
+    // The watch's own choice (a phone name; null = as on the phone) over the phone's layer.
+    fun effective(choice: String?, route: RouteState?): String =
+        if (choice != null) fromPhone(choice) else route?.layer ?: DEFAULT
 }
 
 // Web Mercator, 256 px tiles.

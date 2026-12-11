@@ -77,8 +77,11 @@ class ScreenshotTest {
     @Test fun cardOffRoute() = shoot(false) { NavCard(liveView(live.copy(offRoute = true, next = null, dest = null))) }
     @Test fun cardOffRouteHe() = shoot(true) { NavCard(liveView(live.copy(offRoute = true, next = null, dest = null))) }
     // The CVFR chart under the route.
-    @Test fun mapChart() = shoot(false) { MapPage(liveView(), route, chart) }
-    @Test fun mapChartHe() = shoot(true) { MapPage(liveView(), route, chart) }
+    @Test fun mapChart() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}) }
+    @Test fun mapChartHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}) }
+    // The layer button's list: as on the phone, or one of the app's charts (selected in blue).
+    @Test fun layerPicker() = shoot(false) { LayerPicker("Low Alt") {} }
+    @Test fun layerPickerHe() = shoot(true) { LayerPicker(null) {} }
     // Crown turned down: zoomed out to 20 NM, the ring labelled with it.
     @Test fun mapCrownZoomedOut() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 20.0) }
     // No position from the phone: browsing the chart from the last known position, north up, no aircraft.

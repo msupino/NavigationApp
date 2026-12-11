@@ -37,6 +37,8 @@ internal val Halo = Color.White
 internal val RouteMagenta = Color(0xFFE040FB)
 internal val Dim = Color(0xFFB0B8C0)
 internal val Warn = Color(0xFFFFB300)
+// The phone app's selected-state blue (the toolbar's pressed button).
+internal val SelectedBlue = Color(0xFF1D6FE0)
 
 // What a screen should show, from the snapshot and the watch's clock.
 internal sealed interface View {
@@ -78,8 +80,14 @@ fun NavAidWearApp(
     ownLocation: org.supino.navaid.wear.OwnLocation? = null,
 ) {
     val snap by state.collectAsStateWithLifecycle()
-    // A new route: fetch its chart now, while there is still a connection.
-    snap.route?.let { r -> androidx.compose.runtime.LaunchedEffect(r) { tiles?.prefetch(r) } }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // The chart the watch draws: its own choice (kept on the watch), else the phone's.
+    val prefs = androidx.compose.runtime.remember { ctx.getSharedPreferences("navaid-wear-ui", android.content.Context.MODE_PRIVATE) }
+    var layerChoice by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(prefs.getString("layer", null)) }
+    var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val layer = org.supino.navaid.wear.ChartLayer.effective(layerChoice, snap.route)
+    // A new route (or chart): fetch it along the route now, while there is still a connection.
+    snap.route?.let { r -> androidx.compose.runtime.LaunchedEffect(r, layer) { tiles?.prefetch(r.copy(layer = layer)) } }
     // Ticks once a second so "the phone stopped sending" shows up without a new message.
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(1000); value = System.currentTimeMillis() }
@@ -88,7 +96,6 @@ fun NavAidWearApp(
     val phoneLive = view is View.Live
 
     // The watch's own GPS, only while the phone sends no position: asked for once, then started.
-    val ctx = androidx.compose.ui.platform.LocalContext.current
     fun granted() = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
         android.content.pm.PackageManager.PERMISSION_GRANTED
     var permitted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(granted()) }
@@ -146,11 +153,20 @@ fun NavAidWearApp(
                             own = own, lastKnown = snap.nav, pan = pan,
                             onPan = { pan = it }, onRecenter = { pan = null },
                             onCard = { scope.launch { pager.animateScrollToPage(0) } },
+                            layer = layer,
+                            onLayers = { picking = true },
                         )
                     }
                 }
             }
-            HorizontalPageIndicator(
+            if (picking) {
+                LayerPicker(layerChoice) { pick ->
+                    layerChoice = pick
+                    prefs.edit().putString("layer", pick).apply()
+                    picking = false
+                }
+            }
+            if (!picking) HorizontalPageIndicator(
                 pagerState = pager,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
                     .clickable { scope.launch { pager.animateScrollToPage(if (pager.currentPage == 0) 1 else 0) } },

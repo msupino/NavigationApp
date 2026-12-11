@@ -6,6 +6,11 @@
     <string name="tile_label">NavAid: ציון הדרך הבא</string>
     <string name="complication_label">NavAid: ציון הדרך הבא</string>
     <string name="recenter">חזרה למטוס</string>
+    <string name="layers">מפה</string>
+    <string name="layer_follow">כמו בטלפון</string>
+    <string name="layer_navigation">ניווט</string>
+    <string name="layer_low_alt">גובה נמוך</string>
+    <string name="layer_helicopters">מסוקים</string>
     <string name="no_data">אין נתונים מהטלפון</string>
     <string name="off_route">מחוץ למסלול</string>
     <string name="leg">קטע</string>

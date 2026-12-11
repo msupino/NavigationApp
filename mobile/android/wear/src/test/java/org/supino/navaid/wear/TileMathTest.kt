@@ -110,3 +110,19 @@ class TileFallbackTest {
         assertEquals(TileMath.MAX_ZOOM, TileMath.MAX_PREFETCH_ZOOM)
     }
 }
+
+// The watch's own layer choice wins over the phone's until set back to "as on phone" (null).
+class LayerChoiceTest {
+    private val route = RouteState(emptyList(), layer = "LSA-Low-Altitude")
+
+    @Test fun phoneUnlessChosen() {
+        assertEquals("LSA-Low-Altitude", ChartLayer.effective(null, route))
+        assertEquals("Israel-Helicopters", ChartLayer.effective("Helicopters", route))
+        assertEquals("CVFR", ChartLayer.effective(null, null))
+        assertEquals("CVFR", ChartLayer.effective("Satellite", route))   // not one the watch has
+    }
+
+    @Test fun theChoicesInTheAppsOrder() {
+        assertEquals(listOf("CVFR", "Navigation", "Low Alt", "Helicopters"), ChartLayer.CHOICES)
+    }
+}

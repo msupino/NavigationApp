@@ -70,6 +70,8 @@ internal fun MapPage(
     onPan: (Pair<Double, Double>) -> Unit = {},
     onRecenter: () -> Unit = {},
     onCard: () -> Unit = {},
+    layer: String = route?.layer ?: ChartLayer.DEFAULT,
+    onLayers: (() -> Unit)? = null,
 ) {
     val live = (view as? View.Live)?.nav
     val subject = mapSubject(live, own, lastKnown, route, pan)
@@ -87,7 +89,7 @@ internal fun MapPage(
     val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(range, radiusPx), radiusPx, radiusPx)
     val projNow by rememberUpdatedState(proj)
     val panNow by rememberUpdatedState(onPan)
-    val inView = tilesInView(subject.lat, subject.lng, radiusPx, tileScale, range, route?.layer ?: ChartLayer.DEFAULT)
+    val inView = tilesInView(subject.lat, subject.lng, radiusPx, tileScale, range, layer)
     // The coarser tiles too: they stand in, enlarged, for any still on the way.
     if (tiles != null) LaunchedEffect(inView) { tiles.want(inView + TileMath.fallbacks(inView)) }
     // Read so the map redraws as tiles arrive.
@@ -125,6 +127,17 @@ internal fun MapPage(
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate(),
             )
         }
+        // The chart: which layer the watch draws (LayerPicker).
+        if (onLayers != null) {
+            val layersDesc = stringResource(R.string.layers)
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 20.dp).size(48.dp)
+                    .clickable(onClick = onLayers).semantics { contentDescription = layersDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(34.dp)) { drawLayersIcon() }
+            }
+        }
         // Moved by hand: back to following.
         if (pan != null) {
             val recenterDesc = stringResource(R.string.recenter)
@@ -156,6 +169,26 @@ internal fun MapPage(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).clickable(onClick = onCard).plate(),
         )
     }
+}
+
+// Two stacked sheets on a dark disc: the usual "layers" sign.
+private fun DrawScope.drawLayersIcon() {
+    val w = size.width
+    val h = size.height
+    drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
+    fun sheet(dy: Float, fill: Color) {
+        val p = Path().apply {
+            moveTo(w * 0.5f, h * 0.28f + dy)
+            lineTo(w * 0.78f, h * 0.42f + dy)
+            lineTo(w * 0.5f, h * 0.56f + dy)
+            lineTo(w * 0.22f, h * 0.42f + dy)
+            close()
+        }
+        drawPath(p, fill)
+        drawPath(p, Color.White, style = Stroke(width = 2.5f))
+    }
+    sheet(h * 0.16f, Color(0xFF2A2A2A))
+    sheet(0f, Color(0xFF555555))
 }
 
 private fun Modifier.plate() = this.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp)
