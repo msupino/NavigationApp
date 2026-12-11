@@ -184,6 +184,26 @@ function gpsStartWatch(onPos, onErr, title, message) {
       { enableHighAccuracy: true, timeout: gpsStaleMs(), maximumAge: 0 }) };
   }
   const h = { native: null, stopped: false };
+  // Android shows ONE permission dialog at a time and drops a second request made while it is
+  // up. Location's first start asks for the notification permission (gpsRequestNotifyPermission)
+  // just before this, and addWatcher asks for the location permission: together, the pilot saw
+  // only the notification dialog, the location request failed, Location switched itself off,
+  // and only a second tap asked for location. So while that dialog is up, register after it.
+  if (_gpsNotifyAsking) {
+    _gpsNotifyAsking.then(function () {
+      if (h.stopped) return;
+      try { gpsRegisterNativeWatch(bg, h, onPos, onErr, title, message); }
+      catch (e) {
+        if (e && typeof e === 'object') e._gpsRegistrationFailure = true;
+        onErr(e);
+      }
+    });
+    return h;
+  }
+  gpsRegisterNativeWatch(bg, h, onPos, onErr, title, message);
+  return h;
+}
+function gpsRegisterNativeWatch(bg, h, onPos, onErr, title, message) {
   // addWatcher is typed Promise<string>, but on some runtimes (Capacitor 8
   // Android bridge accessed via Capacitor.Plugins) it returns the watcher id
   // SYNCHRONOUSLY — a plain string with no .then (the reported
@@ -221,7 +241,6 @@ function gpsStartWatch(onPos, onErr, title, message) {
     if (e && typeof e === 'object') e._gpsRegistrationFailure = true;
     onErr(e);
   });
-  return h;
 }
 function gpsStopWatch(h) {
   if (!h) return;
@@ -2703,6 +2722,9 @@ function _gpsIsMobileDevice() {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
 }
 var _watchNotifyPermAsked = false;
+// The native notification permission dialog, while it is up (null otherwise): gpsStartWatch
+// waits for it before asking for location -- see there.
+var _gpsNotifyAsking = null;
 // Ask once per tracking session, not once per alert -- a denial should not re-prompt on
 // every fix. Best-effort: a silent no-op on an unsupported/denied context is the correct
 // behaviour here, not an error the pilot needs to see.
@@ -2715,7 +2737,14 @@ function gpsRequestNotifyPermission() {
   if (_watchNotifyPermAsked) return Promise.resolve();
   _watchNotifyPermAsked = true;
   const nn = _nativeNotify();
-  if (nn) return nn.requestPermissions().catch(function () {});
+  if (nn) {
+    let req;
+    try { req = Promise.resolve(nn.requestPermissions()); } catch (e) { req = Promise.resolve(); }
+    const asking = req.catch(function () {})
+      .then(function () { if (_gpsNotifyAsking === asking) _gpsNotifyAsking = null; });
+    _gpsNotifyAsking = asking;
+    return asking;
+  }
   if (!_gpsIsMobileDevice()) return Promise.resolve();
   if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
     return Notification.requestPermission().catch(function () {});
