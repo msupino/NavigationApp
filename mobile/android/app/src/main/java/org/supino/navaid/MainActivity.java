@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity
     registerPlugin(Gdl90Plugin.class);
     registerPlugin(NavAidPrintPlugin.class);
     registerPlugin(InstallSourcePlugin.class);
+    registerPlugin(WearBridgePlugin.class);
     super.onCreate(savedInstanceState);
     applySystemFontScale();
   }

@@ -1,0 +1,120 @@
+package org.supino.navaid.wear
+
+import org.json.JSONObject
+import java.util.Locale
+import kotlin.math.roundToInt
+
+// What the phone sends (docs/app/wear.js navMessage). Every figure is the phone app's own; the
+// watch only formats and draws. A field the phone could not work out arrives as null and stays null.
+data class NavState(
+    val fix: Boolean,
+    val t: Long,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val trkTrue: Int? = null,
+    val trkMag: Int? = null,
+    val gs: Int? = null,
+    val alt: Int? = null,
+    val next: Target? = null,
+    val dest: Target? = null,
+) {
+    // idx: the waypoint's index in the route the phone sent (null for the destination line).
+    data class Target(val name: String, val distNm: Double, val brgMag: Int?, val eteSec: Int?, val idx: Int? = null)
+
+    companion object {
+        const val VERSION = 1
+        // The phone sends once a second while it has fixes; this long without one and the watch
+        // says so instead of showing an old picture as if it were live.
+        const val STALE_MS = 20_000L
+
+        fun isStale(receivedAt: Long, now: Long): Boolean = now - receivedAt > STALE_MS
+
+        // When a message counts from: when the phone sent it (WearBridgePlugin's "at"), never
+        // later than now. Wear OS keeps the watch's clock synced to the phone's.
+        fun receivedAt(sentAt: Long?, now: Long): Long = if (sentAt == null || sentAt > now) now else sentAt
+
+        // null for anything the watch cannot read -- garbage, or a newer message version this
+        // build does not know -- so an old watch app never shows a misread figure.
+        fun parse(json: String): NavState? = try {
+            val o = JSONObject(json)
+            if (o.optInt("v", -1) != VERSION) null
+            else NavState(
+                fix = o.optBoolean("fix", false),
+                t = o.optLong("t", 0L),
+                lat = o.dbl("lat"),
+                lng = o.dbl("lng"),
+                trkTrue = o.int("trkTrue"),
+                trkMag = o.int("trkMag"),
+                gs = o.int("gs"),
+                alt = o.int("alt"),
+                next = o.target("next"),
+                dest = o.target("dest"),
+            )
+        } catch (e: Exception) {
+            null
+        }
+
+        private fun JSONObject.dbl(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k).takeIf { it.isFinite() }
+        private fun JSONObject.int(k: String): Int? = dbl(k)?.roundToInt()
+        private fun JSONObject.target(k: String): Target? {
+            if (!has(k) || isNull(k)) return null
+            val o = getJSONObject(k)
+            return Target(
+                name = o.optString("name", ""),
+                distNm = o.dbl("distNm") ?: return null,
+                brgMag = o.int("brgMag"),
+                eteSec = o.int("eteSec"),
+                idx = o.int("idx"),
+            )
+        }
+    }
+}
+
+// The route's points (docs/app/wear.js routeMessage), for the watch's little map.
+data class RouteState(val points: List<Point>) {
+    data class Point(val lat: Double, val lng: Double, val name: String)
+
+    companion object {
+        fun parse(json: String): RouteState? = try {
+            val o = JSONObject(json)
+            if (o.optInt("v", -1) != NavState.VERSION) null
+            else {
+                val a = o.getJSONArray("pts")
+                RouteState((0 until a.length()).map { i ->
+                    val p = a.getJSONArray(i)
+                    Point(p.getDouble(0), p.getDouble(1), p.optString(2, ""))
+                })
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
+// Formatting, in the phone app's own conventions (three-digit headings, NM, kt, ft).
+object Fmt {
+    fun heading(deg: Int?): String = if (deg == null) "---" else String.format(Locale.ROOT, "%03d", deg)
+
+    // Tenths while close (the number that changes as you approach), whole miles further out.
+    fun distNm(nm: Double?): String = when {
+        nm == null -> "--"
+        nm < 10 -> String.format(Locale.ROOT, "%.1f", nm)
+        else -> nm.roundToInt().toString()
+    }
+
+    // m:ss under an hour; h:mm with an "h" beyond, so 1:02h cannot be misread as a minute.
+    fun ete(sec: Int?): String {
+        if (sec == null || sec < 0) return "--:--"
+        return if (sec < 3600) String.format(Locale.ROOT, "%d:%02d", sec / 60, sec % 60)
+        else String.format(Locale.ROOT, "%d:%02dh", sec / 3600, (sec % 3600) / 60)
+    }
+
+    // Where the waypoint is relative to the track, as the shortest signed turn (-179..180):
+    // positive = to the right. Without a track (stationary) the arrow is north-up, so the
+    // bearing itself.
+    fun relativeBearing(brg: Int, trk: Int?): Int {
+        if (trk == null) return brg
+        val r = ((brg - trk) % 360 + 540) % 360 - 180
+        return if (r == -180) 180 else r
+    }
+}

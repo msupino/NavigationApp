@@ -11848,6 +11848,7 @@ async function _simFetch() {
         if (Number.isFinite(jumpNm) && jumpNm > SIM_DISCONTINUITY_NM) gpsSnapLegAlertsToPosition();
       }
       gpsCheckLegAlerts();
+      if (window.NavAid && NavAid.wear) NavAid.wear.publish();   // the watch companion (wear.js)
       // Same footer readout a GPS recording/live session shows (speed, altitude) --
       // gpsUpdateReadout() otherwise only ever ran from the real-GPS paths, so a
       // connected simulator left #gps-readout blank the whole time. Reported live:

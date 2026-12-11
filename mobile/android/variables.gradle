@@ -13,4 +13,10 @@ ext {
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '14.0.1'
+    // Kotlin for the Wear OS module (:wear). Same version the Kotlin Capacitor plugins default to
+    // (filesystem, inappbrowser, bluetooth-le read rootProject.ext.kotlin_version), so one Kotlin
+    // Gradle plugin serves every module.
+    kotlin_version = '2.2.20'
+    // Wear OS Data Layer, shared by the phone bridge (app) and the watch app (wear).
+    playServicesWearableVersion = '19.0.0'
 }
