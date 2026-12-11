@@ -200,3 +200,16 @@ test('the simulator alone (no Location) feeds the watch too', async ({ page }) =
   expect(n.fix).toBe(true);
   expect(n.gs).toBe(120);
 });
+
+test('the route carries the chart the phone shows, and goes again when it changes', async ({ page }) => {
+  await boot(page, { native: true });
+  await page.evaluate(() => { window.baseLayerName = 'Low Alt'; });
+  await flyFirstLeg(page);
+  let w = await wear(page);
+  expect(w.route.at(-1).layer).toBe('Low Alt');
+  const n = w.route.length;
+  await page.evaluate(() => { window.baseLayerName = 'CVFR'; return NavAid.wear.publish(true); });
+  w = await wear(page);
+  expect(w.route.length).toBe(n + 1);
+  expect(w.route.at(-1).layer).toBe('CVFR');
+});

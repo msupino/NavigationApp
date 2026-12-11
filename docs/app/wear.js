@@ -8,7 +8,7 @@
 //   nav   -- position, track, GS, altitude (and the planned one), the next waypoint (name, n of m,
 //            bearing, distance, ETE, ETA), the destination, when the current leg began, or "off
 //            route" when the app cannot tell which leg the aircraft is on.
-//   route -- the route's points, only when they change (the watch draws its little map from it).
+//   route -- the route's points and the chart layer shown, only when they change (the watch map).
 // Sent only while Location, a recording or the simulator runs (and once more when they stop, as
 // "no fix"), only with a watch connected, at most once a second, and only when a figure the watch
 // shows changed -- or every 15 s, so the watch can tell a quiet picture from a dead one.
@@ -58,8 +58,11 @@
     return finite(distNm) && finite(gsKt) && gsKt >= MIN_ETE_KT ? Math.round(distNm / gsKt * 3600) : null;
   }
 
+  // layer: the chart the phone shows (core.js baseLayerName); the watch draws the same one when it
+  // has it (CVFR, Navigation, Low Alt, Helicopters -- the app's own tiles), otherwise CVFR.
   function routeMessage(wps) {
-    return { v: 1, pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) };
+    return { v: 1, layer: String(window.baseLayerName || 'CVFR'),
+      pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) };
   }
 
   function navMessage(wps, now) {
@@ -144,7 +147,7 @@
       // Unfiltered: gpsAlertLegIndex and the watch's next.idx both index state.waypoints as it is.
       const wps = (typeof state !== 'undefined' && state.waypoints) || [];
       const route = routeMessage(wps);
-      const rKey = JSON.stringify(route.pts);
+      const rKey = route.layer + JSON.stringify(route.pts);
       if (rKey !== lastRouteKey && typeof P.publishRoute === 'function') {
         lastRouteKey = rKey;
         Promise.resolve(P.publishRoute({ json: JSON.stringify(route) })).catch(() => {});

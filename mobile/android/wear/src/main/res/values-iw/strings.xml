@@ -5,6 +5,7 @@
     <string name="no_fix">אין מיקום</string>
     <string name="tile_label">NavAid: ציון הדרך הבא</string>
     <string name="complication_label">NavAid: ציון הדרך הבא</string>
+    <string name="recenter">חזרה למטוס</string>
     <string name="no_data">אין נתונים מהטלפון</string>
     <string name="off_route">מחוץ למסלול</string>
     <string name="leg">קטע</string>

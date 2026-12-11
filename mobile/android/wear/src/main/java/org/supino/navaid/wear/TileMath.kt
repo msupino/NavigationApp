@@ -10,10 +10,23 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.tan
 
-// One CVFR chart tile. Served by the app's own mirror -- the same tiles the Android app draws
-// (docs/app/core.js CHART_SPECS 'CVFR', NAVAID_TILE_BASE): never the third party's server.
-data class TileKey(val z: Int, val x: Int, val y: Int) {
-    fun url(): String = "https://navaid-tiles.supino.org/CVFR/$z/$x/$y.png"
+// One chart tile. Served by the app's own mirror -- the same tiles the Android app draws
+// (docs/app/core.js CHART_SPECS, NAVAID_TILE_BASE): never a third party's server.
+data class TileKey(val z: Int, val x: Int, val y: Int, val layer: String = ChartLayer.DEFAULT) {
+    fun url(): String = "https://navaid-tiles.supino.org/$layer/$z/$x/$y.png"
+}
+
+// The charts the watch can draw: the phone's layer name -> the mirror's folder. Anything else
+// (satellite, OSM, OpenFlightMaps, ATS) is not the app's own tiles: CVFR instead.
+object ChartLayer {
+    const val DEFAULT = "CVFR"
+    private val MIRROR = mapOf(
+        "CVFR" to "CVFR",
+        "Navigation" to "Israel-Navigation",
+        "Low Alt" to "LSA-Low-Altitude",
+        "Helicopters" to "Israel-Helicopters",
+    )
+    fun fromPhone(name: String?): String = MIRROR[name] ?: DEFAULT
 }
 
 // Web Mercator, 256 px tiles.
@@ -35,9 +48,9 @@ object TileMath {
         return Pair(x, y)
     }
 
-    fun tileAt(lat: Double, lng: Double, z: Int): TileKey {
+    fun tileAt(lat: Double, lng: Double, z: Int, layer: String = ChartLayer.DEFAULT): TileKey {
         val (x, y) = worldPx(lat, lng, z)
-        return TileKey(z, floor(x / TILE).toInt(), floor(y / TILE).toInt())
+        return TileKey(z, floor(x / TILE).toInt(), floor(y / TILE).toInt(), layer)
     }
 
     // The lat/lng of tile (x, y)'s top-left corner (x+1 / y+1 give the other corners).
@@ -61,7 +74,7 @@ object TileMath {
     }
 
     // The tiles covering a square of +-radius world pixels around a point.
-    fun tilesAround(lat: Double, lng: Double, z: Int, radiusWorldPx: Double): Set<TileKey> {
+    fun tilesAround(lat: Double, lng: Double, z: Int, radiusWorldPx: Double, layer: String = ChartLayer.DEFAULT): Set<TileKey> {
         val (cx, cy) = worldPx(lat, lng, z)
         val last = (1 shl z) - 1
         val x0 = floor((cx - radiusWorldPx) / TILE).toInt()
@@ -69,19 +82,19 @@ object TileMath {
         val y0 = floor((cy - radiusWorldPx) / TILE).toInt().coerceIn(0, last)
         val y1 = floor((cy + radiusWorldPx) / TILE).toInt().coerceIn(0, last)
         val out = HashSet<TileKey>()
-        for (x in x0..x1) for (y in y0..y1) out.add(TileKey(z, x, y))
+        for (x in x0..x1) for (y in y0..y1) out.add(TileKey(z, x, y, layer))
         return out
     }
 
     // The tiles along a route, +-halfWidth either side of each leg: what to fetch before flight so
     // the chart is there without reception.
-    fun corridor(points: List<RouteState.Point>, z: Int, halfWidthNm: Double): Set<TileKey> {
+    fun corridor(points: List<RouteState.Point>, z: Int, halfWidthNm: Double, layer: String = ChartLayer.DEFAULT): Set<TileKey> {
         val out = HashSet<TileKey>()
         if (points.isEmpty()) return out
         val lat0 = points[0].lat
         val r = halfWidthNm / nmPerWorldPx(lat0, z)
         val stepNm = TILE * nmPerWorldPx(lat0, z) / 2           // half a tile between samples
-        points.forEach { out += tilesAround(it.lat, it.lng, z, r) }
+        points.forEach { out += tilesAround(it.lat, it.lng, z, r, layer) }
         for (i in 0 until points.size - 1) {
             val a = points[i]
             val b = points[i + 1]
@@ -89,7 +102,7 @@ object TileMath {
             val n = (dNm / stepNm).toInt()
             for (k in 1..n) {
                 val f = k.toDouble() / (n + 1)
-                out += tilesAround(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f, z, r)
+                out += tilesAround(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f, z, r, layer)
             }
         }
         return out

@@ -28,6 +28,18 @@ class MapProjection(
         return Pair(cx + (x * pxPerNm).toFloat(), cy - (y * pxPerNm).toFloat())
     }
 
+    // A screen point back to lat/lng (the inverse of toScreen).
+    fun toLatLng(x: Float, y: Float): Pair<Double, Double> {
+        val sx = (x - cx) / pxPerNm.toDouble()
+        val sy = -(y - cy) / pxPerNm.toDouble()
+        val eastNm = sx * cr + sy * sr
+        val northNm = -sx * sr + sy * cr
+        return Pair(centerLat + northNm / 60.0, centerLng + eastNm / (60.0 * cosLat))
+    }
+
+    // The centre after the finger moved the map by (dx, dy): what was under the opposite offset.
+    fun panned(dxPx: Float, dyPx: Float): Pair<Double, Double> = toLatLng(cx - dxPx, cy - dyPx)
+
     companion object {
         private const val FIT = 0.7f          // the next waypoint sits at 70% of the radius, clear of the labels
         private const val MIN_RANGE_NM = 2.0  // closest zoom: about to pass the waypoint

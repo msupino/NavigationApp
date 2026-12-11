@@ -60,7 +60,7 @@ class TileStore(private val dir: File, private val scope: CoroutineScope) : Tile
     fun prefetch(route: RouteState) {
         scope.launch(Dispatchers.IO) {
             val keys = (TileMath.MIN_PREFETCH_ZOOM..TileMath.MAX_PREFETCH_ZOOM)
-                .flatMap { z -> TileMath.corridor(route.points, z, CORRIDOR_NM) }
+                .flatMap { z -> TileMath.corridor(route.points, z, CORRIDOR_NM, route.layer) }
                 .take(MAX_PREFETCH)
             for (k in keys) {
                 if (System.currentTimeMillis() < pausedUntil) break
@@ -70,7 +70,7 @@ class TileStore(private val dir: File, private val scope: CoroutineScope) : Tile
         }
     }
 
-    private fun file(k: TileKey) = File(dir, "${k.z}/${k.x}/${k.y}.png")
+    private fun file(k: TileKey) = File(dir, "${k.layer}/${k.z}/${k.x}/${k.y}.png")
 
     private suspend fun download(k: TileKey): Boolean {
         val failed = failedAt[k]

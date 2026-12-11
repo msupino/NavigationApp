@@ -85,6 +85,8 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.1'
     implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
+    // The watch's own GPS, while the phone sends no position (OwnLocation).
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
     // The tile and the watch-face complication (NavTileService, NavComplicationService).
     implementation 'androidx.wear.tiles:tiles:1.4.1'
     implementation 'androidx.wear.protolayout:protolayout:1.2.1'

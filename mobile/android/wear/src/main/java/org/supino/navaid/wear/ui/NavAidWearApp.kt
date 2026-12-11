@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusable
@@ -70,7 +72,11 @@ internal fun NavAidTheme(content: @Composable () -> Unit) {
 
 // Two pages, swiped sideways: the next-waypoint card, then the map.
 @Composable
-fun NavAidWearApp(state: StateFlow<Snapshot>, tiles: org.supino.navaid.wear.TileStore? = null) {
+fun NavAidWearApp(
+    state: StateFlow<Snapshot>,
+    tiles: org.supino.navaid.wear.TileStore? = null,
+    ownLocation: org.supino.navaid.wear.OwnLocation? = null,
+) {
     val snap by state.collectAsStateWithLifecycle()
     // A new route: fetch its chart now, while there is still a connection.
     snap.route?.let { r -> androidx.compose.runtime.LaunchedEffect(r) { tiles?.prefetch(r) } }
@@ -79,34 +85,75 @@ fun NavAidWearApp(state: StateFlow<Snapshot>, tiles: org.supino.navaid.wear.Tile
         while (true) { delay(1000); value = System.currentTimeMillis() }
     }
     val view = viewOf(snap, now)
+    val phoneLive = view is View.Live
+
+    // The watch's own GPS, only while the phone sends no position: asked for once, then started.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun granted() = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+    var permitted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(granted()) }
+    var asked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permitted = granted() }
+    // On screen only: the GPS stops when the app does.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val resumed = lifecycle.currentStateFlow.collectAsStateWithLifecycle().value
+        .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    androidx.compose.runtime.LaunchedEffect(phoneLive, permitted, resumed) {
+        if (ownLocation == null) return@LaunchedEffect
+        if (phoneLive || !resumed) { ownLocation.stop(); return@LaunchedEffect }
+        if (permitted) ownLocation.start()
+        else if (!asked) {
+            asked = true
+            ask.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(ownLocation) { onDispose { ownLocation?.stop() } }
+    val ownFix = ownLocation?.fix?.collectAsStateWithLifecycle()?.value
+    // A watch fix older than 10 s is not a position.
+    val own = ownFix?.takeIf { !phoneLive && now - it.at < 10_000 }
+
     NavAidTheme {
         Box(Modifier.fillMaxSize()) {
             val pager = rememberPagerState(pageCount = { 2 })
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
             // The crown zooms the map; a new next waypoint goes back to the automatic zoom.
             var manualRange by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
+            // A centre set by dragging the map; null = following the aircraft.
+            var pan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Double, Double>?>(null) }
             val nextIdx = (view as? View.Live)?.nav?.next?.idx
             androidx.compose.runtime.LaunchedEffect(nextIdx) { manualRange = null }
             val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
             androidx.compose.runtime.LaunchedEffect(pager.currentPage) { if (pager.currentPage == 1) runCatching { focus.requestFocus() } }
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+            // On the map a sideways drag moves the map, so the pager only swipes from the card; the
+            // map's bottom label (or the page dots) goes back.
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = pager.currentPage == 0) { page ->
                 when (page) {
                     0 -> NavCard(view)
                     else -> Box(
                         Modifier.fillMaxSize()
                             .onRotaryScrollEvent { e ->
-                                val live = view as? View.Live ?: return@onRotaryScrollEvent false
-                                val from = manualRange ?: org.supino.navaid.wear.MapProjection.autoRangeNm(live.nav.next?.distNm)
+                                val from = manualRange ?: org.supino.navaid.wear.MapProjection.autoRangeNm((view as? View.Live)?.nav?.next?.distNm)
                                 manualRange = org.supino.navaid.wear.MapProjection.crownZoom(from, e.verticalScrollPixels)
                                 true
                             }
                             .focusRequester(focus)
                             .focusable(),
-                    ) { MapPage(view, snap.route, tiles, manualRange) }
+                    ) {
+                        MapPage(
+                            view, snap.route, tiles, manualRange,
+                            own = own, lastKnown = snap.nav, pan = pan,
+                            onPan = { pan = it }, onRecenter = { pan = null },
+                            onCard = { scope.launch { pager.animateScrollToPage(0) } },
+                        )
+                    }
                 }
             }
             HorizontalPageIndicator(
                 pagerState = pager,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
+                    .clickable { scope.launch { pager.animateScrollToPage(if (pager.currentPage == 0) 1 else 0) } },
             )
         }
     }

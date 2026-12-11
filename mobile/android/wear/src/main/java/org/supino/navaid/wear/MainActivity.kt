@@ -14,7 +14,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         repo = NavRepository(this)
         val tiles = TileStore(java.io.File(filesDir, "tiles"), lifecycleScope)
-        setContent { NavAidWearApp(repo.state, tiles) }
+        val own = OwnLocation(this)
+        setContent { NavAidWearApp(repo.state, tiles, own) }
     }
 
     override fun onResume() {

@@ -71,3 +71,26 @@ class TileMathTest {
         assertTrue("got ${keys.size}", keys.size < 40)
     }
 }
+
+// The phone picks the chart: its layer name -> the mirror's folder; anything the watch cannot
+// draw (satellite, OSM, ...) falls back to CVFR.
+class ChartLayerTest {
+    @Test fun phoneLayersMapToTheMirror() {
+        assertEquals("CVFR", ChartLayer.fromPhone("CVFR"))
+        assertEquals("Israel-Navigation", ChartLayer.fromPhone("Navigation"))
+        assertEquals("LSA-Low-Altitude", ChartLayer.fromPhone("Low Alt"))
+        assertEquals("Israel-Helicopters", ChartLayer.fromPhone("Helicopters"))
+        assertEquals("CVFR", ChartLayer.fromPhone("Satellite"))
+        assertEquals("CVFR", ChartLayer.fromPhone(null))
+    }
+
+    @Test fun urlNamesTheLayer() {
+        assertEquals("https://navaid-tiles.supino.org/LSA-Low-Altitude/9/1/2.png", TileKey(9, 1, 2, "LSA-Low-Altitude").url())
+    }
+
+    @Test fun routeCarriesTheLayer() {
+        val r = RouteState.parse("""{"v":1,"layer":"Low Alt","pts":[[32,34,"A"]]}""")!!
+        assertEquals("LSA-Low-Altitude", r.layer)
+        assertEquals("CVFR", RouteState.parse("""{"v":1,"pts":[]}""")!!.layer)
+    }
+}

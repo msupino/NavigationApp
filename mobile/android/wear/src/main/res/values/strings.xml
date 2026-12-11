@@ -8,6 +8,7 @@
     <!-- The phone's last message is too old to trust. -->
     <string name="tile_label">NavAid: next waypoint</string>
     <string name="complication_label">NavAid: next waypoint</string>
+    <string name="recenter">Back to the aircraft</string>
     <string name="no_data">No data from phone</string>
     <string name="off_route">Off route</string>
     <string name="leg">Leg</string>

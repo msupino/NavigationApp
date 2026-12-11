@@ -81,6 +81,15 @@ class ScreenshotTest {
     @Test fun mapChartHe() = shoot(true) { MapPage(liveView(), route, chart) }
     // Crown turned down: zoomed out to 20 NM, the ring labelled with it.
     @Test fun mapCrownZoomedOut() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 20.0) }
+    // No position from the phone: browsing the chart from the last known position, north up, no aircraft.
+    @Test fun mapBrowse() = shoot(false) { MapPage(View.Gone, route, chart, lastKnown = live) }
+    @Test fun mapBrowseHe() = shoot(true) { MapPage(View.Gone, route, chart, lastKnown = live) }
+    // The phone silent, the watch's own GPS: its position, track-up, its GS and altitude below.
+    @Test fun mapOwnGps() = shoot(false) {
+        MapPage(View.Waiting, route, chart, own = org.supino.navaid.wear.OwnFix(32.205, 34.880, 58, 95, 2400, now))
+    }
+    // Dragged off the aircraft: the centre button at the left.
+    @Test fun mapPanned() = shoot(false) { MapPage(liveView(), route, chart, pan = Pair(32.215, 34.89)) }
     @Test fun mapChartOffRoute() = shoot(false) { MapPage(liveView(live.copy(offRoute = true, next = null)), route, chart) }
     // The watch's largest font size: the live card holds its layout, the message wraps.
     @Test fun cardLiveLargeFont() {

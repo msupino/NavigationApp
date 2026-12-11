@@ -91,7 +91,8 @@ data class NavState(
 }
 
 // The route's points (docs/app/wear.js routeMessage), for the watch's little map.
-data class RouteState(val points: List<Point>) {
+// layer: the mirror folder of the chart the phone shows (ChartLayer).
+data class RouteState(val points: List<Point>, val layer: String = ChartLayer.DEFAULT) {
     data class Point(val lat: Double, val lng: Double, val name: String)
 
     companion object {
@@ -103,7 +104,7 @@ data class RouteState(val points: List<Point>) {
                 RouteState((0 until a.length()).map { i ->
                     val p = a.getJSONArray(i)
                     Point(p.getDouble(0), p.getDouble(1), p.optString(2, ""))
-                })
+                }, ChartLayer.fromPhone(if (o.has("layer")) o.optString("layer") else null))
             }
         } catch (e: Exception) {
             null
