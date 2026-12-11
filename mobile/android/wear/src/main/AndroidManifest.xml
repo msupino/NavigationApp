@@ -4,6 +4,9 @@
     <!-- A watch app: Play lists it for Wear OS devices only. -->
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <!-- The CVFR chart under the map: tiles from the app's mirror (through the phone or Wi-Fi). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

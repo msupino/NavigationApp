@@ -35,16 +35,19 @@ internal val Warn = Color(0xFFFFB300)
 // What a screen should show, from the snapshot and the watch's clock.
 internal sealed interface View {
     data object Waiting : View          // nothing from the phone yet
-    data object Stale : View            // the phone stopped sending
+    data object Gone : View             // nothing from the phone for a minute
     data object NoFix : View            // the phone has no position
-    data class Live(val nav: NavState) : View
+    // ageSec: set when the picture is late (20..60 s): shown dimmed, with its age.
+    data class Live(val nav: NavState, val ageSec: Int? = null, val now: Long = 0L) : View
 }
 
 internal fun viewOf(s: Snapshot, now: Long): View {
     val nav = s.nav ?: return View.Waiting
-    if (NavState.isStale(s.receivedAt, now)) return View.Stale
-    if (!nav.fix) return View.NoFix
-    return View.Live(nav)
+    return when (NavState.freshness(s.receivedAt, now)) {
+        NavState.Freshness.GONE -> View.Gone
+        NavState.Freshness.STALE -> if (nav.fix) View.Live(nav, ((now - s.receivedAt) / 1000).toInt(), now) else View.NoFix
+        NavState.Freshness.LIVE -> if (nav.fix) View.Live(nav, null, now) else View.NoFix
+    }
 }
 
 // The app's theme. Text direction from each line's own first letter: a Hebrew line such as
@@ -63,8 +66,10 @@ internal fun NavAidTheme(content: @Composable () -> Unit) {
 
 // Two pages, swiped sideways: the next-waypoint card, then the map.
 @Composable
-fun NavAidWearApp(state: StateFlow<Snapshot>) {
+fun NavAidWearApp(state: StateFlow<Snapshot>, tiles: org.supino.navaid.wear.TileStore? = null) {
     val snap by state.collectAsStateWithLifecycle()
+    // A new route: fetch its chart now, while there is still a connection.
+    snap.route?.let { r -> androidx.compose.runtime.LaunchedEffect(r) { tiles?.prefetch(r) } }
     // Ticks once a second so "the phone stopped sending" shows up without a new message.
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(1000); value = System.currentTimeMillis() }
@@ -76,7 +81,7 @@ fun NavAidWearApp(state: StateFlow<Snapshot>) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                 when (page) {
                     0 -> NavCard(view)
-                    else -> MapPage(view, snap.route)
+                    else -> MapPage(view, snap.route, tiles)
                 }
             }
             HorizontalPageIndicator(

@@ -1,6 +1,21 @@
 package org.supino.navaid.wear.ui
 
+import android.graphics.Matrix
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import org.supino.navaid.wear.TileKey
+import org.supino.navaid.wear.TileMath
+import org.supino.navaid.wear.TileSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,37 +42,71 @@ import org.supino.navaid.wear.R
 import org.supino.navaid.wear.RouteState
 import kotlin.math.min
 
-// Page 2, the map: the route around the aircraft, track-up, zoomed so the next waypoint sits near
-// the edge. No chart underneath -- lines and points only, readable at a glance on a small face.
+private const val TILE_F = 256f
+
+// Page 2, the map: the CVFR chart (the app's own tiles) under the route, around the aircraft,
+// track-up, zoomed so the next waypoint sits near the edge. Labels sit on dark plates so they read
+// over the chart.
 @Composable
-internal fun MapPage(view: View, route: RouteState?) {
+internal fun MapPage(view: View, route: RouteState?, tiles: TileSource? = null) {
     if (view !is View.Live) {
         NavCard(view)
         return
     }
     val nav = view.nav
     val desc = stringResource(R.string.map_desc)
+    // The face's size and density decide the zoom and so which tiles are in view.
+    val density = LocalDensity.current.density
+    val cfg = LocalConfiguration.current
+    val radiusPx = min(cfg.screenWidthDp, cfg.screenHeightDp) * density / 2
+    val tileScale = tileScaleFor(density)
+    val inView = tilesInView(nav, radiusPx, tileScale)
+    if (tiles != null) LaunchedEffect(inView) { tiles.want(inView) }
+    // Read so the map redraws as tiles arrive.
+    @Suppress("UNUSED_VARIABLE") val tick = tiles?.version?.collectAsState()?.value
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().semantics { contentDescription = desc }) {
-            drawMap(nav, route)
+            tick
+            drawMap(nav, route, tiles, inView)
         }
-        // Track on top, where it points (track-up); the next waypoint and its distance at the bottom.
+        // Track (and the time on this leg) on top, where it points (track-up); the next waypoint
+        // and its distance at the bottom.
+        val leg = nav.legStartAt?.let { "   " + stringResource(R.string.leg) + " " + Fmt.ete(((view.now - it) / 1000).toInt().coerceAtLeast(0)) } ?: ""
         Text(
-            Fmt.heading(nav.trkMag) + "°",
-            color = Dim, fontSize = 12.sp,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+            Fmt.name(Fmt.heading(nav.trkMag) + "°") + leg,
+            color = Color.White, fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).plate(),
         )
-        nav.next?.let { n ->
+        val bottom = if (nav.offRoute) stringResource(R.string.off_route)
+            else nav.next?.let { n -> Fmt.name(n.name) + "  " + Fmt.distNm(n.distNm) + " " + stringResource(R.string.unit_nm) }
+        bottom?.let {
             Text(
-                Fmt.name(n.name) + "  " + Fmt.distNm(n.distNm) + " " + stringResource(R.string.unit_nm),
-                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp),
+                it, color = if (nav.offRoute) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).plate(),
             )
         }
     }
 }
 
-private fun DrawScope.drawMap(nav: NavState, route: RouteState?) {
+private fun Modifier.plate() = this.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp)
+
+// A chart tile pixel takes this many screen pixels: the chart's print stays readable on a dense
+// watch screen (1:1 it is under a millimetre high).
+internal fun tileScaleFor(density: Float): Float = (density / 1.25f).coerceIn(1f, 2.5f)
+
+internal fun tilesInView(nav: NavState, radiusPx: Float, tileScale: Float): Set<TileKey> {
+    val lat = nav.lat ?: return emptySet()
+    val lng = nav.lng ?: return emptySet()
+    val pxPerNm = MapProjection.pxPerNmFor(nav.next?.distNm, radiusPx)
+    val z = TileMath.zoomFor(pxPerNm, lat, tileScale)
+    // The face's radius in world pixels at this zoom (any rotation fits inside it).
+    val r = radiusPx / pxPerNm / TileMath.nmPerWorldPx(lat, z)
+    return TileMath.tilesAround(lat, lng, z, r)
+}
+
+private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
+private fun DrawScope.drawMap(nav: NavState, route: RouteState?, tiles: TileSource?, inView: Set<TileKey>) {
     val lat = nav.lat ?: return
     val lng = nav.lng ?: return
     val cx = size.width / 2
@@ -65,8 +114,31 @@ private fun DrawScope.drawMap(nav: NavState, route: RouteState?) {
     val radius = min(cx, cy)
     val proj = MapProjection(lat, lng, nav.trkTrue, MapProjection.pxPerNmFor(nav.next?.distNm, radius), cx, cy)
 
+    // The chart: each tile mapped by three of its corners onto the track-up face.
+    if (tiles != null) {
+        val m = Matrix()
+        val src = floatArrayOf(0f, 0f, TILE_F, 0f, 0f, TILE_F)
+        drawIntoCanvas { c ->
+            for (k in inView) {
+                val img = tiles.get(k) ?: continue
+                val (aLat, aLng) = TileMath.cornerLatLng(k.z, k.x, k.y)
+                val (bLat, bLng) = TileMath.cornerLatLng(k.z, k.x + 1, k.y)
+                val (dLat, dLng) = TileMath.cornerLatLng(k.z, k.x, k.y + 1)
+                val a = proj.toScreen(aLat, aLng)
+                val b = proj.toScreen(bLat, bLng)
+                val d = proj.toScreen(dLat, dLng)
+                val bmp = img.asAndroidBitmap()
+                src[2] = bmp.width.toFloat(); src[5] = bmp.height.toFloat()
+                m.setPolyToPoly(src, 0, floatArrayOf(a.first, a.second, b.first, b.second, d.first, d.second), 0, 3)
+                c.nativeCanvas.drawBitmap(bmp, m, tilePaint)
+            }
+        }
+        // Dimmed a little: the route and the aircraft must stand out from a busy chart.
+        drawRect(Color(0x40000000))
+    }
+
     // Range ring at the zoom's fit distance: a sense of scale without numbers.
-    drawCircle(Color(0x33FFFFFF), radius = radius * 0.7f, center = Offset(cx, cy), style = Stroke(width = 1.5f))
+    drawCircle(if (tiles != null) Color(0x66000000) else Color(0x33FFFFFF), radius = radius * 0.7f, center = Offset(cx, cy), style = Stroke(width = 1.5f))
 
     val pts = route?.points.orEmpty().map { proj.toScreen(it.lat, it.lng) }
     if (pts.size >= 2) {

@@ -17,17 +17,32 @@ data class NavState(
     val alt: Int? = null,
     val next: Target? = null,
     val dest: Target? = null,
+    val count: Int? = null,         // legs in the route: "waypoint idx of count"
+    val altPlan: Int? = null,       // the planned altitude for this leg
+    val legStartAt: Long? = null,   // when this leg began (the leg timer)
+    val offRoute: Boolean = false,  // the phone cannot tell which leg the aircraft is on
 ) {
     // idx: the waypoint's index in the route the phone sent (null for the destination line).
-    data class Target(val name: String, val distNm: Double, val brgMag: Int?, val eteSec: Int?, val idx: Int? = null)
+    data class Target(val name: String, val distNm: Double, val brgMag: Int?, val eteSec: Int?,
+                      val idx: Int? = null, val etaUtc: Long? = null)
+
+    enum class Freshness { LIVE, STALE, GONE }
 
     companion object {
         const val VERSION = 1
         // The phone sends once a second while it has fixes; this long without one and the watch
         // says so instead of showing an old picture as if it were live.
         const val STALE_MS = 20_000L
+        // Past this the picture is not shown at all: "No data from phone".
+        const val GONE_MS = 60_000L
 
         fun isStale(receivedAt: Long, now: Long): Boolean = now - receivedAt > STALE_MS
+
+        fun freshness(receivedAt: Long, now: Long): Freshness = when {
+            now - receivedAt > GONE_MS -> Freshness.GONE
+            now - receivedAt > STALE_MS -> Freshness.STALE
+            else -> Freshness.LIVE
+        }
 
         // When a message counts from: when the phone sent it (WearBridgePlugin's "at"), never
         // later than now. Wear OS keeps the watch's clock synced to the phone's.
@@ -49,6 +64,10 @@ data class NavState(
                 alt = o.int("alt"),
                 next = o.target("next"),
                 dest = o.target("dest"),
+                count = o.int("count"),
+                altPlan = o.int("altPlan"),
+                legStartAt = o.dbl("legStartAt")?.toLong(),
+                offRoute = o.optBoolean("offRoute", false),
             )
         } catch (e: Exception) {
             null
@@ -65,6 +84,7 @@ data class NavState(
                 brgMag = o.int("brgMag"),
                 eteSec = o.int("eteSec"),
                 idx = o.int("idx"),
+                etaUtc = o.dbl("etaUtc")?.toLong(),
             )
         }
     }
@@ -111,6 +131,17 @@ object Fmt {
         if (sec == null || sec < 0) return "--:--"
         return if (sec < 3600) String.format(Locale.ROOT, "%d:%02d", sec / 60, sec % 60)
         else String.format(Locale.ROOT, "%d:%02dh", sec / 3600, (sec % 3600) / 60)
+    }
+
+    // The ETE now, counted down on the watch from the phone's ETA between messages.
+    fun eteNow(etaUtc: Long?, now: Long): Int? =
+        etaUtc?.let { ((it - now) / 1000).toInt().coerceAtLeast(0) }
+
+    // An ETA in UTC, as pilots give it: "12:47Z".
+    fun zulu(ms: Long?): String {
+        if (ms == null) return "--:--Z"
+        val t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC)
+        return String.format(Locale.ROOT, "%02d:%02dZ", t.hour, t.minute)
     }
 
     // Where the waypoint is relative to the track, as the shortest signed turn (-179..180):

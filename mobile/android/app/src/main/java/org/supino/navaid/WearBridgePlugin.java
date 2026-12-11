@@ -36,6 +36,29 @@ public class WearBridgePlugin extends Plugin {
     put(call, PATH_ROUTE);
   }
 
+  // How many watches are connected right now. docs/app/wear.js sends nothing with none (a phone
+  // without a watch spends nothing on it). Without Play services: 0.
+  @PluginMethod
+  public void nodes(PluginCall call) {
+    try {
+      Wearable.getNodeClient(getContext()).getConnectedNodes()
+          .addOnSuccessListener(list -> {
+            JSObject r = new JSObject();
+            r.put("count", list == null ? 0 : list.size());
+            call.resolve(r);
+          })
+          .addOnFailureListener(e -> {
+            JSObject r = new JSObject();
+            r.put("count", 0);
+            call.resolve(r);
+          });
+    } catch (Exception e) {
+      JSObject r = new JSObject();
+      r.put("count", 0);
+      call.resolve(r);
+    }
+  }
+
   private void put(PluginCall call, String path) {
     String json = call.getString("json");
     if (json == null) {

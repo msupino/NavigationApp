@@ -6,7 +6,10 @@
     <!-- The phone has no GPS position. -->
     <string name="no_fix">No position</string>
     <!-- The phone's last message is too old to trust. -->
-    <string name="stale">Phone not updating</string>
+    <string name="no_data">No data from phone</string>
+    <string name="off_route">Off route</string>
+    <string name="leg">Leg</string>
+    <string name="age">%1$d s old</string>
     <!-- Position but no route, or past the last waypoint. Same as the app's deckNoRoute. -->
     <string name="no_route">No route</string>
     <!-- Prefix for the destination line: FMS-style, like ETE and GS; the full word does not fit

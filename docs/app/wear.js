@@ -5,10 +5,15 @@
 // variation), so the wrist and the phone never disagree.
 //
 // Two messages, both small JSON strings:
-//   nav   -- every fix, at most once a second: position, track, GS, altitude, the next waypoint
-//            (name, bearing, distance, ETE) and the destination (name, distance, ETE).
+//   nav   -- position, track, GS, altitude (and the planned one), the next waypoint (name, n of m,
+//            bearing, distance, ETE, ETA), the destination, when the current leg began, or "off
+//            route" when the app cannot tell which leg the aircraft is on.
 //   route -- the route's points, only when they change (the watch draws its little map from it).
+// Sent only while Location, a recording or the simulator runs (and once more when they stop, as
+// "no fix"), only with a watch connected, at most once a second, and only when a figure the watch
+// shows changed -- or every 15 s, so the watch can tell a quiet picture from a dead one.
 // A browser, an APK built before the plugin, or the gist switch off: nothing is sent.
+// (First designed in #2926; carried over here.)
 (function () {
   const on = () => typeof tune !== 'function' || tune('featureWear') !== false;
   function plugin() {
@@ -18,8 +23,18 @@
   }
 
   const MIN_INTERVAL_MS = 1000;   // the watch's figures change no faster than a second matters
+  const KEEPALIVE_MS = 15000;     // a quiet picture is re-sent this often, so it never looks dead
+  const NODES_EVERY_MS = 30000;   // how often to ask whether a watch is connected
+  const MIN_ETE_KT = 20;          // slower than this (taxiing) an ETE is a guess, not an estimate
   let lastAt = 0;
   let lastRouteKey = null;
+  let lastKey = '', lastSentAt = 0;
+  let nodes = 1, nodesAt = 0;
+  let wasLive = false;
+  let legIdx = -1, legStartAt = 0;
+
+  const live = () => !!((typeof gpsLiveOn !== 'undefined' && gpsLiveOn) ||
+    (typeof gpsRecording !== 'undefined' && gpsRecording) || (typeof simOn !== 'undefined' && simOn));
 
   const r1 = (x) => Math.round(x * 10) / 10;
   const finite = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -40,60 +55,105 @@
   }
   function eteSec(distNm, gsKt) {
     // Below a taxi speed an ETE means nothing (and divides toward infinity).
-    return finite(distNm) && finite(gsKt) && gsKt >= 5 ? Math.round(distNm / gsKt * 3600) : null;
+    return finite(distNm) && finite(gsKt) && gsKt >= MIN_ETE_KT ? Math.round(distNm / gsKt * 3600) : null;
   }
 
   function routeMessage(wps) {
     return { v: 1, pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) };
   }
 
-  function navMessage(wps) {
+  function navMessage(wps, now) {
+    now = now || Date.now();
     const own = (typeof gpsOwn !== 'undefined') ? gpsOwn : null;
     if (!own || !finite(own.lat) || !finite(own.lng)) return { v: 1, fix: false, t: Date.now() };
     const gs = (typeof gpsLastGS !== 'undefined' && finite(gpsLastGS)) ? Math.round(gpsLastGS) : null;
     const alt = (typeof gpsLastAlt !== 'undefined' && finite(gpsLastAlt)) ? Math.round(gpsLastAlt) : null;
     const msg = {
-      v: 1, fix: true, t: own.t || Date.now(),
+      v: 1, fix: true, t: own.t || now,
       lat: own.lat, lng: own.lng,
       trkTrue: finite(own.hdg) ? Math.round(own.hdg) : null,
       trkMag: mag(own.hdg),
       gs, alt, magVar: magVar(),
+      count: Math.max(0, wps.length - 1),
+      altPlan: null, legStartAt: null, offRoute: false,
       next: null, dest: null,
     };
-    const legIdx = (typeof gpsAlertLegIndex !== 'undefined' && Number.isInteger(gpsAlertLegIndex)) ? gpsAlertLegIndex : 0;
-    const next = wps[legIdx + 1];
+    // Outside every leg's cone the app does not know which waypoint is next: say so, rather than
+    // pointing at one that may be behind.
+    if (wps.length >= 2 && typeof gpsRouteUnknown !== 'undefined' && gpsRouteUnknown) {
+      msg.offRoute = true;
+      return msg;
+    }
+    const i = (typeof gpsAlertLegIndex !== 'undefined' && Number.isInteger(gpsAlertLegIndex)) ? gpsAlertLegIndex : 0;
+    if (i !== legIdx) { legIdx = i; legStartAt = now; }
+    const next = wps[i + 1];
     if (next && finite(next.lat) && finite(next.lng) && typeof geo === 'function') {
       const g = geo(own, next);
+      const ete = eteSec(g.dist, gs);
       msg.next = {
-        idx: legIdx + 1, name: label(next, legIdx + 1),
+        idx: i + 1, name: label(next, i + 1),
         distNm: r1(g.dist), brgTrue: Math.round(g.brg), brgMag: mag(g.brg),
-        eteSec: eteSec(g.dist, gs),
+        eteSec: ete, etaUtc: ete == null ? null : msg.t + ete * 1000,
       };
+      msg.legStartAt = legStartAt;
+      const legs = (typeof state !== 'undefined' && state.legs) || [];
+      if (legs[i] && finite(legs[i].inboundAltitude)) msg.altPlan = Math.round(legs[i].inboundAltitude);
       const last = wps.length - 1;
-      const d = (typeof gpsDistanceToDestinationNm === 'function') ? gpsDistanceToDestinationNm(own, legIdx) : null;
-      if (finite(d)) msg.dest = { name: label(wps[last], last), distNm: r1(d), eteSec: eteSec(d, gs) };
+      const d = (typeof gpsDistanceToDestinationNm === 'function') ? gpsDistanceToDestinationNm(own, i) : null;
+      if (finite(d)) {
+        const dEte = eteSec(d, gs);
+        msg.dest = { name: label(wps[last], last), distNm: r1(d), eteSec: dEte,
+          etaUtc: dEte == null ? null : msg.t + dEte * 1000 };
+      }
     }
     return msg;
   }
 
-  // force: send now regardless of the once-a-second limit (a stop, a route change, a test).
-  function publish(force) {
+  // What the watch would show differently: the figures, not the fix time (ETA to the minute).
+  function shownKey(m) {
+    const k = Object.assign({}, m, { t: 0 });
+    if (k.next) k.next = Object.assign({}, k.next, { etaUtc: k.next.etaUtc ? Math.round(k.next.etaUtc / 60000) : 0 });
+    if (k.dest) k.dest = Object.assign({}, k.dest, { etaUtc: k.dest.etaUtc ? Math.round(k.dest.etaUtc / 60000) : 0 });
+    return JSON.stringify(k);
+  }
+
+  async function watchConnected(P, now) {
+    if (typeof P.nodes !== 'function') return true;      // an APK without the check: assume one
+    if (now - nodesAt > NODES_EVERY_MS) {
+      nodesAt = now;
+      try { const r = await P.nodes(); nodes = (r && r.count) || 0; } catch (e) { nodes = 0; }
+    }
+    return nodes > 0;
+  }
+
+  // force: send now, past the once-a-second limit and the send-on-change rule (a stop, a route
+  // change). now: the clock, for tests.
+  async function publish(force, now) {
     if (!on()) return;
     const P = plugin();
     if (!P || typeof P.publishNav !== 'function') return;
-    const now = Date.now();
+    now = now || Date.now();
+    // Nothing running: nothing to say -- except once, right after it stops ("no fix").
+    const isLive = live();
+    if (!isLive && !wasLive) return;
     if (!force && now - lastAt < MIN_INTERVAL_MS) return;
-    lastAt = now;
-    // Unfiltered: gpsAlertLegIndex and the watch's next.idx both index state.waypoints as it is.
-    const wps = (typeof state !== 'undefined' && state.waypoints) || [];
     try {
+      if (!(await watchConnected(P, now))) return;
+      lastAt = now;
+      wasLive = isLive;
+      // Unfiltered: gpsAlertLegIndex and the watch's next.idx both index state.waypoints as it is.
+      const wps = (typeof state !== 'undefined' && state.waypoints) || [];
       const route = routeMessage(wps);
-      const key = JSON.stringify(route.pts);
-      if (key !== lastRouteKey && typeof P.publishRoute === 'function') {
-        lastRouteKey = key;
+      const rKey = JSON.stringify(route.pts);
+      if (rKey !== lastRouteKey && typeof P.publishRoute === 'function') {
+        lastRouteKey = rKey;
         Promise.resolve(P.publishRoute({ json: JSON.stringify(route) })).catch(() => {});
       }
-      Promise.resolve(P.publishNav({ json: JSON.stringify(navMessage(wps)) })).catch(() => {});
+      const msg = isLive ? navMessage(wps, now) : { v: 1, fix: false, t: now };
+      const key = shownKey(msg);
+      if (!force && key === lastKey && now - lastSentAt < KEEPALIVE_MS) return;
+      lastKey = key; lastSentAt = now;
+      await Promise.resolve(P.publishNav({ json: JSON.stringify(msg) })).catch(() => {});
     } catch (e) { /* never let the watch feed break a position fix */ }
   }
 

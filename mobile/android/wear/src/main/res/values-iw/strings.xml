@@ -3,7 +3,10 @@
     <string name="app_name">NavAid</string>
     <string name="waiting">פתחו את NavAid בטלפון והפעילו מיקום</string>
     <string name="no_fix">אין מיקום</string>
-    <string name="stale">הטלפון לא מתעדכן</string>
+    <string name="no_data">אין נתונים מהטלפון</string>
+    <string name="off_route">מחוץ למסלול</string>
+    <string name="leg">קטע</string>
+    <string name="age">לפני %1$d שנ׳</string>
     <string name="no_route">אין מסלול</string>
     <string name="dest">יעד</string>
     <string name="unit_nm">NM</string>

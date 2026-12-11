@@ -13,7 +13,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repo = NavRepository(this)
-        setContent { NavAidWearApp(repo.state) }
+        val tiles = TileStore(java.io.File(filesDir, "tiles"), lifecycleScope)
+        setContent { NavAidWearApp(repo.state, tiles) }
     }
 
     override fun onResume() {

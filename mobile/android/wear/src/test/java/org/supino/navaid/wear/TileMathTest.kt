@@ -1,0 +1,73 @@
+package org.supino.navaid.wear
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+// The CVFR chart under the watch map: Web Mercator tiles (256 px), the same ones the phone app
+// draws, from the app's own mirror.
+class TileMathTest {
+    @Test fun worldPixelsAtZoomZero() {
+        val (x, y) = TileMath.worldPx(0.0, 0.0, 0)
+        assertEquals(128.0, x, 1e-9)
+        assertEquals(128.0, y, 1e-9)
+        val (x2, _) = TileMath.worldPx(0.0, 180.0, 1)
+        assertEquals(512.0, x2, 1e-9)
+    }
+
+    @Test fun tileOfHerzliya() {
+        // Matches the tile the mirror serves for central Israel (probed: z10 611/415).
+        assertEquals(TileKey(10, 611, 415), TileMath.tileAt(32.2, 34.95, 10))
+    }
+
+    @Test fun urlIsTheMirror() {
+        assertEquals("https://navaid-tiles.supino.org/CVFR/10/611/415.png", TileKey(10, 611, 415).url())
+    }
+
+    // The zoom whose tiles are drawn closest to their own size at the map's scale, kept inside
+    // what the mirror serves (7..13).
+    @Test fun zoomMatchesTheMapScale() {
+        val lat = 32.0
+        for (z in 8..12) {
+            val pxPerNm = (1.0 / TileMath.nmPerWorldPx(lat, z)).toFloat()   // exactly 1 world px per screen px
+            assertEquals(z, TileMath.zoomFor(pxPerNm, lat))
+        }
+        assertEquals(TileMath.MIN_ZOOM, TileMath.zoomFor(0.001f, lat))
+        assertEquals(TileMath.MAX_ZOOM, TileMath.zoomFor(10_000f, lat))
+    }
+
+    @Test fun tilesCoveringAViewIncludeTheCentreAndAreBounded() {
+        val keys = TileMath.tilesAround(32.2, 34.95, 10, radiusWorldPx = 300.0)
+        assertTrue(TileKey(10, 611, 415) in keys)
+        assertTrue(keys.size in 4..16)
+        assertTrue(keys.all { it.z == 10 })
+    }
+
+    // A tile's corner back to lat/lng: the inverse of tileAt (placing tiles on the track-up map).
+    @Test fun tileCornerIsTheInverse() {
+        val k = TileMath.tileAt(32.2, 34.95, 10)
+        val (lat, lng) = TileMath.cornerLatLng(k.z, k.x, k.y)
+        val (x, y) = TileMath.worldPx(lat, lng, k.z)
+        assertEquals(k.x * 256.0, x, 1e-6)
+        assertEquals(k.y * 256.0, y, 1e-6)
+        val (lat2, _) = TileMath.cornerLatLng(k.z, k.x, k.y + 1)
+        assertTrue(lat2 < lat)                     // y grows southward
+    }
+
+    // On a dense watch screen a tile is drawn larger than 1:1 (its print stays readable), so a
+    // coarser zoom is asked for: scale 2 is one zoom level out.
+    @Test fun zoomForADenseScreenIsOneLevelOut() {
+        val pxPerNm = (1.0 / TileMath.nmPerWorldPx(32.0, 11)).toFloat()
+        assertEquals(10, TileMath.zoomFor(pxPerNm, 32.0, tileScale = 2f))
+    }
+
+    // Prefetch along the route: both ends and the middle of a leg are covered; the count stays small.
+    @Test fun corridorCoversTheLegs() {
+        val pts = listOf(RouteState.Point(32.18, 34.83, "A"), RouteState.Point(31.80, 34.95, "B"))
+        val keys = TileMath.corridor(pts, 11, halfWidthNm = 3.0)
+        assertTrue(TileMath.tileAt(32.18, 34.83, 11) in keys)
+        assertTrue(TileMath.tileAt(31.80, 34.95, 11) in keys)
+        assertTrue(TileMath.tileAt(31.99, 34.89, 11) in keys)
+        assertTrue("got ${keys.size}", keys.size < 40)
+    }
+}
