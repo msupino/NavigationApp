@@ -6,6 +6,8 @@
     <!-- The phone has no GPS position. -->
     <string name="no_fix">No position</string>
     <!-- The phone's last message is too old to trust. -->
+    <string name="tile_label">NavAid: next waypoint</string>
+    <string name="complication_label">NavAid: next waypoint</string>
     <string name="no_data">No data from phone</string>
     <string name="off_route">Off route</string>
     <string name="leg">Leg</string>
