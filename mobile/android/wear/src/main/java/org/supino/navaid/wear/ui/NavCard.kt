@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -35,14 +36,16 @@ import org.supino.navaid.wear.NavState
 import org.supino.navaid.wear.R
 
 // Page 1, the at-a-glance card: an arrow toward the next waypoint (relative to the track: straight
-// up = dead ahead), its name, the distance, then ETE and GS; altitude and destination below.
+// up = dead ahead), its name and number, the distance and bearing, ETE and ETA; GS, altitude (and
+// the planned one) and the destination below. A late picture (20..60 s) is dimmed under its age;
+// off route says so instead of pointing at a waypoint that may be behind.
 @Composable
 internal fun NavCard(view: View) {
     when (view) {
         View.Waiting -> Message(stringResource(R.string.waiting))
-        View.Stale -> Message(stringResource(R.string.stale), Warn)
+        View.Gone -> Message(stringResource(R.string.no_data), Warn)
         View.NoFix -> Message(stringResource(R.string.no_fix), Warn)
-        is View.Live -> LiveCard(view.nav)
+        is View.Live -> LiveCard(view)
     }
 }
 
@@ -57,15 +60,26 @@ internal fun Message(text: String, color: Color = Dim) {
 // larger font sizes its bottom lines ran off the round face, so it does not grow past 1.0. The
 // message screens and the map keep the full font size.
 @Composable
-private fun LiveCard(nav: NavState) {
+private fun LiveCard(view: View.Live) {
     val d = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = minOf(d.fontScale, 1f))) {
-        LiveCardBody(nav)
+        Box(Modifier.fillMaxSize()) {
+            view.ageSec?.let { age ->
+                Text(
+                    stringResource(R.string.age, age), color = Warn, fontSize = 12.sp,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
+                )
+            }
+            // Below the age line, and faded: these are the last known figures, not current ones.
+            Box(Modifier.fillMaxSize().padding(top = if (view.ageSec != null) 16.dp else 0.dp).alpha(if (view.ageSec != null) 0.5f else 1f)) {
+                LiveCardBody(view.nav, view.now)
+            }
+        }
     }
 }
 
 @Composable
-private fun LiveCardBody(nav: NavState) {
+private fun LiveCardBody(nav: NavState, now: Long) {
     val next = nav.next
     Column(
         // Extra room at the bottom: the page dots sit there.
@@ -73,45 +87,60 @@ private fun LiveCardBody(nav: NavState) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        if (nav.offRoute) {
+            Text(stringResource(R.string.off_route), color = Warn, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Figures(nav, now)
+            return@Column
+        }
         // The arrow is relative to the track; the track itself is on the map page.
         if (next == null) {
             Text(stringResource(R.string.no_route), color = Dim, fontSize = 18.sp)
             Spacer(Modifier.height(8.dp))
-            Figures(nav)
+            Figures(nav, now)
             return@Column
         }
         val rel = next.brgMag?.let { Fmt.relativeBearing(it, nav.trkMag) }
         val arrowDesc = stringResource(R.string.arrow_desc, next.name, rel ?: 0)
         Arrow(rel, Modifier.size(36.dp).semantics { contentDescription = arrowDesc })
+        // The name, then "waypoint n of m" -- isolated, so a Hebrew name does not swap them.
         Text(
-            next.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+            Fmt.name(next.name) + (if (next.idx != null && nav.count != null) "  " + Fmt.name("${next.idx}/${nav.count}") else ""),
+            color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Row(verticalAlignment = Alignment.Bottom) {
             Text(Fmt.distNm(next.distNm), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.unit_nm), color = Dim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Text(
+                stringResource(R.string.unit_nm) + "  " + Fmt.heading(next.brgMag) + "°",
+                color = Dim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp),
+            )
         }
+        // Counted down on the watch between messages, from the phone's ETA.
         Text(
-            stringResource(R.string.ete) + " " + Fmt.ete(next.eteSec) + "   " + Fmt.heading(next.brgMag) + "°",
+            stringResource(R.string.ete) + " " + Fmt.ete(Fmt.eteNow(next.etaUtc, now) ?: next.eteSec) +
+                "   " + Fmt.zulu(next.etaUtc),
             color = Color.White, fontSize = 15.sp,
         )
         Spacer(Modifier.height(2.dp))
-        Figures(nav)
+        Figures(nav, now)
     }
 }
 
-// GS and altitude, then the destination.
+// GS and altitude (with the planned one), then the destination.
 @Composable
-private fun Figures(nav: NavState) {
+private fun Figures(nav: NavState, now: Long) {
+    val alt = (nav.alt?.toString() ?: "--") + (nav.altPlan?.let { "/$it" } ?: "")
     Text(
         stringResource(R.string.gs) + " " + (nav.gs?.toString() ?: "--") + " " + stringResource(R.string.unit_kt) +
-            "   " + (nav.alt?.toString() ?: "--") + " " + stringResource(R.string.unit_ft),
+            "   " + alt + " " + stringResource(R.string.unit_ft),
         color = Dim, fontSize = 13.sp,
     )
     nav.dest?.let { d ->
         Text(
-            stringResource(R.string.dest) + " " + d.name + " " + Fmt.distNm(d.distNm) + " · " + Fmt.ete(d.eteSec),
+            stringResource(R.string.dest) + " " + Fmt.name(d.name) + " " + Fmt.distNm(d.distNm) + " · " +
+                Fmt.ete(Fmt.eteNow(d.etaUtc, now) ?: d.eteSec),
             color = Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }

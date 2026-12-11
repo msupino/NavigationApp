@@ -6,7 +6,18 @@
     <!-- The phone has no GPS position. -->
     <string name="no_fix">No position</string>
     <!-- The phone's last message is too old to trust. -->
-    <string name="stale">Phone not updating</string>
+    <string name="tile_label">NavAid: next waypoint</string>
+    <string name="complication_label">NavAid: next waypoint</string>
+    <string name="recenter">Back to the aircraft</string>
+    <string name="layers">Chart</string>
+    <string name="layer_follow">As on phone</string>
+    <string name="layer_navigation">Navigation</string>
+    <string name="layer_low_alt">Low Alt</string>
+    <string name="layer_helicopters">Helicopters</string>
+    <string name="no_data">No data from phone</string>
+    <string name="off_route">Off route</string>
+    <string name="leg">Leg</string>
+    <string name="age">%1$d s old</string>
     <!-- Position but no route, or past the last waypoint. Same as the app's deckNoRoute. -->
     <string name="no_route">No route</string>
     <!-- Prefix for the destination line: FMS-style, like ETE and GS; the full word does not fit

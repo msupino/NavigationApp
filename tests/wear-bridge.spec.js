@@ -11,6 +11,8 @@ async function boot(page, opts = {}) {
       publishNav: async (a) => { window.__wear.nav.push(JSON.parse(a.json)); return { ok: true }; },
       publishRoute: async (a) => { window.__wear.route.push(JSON.parse(a.json)); return { ok: true }; },
     };
+    // A phone with N watches connected; absent (an older APK) means "assume one".
+    if (o.nodes !== undefined) W.nodes = async () => ({ count: o.nodes });
     window.Capacitor = { isNativePlatform: () => !!o.native, getPlatform: () => (o.native ? 'android' : 'web'),
       Plugins: o.noPlugin ? {} : { NavAidWear: W } };
     if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
@@ -28,9 +30,9 @@ async function flyFirstLeg(page) {
       { lat: 32.00, lng: 34.88, name: 'LLBG' },
     ];
     if (typeof recalc === 'function') recalc();
-    new Function('gpsAlertLegIndex = 0; gpsLastGS = 100; gpsLastAlt = 2500')();
+    new Function('gpsAlertLegIndex = 0; gpsLastGS = 100; gpsLastAlt = 2500; gpsLiveOn = true; gpsRouteUnknown = false')();
     new Function('gpsOwn = { lat: 32.18, lng: 34.90, hdg: 90, t: Date.now() }')();
-    NavAid.wear.publish(true);
+    return NavAid.wear.publish(true);
   });
 }
 const wear = (page) => page.evaluate(() => window.__wear);
@@ -65,7 +67,7 @@ test('the route goes once, and again only when it changes', async ({ page }) => 
   let w = await wear(page);
   expect(w.route.length).toBe(1);
   expect(w.route[0].pts.map(p => p[2])).toEqual(['LLHZ', 'MID', 'LLBG']);
-  await page.evaluate(() => { state.waypoints.push({ lat: 31.9, lng: 34.8, name: 'END' }); NavAid.wear.publish(true); });
+  await page.evaluate(() => { state.waypoints.push({ lat: 31.9, lng: 34.8, name: 'END' }); return NavAid.wear.publish(true); });
   w = await wear(page);
   expect(w.route.length).toBe(2);
   expect(w.route[1].pts.length).toBe(4);
@@ -74,13 +76,13 @@ test('the route goes once, and again only when it changes', async ({ page }) => 
 test('fixes faster than once a second are not all sent', async ({ page }) => {
   await boot(page, { native: true });
   await flyFirstLeg(page);
-  await page.evaluate(() => { for (let i = 0; i < 5; i++) NavAid.wear.publish(); });
+  await page.evaluate(async () => { for (let i = 0; i < 5; i++) await NavAid.wear.publish(); });
   expect((await wear(page)).nav.length).toBe(1);
 });
 
 test('without a position the watch is told there is no fix', async ({ page }) => {
   await boot(page, { native: true });
-  await page.evaluate(() => { new Function('gpsOwn = null')(); NavAid.wear.publish(true); });
+  await page.evaluate(() => { new Function('gpsOwn = null; gpsLiveOn = true')(); return NavAid.wear.publish(true); });
   const n = (await wear(page)).nav[0];
   expect(n.fix).toBe(false);
 });
@@ -88,7 +90,7 @@ test('without a position the watch is told there is no fix', async ({ page }) =>
 test('past the last waypoint there is no next waypoint, and nothing breaks', async ({ page }) => {
   await boot(page, { native: true });
   await flyFirstLeg(page);
-  await page.evaluate(() => { new Function('gpsAlertLegIndex = 5')(); NavAid.wear.publish(true); });
+  await page.evaluate(() => { new Function('gpsAlertLegIndex = 5')(); return NavAid.wear.publish(true); });
   const n = (await wear(page)).nav.at(-1);
   expect(n.fix).toBe(true);
   expect(n.next).toBe(null);
@@ -115,4 +117,99 @@ test('a live fix reaches the watch through the normal position path', async ({ p
   });
   await expect.poll(async () => (await wear(page)).nav.length).toBeGreaterThan(0);
   expect((await wear(page)).nav.at(-1).next.name).toBe('B');
+});
+
+// --- From the first design (#2926): what a pilot glances for, and not draining the phone ------
+
+test('off route (outside every leg): the watch is told so, not shown a waypoint', async ({ page }) => {
+  await boot(page, { native: true });
+  await flyFirstLeg(page);
+  await page.evaluate(() => { new Function('gpsRouteUnknown = true')(); return NavAid.wear.publish(true); });
+  const n = (await wear(page)).nav.at(-1);
+  expect(n.offRoute).toBe(true);
+  expect(n.next).toBe(null);
+});
+
+test('slower than 20 kt (taxiing) there is no ETE or ETA', async ({ page }) => {
+  await boot(page, { native: true });
+  await flyFirstLeg(page);
+  await page.evaluate(() => { new Function('gpsLastGS = 12')(); return NavAid.wear.publish(true); });
+  const n = (await wear(page)).nav.at(-1);
+  expect(n.next.eteSec).toBe(null);
+  expect(n.next.etaUtc).toBe(null);
+});
+
+test('ETA, waypoint n of m, planned altitude and when the leg began', async ({ page }) => {
+  await boot(page, { native: true });
+  await flyFirstLeg(page);
+  await page.evaluate(() => { state.legs[0] = Object.assign(state.legs[0] || {}, { inboundAltitude: 2500 }); return NavAid.wear.publish(true); });
+  const n = (await wear(page)).nav.at(-1);
+  expect(n.next.etaUtc).toBe(n.t + n.next.eteSec * 1000);
+  expect(n.next.idx).toBe(1);
+  expect(n.count).toBe(2);
+  expect(n.altPlan).toBe(2500);
+  const start = n.legStartAt;
+  expect(start).toBeGreaterThan(0);
+  // Same leg: the start stays; the next leg: it moves.
+  await page.evaluate(() => NavAid.wear.publish(true));
+  expect((await wear(page)).nav.at(-1).legStartAt).toBe(start);
+  await page.evaluate(async () => { await new Promise(r => setTimeout(r, 20)); new Function('gpsAlertLegIndex = 1')(); return NavAid.wear.publish(true); });
+  expect((await wear(page)).nav.at(-1).legStartAt).toBeGreaterThan(start);
+});
+
+test('sent when a shown figure changes, or every 15 s to show it is alive, not on every fix', async ({ page }) => {
+  await boot(page, { native: true });
+  await flyFirstLeg(page);
+  const n = await page.evaluate(async () => {
+    const t0 = Date.now();
+    await NavAid.wear.publish(false, t0 + 2000);                       // nothing changed
+    const a = window.__wear.nav.length;
+    new Function('gpsLastGS = 101')();
+    await NavAid.wear.publish(false, t0 + 4000);                       // GS changed
+    const b = window.__wear.nav.length;
+    await NavAid.wear.publish(false, t0 + 21000);                      // quiet, but 15 s on
+    return [a, b, window.__wear.nav.length];
+  });
+  expect(n).toEqual([1, 2, 3]);
+});
+
+test('no watch connected: nothing is sent; an older APK without the check still sends', async ({ page }) => {
+  await boot(page, { native: true, nodes: 0 });
+  await flyFirstLeg(page);
+  expect((await wear(page)).nav.length).toBe(0);
+});
+
+test('only while Location, a recording or the simulator runs; stopping sends a last "no fix"', async ({ page }) => {
+  await boot(page, { native: true });
+  await flyFirstLeg(page);
+  await page.evaluate(() => { new Function('gpsLiveOn = false; gpsOwn = null')(); return NavAid.wear.publish(true); });
+  await page.evaluate(() => NavAid.wear.publish(true));
+  const w = await wear(page);
+  expect(w.nav.length).toBe(2);
+  expect(w.nav[1].fix).toBe(false);
+});
+
+test('the simulator alone (no Location) feeds the watch too', async ({ page }) => {
+  await boot(page, { native: true });
+  await flyFirstLeg(page);
+  await page.evaluate(() => {
+    new Function('gpsLiveOn = false; simOn = true; gpsLastGS = 120')();
+    return NavAid.wear.publish(true);
+  });
+  const n = (await wear(page)).nav.at(-1);
+  expect(n.fix).toBe(true);
+  expect(n.gs).toBe(120);
+});
+
+test('the route carries the chart the phone shows, and goes again when it changes', async ({ page }) => {
+  await boot(page, { native: true });
+  await page.evaluate(() => { window.baseLayerName = 'Low Alt'; });
+  await flyFirstLeg(page);
+  let w = await wear(page);
+  expect(w.route.at(-1).layer).toBe('Low Alt');
+  const n = w.route.length;
+  await page.evaluate(() => { window.baseLayerName = 'CVFR'; return NavAid.wear.publish(true); });
+  w = await wear(page);
+  expect(w.route.length).toBe(n + 1);
+  expect(w.route.at(-1).layer).toBe('CVFR');
 });

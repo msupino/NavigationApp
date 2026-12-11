@@ -61,6 +61,13 @@ class NavStateTest {
 
     // --- formatting: the same conventions the phone app uses ---------------------------------
 
+    // A name from the phone can be Hebrew or Latin whatever the watch's language: isolated (FSI..PDI)
+    // so it cannot reorder the figures beside it ("NM 3.1 בצרה" was seen live).
+    @Test fun namesAreIsolated() {
+        assertEquals("\u2068בצרה\u2069", Fmt.name("בצרה"))
+        assertEquals("\u2068LLHZ\u2069", Fmt.name("LLHZ"))
+    }
+
     @Test fun headingsAreThreeDigits() {
         assertEquals("004", Fmt.heading(4))
         assertEquals("085", Fmt.heading(85))
@@ -107,5 +114,42 @@ class NavStateTest {
     @Test fun staleAfterTwentySeconds() {
         assertFalse(NavState.isStale(receivedAt = 1_000, now = 20_999))
         assertTrue(NavState.isStale(receivedAt = 1_000, now = 21_001))
+    }
+
+    // Live, then dimmed with its age (the phone re-sends a quiet picture every 15 s, so 20 s
+    // without one means something is wrong), then gone: a frozen picture is not shown as current.
+    @Test fun freshnessLiveStaleGone() {
+        assertEquals(NavState.Freshness.LIVE, NavState.freshness(1_000, 20_000))
+        assertEquals(NavState.Freshness.STALE, NavState.freshness(1_000, 30_000))
+        assertEquals(NavState.Freshness.GONE, NavState.freshness(1_000, 62_000))
+    }
+
+    @Test fun parsesTheFirstDesignsFigures() {
+        val n = NavState.parse("""{"v":1,"fix":true,"t":1000,"lat":1,"lng":2,"count":7,"altPlan":2500,
+            "legStartAt":400,"offRoute":false,
+            "next":{"idx":3,"name":"SHARO","distNm":6.4,"brgMag":47,"eteSec":263,"etaUtc":264000},
+            "dest":{"name":"LLBG","distNm":20,"eteSec":900,"etaUtc":901000}}""")!!
+        assertEquals(7, n.count)
+        assertEquals(2500, n.altPlan)
+        assertEquals(400L, n.legStartAt)
+        assertFalse(n.offRoute)
+        assertEquals(264000L, n.next!!.etaUtc)
+        assertEquals(901000L, n.dest!!.etaUtc)
+        assertTrue(NavState.parse("""{"v":1,"fix":true,"t":1,"offRoute":true}""")!!.offRoute)
+    }
+
+    // Between messages the watch counts the ETE down itself, from the ETA.
+    @Test fun eteCountsDownFromTheEta() {
+        assertEquals(263, Fmt.eteNow(etaUtc = 264_000L, now = 1_000L))
+        assertEquals(253, Fmt.eteNow(etaUtc = 264_000L, now = 11_000L))
+        assertEquals(0, Fmt.eteNow(etaUtc = 264_000L, now = 300_000L))
+        assertEquals(null, Fmt.eteNow(etaUtc = null, now = 1L))
+    }
+
+    @Test fun zuluAndLegTimer() {
+        // 2026-12-11 12:47:30 UTC
+        assertEquals("12:47Z", Fmt.zulu(1_765_457_250_000L))
+        assertEquals("--:--Z", Fmt.zulu(null))
+        assertEquals("7:10", Fmt.ete(430))      // the leg timer reads like an ETE
     }
 }

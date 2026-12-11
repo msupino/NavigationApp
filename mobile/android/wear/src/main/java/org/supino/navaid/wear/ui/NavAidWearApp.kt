@@ -9,6 +9,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
@@ -31,20 +38,25 @@ internal val Halo = Color.White
 internal val RouteMagenta = Color(0xFFE040FB)
 internal val Dim = Color(0xFFB0B8C0)
 internal val Warn = Color(0xFFFFB300)
+// The phone app's selected-state blue (the toolbar's pressed button).
+internal val SelectedBlue = Color(0xFF1D6FE0)
 
 // What a screen should show, from the snapshot and the watch's clock.
 internal sealed interface View {
     data object Waiting : View          // nothing from the phone yet
-    data object Stale : View            // the phone stopped sending
+    data object Gone : View             // nothing from the phone for a minute
     data object NoFix : View            // the phone has no position
-    data class Live(val nav: NavState) : View
+    // ageSec: set when the picture is late (20..60 s): shown dimmed, with its age.
+    data class Live(val nav: NavState, val ageSec: Int? = null, val now: Long = 0L) : View
 }
 
 internal fun viewOf(s: Snapshot, now: Long): View {
     val nav = s.nav ?: return View.Waiting
-    if (NavState.isStale(s.receivedAt, now)) return View.Stale
-    if (!nav.fix) return View.NoFix
-    return View.Live(nav)
+    return when (NavState.freshness(s.receivedAt, now)) {
+        NavState.Freshness.GONE -> View.Gone
+        NavState.Freshness.STALE -> if (nav.fix) View.Live(nav, ((now - s.receivedAt) / 1000).toInt(), now) else View.NoFix
+        NavState.Freshness.LIVE -> if (nav.fix) View.Live(nav, null, now) else View.NoFix
+    }
 }
 
 // The app's theme. Text direction from each line's own first letter: a Hebrew line such as
@@ -63,25 +75,113 @@ internal fun NavAidTheme(content: @Composable () -> Unit) {
 
 // Two pages, swiped sideways: the next-waypoint card, then the map.
 @Composable
-fun NavAidWearApp(state: StateFlow<Snapshot>) {
+fun NavAidWearApp(
+    state: StateFlow<Snapshot>,
+    tiles: org.supino.navaid.wear.TileStore? = null,
+    ownLocation: org.supino.navaid.wear.OwnLocation? = null,
+) {
     val snap by state.collectAsStateWithLifecycle()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // The chart the watch draws: its own choice (kept on the watch), else the phone's.
+    val prefs = androidx.compose.runtime.remember { ctx.getSharedPreferences("navaid-wear-ui", android.content.Context.MODE_PRIVATE) }
+    var layerChoice by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(prefs.getString("layer", null)) }
+    var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val layer = org.supino.navaid.wear.ChartLayer.effective(layerChoice, snap.route)
+    // A new route (or chart): fetch it along the route now, while there is still a connection.
+    snap.route?.let { r -> androidx.compose.runtime.LaunchedEffect(r, layer) { tiles?.prefetch(r.copy(layer = layer)) } }
     // Ticks once a second so "the phone stopped sending" shows up without a new message.
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(1000); value = System.currentTimeMillis() }
     }
     val view = viewOf(snap, now)
+    val phoneLive = view is View.Live
+
+    // The watch's own GPS, only while the phone sends no position: asked for once, then started.
+    fun granted() = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+    var permitted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(granted()) }
+    var asked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permitted = granted() }
+    // On screen only: the GPS stops when the app does.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val resumed = lifecycle.currentStateFlow.collectAsStateWithLifecycle().value
+        .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    androidx.compose.runtime.LaunchedEffect(phoneLive, permitted, resumed) {
+        if (ownLocation == null) return@LaunchedEffect
+        if (phoneLive || !resumed) { ownLocation.stop(); return@LaunchedEffect }
+        if (permitted) ownLocation.start()
+        else if (!asked) {
+            asked = true
+            ask.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(ownLocation) { onDispose { ownLocation?.stop() } }
+    val ownFix = ownLocation?.fix?.collectAsStateWithLifecycle()?.value
+    // A watch fix older than 10 s is not a position.
+    val own = ownFix?.takeIf { !phoneLive && now - it.at < 10_000 }
+
+    val manualRangeHolder = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
     NavAidTheme {
-        Box(Modifier.fillMaxSize()) {
-            val pager = rememberPagerState(pageCount = { 2 })
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+        val pager = rememberPagerState(pageCount = { 2 })
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        // The crown: one focus holder for the whole app, taken again whenever focus could have been
+        // lost (a permission dialog, the layer list closing, a page change, coming back on screen).
+        // It zooms the map, or scrolls the layer list while that is open.
+        val pickerScroll = androidx.compose.foundation.rememberScrollState()
+        val crown = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+        androidx.compose.runtime.LaunchedEffect(resumed, picking, pager.currentPage) { runCatching { crown.requestFocus() } }
+        Box(
+            Modifier.fillMaxSize()
+                .onRotaryScrollEvent { e ->
+                    when {
+                        picking -> { scope.launch { pickerScroll.scrollBy(e.verticalScrollPixels) }; true }
+                        pager.currentPage == 1 -> {
+                            val from = manualRangeHolder.value ?: org.supino.navaid.wear.MapProjection.autoRangeNm((view as? View.Live)?.nav?.next?.distNm)
+                            manualRangeHolder.value = org.supino.navaid.wear.MapProjection.crownZoom(from, e.verticalScrollPixels)
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                .focusRequester(crown)
+                .focusable(),
+        ) {
+            // The crown zooms the map; a new next waypoint goes back to the automatic zoom.
+            var manualRange by manualRangeHolder
+            // A centre set by dragging the map; null = following the aircraft.
+            var pan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Double, Double>?>(null) }
+            val nextIdx = (view as? View.Live)?.nav?.next?.idx
+            androidx.compose.runtime.LaunchedEffect(nextIdx) { manualRange = null }
+            // On the map a sideways drag moves the map, so the pager only swipes from the card; the
+            // map's bottom label (or the page dots) goes back.
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = pager.currentPage == 0) { page ->
                 when (page) {
                     0 -> NavCard(view)
-                    else -> MapPage(view, snap.route)
+                    else -> Box(Modifier.fillMaxSize()) {
+                        MapPage(
+                            view, snap.route, tiles, manualRange,
+                            own = own, lastKnown = snap.nav, pan = pan,
+                            onPan = { pan = it }, onRecenter = { pan = null },
+                            onCard = { scope.launch { pager.animateScrollToPage(0) } },
+                            layer = layer,
+                            onLayers = { picking = true },
+                        )
+                    }
                 }
             }
-            HorizontalPageIndicator(
+            if (picking) {
+                LayerPicker(layerChoice, pickerScroll) { pick ->
+                    layerChoice = pick
+                    prefs.edit().putString("layer", pick).apply()
+                    picking = false
+                }
+            }
+            if (!picking) HorizontalPageIndicator(
                 pagerState = pager,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
+                    .clickable { scope.launch { pager.animateScrollToPage(if (pager.currentPage == 0) 1 else 0) } },
             )
         }
     }
