@@ -79,6 +79,8 @@ class ScreenshotTest {
     // The CVFR chart under the route.
     @Test fun mapChart() = shoot(false) { MapPage(liveView(), route, chart) }
     @Test fun mapChartHe() = shoot(true) { MapPage(liveView(), route, chart) }
+    // Crown turned down: zoomed out to 20 NM, the ring labelled with it.
+    @Test fun mapCrownZoomedOut() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 20.0) }
     @Test fun mapChartOffRoute() = shoot(false) { MapPage(liveView(live.copy(offRoute = true, next = null)), route, chart) }
     // The watch's largest font size: the live card holds its layout, the message wraps.
     @Test fun cardLiveLargeFont() {

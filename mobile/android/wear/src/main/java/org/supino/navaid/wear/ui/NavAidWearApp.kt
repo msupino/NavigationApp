@@ -9,6 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
@@ -78,10 +82,26 @@ fun NavAidWearApp(state: StateFlow<Snapshot>, tiles: org.supino.navaid.wear.Tile
     NavAidTheme {
         Box(Modifier.fillMaxSize()) {
             val pager = rememberPagerState(pageCount = { 2 })
+            // The crown zooms the map; a new next waypoint goes back to the automatic zoom.
+            var manualRange by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
+            val nextIdx = (view as? View.Live)?.nav?.next?.idx
+            androidx.compose.runtime.LaunchedEffect(nextIdx) { manualRange = null }
+            val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(pager.currentPage) { if (pager.currentPage == 1) runCatching { focus.requestFocus() } }
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                 when (page) {
                     0 -> NavCard(view)
-                    else -> MapPage(view, snap.route, tiles)
+                    else -> Box(
+                        Modifier.fillMaxSize()
+                            .onRotaryScrollEvent { e ->
+                                val live = view as? View.Live ?: return@onRotaryScrollEvent false
+                                val from = manualRange ?: org.supino.navaid.wear.MapProjection.autoRangeNm(live.nav.next?.distNm)
+                                manualRange = org.supino.navaid.wear.MapProjection.crownZoom(from, e.verticalScrollPixels)
+                                true
+                            }
+                            .focusRequester(focus)
+                            .focusable(),
+                    ) { MapPage(view, snap.route, tiles, manualRange) }
                 }
             }
             HorizontalPageIndicator(

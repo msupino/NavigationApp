@@ -48,7 +48,8 @@ private const val TILE_F = 256f
 // track-up, zoomed so the next waypoint sits near the edge. Labels sit on dark plates so they read
 // over the chart.
 @Composable
-internal fun MapPage(view: View, route: RouteState?, tiles: TileSource? = null) {
+// rangeNm: the crown's zoom (the ring's distance); null = automatic, the next waypoint on the ring.
+internal fun MapPage(view: View, route: RouteState?, tiles: TileSource? = null, rangeNm: Double? = null) {
     if (view !is View.Live) {
         NavCard(view)
         return
@@ -60,14 +61,15 @@ internal fun MapPage(view: View, route: RouteState?, tiles: TileSource? = null) 
     val cfg = LocalConfiguration.current
     val radiusPx = min(cfg.screenWidthDp, cfg.screenHeightDp) * density / 2
     val tileScale = tileScaleFor(density)
-    val inView = tilesInView(nav, radiusPx, tileScale)
+    val range = rangeNm ?: MapProjection.autoRangeNm(nav.next?.distNm)
+    val inView = tilesInView(nav, radiusPx, tileScale, range)
     if (tiles != null) LaunchedEffect(inView) { tiles.want(inView) }
     // Read so the map redraws as tiles arrive.
     @Suppress("UNUSED_VARIABLE") val tick = tiles?.version?.collectAsState()?.value
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().semantics { contentDescription = desc }) {
             tick
-            drawMap(nav, route, tiles, inView)
+            drawMap(nav, route, tiles, inView, range)
         }
         // Track (and the time on this leg) on top, where it points (track-up); the next waypoint
         // and its distance at the bottom.
@@ -77,6 +79,14 @@ internal fun MapPage(view: View, route: RouteState?, tiles: TileSource? = null) 
             color = Color.White, fontSize = 12.sp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).plate(),
         )
+        // Zoomed by the crown: the ring's distance, at its right edge.
+        if (rangeNm != null) {
+            Text(
+                Fmt.name(Fmt.distNm(rangeNm) + " " + stringResource(R.string.unit_nm)),
+                color = Color.White, fontSize = 11.sp,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate(),
+            )
+        }
         val bottom = if (nav.offRoute) stringResource(R.string.off_route)
             else nav.next?.let { n -> Fmt.name(n.name) + "  " + Fmt.distNm(n.distNm) + " " + stringResource(R.string.unit_nm) }
         bottom?.let {
@@ -94,10 +104,10 @@ private fun Modifier.plate() = this.background(Color(0xCC000000), RoundedCornerS
 // watch screen (1:1 it is under a millimetre high).
 internal fun tileScaleFor(density: Float): Float = (density / 1.25f).coerceIn(1f, 2.5f)
 
-internal fun tilesInView(nav: NavState, radiusPx: Float, tileScale: Float): Set<TileKey> {
+internal fun tilesInView(nav: NavState, radiusPx: Float, tileScale: Float, rangeNm: Double): Set<TileKey> {
     val lat = nav.lat ?: return emptySet()
     val lng = nav.lng ?: return emptySet()
-    val pxPerNm = MapProjection.pxPerNmFor(nav.next?.distNm, radiusPx)
+    val pxPerNm = MapProjection.pxPerNmForRange(rangeNm, radiusPx)
     val z = TileMath.zoomFor(pxPerNm, lat, tileScale)
     // The face's radius in world pixels at this zoom (any rotation fits inside it).
     val r = radiusPx / pxPerNm / TileMath.nmPerWorldPx(lat, z)
@@ -106,13 +116,13 @@ internal fun tilesInView(nav: NavState, radiusPx: Float, tileScale: Float): Set<
 
 private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
-private fun DrawScope.drawMap(nav: NavState, route: RouteState?, tiles: TileSource?, inView: Set<TileKey>) {
+private fun DrawScope.drawMap(nav: NavState, route: RouteState?, tiles: TileSource?, inView: Set<TileKey>, rangeNm: Double) {
     val lat = nav.lat ?: return
     val lng = nav.lng ?: return
     val cx = size.width / 2
     val cy = size.height / 2
     val radius = min(cx, cy)
-    val proj = MapProjection(lat, lng, nav.trkTrue, MapProjection.pxPerNmFor(nav.next?.distNm, radius), cx, cy)
+    val proj = MapProjection(lat, lng, nav.trkTrue, MapProjection.pxPerNmForRange(rangeNm, radius), cx, cy)
 
     // The chart: each tile mapped by three of its corners onto the track-up face.
     if (tiles != null) {

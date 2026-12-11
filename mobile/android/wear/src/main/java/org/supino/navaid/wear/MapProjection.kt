@@ -34,9 +34,22 @@ class MapProjection(
         private const val MAX_RANGE_NM = 50.0
         private const val DEFAULT_RANGE_NM = 10.0
 
-        fun pxPerNmFor(distNm: Double?, radiusPx: Float): Float {
-            val range = (distNm ?: DEFAULT_RANGE_NM).coerceIn(MIN_RANGE_NM, MAX_RANGE_NM)
-            return (radiusPx * FIT / range).toFloat()
-        }
+        private const val CROWN_MIN_NM = 1.0
+        private const val CROWN_MAX_NM = 80.0
+        // Crown pixels for a factor of 2 in range (about a third of a turn on a Pixel Watch).
+        private const val CROWN_PX_PER_DOUBLING = 120.0
+
+        // The automatic range: the next waypoint's distance, so it sits on the ring.
+        fun autoRangeNm(distNm: Double?): Double =
+            (distNm ?: DEFAULT_RANGE_NM).coerceIn(MIN_RANGE_NM, MAX_RANGE_NM)
+
+        // The crown turned by scrollPx (positive = up): up zooms in, down zooms out.
+        fun crownZoom(rangeNm: Double, scrollPx: Float): Double =
+            (rangeNm * Math.pow(2.0, -scrollPx / CROWN_PX_PER_DOUBLING)).coerceIn(CROWN_MIN_NM, CROWN_MAX_NM)
+
+        // The ring (at FIT of the radius) is rangeNm away.
+        fun pxPerNmForRange(rangeNm: Double, radiusPx: Float): Float = (radiusPx * FIT / rangeNm).toFloat()
+
+        fun pxPerNmFor(distNm: Double?, radiusPx: Float): Float = pxPerNmForRange(autoRangeNm(distNm), radiusPx)
     }
 }

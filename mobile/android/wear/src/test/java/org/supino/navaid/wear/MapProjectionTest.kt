@@ -67,3 +67,30 @@ class CardMapAgreeTest {
         }
     }
 }
+
+// The crown zooms the map: turning it scales the range smoothly, within 1..80 NM.
+class CrownZoomTest {
+    @Test fun autoRangeIsTheNextWaypointClamped() {
+        org.junit.Assert.assertEquals(5.1, MapProjection.autoRangeNm(5.1), 1e-9)
+        org.junit.Assert.assertEquals(2.0, MapProjection.autoRangeNm(0.3), 1e-9)
+        org.junit.Assert.assertEquals(10.0, MapProjection.autoRangeNm(null), 1e-9)
+    }
+
+    @Test fun turningUpZoomsInTurningDownZoomsOut() {
+        val inward = MapProjection.crownZoom(10.0, scrollPx = 100f)
+        val outward = MapProjection.crownZoom(10.0, scrollPx = -100f)
+        org.junit.Assert.assertTrue(inward < 10.0)
+        org.junit.Assert.assertTrue(outward > 10.0)
+        // Symmetric: in then out by the same turn comes back.
+        org.junit.Assert.assertEquals(10.0, MapProjection.crownZoom(inward, -100f), 1e-6)
+    }
+
+    @Test fun rangeStaysWithinLimits() {
+        org.junit.Assert.assertEquals(1.0, MapProjection.crownZoom(1.2, 10_000f), 1e-9)
+        org.junit.Assert.assertEquals(80.0, MapProjection.crownZoom(60.0, -10_000f), 1e-9)
+    }
+
+    @Test fun rangeSetsTheScale() {
+        org.junit.Assert.assertEquals(MapProjection.pxPerNmFor(5.0, 200f), MapProjection.pxPerNmForRange(5.0, 200f), 1e-6f)
+    }
+}

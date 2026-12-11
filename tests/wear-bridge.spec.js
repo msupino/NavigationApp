@@ -188,3 +188,15 @@ test('only while Location, a recording or the simulator runs; stopping sends a l
   expect(w.nav.length).toBe(2);
   expect(w.nav[1].fix).toBe(false);
 });
+
+test('the simulator alone (no Location) feeds the watch too', async ({ page }) => {
+  await boot(page, { native: true });
+  await flyFirstLeg(page);
+  await page.evaluate(() => {
+    new Function('gpsLiveOn = false; simOn = true; gpsLastGS = 120')();
+    return NavAid.wear.publish(true);
+  });
+  const n = (await wear(page)).nav.at(-1);
+  expect(n.fix).toBe(true);
+  expect(n.gs).toBe(120);
+});
