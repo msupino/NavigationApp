@@ -1,0 +1,92 @@
+// NavAid for Wear OS: a companion watch app. The phone app works out the route, position and next
+// waypoint; this shows them on the wrist (wear/README.md).
+// Native Kotlin + Compose for Wear OS -- Wear OS has no usable WebView, so none of the web app runs
+// here; the phone hands over the figures it already computes (WearBridgePlugin -> Data Layer).
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+// Screenshot tests (src/test/.../ScreenshotTest.kt): `./gradlew :wear:testDebugUnitTest` renders
+// every screen to wear/build/reports/paparazzi/.
+apply plugin: 'app.cash.paparazzi'
+
+// Release signing: the SAME keystore as the phone app (mobile/android/keystore.properties). The
+// Data Layer only pairs a phone app and a watch app with the same package AND the same signature.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
+android {
+    // The R class lives here; the installed package (applicationId) is the phone app's own, so both
+    // ship on the one Play listing and the Data Layer pairs them.
+    namespace = "org.supino.navaid.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "org.supino.navaid"
+        // Wear OS 3 (API 30) is the floor for current Play-distributed watch apps.
+        minSdkVersion 30
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Its own numbering, far above the phone's (31 today), so the phone and watch artifacts
+        // on the one listing never collide: 100000 + the watch app's own release number.
+        versionCode 100001
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose true
+    }
+    testOptions {
+        // org.json in unit tests: Android's stub throws "not mocked"; the real one is a test dep.
+        unitTests.returnDefaultValues = false
+    }
+}
+
+// Target 17 on whatever JDK runs Gradle (no toolchain lookup: CI and this machine provision none).
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    implementation "androidx.core:core-ktx:$androidxCoreVersion"
+    implementation "androidx.activity:activity-compose:$androidxActivityVersion"
+    implementation platform('androidx.compose:compose-bom:2025.06.00')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.wear.compose:compose-material3:1.5.0'
+    implementation 'androidx.wear.compose:compose-foundation:1.5.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.1'
+    implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation 'org.json:json:20240303'
+}

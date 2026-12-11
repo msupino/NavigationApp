@@ -347,6 +347,7 @@ function onLivePosition(pos) {
   gpsNoteFixArrived();
   gpsRefreshQnh(p.lat, p.lng);
   gpsCheckLegAlerts();
+  if (window.NavAid && NavAid.wear) NavAid.wear.publish();   // the watch companion (wear.js)
   gpsPublishFollowMeFix(p, hdg, hdgFromCompass);
   if (typeof gpsUpdateReadout === 'function') gpsUpdateReadout();
   // The compass needle and the track written under it are read from this fix, so they have
@@ -499,6 +500,8 @@ function stopLiveLocation() {
   _gpsLivePrev = null;
   if (!gpsRecording) gpsStopStaleWatchdog();
   if (!gpsRecording) gpsOwn = null;   // keep own-ship if a recording is still running
+  // The watch hears it too: "no fix" now, rather than the last position going stale on the wrist.
+  if (window.NavAid && NavAid.wear) NavAid.wear.publish(true);
   gpsMaybeStopDriftTimer();
   // Otherwise the last live speed/altitude reading sat in the readout forever -- same
   // refresh stopGpsRecording() already does on its own stop.
@@ -1159,6 +1162,7 @@ function onGpsPosition(pos) {
   gpsPublishFollowMeFix(pt, hdg, hdgFromCompass);
   gpsUpdateReadout();
   gpsCheckLegAlerts();
+  if (window.NavAid && NavAid.wear) NavAid.wear.publish();   // the watch companion (wear.js)
   scheduleDraw();
   // As onLivePosition: the first fix centres and frames (the flying band); later ones follow.
   if (isFirst && gpsOwnshipFollowActive() && typeof map !== 'undefined') {

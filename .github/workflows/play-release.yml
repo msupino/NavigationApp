@@ -127,7 +127,9 @@ jobs:
         run: |
           cd mobile/android
           chmod +x ./gradlew
-          ./gradlew --no-daemon bundleRelease
+          # The phone app only. The Wear OS watch app (:wear) ships on its own Play track, so a
+          # watch build problem can never hold up a phone release.
+          ./gradlew --no-daemon :app:bundleRelease
           v=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
           code=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle)
           echo "Built NavAid $v (code $code)" >> "$GITHUB_STEP_SUMMARY"
