@@ -1,6 +1,30 @@
 package org.supino.navaid.wear.ui
 
+import android.graphics.Matrix
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import org.supino.navaid.wear.ChartLayer
+import org.supino.navaid.wear.MapSubject
+import org.supino.navaid.wear.OwnFix
+import org.supino.navaid.wear.mapSubject
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import org.supino.navaid.wear.TileKey
+import org.supino.navaid.wear.TileMath
+import org.supino.navaid.wear.TileSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,46 +51,206 @@ import org.supino.navaid.wear.R
 import org.supino.navaid.wear.RouteState
 import kotlin.math.min
 
-// Page 2, the map: the route around the aircraft, track-up, zoomed so the next waypoint sits near
-// the edge. No chart underneath -- lines and points only, readable at a glance on a small face.
+private const val TILE_F = 256f
+
+// Page 2, the map: the chart the phone shows (the app's own tiles) under the route. Centred on
+// the phone's position (track-up), else the watch's own GPS, else browsing north-up from the last
+// known position or the route. A drag moves it (the centre button brings it back), the crown
+// zooms. Labels sit on dark plates so they read over the chart; the bottom one opens the card.
+// rangeNm: the crown's zoom (the ring's distance); null = automatic, the next waypoint on the ring.
 @Composable
-internal fun MapPage(view: View, route: RouteState?) {
-    if (view !is View.Live) {
+internal fun MapPage(
+    view: View,
+    route: RouteState?,
+    tiles: TileSource? = null,
+    rangeNm: Double? = null,
+    own: OwnFix? = null,
+    lastKnown: NavState? = null,
+    pan: Pair<Double, Double>? = null,
+    onPan: (Pair<Double, Double>) -> Unit = {},
+    onRecenter: () -> Unit = {},
+    onCard: () -> Unit = {},
+    layer: String = route?.layer ?: ChartLayer.DEFAULT,
+    onLayers: (() -> Unit)? = null,
+) {
+    val live = (view as? View.Live)?.nav
+    val subject = mapSubject(live, own, lastKnown, route, pan)
+    if (subject == null) {
         NavCard(view)
         return
     }
-    val nav = view.nav
     val desc = stringResource(R.string.map_desc)
+    // The face's size and density decide the zoom and so which tiles are in view.
+    val density = LocalDensity.current.density
+    val cfg = LocalConfiguration.current
+    val radiusPx = min(cfg.screenWidthDp, cfg.screenHeightDp) * density / 2
+    val tileScale = tileScaleFor(density)
+    val range = rangeNm ?: MapProjection.autoRangeNm(live?.next?.distNm)
+    val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(range, radiusPx), radiusPx, radiusPx)
+    val projNow by rememberUpdatedState(proj)
+    val panNow by rememberUpdatedState(onPan)
+    val inView = tilesInView(subject.lat, subject.lng, radiusPx, tileScale, range, layer)
+    // The coarser tiles too: they stand in, enlarged, for any still on the way.
+    if (tiles != null) LaunchedEffect(inView) { tiles.want(inView + TileMath.fallbacks(inView)) }
+    // Read so the map redraws as tiles arrive.
+    @Suppress("UNUSED_VARIABLE") val tick = tiles?.version?.collectAsState()?.value
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().semantics { contentDescription = desc }) {
-            drawMap(nav, route)
+        Canvas(
+            Modifier.fillMaxSize()
+                .semantics { contentDescription = desc }
+                .pointerInput(Unit) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        panNow(projNow.panned(drag.x, drag.y))
+                    }
+                },
+        ) {
+            tick
+            drawMap(subject, route, live?.next?.idx ?: -1, tiles, inView, range)
         }
-        // Track on top, where it points (track-up); the next waypoint and its distance at the bottom.
-        Text(
-            Fmt.heading(nav.trkMag) + "°",
-            color = Dim, fontSize = 12.sp,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-        )
-        nav.next?.let { n ->
+        // Top: the track (and the time on this leg), where it points -- or, browsing, nothing.
+        val top = when {
+            live != null -> Fmt.name(Fmt.heading(live.trkMag) + "°") +
+                (live.legStartAt?.let { "   " + stringResource(R.string.leg) + " " + Fmt.ete(((view as View.Live).now - it).div(1000).toInt().coerceAtLeast(0)) } ?: "")
+            own != null -> Fmt.name(Fmt.heading(own.trkTrue) + "°T")
+            else -> null
+        }
+        top?.let {
+            Text(it, color = Color.White, fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).plate())
+        }
+        // Zoomed by the crown: the ring's distance, at its right edge.
+        if (rangeNm != null) {
             Text(
-                n.name + "  " + Fmt.distNm(n.distNm) + " " + stringResource(R.string.unit_nm),
-                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp),
+                Fmt.name(Fmt.distNm(rangeNm) + " " + stringResource(R.string.unit_nm)),
+                color = Color.White, fontSize = 11.sp,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate(),
             )
         }
+        // The chart: which layer the watch draws (LayerPicker).
+        if (onLayers != null) {
+            val layersDesc = stringResource(R.string.layers)
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 20.dp).size(48.dp)
+                    .clickable(onClick = onLayers).semantics { contentDescription = layersDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(34.dp)) { drawLayersIcon() }
+            }
+        }
+        // Moved by hand: back to following.
+        if (pan != null) {
+            val recenterDesc = stringResource(R.string.recenter)
+            Box(
+                Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(48.dp)
+                    .clickable(onClick = onRecenter).semantics { contentDescription = recenterDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(34.dp)) {
+                    val c = center
+                    drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
+                    drawCircle(Color.White, radius = size.minDimension * 0.22f, center = c, style = Stroke(width = 3f))
+                    drawCircle(Color.White, radius = 3.5f, center = c)
+                }
+            }
+        }
+        // Bottom: the next waypoint (or off route / no position, or the watch's own GS and
+        // altitude); tap for the card.
+        val (bottom, warn) = when {
+            live?.offRoute == true -> stringResource(R.string.off_route) to true
+            live?.next != null -> (Fmt.name(live.next.name) + "  " + Fmt.distNm(live.next.distNm) + " " + stringResource(R.string.unit_nm)) to false
+            live != null -> stringResource(R.string.no_route) to false
+            own != null -> Fmt.name(stringResource(R.string.gs) + " " + (own.gs?.toString() ?: "--") + " " + stringResource(R.string.unit_kt) +
+                "  " + (own.alt?.toString() ?: "--") + " " + stringResource(R.string.unit_ft)) to false
+            else -> stringResource(R.string.no_fix) to true
+        }
+        Text(
+            bottom, color = if (warn) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).clickable(onClick = onCard).plate(),
+        )
     }
 }
 
-private fun DrawScope.drawMap(nav: NavState, route: RouteState?) {
-    val lat = nav.lat ?: return
-    val lng = nav.lng ?: return
+// Two stacked sheets on a dark disc: the usual "layers" sign.
+private fun DrawScope.drawLayersIcon() {
+    val w = size.width
+    val h = size.height
+    drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
+    fun sheet(dy: Float, fill: Color) {
+        val p = Path().apply {
+            moveTo(w * 0.5f, h * 0.28f + dy)
+            lineTo(w * 0.78f, h * 0.42f + dy)
+            lineTo(w * 0.5f, h * 0.56f + dy)
+            lineTo(w * 0.22f, h * 0.42f + dy)
+            close()
+        }
+        drawPath(p, fill)
+        drawPath(p, Color.White, style = Stroke(width = 2.5f))
+    }
+    sheet(h * 0.16f, Color(0xFF2A2A2A))
+    sheet(0f, Color(0xFF555555))
+}
+
+private fun Modifier.plate() = this.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp)
+
+// A chart tile pixel takes this many screen pixels: the chart's print stays readable on a dense
+// watch screen (1:1 it is under a millimetre high).
+internal fun tileScaleFor(density: Float): Float = (density / 1.25f).coerceIn(1f, 2.5f)
+
+internal fun tilesInView(lat: Double, lng: Double, radiusPx: Float, tileScale: Float, rangeNm: Double, layer: String): Set<TileKey> {
+    val pxPerNm = MapProjection.pxPerNmForRange(rangeNm, radiusPx)
+    val z = TileMath.zoomFor(pxPerNm, lat, tileScale)
+    // The face's radius in world pixels at this zoom (any rotation fits inside it).
+    val r = radiusPx / pxPerNm / TileMath.nmPerWorldPx(lat, z)
+    return TileMath.tilesAround(lat, lng, z, r, layer)
+}
+
+private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
+private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: Int, tiles: TileSource?, inView: Set<TileKey>, rangeNm: Double) {
     val cx = size.width / 2
     val cy = size.height / 2
     val radius = min(cx, cy)
-    val proj = MapProjection(lat, lng, nav.trkTrue, MapProjection.pxPerNmFor(nav.next?.distNm, radius), cx, cy)
+    val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(rangeNm, radius), cx, cy)
+
+    // The chart: each tile mapped by three of its corners onto the track-up face.
+    if (tiles != null) {
+        val m = Matrix()
+        val src = floatArrayOf(0f, 0f, TILE_F, 0f, 0f, TILE_F)
+        drawIntoCanvas { c ->
+            for (k in inView) {
+                // This tile, or the piece of the nearest coarser one here that covers its ground.
+                var img = tiles.get(k)
+                var piece: Triple<Float, Float, Float>? = null
+                if (img == null) {
+                    for (up in 1..TileMath.FALLBACK_LEVELS) {
+                        if (k.z - up < TileMath.MIN_ZOOM) break
+                        val p = tiles.get(TileMath.ancestor(k, up)) ?: continue
+                        img = p
+                        piece = TileMath.pieceOf(k, up, p.width)
+                        break
+                    }
+                }
+                if (img == null) continue
+                val (aLat, aLng) = TileMath.cornerLatLng(k.z, k.x, k.y)
+                val (bLat, bLng) = TileMath.cornerLatLng(k.z, k.x + 1, k.y)
+                val (dLat, dLng) = TileMath.cornerLatLng(k.z, k.x, k.y + 1)
+                val a = proj.toScreen(aLat, aLng)
+                val b = proj.toScreen(bLat, bLng)
+                val d = proj.toScreen(dLat, dLng)
+                val bmp = img.asAndroidBitmap()
+                val (l, t, sz) = piece ?: Triple(0f, 0f, bmp.width.toFloat())
+                src[0] = l; src[1] = t; src[2] = l + sz; src[3] = t; src[4] = l; src[5] = t + sz
+                m.setPolyToPoly(src, 0, floatArrayOf(a.first, a.second, b.first, b.second, d.first, d.second), 0, 3)
+                c.nativeCanvas.drawBitmap(bmp, m, tilePaint)
+            }
+        }
+        // Dimmed a little: the route and the aircraft must stand out from a busy chart.
+        drawRect(Color(0x40000000))
+    }
 
     // Range ring at the zoom's fit distance: a sense of scale without numbers.
-    drawCircle(Color(0x33FFFFFF), radius = radius * 0.7f, center = Offset(cx, cy), style = Stroke(width = 1.5f))
+    drawCircle(if (tiles != null) Color(0x66000000) else Color(0x33FFFFFF), radius = radius * 0.7f, center = Offset(cx, cy), style = Stroke(width = 1.5f))
 
     val pts = route?.points.orEmpty().map { proj.toScreen(it.lat, it.lng) }
     if (pts.size >= 2) {
@@ -76,20 +260,22 @@ private fun DrawScope.drawMap(nav: NavState, route: RouteState?) {
         }
         drawPath(line, RouteMagenta, style = Stroke(width = 5f, cap = StrokeCap.Round))
     }
-    val nextIdx = nav.next?.idx ?: -1
     pts.forEachIndexed { i, (x, y) ->
         val isNext = i == nextIdx
         drawCircle(if (isNext) Color.White else RouteMagenta, radius = if (isNext) 9f else 6f, center = Offset(x, y))
         if (isNext) drawCircle(RouteMagenta, radius = 13f, center = Offset(x, y), style = Stroke(width = 3f))
     }
 
-    // Ownship at the centre, pointing up (track-up): the app's own blue with a white halo.
+    // The aircraft, pointing up (the map turns with its track): the app's own blue with a white
+    // halo. At the centre unless the map was dragged; none while browsing.
+    if (!subject.ownship || subject.ownLat == null || subject.ownLng == null) return
+    val (ox, oy) = proj.toScreen(subject.ownLat, subject.ownLng)
     val s = radius * 0.11f
     val own = Path().apply {
-        moveTo(cx, cy - s)
-        lineTo(cx + s * 0.75f, cy + s * 0.8f)
-        lineTo(cx, cy + s * 0.4f)
-        lineTo(cx - s * 0.75f, cy + s * 0.8f)
+        moveTo(ox, oy - s)
+        lineTo(ox + s * 0.75f, oy + s * 0.8f)
+        lineTo(ox, oy + s * 0.4f)
+        lineTo(ox - s * 0.75f, oy + s * 0.8f)
         close()
     }
     drawPath(own, Halo, style = Stroke(width = 5f))

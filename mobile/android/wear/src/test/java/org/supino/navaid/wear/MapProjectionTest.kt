@@ -1,6 +1,7 @@
 package org.supino.navaid.wear
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // The watch map: centred on the aircraft, track-up (as a car or a moving-map on the panel), so
@@ -43,5 +44,112 @@ class MapProjectionTest {
         assertEquals(35f, MapProjection.pxPerNmFor(distNm = 0.3, radiusPx = 100f), 0.01f)   // floor 2 NM
         assertEquals(1.4f, MapProjection.pxPerNmFor(distNm = 400.0, radiusPx = 100f), 0.01f) // ceiling 50 NM
         assertEquals(7f, MapProjection.pxPerNmFor(distNm = null, radiusPx = 100f), 0.01f)   // no target: 10 NM
+    }
+}
+
+// The card's arrow and the map must agree: the arrow's turn from straight up is the direction in
+// which the map draws the next waypoint (both track-up). Magnetic variation 5°E (Israel).
+class CardMapAgreeTest {
+    @Test fun arrowPointsWhereTheMapDrawsTheWaypoint() {
+        val varE = 5
+        for (trkTrue in listOf(0, 58, 160, 261, 350)) {
+            for (brgTrue in listOf(10, 90, 214, 300)) {
+                val lat = 32.0; val lng = 35.0
+                val dNm = 3.0
+                val wLat = lat + dNm * Math.cos(Math.toRadians(brgTrue.toDouble())) / 60
+                val wLng = lng + dNm * Math.sin(Math.toRadians(brgTrue.toDouble())) / 60 / Math.cos(Math.toRadians(lat))
+                val (x, y) = MapProjection(lat, lng, trkTrue, 10f, 0f, 0f).toScreen(wLat, wLng)
+                val screenDeg = Math.toDegrees(Math.atan2(x.toDouble(), -y.toDouble())).let { Math.round(it).toInt() }
+                val rel = Fmt.relativeBearing((brgTrue - varE + 360) % 360, (trkTrue - varE + 360) % 360)
+                val diff = ((screenDeg - rel) % 360 + 540) % 360 - 180
+                assertTrue("trk $trkTrue brg $brgTrue: map $screenDeg card $rel", Math.abs(diff) <= 1)
+            }
+        }
+    }
+}
+
+// The crown zooms the map: turning it scales the range smoothly, within 1..80 NM.
+class CrownZoomTest {
+    @Test fun autoRangeIsTheNextWaypointClamped() {
+        org.junit.Assert.assertEquals(5.1, MapProjection.autoRangeNm(5.1), 1e-9)
+        org.junit.Assert.assertEquals(2.0, MapProjection.autoRangeNm(0.3), 1e-9)
+        org.junit.Assert.assertEquals(10.0, MapProjection.autoRangeNm(null), 1e-9)
+    }
+
+    @Test fun turningUpZoomsInTurningDownZoomsOut() {
+        val inward = MapProjection.crownZoom(10.0, scrollPx = 100f)
+        val outward = MapProjection.crownZoom(10.0, scrollPx = -100f)
+        org.junit.Assert.assertTrue(inward < 10.0)
+        org.junit.Assert.assertTrue(outward > 10.0)
+        // Symmetric: in then out by the same turn comes back.
+        org.junit.Assert.assertEquals(10.0, MapProjection.crownZoom(inward, -100f), 1e-6)
+    }
+
+    @Test fun rangeStaysWithinLimits() {
+        org.junit.Assert.assertEquals(1.0, MapProjection.crownZoom(1.2, 10_000f), 1e-9)
+        org.junit.Assert.assertEquals(80.0, MapProjection.crownZoom(60.0, -10_000f), 1e-9)
+    }
+
+    @Test fun rangeSetsTheScale() {
+        org.junit.Assert.assertEquals(MapProjection.pxPerNmFor(5.0, 200f), MapProjection.pxPerNmForRange(5.0, 200f), 1e-6f)
+    }
+}
+
+// Dragging the map: a screen point back to lat/lng (the inverse of toScreen), at any track.
+class PanTest {
+    @Test fun screenBackToLatLng() {
+        for (trk in listOf(null, 0, 58, 200)) {
+            val p = MapProjection(32.2, 34.9, trk, 30f, 192f, 192f)
+            val (x, y) = p.toScreen(32.25, 34.97)
+            val (lat, lng) = p.toLatLng(x, y)
+            org.junit.Assert.assertEquals(32.25, lat, 1e-6)
+            org.junit.Assert.assertEquals(34.97, lng, 1e-6)
+        }
+    }
+
+    // Dragging the finger right moves the map right: the new centre is what sat to its left.
+    @Test fun dragMovesTheCentreTheOtherWay() {
+        val p = MapProjection(32.2, 34.9, null, 30f, 192f, 192f)
+        val (lat, lng) = p.panned(dxPx = 30f, dyPx = 0f)
+        org.junit.Assert.assertTrue(lng < 34.9)
+        org.junit.Assert.assertEquals(32.2, lat, 1e-6)
+    }
+}
+
+// What the map centres on: the phone's live position, else the watch's own GPS, else (browsing)
+// the last known position or the route -- and a drag overrides the centre.
+class MapSubjectTest {
+    private val route = RouteState(listOf(RouteState.Point(32.0, 34.8, "A"), RouteState.Point(32.4, 35.0, "B")))
+    private val nav = NavState(fix = true, t = 0, lat = 32.2, lng = 34.9, trkTrue = 58)
+
+    @Test fun phoneFirst() {
+        val s = mapSubject(live = nav, own = OwnFix(31.0, 34.0, 10, 50, 900, 0), lastKnown = null, route = route, pan = null)!!
+        org.junit.Assert.assertEquals(32.2, s.lat, 1e-9)
+        org.junit.Assert.assertEquals(58, s.trackTrue)
+        org.junit.Assert.assertTrue(s.ownship)
+    }
+
+    @Test fun thenTheWatchsOwnGps() {
+        val s = mapSubject(live = null, own = OwnFix(31.0, 34.0, 10, 50, 900, 0), lastKnown = nav, route = route, pan = null)!!
+        org.junit.Assert.assertEquals(31.0, s.lat, 1e-9)
+        org.junit.Assert.assertEquals(10, s.trackTrue)
+        org.junit.Assert.assertTrue(s.ownship)
+    }
+
+    @Test fun thenBrowsingNorthUpWithoutAnAircraft() {
+        val last = mapSubject(live = null, own = null, lastKnown = nav, route = route, pan = null)!!
+        org.junit.Assert.assertEquals(32.2, last.lat, 1e-9)
+        org.junit.Assert.assertNull(last.trackTrue)
+        org.junit.Assert.assertFalse(last.ownship)
+        val onRoute = mapSubject(live = null, own = null, lastKnown = null, route = route, pan = null)!!
+        org.junit.Assert.assertEquals(32.0, onRoute.lat, 1e-9)       // the route's start
+        org.junit.Assert.assertNull(mapSubject(null, null, null, null, null))
+    }
+
+    @Test fun aDragOverridesTheCentreButKeepsTheAircraft() {
+        val s = mapSubject(live = nav, own = null, lastKnown = null, route = route, pan = Pair(32.5, 35.1))!!
+        org.junit.Assert.assertEquals(32.5, s.lat, 1e-9)
+        org.junit.Assert.assertEquals(32.2, s.ownLat!!, 1e-9)
+        org.junit.Assert.assertTrue(s.ownship)
     }
 }

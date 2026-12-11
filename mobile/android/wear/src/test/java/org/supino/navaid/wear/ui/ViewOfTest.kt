@@ -15,16 +15,23 @@ class ViewOfTest {
     }
 
     @Test fun aFreshFixIsLive() {
-        assertTrue(viewOf(Snapshot(nav = live, receivedAt = 1_000), now = 2_000) is View.Live)
+        val v = viewOf(Snapshot(nav = live, receivedAt = 1_000), now = 2_000)
+        assertTrue(v is View.Live && v.ageSec == null)
     }
 
-    @Test fun anOldMessageIsStaleEvenIfItHadAFix() {
-        assertEquals(View.Stale, viewOf(Snapshot(nav = live, receivedAt = 1_000), now = 30_000))
+    // 20..60 s: still the picture, dimmed, with its age -- the last known figures are useful.
+    @Test fun aLateMessageIsShownWithItsAge() {
+        val v = viewOf(Snapshot(nav = live, receivedAt = 1_000), now = 31_000)
+        assertTrue(v is View.Live && v.ageSec == 30)
     }
 
-    @Test fun theStaleCheckComesBeforeNoFix() {
+    @Test fun pastAMinuteItIsGone() {
+        assertEquals(View.Gone, viewOf(Snapshot(nav = live, receivedAt = 1_000), now = 62_000))
+    }
+
+    @Test fun goneComesBeforeNoFix() {
         val noFix = NavState(fix = false, t = 0)
         assertEquals(View.NoFix, viewOf(Snapshot(nav = noFix, receivedAt = 1_000), now = 2_000))
-        assertEquals(View.Stale, viewOf(Snapshot(nav = noFix, receivedAt = 1_000), now = 30_000))
+        assertEquals(View.Gone, viewOf(Snapshot(nav = noFix, receivedAt = 1_000), now = 62_000))
     }
 }

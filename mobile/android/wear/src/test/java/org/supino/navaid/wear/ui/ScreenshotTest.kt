@@ -13,6 +13,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.supino.navaid.wear.NavState
 import org.supino.navaid.wear.RouteState
+import org.supino.navaid.wear.TileKey
+import org.supino.navaid.wear.TileSource
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 // Every watch screen, rendered on a small round Wear OS face in English and Hebrew. Run with
 // `./gradlew :wear:testDebugUnitTest`; the images land in wear/build/reports/paparazzi/.
@@ -26,11 +32,25 @@ class ScreenshotTest {
         RouteState.Point(32.110, 35.050, "MITZPE"),
         RouteState.Point(32.000, 34.880, "LLBG"),
     ))
+    // 2026-12-11 12:44:23Z; ETA to BAZRA 12:47Z, on this leg for 7:10.
+    private val now = 1_765_457_063_000L
     private val live = NavState(
-        fix = true, t = 0, lat = 32.205, lng = 34.880, trkTrue = 58, trkMag = 53, gs = 98, alt = 2480,
-        next = NavState.Target("BAZRA", 5.1, brgMag = 61, eteSec = 187, idx = 1),
-        dest = NavState.Target("LLBG", 24.6, brgMag = null, eteSec = 903),
+        fix = true, t = now, lat = 32.205, lng = 34.880, trkTrue = 58, trkMag = 53, gs = 98, alt = 2480,
+        next = NavState.Target("BAZRA", 5.1, brgMag = 61, eteSec = 187, idx = 1, etaUtc = now + 187_000),
+        dest = NavState.Target("LLBG", 24.6, brgMag = null, eteSec = 903, etaUtc = now + 903_000),
+        count = 3, altPlan = 2500, legStartAt = now - 430_000,
     )
+    private fun liveView(n: NavState = live, age: Int? = null) = View.Live(n, age, now)
+
+    // The chart tiles this face shows, kept in test resources (fetched once from the mirror).
+    private val chart = object : TileSource {
+        override val version: StateFlow<Int> = MutableStateFlow(0)
+        override fun want(keys: Collection<TileKey>) {}
+        override fun get(key: TileKey): ImageBitmap? =
+            javaClass.getResourceAsStream("/tiles/${key.z}/${key.x}/${key.y}.png")?.use {
+                android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+            }
+    }
 
     @Composable
     private fun Face(content: @Composable () -> Unit) {
@@ -44,21 +64,54 @@ class ScreenshotTest {
         paparazzi.snapshot { Face(content) }
     }
 
-    @Test fun cardLive() = shoot(false) { NavCard(View.Live(live)) }
-    @Test fun cardLiveHe() = shoot(true) { NavCard(View.Live(live)) }
-    @Test fun cardNoRoute() = shoot(false) { NavCard(View.Live(live.copy(next = null, dest = null))) }
+    @Test fun cardLive() = shoot(false) { NavCard(liveView()) }
+    @Test fun cardLiveHe() = shoot(true) { NavCard(liveView()) }
+    @Test fun cardNoRoute() = shoot(false) { NavCard(liveView(live.copy(next = null, dest = null))) }
     @Test fun cardWaiting() = shoot(false) { NavCard(View.Waiting) }
     @Test fun cardWaitingHe() = shoot(true) { NavCard(View.Waiting) }
-    @Test fun cardStale() = shoot(false) { NavCard(View.Stale) }
+    @Test fun cardGone() = shoot(false) { NavCard(View.Gone) }
+    @Test fun cardGoneHe() = shoot(true) { NavCard(View.Gone) }
+    // 20..60 s without a message: the last picture, dimmed, under its age.
+    @Test fun cardLate() = shoot(false) { NavCard(liveView(age = 34)) }
+    @Test fun cardLateHe() = shoot(true) { NavCard(liveView(age = 34)) }
+    @Test fun cardOffRoute() = shoot(false) { NavCard(liveView(live.copy(offRoute = true, next = null, dest = null))) }
+    @Test fun cardOffRouteHe() = shoot(true) { NavCard(liveView(live.copy(offRoute = true, next = null, dest = null))) }
+    // The CVFR chart under the route.
+    @Test fun mapChart() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}) }
+    @Test fun mapChartHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}) }
+    // The layer button's list: as on the phone, or one of the app's charts (selected in blue).
+    @Test fun layerPicker() = shoot(false) { LayerPicker("Low Alt") {} }
+    @Test fun layerPickerHe() = shoot(true) { LayerPicker(null) {} }
+    // Crown turned down: zoomed out to 20 NM, the ring labelled with it.
+    @Test fun mapCrownZoomedOut() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 20.0) }
+    // No position from the phone: browsing the chart from the last known position, north up, no aircraft.
+    @Test fun mapBrowse() = shoot(false) { MapPage(View.Gone, route, chart, lastKnown = live) }
+    @Test fun mapBrowseHe() = shoot(true) { MapPage(View.Gone, route, chart, lastKnown = live) }
+    // The phone silent, the watch's own GPS: its position, track-up, its GS and altitude below.
+    @Test fun mapOwnGps() = shoot(false) {
+        MapPage(View.Waiting, route, chart, own = org.supino.navaid.wear.OwnFix(32.205, 34.880, 58, 95, 2400, now))
+    }
+    // Dragged off the aircraft: the centre button at the left.
+    @Test fun mapPanned() = shoot(false) { MapPage(liveView(), route, chart, pan = Pair(32.215, 34.89)) }
+    // Zoomed in by the crown past the tiles on hand: a coarser tile stands in, enlarged -- not black.
+    @Test fun mapZoomedInFallback() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 1.5) }
+    @Test fun mapChartOffRoute() = shoot(false) { MapPage(liveView(live.copy(offRoute = true, next = null)), route, chart) }
     // The watch's largest font size: the live card holds its layout, the message wraps.
     @Test fun cardLiveLargeFont() {
         paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
-        paparazzi.snapshot { Face { NavCard(View.Live(live)) } }
+        paparazzi.snapshot { Face { NavCard(liveView()) } }
     }
     @Test fun cardWaitingLargeFont() {
         paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
         paparazzi.snapshot { Face { NavCard(View.Waiting) } }
     }
-    @Test fun map() = shoot(false) { MapPage(View.Live(live), route) }
-    @Test fun mapHe() = shoot(true) { MapPage(View.Live(live), route) }
+    @Test fun map() = shoot(false) { MapPage(liveView(live), route) }
+    // The phone's names are in the APP's language: a Hebrew route on an English watch. Seen live:
+    // the map label read "NM 3.1 בצרה" -- the number and unit split around the Hebrew name.
+    private val heNames = live.copy(
+        next = NavState.Target("בצרה", 3.1, brgMag = 219, eteSec = null, idx = 1),
+        dest = NavState.Target("הרצליה", 46.0, brgMag = null, eteSec = 1680))
+    @Test fun mapHebrewNames() = shoot(false) { MapPage(liveView(heNames), route) }
+    @Test fun cardHebrewNames() = shoot(false) { NavCard(liveView(heNames)) }
+    @Test fun mapHe() = shoot(true) { MapPage(liveView(live), route) }
 }
