@@ -111,7 +111,7 @@ class TileStore(private val dir: File, private val scope: CoroutineScope) : Tile
     }
 
     private companion object {
-        const val MEM_TILES = 48
+        const val MEM_TILES = 80
         const val NET_PARALLEL = 3
         const val RETRY_MS = 60_000L
         const val PAUSE_MS = 5 * 60_000L

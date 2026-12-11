@@ -88,7 +88,8 @@ internal fun MapPage(
     val projNow by rememberUpdatedState(proj)
     val panNow by rememberUpdatedState(onPan)
     val inView = tilesInView(subject.lat, subject.lng, radiusPx, tileScale, range, route?.layer ?: ChartLayer.DEFAULT)
-    if (tiles != null) LaunchedEffect(inView) { tiles.want(inView) }
+    // The coarser tiles too: they stand in, enlarged, for any still on the way.
+    if (tiles != null) LaunchedEffect(inView) { tiles.want(inView + TileMath.fallbacks(inView)) }
     // Read so the map redraws as tiles arrive.
     @Suppress("UNUSED_VARIABLE") val tick = tiles?.version?.collectAsState()?.value
     Box(Modifier.fillMaxSize()) {
@@ -185,7 +186,19 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
         val src = floatArrayOf(0f, 0f, TILE_F, 0f, 0f, TILE_F)
         drawIntoCanvas { c ->
             for (k in inView) {
-                val img = tiles.get(k) ?: continue
+                // This tile, or the piece of the nearest coarser one here that covers its ground.
+                var img = tiles.get(k)
+                var piece: Triple<Float, Float, Float>? = null
+                if (img == null) {
+                    for (up in 1..TileMath.FALLBACK_LEVELS) {
+                        if (k.z - up < TileMath.MIN_ZOOM) break
+                        val p = tiles.get(TileMath.ancestor(k, up)) ?: continue
+                        img = p
+                        piece = TileMath.pieceOf(k, up, p.width)
+                        break
+                    }
+                }
+                if (img == null) continue
                 val (aLat, aLng) = TileMath.cornerLatLng(k.z, k.x, k.y)
                 val (bLat, bLng) = TileMath.cornerLatLng(k.z, k.x + 1, k.y)
                 val (dLat, dLng) = TileMath.cornerLatLng(k.z, k.x, k.y + 1)
@@ -193,7 +206,8 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
                 val b = proj.toScreen(bLat, bLng)
                 val d = proj.toScreen(dLat, dLng)
                 val bmp = img.asAndroidBitmap()
-                src[2] = bmp.width.toFloat(); src[5] = bmp.height.toFloat()
+                val (l, t, sz) = piece ?: Triple(0f, 0f, bmp.width.toFloat())
+                src[0] = l; src[1] = t; src[2] = l + sz; src[3] = t; src[4] = l; src[5] = t + sz
                 m.setPolyToPoly(src, 0, floatArrayOf(a.first, a.second, b.first, b.second, d.first, d.second), 0, 3)
                 c.nativeCanvas.drawBitmap(bmp, m, tilePaint)
             }

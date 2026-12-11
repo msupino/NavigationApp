@@ -94,3 +94,19 @@ class ChartLayerTest {
         assertEquals("CVFR", RouteState.parse("""{"v":1,"pts":[]}""")!!.layer)
     }
 }
+
+// A tile not here yet is drawn from a coarser one that is: the piece of it that covers the same
+// ground, enlarged (blurry, never black).
+class TileFallbackTest {
+    @Test fun ancestorAndItsPiece() {
+        val k = TileKey(13, 4893, 3323, "CVFR")
+        assertEquals(TileKey(12, 2446, 1661, "CVFR"), TileMath.ancestor(k, 1))
+        assertEquals(TileKey(11, 1223, 830, "CVFR"), TileMath.ancestor(k, 2))
+        // 4893 = 1223*4 + 1, 3323 = 830*4 + 3: the second column, fourth row of 64-px pieces.
+        assertEquals(Triple(64f, 192f, 64f), TileMath.pieceOf(k, 2, parentPx = 256))
+    }
+
+    @Test fun prefetchReachesTheClosestZoom() {
+        assertEquals(TileMath.MAX_ZOOM, TileMath.MAX_PREFETCH_ZOOM)
+    }
+}

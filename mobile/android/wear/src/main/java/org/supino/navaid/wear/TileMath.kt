@@ -36,7 +36,7 @@ object TileMath {
     const val MAX_ZOOM = 13          // the chart's native maximum (core.js TILE.maxNativeZoom)
     // What the map page's zoom range (2..50 NM to the next waypoint) asks for on a watch face.
     const val MIN_PREFETCH_ZOOM = 8
-    const val MAX_PREFETCH_ZOOM = 12
+    const val MAX_PREFETCH_ZOOM = 13      // the crown zooms in to 1 NM
     private const val M_PER_PX_Z0 = 156543.03392804097   // equator, zoom 0
     private const val M_PER_NM = 1852.0
 
@@ -60,6 +60,21 @@ object TileMath {
         val lat = Math.toDegrees(atan(Math.sinh(PI * (1 - 2 * y / n))))
         return Pair(lat, lng)
     }
+
+    // The tile `up` zoom levels coarser that contains this one.
+    fun ancestor(k: TileKey, up: Int): TileKey = TileKey(k.z - up, k.x shr up, k.y shr up, k.layer)
+
+    // Which piece of that ancestor (left, top, size, in its pixels) covers the same ground as k.
+    fun pieceOf(k: TileKey, up: Int, parentPx: Int): Triple<Float, Float, Float> {
+        val size = parentPx.toFloat() / (1 shl up)
+        val mask = (1 shl up) - 1
+        return Triple((k.x and mask) * size, (k.y and mask) * size, size)
+    }
+
+    // The coarser tiles that can stand in while these arrive (up to FALLBACK_LEVELS out).
+    fun fallbacks(keys: Collection<TileKey>): Set<TileKey> =
+        keys.flatMap { k -> (1..FALLBACK_LEVELS).filter { k.z - it >= MIN_ZOOM }.map { ancestor(k, it) } }.toSet()
+    const val FALLBACK_LEVELS = 3
 
     // Nautical miles covered by one world pixel at this latitude and zoom.
     fun nmPerWorldPx(lat: Double, z: Int): Double =
