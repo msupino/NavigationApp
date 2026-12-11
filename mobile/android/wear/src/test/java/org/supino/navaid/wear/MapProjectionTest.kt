@@ -1,6 +1,7 @@
 package org.supino.navaid.wear
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // The watch map: centred on the aircraft, track-up (as a car or a moving-map on the panel), so
@@ -43,5 +44,26 @@ class MapProjectionTest {
         assertEquals(35f, MapProjection.pxPerNmFor(distNm = 0.3, radiusPx = 100f), 0.01f)   // floor 2 NM
         assertEquals(1.4f, MapProjection.pxPerNmFor(distNm = 400.0, radiusPx = 100f), 0.01f) // ceiling 50 NM
         assertEquals(7f, MapProjection.pxPerNmFor(distNm = null, radiusPx = 100f), 0.01f)   // no target: 10 NM
+    }
+}
+
+// The card's arrow and the map must agree: the arrow's turn from straight up is the direction in
+// which the map draws the next waypoint (both track-up). Magnetic variation 5°E (Israel).
+class CardMapAgreeTest {
+    @Test fun arrowPointsWhereTheMapDrawsTheWaypoint() {
+        val varE = 5
+        for (trkTrue in listOf(0, 58, 160, 261, 350)) {
+            for (brgTrue in listOf(10, 90, 214, 300)) {
+                val lat = 32.0; val lng = 35.0
+                val dNm = 3.0
+                val wLat = lat + dNm * Math.cos(Math.toRadians(brgTrue.toDouble())) / 60
+                val wLng = lng + dNm * Math.sin(Math.toRadians(brgTrue.toDouble())) / 60 / Math.cos(Math.toRadians(lat))
+                val (x, y) = MapProjection(lat, lng, trkTrue, 10f, 0f, 0f).toScreen(wLat, wLng)
+                val screenDeg = Math.toDegrees(Math.atan2(x.toDouble(), -y.toDouble())).let { Math.round(it).toInt() }
+                val rel = Fmt.relativeBearing((brgTrue - varE + 360) % 360, (trkTrue - varE + 360) % 360)
+                val diff = ((screenDeg - rel) % 360 + 540) % 360 - 180
+                assertTrue("trk $trkTrue brg $brgTrue: map $screenDeg card $rel", Math.abs(diff) <= 1)
+            }
+        }
     }
 }

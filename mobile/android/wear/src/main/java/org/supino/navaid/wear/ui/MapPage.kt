@@ -49,7 +49,7 @@ internal fun MapPage(view: View, route: RouteState?) {
         )
         nav.next?.let { n ->
             Text(
-                n.name + "  " + Fmt.distNm(n.distNm) + " " + stringResource(R.string.unit_nm),
+                Fmt.name(n.name) + "  " + Fmt.distNm(n.distNm) + " " + stringResource(R.string.unit_nm),
                 color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp),
             )

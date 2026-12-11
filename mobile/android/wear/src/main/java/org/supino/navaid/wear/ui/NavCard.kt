@@ -111,7 +111,7 @@ private fun Figures(nav: NavState) {
     )
     nav.dest?.let { d ->
         Text(
-            stringResource(R.string.dest) + " " + d.name + " " + Fmt.distNm(d.distNm) + " · " + Fmt.ete(d.eteSec),
+            stringResource(R.string.dest) + " " + Fmt.name(d.name) + " " + Fmt.distNm(d.distNm) + " · " + Fmt.ete(d.eteSec),
             color = Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }

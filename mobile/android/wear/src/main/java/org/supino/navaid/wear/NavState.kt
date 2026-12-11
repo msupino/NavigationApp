@@ -93,6 +93,10 @@ data class RouteState(val points: List<Point>) {
 
 // Formatting, in the phone app's own conventions (three-digit headings, NM, kt, ft).
 object Fmt {
+    // A waypoint name, isolated (U+2068 FSI .. U+2069 PDI): names come in the phone app's language,
+    // so a Hebrew name on an English watch (or the reverse) must not reorder the figures beside it.
+    fun name(s: String): String = "\u2068" + s + "\u2069"
+
     fun heading(deg: Int?): String = if (deg == null) "---" else String.format(Locale.ROOT, "%03d", deg)
 
     // Tenths while close (the number that changes as you approach), whole miles further out.

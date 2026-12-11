@@ -60,5 +60,12 @@ class ScreenshotTest {
         paparazzi.snapshot { Face { NavCard(View.Waiting) } }
     }
     @Test fun map() = shoot(false) { MapPage(View.Live(live), route) }
+    // The phone's names are in the APP's language: a Hebrew route on an English watch. Seen live:
+    // the map label read "NM 3.1 בצרה" -- the number and unit split around the Hebrew name.
+    private val heNames = live.copy(
+        next = NavState.Target("בצרה", 3.1, brgMag = 219, eteSec = null, idx = 1),
+        dest = NavState.Target("הרצליה", 46.0, brgMag = null, eteSec = 1680))
+    @Test fun mapHebrewNames() = shoot(false) { MapPage(View.Live(heNames), route) }
+    @Test fun cardHebrewNames() = shoot(false) { NavCard(View.Live(heNames)) }
     @Test fun mapHe() = shoot(true) { MapPage(View.Live(live), route) }
 }

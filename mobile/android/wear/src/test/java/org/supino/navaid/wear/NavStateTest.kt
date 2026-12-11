@@ -61,6 +61,13 @@ class NavStateTest {
 
     // --- formatting: the same conventions the phone app uses ---------------------------------
 
+    // A name from the phone can be Hebrew or Latin whatever the watch's language: isolated (FSI..PDI)
+    // so it cannot reorder the figures beside it ("NM 3.1 בצרה" was seen live).
+    @Test fun namesAreIsolated() {
+        assertEquals("\u2068בצרה\u2069", Fmt.name("בצרה"))
+        assertEquals("\u2068LLHZ\u2069", Fmt.name("LLHZ"))
+    }
+
     @Test fun headingsAreThreeDigits() {
         assertEquals("004", Fmt.heading(4))
         assertEquals("085", Fmt.heading(85))
