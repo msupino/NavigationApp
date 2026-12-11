@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusable
@@ -121,33 +122,44 @@ fun NavAidWearApp(
     // A watch fix older than 10 s is not a position.
     val own = ownFix?.takeIf { !phoneLive && now - it.at < 10_000 }
 
+    val manualRangeHolder = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
     NavAidTheme {
-        Box(Modifier.fillMaxSize()) {
-            val pager = rememberPagerState(pageCount = { 2 })
-            val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val pager = rememberPagerState(pageCount = { 2 })
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        // The crown: one focus holder for the whole app, taken again whenever focus could have been
+        // lost (a permission dialog, the layer list closing, a page change, coming back on screen).
+        // It zooms the map, or scrolls the layer list while that is open.
+        val pickerScroll = androidx.compose.foundation.rememberScrollState()
+        val crown = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+        androidx.compose.runtime.LaunchedEffect(resumed, picking, pager.currentPage) { runCatching { crown.requestFocus() } }
+        Box(
+            Modifier.fillMaxSize()
+                .onRotaryScrollEvent { e ->
+                    when {
+                        picking -> { scope.launch { pickerScroll.scrollBy(e.verticalScrollPixels) }; true }
+                        pager.currentPage == 1 -> {
+                            val from = manualRangeHolder.value ?: org.supino.navaid.wear.MapProjection.autoRangeNm((view as? View.Live)?.nav?.next?.distNm)
+                            manualRangeHolder.value = org.supino.navaid.wear.MapProjection.crownZoom(from, e.verticalScrollPixels)
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                .focusRequester(crown)
+                .focusable(),
+        ) {
             // The crown zooms the map; a new next waypoint goes back to the automatic zoom.
-            var manualRange by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
+            var manualRange by manualRangeHolder
             // A centre set by dragging the map; null = following the aircraft.
             var pan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Double, Double>?>(null) }
             val nextIdx = (view as? View.Live)?.nav?.next?.idx
             androidx.compose.runtime.LaunchedEffect(nextIdx) { manualRange = null }
-            val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-            androidx.compose.runtime.LaunchedEffect(pager.currentPage) { if (pager.currentPage == 1) runCatching { focus.requestFocus() } }
             // On the map a sideways drag moves the map, so the pager only swipes from the card; the
             // map's bottom label (or the page dots) goes back.
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = pager.currentPage == 0) { page ->
                 when (page) {
                     0 -> NavCard(view)
-                    else -> Box(
-                        Modifier.fillMaxSize()
-                            .onRotaryScrollEvent { e ->
-                                val from = manualRange ?: org.supino.navaid.wear.MapProjection.autoRangeNm((view as? View.Live)?.nav?.next?.distNm)
-                                manualRange = org.supino.navaid.wear.MapProjection.crownZoom(from, e.verticalScrollPixels)
-                                true
-                            }
-                            .focusRequester(focus)
-                            .focusable(),
-                    ) {
+                    else -> Box(Modifier.fillMaxSize()) {
                         MapPage(
                             view, snap.route, tiles, manualRange,
                             own = own, lastKnown = snap.nav, pan = pan,
@@ -160,7 +172,7 @@ fun NavAidWearApp(
                 }
             }
             if (picking) {
-                LayerPicker(layerChoice) { pick ->
+                LayerPicker(layerChoice, pickerScroll) { pick ->
                     layerChoice = pick
                     prefs.edit().putString("layer", pick).apply()
                     picking = false

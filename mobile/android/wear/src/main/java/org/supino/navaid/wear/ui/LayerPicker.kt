@@ -22,11 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.rotary.onRotaryScrollEvent
-import kotlinx.coroutines.launch
 import androidx.wear.compose.material3.Text
 import org.supino.navaid.wear.ChartLayer
 import org.supino.navaid.wear.R
@@ -34,19 +29,14 @@ import org.supino.navaid.wear.R
 // The watch's chart: as on the phone, or one of the app's own charts. choice: a phone layer
 // name, null = as on the phone. The selected row is the app's selected blue.
 @Composable
-internal fun LayerPicker(choice: String?, onPick: (String?) -> Unit) {
+internal fun LayerPicker(choice: String?, scroll: androidx.compose.foundation.ScrollState = rememberScrollState(), onPick: (String?) -> Unit) {
     val rows = listOf<Pair<String?, String>>(null to stringResource(R.string.layer_follow)) +
         ChartLayer.CHOICES.map { it to layerLabel(it) }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        // Scrolls (finger or crown): five 48 dp rows are taller than the round face.
-        val scroll = rememberScrollState()
-        val scope = androidx.compose.runtime.rememberCoroutineScope()
-        val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-        androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+        // Scrolls (finger, or the crown through the app's crown handler): five 48 dp rows are
+        // taller than the round face.
         Column(
             Modifier.fillMaxSize()
-                .onRotaryScrollEvent { e -> scope.launch { scroll.scrollBy(e.verticalScrollPixels) }; true }
-                .focusRequester(focus).focusable()
                 .verticalScroll(scroll)
                 .padding(start = 28.dp, end = 28.dp, top = 22.dp, bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
