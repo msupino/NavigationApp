@@ -1,0 +1,32 @@
+{
+ "generatedAt": "2026-12-12T14:41:25.062Z",
+ "source": "IMS area warnings (ims.gov.il)",
+ "airmets": [
+  {
+   "id": "45548",
+   "hazard": "ICE",
+   "validFrom": "2026-12-12T14:00:00.000Z",
+   "validTo": "2026-12-12T17:00:00.000Z",
+   "coords": [
+    [
+     33.16667,
+     34.5
+    ],
+    [
+     33.33333,
+     35.83333
+    ],
+    [
+     29.5,
+     35
+    ],
+    [
+     31.33333,
+     33.66667
+    ]
+   ],
+   "raw": "LLLL AIRMET 4 VALID 121400/121700 LLBD- LLLL TEL AVIV FIR MOD ICE FCST WI N3310 E03430 - N3320 E03550 - N2930 E03500 - N3120 E03340 - N3310 E03430 FL120/200 INTSF="
+  }
+ ],
+ "airfieldWarnings": {}
+}
