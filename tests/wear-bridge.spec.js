@@ -201,15 +201,35 @@ test('the simulator alone (no Location) feeds the watch too', async ({ page }) =
   expect(n.gs).toBe(120);
 });
 
-test('the route carries the chart the phone shows, and goes again when it changes', async ({ page }) => {
+// The chart the pilot picked is the layer ON the map (core.js `layers`); baseLayerName is only the
+// floor drawn under it -- the watch was first told the floor, and never followed the pick.
+async function showChart(page, name) {
+  await page.evaluate((n) => {
+    for (const k in layers) if (map.hasLayer(layers[k])) map.removeLayer(layers[k]);
+    map.addLayer(layers[n]);
+  }, name);
+}
+
+test('the route carries the chart the pilot picked, and goes again when it changes', async ({ page }) => {
   await boot(page, { native: true });
-  await page.evaluate(() => { window.baseLayerName = 'Low Alt'; });
+  await showChart(page, 'Low Alt');
   await flyFirstLeg(page);
   let w = await wear(page);
   expect(w.route.at(-1).layer).toBe('Low Alt');
   const n = w.route.length;
-  await page.evaluate(() => { window.baseLayerName = 'CVFR'; return NavAid.wear.publish(true); });
+  await showChart(page, 'Helicopters');
+  await page.evaluate(() => NavAid.wear.publish(true));
   w = await wear(page);
   expect(w.route.length).toBe(n + 1);
-  expect(w.route.at(-1).layer).toBe('CVFR');
+  expect(w.route.at(-1).layer).toBe('Helicopters');
+});
+
+test('a chart the watch cannot draw: the floor under it if the watch has that, else CVFR', async ({ page }) => {
+  await boot(page, { native: true });
+  await showChart(page, 'Satellite');
+  await page.evaluate(() => { window.baseLayerName = 'Navigation'; });
+  await flyFirstLeg(page);
+  expect((await wear(page)).route.at(-1).layer).toBe('Navigation');
+  await page.evaluate(() => { window.baseLayerName = 'OpenStreetMap'; return NavAid.wear.publish(true); });
+  expect((await wear(page)).route.at(-1).layer).toBe('CVFR');
 });
