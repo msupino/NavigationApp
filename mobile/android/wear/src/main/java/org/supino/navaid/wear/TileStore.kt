@@ -24,7 +24,8 @@ interface TileSource {
     fun want(keys: Collection<TileKey>)
 }
 
-// The CVFR chart on the watch: tiles from the app's mirror, kept in the app's own storage so a
+// The chart on the watch: tiles from the app's mirror (or, for satellite / OpenStreetMap, their
+// servers), kept in the app's own storage so a
 // flight without reception still has them. The phone's route is fetched ahead along its legs
 // (prefetch) the moment it arrives -- on the ground, usually still on Wi-Fi or the phone's link.
 class TileStore(private val dir: File, private val scope: CoroutineScope) : TileSource {
@@ -58,6 +59,7 @@ class TileStore(private val dir: File, private val scope: CoroutineScope) : Tile
 
     // The route's corridor at every zoom the map uses, to disk only (decoded when in view).
     fun prefetch(route: RouteState) {
+        if (!ChartLayer.prefetchable(route.layer)) return
         scope.launch(Dispatchers.IO) {
             val keys = (TileMath.MIN_PREFETCH_ZOOM..TileMath.MAX_PREFETCH_ZOOM)
                 .flatMap { z -> TileMath.corridor(route.points, z, CORRIDOR_NM, route.layer) }

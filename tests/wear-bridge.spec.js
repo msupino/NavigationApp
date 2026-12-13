@@ -224,12 +224,22 @@ test('the route carries the chart the pilot picked, and goes again when it chang
   expect(w.route.at(-1).layer).toBe('Helicopters');
 });
 
-test('a chart the watch cannot draw: the floor under it if the watch has that, else CVFR', async ({ page }) => {
+test('satellite and OpenStreetMap go to the watch as they are', async ({ page }) => {
   await boot(page, { native: true });
   await showChart(page, 'Satellite');
+  await flyFirstLeg(page);
+  expect((await wear(page)).route.at(-1).layer).toBe('Satellite');
+  await showChart(page, 'OpenStreetMap');
+  await page.evaluate(() => NavAid.wear.publish(true));
+  expect((await wear(page)).route.at(-1).layer).toBe('OpenStreetMap');
+});
+
+test('a chart the watch cannot draw: the floor under it if the watch has that, else CVFR', async ({ page }) => {
+  await boot(page, { native: true });
+  await showChart(page, 'ATS');
   await page.evaluate(() => { window.baseLayerName = 'Navigation'; });
   await flyFirstLeg(page);
   expect((await wear(page)).route.at(-1).layer).toBe('Navigation');
-  await page.evaluate(() => { window.baseLayerName = 'OpenStreetMap'; return NavAid.wear.publish(true); });
+  await page.evaluate(() => { window.baseLayerName = 'OpenFlightMaps'; return NavAid.wear.publish(true); });
   expect((await wear(page)).route.at(-1).layer).toBe('CVFR');
 });

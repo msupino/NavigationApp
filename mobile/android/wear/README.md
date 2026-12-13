@@ -12,8 +12,11 @@ Two pages, swiped sideways:
    its distance and ETE.
 2. **Map**: the chart (the phone's layer, or the watch's own choice from the layers button) under
    the route, around the aircraft, track-up by default (the arrow / "N" button switches to
-   north-up), zoomed so the next waypoint sits at 70% of the radius; the crown zooms, a drag moves
-   the map (the centre button brings it back). Without a position from the phone: the watch's own
+   north-up), zoomed so the next waypoint sits at 70% of the radius; the crown zooms (or the range
+   button: Auto / 5 / 10 / 20 NM), a drag moves the map (the centre button brings it back). The
+   buttons fade 3 s after the last touch (a tap brings them back; they stay with TalkBack on).
+   Layers: the app's four charts (fetched ahead along the route, for flights without reception),
+   and Satellite / OpenStreetMap (only what is on screen -- they need a connection). Without a position from the phone: the watch's own
    GPS, else browsing the chart.
 
 Plus "open NavAid on your phone", "no position" and "phone not updating" (nothing for 20 s).

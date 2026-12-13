@@ -58,11 +58,12 @@
     return finite(distNm) && finite(gsKt) && gsKt >= MIN_ETE_KT ? Math.round(distNm / gsKt * 3600) : null;
   }
 
-  // The charts the watch can draw (the app's own tiles; mobile/android/wear ChartLayer).
-  const WATCH_CHARTS = ['CVFR', 'Navigation', 'Low Alt', 'Helicopters'];
+  // The layers the watch can draw (mobile/android/wear ChartLayer): the app's own charts, and
+  // satellite / OpenStreetMap from their servers.
+  const WATCH_CHARTS = ['CVFR', 'Navigation', 'Low Alt', 'Helicopters', 'Satellite', 'OpenStreetMap'];
   // The chart the pilot picked: the layer ON the map (core.js `layers`). baseLayerName is only the
   // floor drawn under it (OpenFlightMaps by default) -- sending that, the watch never followed the
-  // pick. A pick the watch cannot draw (satellite, OSM, ...): the floor if the watch has it, else
+  // pick. A pick the watch cannot draw (ATS, OpenFlightMaps): the floor if the watch has it, else
   // CVFR.
   function chartShown() {
     let cur = null;

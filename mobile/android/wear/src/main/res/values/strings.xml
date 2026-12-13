@@ -33,4 +33,8 @@
     <string name="map_desc">Route map with your position</string>
     <string name="north_up">Switch to north-up</string>
     <string name="track_up">Switch to track-up</string>
+    <string name="layer_satellite">Satellite</string>
+    <string name="range_auto">Auto</string>
+    <!-- TalkBack: the range button. %1$s = "10 NM" or "Auto". -->
+    <string name="range_desc">Range %1$s. Tap to change</string>
 </resources>

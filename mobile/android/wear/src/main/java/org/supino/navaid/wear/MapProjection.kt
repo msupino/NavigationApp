@@ -52,6 +52,18 @@ class MapProjection(
         // Crown pixels for a factor of 2 in range (about a third of a turn on a Pixel Watch).
         private const val CROWN_PX_PER_DOUBLING = 120.0
 
+        // The range button's steps: automatic -> 5 -> 10 -> 20 NM -> automatic. From a crown
+        // zoom between steps, the next step above it.
+        private val RANGE_STEPS = listOf(5.0, 10.0, 20.0)
+        fun nextRange(current: Double?): Double? =
+            if (current == null) RANGE_STEPS.first() else RANGE_STEPS.firstOrNull { it > current + 1e-9 }
+
+        // The map's buttons show this long after the last touch, then fade so the chart fills the
+        // face; always with TalkBack on (touch exploration cannot find a hidden button).
+        const val CONTROLS_MS = 3_000L
+        fun controlsShown(lastTouchAt: Long, now: Long, talkBack: Boolean): Boolean =
+            talkBack || now - lastTouchAt < CONTROLS_MS
+
         // The aircraft symbol's turn: none when the map turns with the track (it points up), its
         // track when the map is north-up.
         fun ownshipRotation(trackTrue: Int?, northUp: Boolean): Float =

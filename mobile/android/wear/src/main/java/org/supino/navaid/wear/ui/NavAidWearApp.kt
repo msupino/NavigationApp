@@ -171,6 +171,7 @@ fun NavAidWearApp(
                             onCard = { scope.launch { pager.animateScrollToPage(0) } },
                             layer = layer,
                             onLayers = { picking = true },
+                            onRange = { manualRange = org.supino.navaid.wear.MapProjection.nextRange(manualRange) },
                         )
                     }
                 }

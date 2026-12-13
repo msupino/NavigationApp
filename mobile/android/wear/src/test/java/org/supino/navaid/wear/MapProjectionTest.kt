@@ -1,6 +1,8 @@
 package org.supino.navaid.wear
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -172,5 +174,31 @@ class OwnshipHeadingTest {
         assertEquals(0f, MapProjection.ownshipRotation(trackTrue = 58, northUp = false), 0f)
         assertEquals(58f, MapProjection.ownshipRotation(trackTrue = 58, northUp = true), 0f)
         assertEquals(0f, MapProjection.ownshipRotation(trackTrue = null, northUp = true), 0f)
+    }
+}
+
+// The range button: auto -> 5 -> 10 -> 20 NM -> auto; from a crown zoom, the next step above it.
+class RangeStepTest {
+    @Test fun cyclesThroughTheSteps() {
+        assertEquals(5.0, MapProjection.nextRange(null)!!, 0.0)
+        assertEquals(10.0, MapProjection.nextRange(5.0)!!, 0.0)
+        assertEquals(20.0, MapProjection.nextRange(10.0)!!, 0.0)
+        assertNull(MapProjection.nextRange(20.0))
+    }
+
+    @Test fun fromACrownZoomGoesToTheNextStepAbove() {
+        assertEquals(10.0, MapProjection.nextRange(7.3)!!, 0.0)
+        assertEquals(5.0, MapProjection.nextRange(1.5)!!, 0.0)
+        assertNull(MapProjection.nextRange(35.0))
+    }
+}
+
+// The map's buttons fade a few seconds after the last touch; never with TalkBack on (a hidden
+// button cannot be found by touch exploration).
+class ControlsShownTest {
+    @Test fun shownForAWhileAfterATouch() {
+        assertTrue(MapProjection.controlsShown(lastTouchAt = 1_000, now = 3_900, talkBack = false))
+        assertFalse(MapProjection.controlsShown(lastTouchAt = 1_000, now = 4_100, talkBack = false))
+        assertTrue(MapProjection.controlsShown(lastTouchAt = 1_000, now = 99_000, talkBack = true))
     }
 }

@@ -2,7 +2,17 @@ package org.supino.navaid.wear.ui
 
 import android.graphics.Matrix
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
@@ -75,6 +85,9 @@ internal fun MapPage(
     onCard: () -> Unit = {},
     layer: String = route?.layer ?: ChartLayer.DEFAULT,
     onLayers: (() -> Unit)? = null,
+    onRange: (() -> Unit)? = null,
+    // Screenshots: start with the buttons faded (as a few seconds after the last touch).
+    controlsAtStart: Boolean = true,
 ) {
     val live = (view as? View.Live)?.nav
     val subject = mapSubject(live, own, lastKnown, route, pan)
@@ -97,13 +110,33 @@ internal fun MapPage(
     if (tiles != null) LaunchedEffect(inView) { tiles.want(inView + TileMath.fallbacks(inView)) }
     // Read so the map redraws as tiles arrive.
     @Suppress("UNUSED_VARIABLE") val tick = tiles?.version?.collectAsState()?.value
+    // The buttons show after a touch (a tap or drag on the map, a button, the crown) and fade a few
+    // seconds later, leaving the chart; with TalkBack on they stay.
+    val context = LocalContext.current
+    val talkBack = remember(context) {
+        (context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)
+            ?.isTouchExplorationEnabled == true
+    }
+    var lastTouch by remember { mutableLongStateOf(if (controlsAtStart) System.currentTimeMillis() else 0L) }
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val poke = { lastTouch = System.currentTimeMillis(); clock = lastTouch }
+    LaunchedEffect(lastTouch) {
+        delay(MapProjection.CONTROLS_MS)
+        clock = System.currentTimeMillis()
+    }
+    // The crown zooming counts as a touch (its range shows on the range button); not on opening.
+    val firstRange = remember { mutableStateOf(true) }
+    LaunchedEffect(rangeNm) { if (firstRange.value) firstRange.value = false else poke() }
+    val shown = MapProjection.controlsShown(lastTouch, clock, talkBack)
     Box(Modifier.fillMaxSize()) {
         Canvas(
             Modifier.fillMaxSize()
                 .semantics { contentDescription = desc }
+                .pointerInput(Unit) { detectTapGestures { poke() } }
                 .pointerInput(Unit) {
                     detectDragGestures { change, drag ->
                         change.consume()
+                        poke()
                         panNow(projNow.panned(drag.x, drag.y))
                     }
                 },
@@ -122,20 +155,35 @@ internal fun MapPage(
             Text(it, color = Color.White, fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).plate())
         }
-        // Zoomed by the crown: the ring's distance, at its right edge.
-        if (rangeNm != null) {
-            Text(
-                Fmt.name(Fmt.distNm(rangeNm) + " " + stringResource(R.string.unit_nm)),
-                color = Color.White, fontSize = 11.sp,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate(),
-            )
+        // The range: the ring's distance ("Auto" = the next waypoint on the ring). A tap steps
+        // 5 / 10 / 20 NM / Auto -- easier with gloves than the crown. Without a handler (or with
+        // the buttons faded), the crown's zoom still shows as a plain label.
+        val rangeText = if (rangeNm != null) Fmt.name(Fmt.distNm(rangeNm) + " " + stringResource(R.string.unit_nm))
+            else stringResource(R.string.range_auto)
+        if (onRange != null) {
+            val rangeDesc = stringResource(R.string.range_desc, rangeText)
+            AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = fadeIn(), exit = fadeOut()) {
+                Box(
+                    Modifier.padding(end = 2.dp).size(width = 60.dp, height = 48.dp)
+                        .clickable { poke(); onRange() }.semantics { contentDescription = rangeDesc },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(rangeText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 7.dp, vertical = 5.dp))
+                }
+            }
+        }
+        if (rangeNm != null && (onRange == null || !shown)) {
+            Text(rangeText, color = Color.White, fontSize = 11.sp,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate())
         }
         // The chart: which layer the watch draws (LayerPicker).
-        if (onLayers != null) {
+        if (onLayers != null) AnimatedVisibility(shown, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
             val layersDesc = stringResource(R.string.layers)
             Box(
-                Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 20.dp).size(48.dp)
-                    .clickable(onClick = onLayers).semantics { contentDescription = layersDesc },
+                Modifier.padding(top = 34.dp, end = 20.dp).size(48.dp)
+                    .clickable { poke(); onLayers() }.semantics { contentDescription = layersDesc },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(34.dp)) { drawLayersIcon() }
@@ -143,11 +191,11 @@ internal fun MapPage(
         }
         // North-up / track-up, opposite the layers button (the crown's range label owns the right
         // edge, the centre button the left). North-up shows an "N" on the selected blue.
-        if (onToggleOrientation != null) {
+        if (onToggleOrientation != null) AnimatedVisibility(shown, Modifier.align(Alignment.TopStart), enter = fadeIn(), exit = fadeOut()) {
             val orientationDesc = stringResource(if (northUp) R.string.track_up else R.string.north_up)
             Box(
-                Modifier.align(Alignment.TopStart).padding(top = 34.dp, start = 20.dp).size(48.dp)
-                    .clickable(onClick = onToggleOrientation)
+                Modifier.padding(top = 34.dp, start = 20.dp).size(48.dp)
+                    .clickable { poke(); onToggleOrientation() }
                     .semantics { contentDescription = orientationDesc },
                 contentAlignment = Alignment.Center,
             ) {
@@ -161,7 +209,7 @@ internal fun MapPage(
                 }
             }
         }
-        // Moved by hand: back to following.
+        // Moved by hand: back to following. Never faded -- it is the only way back.
         if (pan != null) {
             val recenterDesc = stringResource(R.string.recenter)
             Box(
@@ -191,6 +239,11 @@ internal fun MapPage(
             bottom, color = if (warn) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).clickable(onClick = onCard).plate(),
         )
+        // The credit the tile server's terms ask for (OpenStreetMap, Esri), under the label.
+        if (tiles != null) ChartLayer.credit(layer)?.let {
+            Text(it, color = Color(0xCCFFFFFF), fontSize = 8.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp))
+        }
     }
 }
 

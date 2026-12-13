@@ -26,4 +26,7 @@
     <string name="map_desc">מפת המסלול עם המיקום שלך</string>
     <string name="north_up">מעבר לתצוגה צפונה למעלה</string>
     <string name="track_up">מעבר לתצוגה עם כיוון הטיסה למעלה</string>
+    <string name="layer_satellite">לוויין</string>
+    <string name="range_auto">אוטו׳</string>
+    <string name="range_desc">טווח %1$s. הקשה לשינוי</string>
 </resources>
