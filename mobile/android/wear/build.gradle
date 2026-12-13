@@ -17,6 +17,11 @@ if (keystorePropsFile.exists()) {
     keystoreProps.load(new FileInputStream(keystorePropsFile))
 }
 
+// The phone app's version (app/build.gradle), for the watch app's own.
+def phoneGradle = file('../app/build.gradle').text
+def phoneVersionCode = (phoneGradle =~ /versionCode (\d+)/)[0][1] as int
+def phoneVersionName = (phoneGradle =~ /versionName "([^"]+)"/)[0][1]
+
 android {
     // The R class lives here; the installed package (applicationId) is the phone app's own, so both
     // ship on the one Play listing and the Data Layer pairs them.
@@ -27,10 +32,11 @@ android {
         // Wear OS 3 (API 30) is the floor for current Play-distributed watch apps.
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Its own numbering, far above the phone's (31 today), so the phone and watch artifacts
-        // on the one listing never collide: 100000 + the watch app's own release number.
-        versionCode 100001
-        versionName "1.0"
+        // The phone's version (one name for both apps), and its versionCode + 100000: Play needs
+        // every artifact on the one listing to carry its own code. Read from the phone's
+        // build.gradle, so a phone bump moves the watch with it.
+        versionCode 100000 + phoneVersionCode
+        versionName phoneVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

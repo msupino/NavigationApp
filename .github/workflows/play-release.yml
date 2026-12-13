@@ -157,8 +157,10 @@ jobs:
         run: |
           cd mobile/android
           ./gradlew --no-daemon :wear:bundleRelease
-          code=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' wear/build.gradle)
-          echo "Built the NavAid watch app (code $code)" >> "$GITHUB_STEP_SUMMARY"
+          # The watch takes the phone's version: same name, code + 100000 (wear/build.gradle).
+          v=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
+          code=$(( 100000 + $(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle) ))
+          echo "Built the NavAid watch app $v (code $code)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the watch app to Google Play
         if: ${{ inputs.wear != 'none' }}
