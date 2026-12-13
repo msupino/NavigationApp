@@ -8,7 +8,7 @@
 // (the private key dies with the runner), until Apple refuses: "Your account has reached the
 // maximum number of certificates". The listings are `security find-certificate -a -Z` output from
 // before and after the build; a fingerprint only in the second is one this run made. Apple's
-// certificates are matched to it by the SHA-1 of their content -- never by name -- and only
+// certificates are matched to it by the SHA-256 of their content -- never by name -- and only
 // development ones are touched (distribution certificates sign what reaches the App Store).
 // No dependencies; the key is read, never printed.
 import { createHash, createSign } from 'node:crypto';
@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 const DEV_TYPES = new Set(['DEVELOPMENT', 'IOS_DEVELOPMENT', 'MAC_APP_DEVELOPMENT']);
 
 const fingerprints = (listing) =>
-  [...String(listing).matchAll(/SHA-1 hash:\s*([0-9A-Fa-f]{40})/g)].map((m) => m[1].toUpperCase());
+  [...String(listing).matchAll(/SHA-256 hash:\s*([0-9A-Fa-f]{64})/g)].map((m) => m[1].toUpperCase());
 
 export function newFingerprints(before, after) {
   const had = new Set(fingerprints(before));
@@ -32,7 +32,7 @@ export function certsToRevoke(list, fresh) {
   for (const c of (list && list.data) || []) {
     const a = c.attributes || {};
     if (!DEV_TYPES.has(a.certificateType) || !a.certificateContent) continue;
-    const fp = createHash('sha1').update(Buffer.from(a.certificateContent, 'base64')).digest('hex').toUpperCase();
+    const fp = createHash('sha256').update(Buffer.from(a.certificateContent, 'base64')).digest('hex').toUpperCase();
     if (want.has(fp)) out.push(c.id);
   }
   return out;

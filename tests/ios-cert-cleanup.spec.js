@@ -12,14 +12,14 @@ const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'mobile', 'scripts', 'asc-cert-cleanup.mjs');
 
 const der = (s) => Buffer.from('fake certificate ' + s);
-const sha1 = (b) => crypto.createHash('sha1').update(b).digest('hex').toUpperCase();
+const fp = (b) => crypto.createHash('sha256').update(b).digest('hex').toUpperCase();
 
 test('only certificates whose fingerprint this run added are picked', async () => {
   const { certsToRevoke, newFingerprints } = await import(SCRIPT);
-  const before = `SHA-1 hash: ${sha1(der('old'))}\n`;
-  const after = `SHA-1 hash: ${sha1(der('old'))}\nSHA-1 hash: ${sha1(der('mine'))}\n`;
+  const before = `SHA-256 hash: ${fp(der('old'))}\n`;
+  const after = `SHA-256 hash: ${fp(der('old'))}\nSHA-256 hash: ${fp(der('mine'))}\n`;
   const fresh = newFingerprints(before, after);
-  expect(fresh).toEqual([sha1(der('mine'))]);
+  expect(fresh).toEqual([fp(der('mine'))]);
   const asc = { data: [
     { id: 'A', attributes: { certificateContent: der('old').toString('base64'), certificateType: 'DEVELOPMENT' } },
     { id: 'B', attributes: { certificateContent: der('mine').toString('base64'), certificateType: 'DEVELOPMENT' } },
@@ -33,7 +33,7 @@ test('only certificates whose fingerprint this run added are picked', async () =
 test('only development certificates, never distribution', async () => {
   const { certsToRevoke } = await import(SCRIPT);
   const asc = { data: [{ id: 'D', attributes: { certificateContent: der('d').toString('base64'), certificateType: 'DISTRIBUTION' } }] };
-  expect(certsToRevoke(asc, [sha1(der('d'))])).toEqual([]);
+  expect(certsToRevoke(asc, [fp(der('d'))])).toEqual([]);
 });
 
 test('the TestFlight job snapshots the keychain, and cleans up even when the build fails', () => {
