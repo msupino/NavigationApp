@@ -96,8 +96,9 @@ jobs:
       github.event_name != 'pull_request' ||
       github.head_ref != 'dev' ||
       github.base_ref != 'main'
-    runs-on: macos-latest
-    timeout-minutes: 15
+    # Xcode 27, as the TestFlight build; a little longer for the embedded Apple Watch app.
+    runs-on: xcode-27
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -118,7 +119,9 @@ jobs:
           cd mobile
           npx cap sync ios
           cd ios/App
-          xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator \
+          # A destination, not -sdk iphonesimulator: the scheme builds the embedded Apple Watch app
+          # too, which -sdk would force onto the iOS SDK ("AppIcon ... no applicable content").
+          xcodebuild -project App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' \
             -configuration Debug CODE_SIGNING_ALLOWED=NO build
 
       - name: Build and verify embedded iOS release
@@ -128,7 +131,7 @@ jobs:
           # No chart tiles: 1,500 fetches from every CI run is what the mirror rate-limits (429),
           # and this job verifies the app bundle, not the chart. The APK is built locally.
           NAVAID_CHARTS=0 npm run embed
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator \
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/App/DerivedData \
             -configuration Release CODE_SIGNING_ALLOWED=NO build
           node scripts/verify-ios-app.mjs ios/App/DerivedData/Build/Products/Release-iphonesimulator/App.app
