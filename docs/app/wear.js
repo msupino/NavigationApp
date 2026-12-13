@@ -58,10 +58,28 @@
     return finite(distNm) && finite(gsKt) && gsKt >= MIN_ETE_KT ? Math.round(distNm / gsKt * 3600) : null;
   }
 
-  // layer: the chart the phone shows (core.js baseLayerName); the watch draws the same one when it
-  // has it (CVFR, Navigation, Low Alt, Helicopters -- the app's own tiles), otherwise CVFR.
+  // The layers the watch can draw (mobile/android/wear ChartLayer): the app's own charts, and
+  // satellite / OpenStreetMap from their servers.
+  const WATCH_CHARTS = ['CVFR', 'Navigation', 'Low Alt', 'Helicopters', 'Satellite', 'OpenStreetMap'];
+  // The chart the pilot picked: the layer ON the map (core.js `layers`). baseLayerName is only the
+  // floor drawn under it (OpenFlightMaps by default) -- sending that, the watch never followed the
+  // pick. A pick the watch cannot draw (ATS, OpenFlightMaps): the floor if the watch has it, else
+  // CVFR.
+  function chartShown() {
+    let cur = null;
+    try {
+      if (typeof layers !== 'undefined' && typeof map !== 'undefined' && map) {
+        for (const n in layers) if (map.hasLayer(layers[n])) cur = n;
+      }
+    } catch (e) { /* no map yet */ }
+    if (cur && WATCH_CHARTS.includes(cur)) return cur;
+    const floor = window.baseLayerName;
+    return WATCH_CHARTS.includes(floor) ? floor : 'CVFR';
+  }
+
+  // layer: the chart the pilot picked (chartShown), for the watch's map.
   function routeMessage(wps) {
-    return { v: 1, layer: String(window.baseLayerName || 'CVFR'),
+    return { v: 1, layer: chartShown(),
       pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) };
   }
 

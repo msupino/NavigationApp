@@ -10,26 +10,47 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.tan
 
-// One chart tile. Served by the app's own mirror -- the same tiles the Android app draws
-// (docs/app/core.js CHART_SPECS, NAVAID_TILE_BASE): never a third party's server.
+// One map tile. The charts come from the app's own mirror -- the same tiles the Android app draws
+// (docs/app/core.js CHART_SPECS, NAVAID_TILE_BASE); satellite and OpenStreetMap from the same
+// servers the phone's map uses (Esri's path is z/y/x).
 data class TileKey(val z: Int, val x: Int, val y: Int, val layer: String = ChartLayer.DEFAULT) {
-    fun url(): String = "https://navaid-tiles.supino.org/$layer/$z/$x/$y.png"
+    fun url(): String = when (layer) {
+        ChartLayer.SATELLITE -> "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
+        ChartLayer.OSM -> "https://tile.openstreetmap.org/$z/$x/$y.png"
+        else -> "https://navaid-tiles.supino.org/$layer/$z/$x/$y.png"
+    }
 }
 
-// The charts the watch can draw: the phone's layer name -> the mirror's folder. Anything else
-// (satellite, OSM, OpenFlightMaps, ATS) is not the app's own tiles: CVFR instead.
+// The layers the watch can draw: the phone's layer name -> the watch's layer (the mirror's folder
+// for the app's charts). Anything else (OpenFlightMaps, ATS) falls back to CVFR.
 object ChartLayer {
     const val DEFAULT = "CVFR"
-    private val MIRROR = mapOf(
+    const val SATELLITE = "Satellite"
+    const val OSM = "OSM"
+    private val LAYERS = mapOf(
         "CVFR" to "CVFR",
         "Navigation" to "Israel-Navigation",
         "Low Alt" to "LSA-Low-Altitude",
         "Helicopters" to "Israel-Helicopters",
+        "Satellite" to SATELLITE,
+        "OpenStreetMap" to OSM,
     )
-    fun fromPhone(name: String?): String = MIRROR[name] ?: DEFAULT
+    fun fromPhone(name: String?): String = LAYERS[name] ?: DEFAULT
 
     // What the watch's layer button offers, in the app's order (the phone's names).
-    val CHOICES = listOf("CVFR", "Navigation", "Low Alt", "Helicopters")
+    val CHOICES = listOf("CVFR", "Navigation", "Low Alt", "Helicopters", "Satellite", "OpenStreetMap")
+
+    // Only the app's own charts are fetched ahead along the route: satellite and OpenStreetMap load
+    // what is on screen (OSM's tile policy forbids bulk downloading), so they need a connection.
+    fun prefetchable(layer: String): Boolean = layer != SATELLITE && layer != OSM
+
+    // The credit each server's terms ask to be shown on the map (OSM's short form for small screens:
+    // the full "contributors" line does not fit the round face's bottom).
+    fun credit(layer: String): String? = when (layer) {
+        OSM -> "© OpenStreetMap"
+        SATELLITE -> "Imagery © Esri"
+        else -> null
+    }
 
     // The watch's own choice (a phone name; null = as on the phone) over the phone's layer.
     fun effective(choice: String?, route: RouteState?): String =

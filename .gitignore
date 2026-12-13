@@ -42,3 +42,6 @@ playwright/.cache/
 !.claude/skills/
 # Release artefacts: the OTA zip is uploaded, never committed (mobile/scripts/build-ota.mjs).
 build/
+
+# Third-party map tiles fetched for a local screenshot review only (OSM, Esri): never committed.
+mobile/android/wear/src/test/resources/tiles-*/
