@@ -1,0 +1,82 @@
+name: Apple Watch
+
+# The Apple Watch app on every change to the iOS side: its shared package's tests (the same cases
+# as the Pixel Watch app's), the card rendered to PNG for review (artifact "watch-cards"), then
+# the watch app and the iOS app that embeds it built for the simulators -- unsigned, nothing
+# uploaded. Releases go through ios-testflight.yml (the watch app rides inside the iOS app).
+
+on:
+  pull_request:
+    paths:
+      - 'mobile/ios/**'
+      - 'docs/app/wear.js'
+      - '.github/workflows/apple-watch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    # Xcode 27 (watchOS / iOS 27 SDKs), as the TestFlight build.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Xcode in use
+        run: xcodebuild -version | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Package tests and card renders
+        run: |
+          mkdir -p "$RUNNER_TEMP/cards"
+          cd mobile/ios/NavAidWatchKit
+          SNAPSHOT_DIR="$RUNNER_TEMP/cards" swift test
+
+      - name: Upload the card renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-cards
+          path: ${{ runner.temp }}/cards
+          if-no-files-found: warn
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      # The iOS app's Capacitor plugins are Swift packages inside node_modules, and its bundle needs
+      # the web app (config files and public/), as in ios-testflight.yml -- without the charts.
+      - name: Prepare the iOS project
+        env:
+          NAVAID_CHARTS: '0'
+        run: |
+          npm ci --prefix mobile
+          cd mobile
+          node scripts/bundle-web.mjs --embed
+          npx cap sync ios
+
+      - name: Build the watch app (watchOS simulator)
+        run: |
+          cd mobile/ios/App
+          xcodebuild -project App.xcodeproj -scheme NavAidWatch -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+          exit "${PIPESTATUS[0]}"
+
+      - name: Build the iOS app with the watch app inside (iOS simulator)
+        run: |
+          cd mobile/ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          test "${PIPESTATUS[0]}" -eq 0
+          app=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name App.app -type d | head -1)
+          ls "$app/Watch/NavAidWatch.app" >/dev/null && echo "Embedded: $app/Watch/NavAidWatch.app" | tee -a "$GITHUB_STEP_SUMMARY"
