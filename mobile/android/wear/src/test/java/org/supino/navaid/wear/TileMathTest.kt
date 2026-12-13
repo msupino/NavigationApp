@@ -1,6 +1,8 @@
 package org.supino.navaid.wear
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -80,7 +82,7 @@ class ChartLayerTest {
         assertEquals("Israel-Navigation", ChartLayer.fromPhone("Navigation"))
         assertEquals("LSA-Low-Altitude", ChartLayer.fromPhone("Low Alt"))
         assertEquals("Israel-Helicopters", ChartLayer.fromPhone("Helicopters"))
-        assertEquals("CVFR", ChartLayer.fromPhone("Satellite"))
+        assertEquals("CVFR", ChartLayer.fromPhone("OpenFlightMaps"))
         assertEquals("CVFR", ChartLayer.fromPhone(null))
     }
 
@@ -119,10 +121,41 @@ class LayerChoiceTest {
         assertEquals("LSA-Low-Altitude", ChartLayer.effective(null, route))
         assertEquals("Israel-Helicopters", ChartLayer.effective("Helicopters", route))
         assertEquals("CVFR", ChartLayer.effective(null, null))
-        assertEquals("CVFR", ChartLayer.effective("Satellite", route))   // not one the watch has
+        assertEquals("CVFR", ChartLayer.effective("ATS", route))   // not one the watch has
     }
 
     @Test fun theChoicesInTheAppsOrder() {
-        assertEquals(listOf("CVFR", "Navigation", "Low Alt", "Helicopters"), ChartLayer.CHOICES)
+        assertEquals(listOf("CVFR", "Navigation", "Low Alt", "Helicopters", "Satellite", "OpenStreetMap"), ChartLayer.CHOICES)
+    }
+}
+
+// Satellite and OpenStreetMap: drawn from their own servers, only what is on screen (no route
+// prefetch: OSM's tile policy forbids bulk downloading), with the credit their terms ask for.
+class ViewOnlyLayerTest {
+    @Test fun phoneNamesMapToTheirLayers() {
+        assertEquals("Satellite", ChartLayer.fromPhone("Satellite"))
+        assertEquals("OSM", ChartLayer.fromPhone("OpenStreetMap"))
+        assertEquals(listOf("CVFR", "Navigation", "Low Alt", "Helicopters", "Satellite", "OpenStreetMap"), ChartLayer.CHOICES)
+    }
+
+    @Test fun urlsGoToEachServer() {
+        // Esri's tile path is z/y/x.
+        assertEquals("https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/10/412/612",
+            TileKey(10, 612, 412, "Satellite").url())
+        assertEquals("https://tile.openstreetmap.org/10/612/412.png", TileKey(10, 612, 412, "OSM").url())
+        assertEquals("https://navaid-tiles.supino.org/CVFR/10/612/412.png", TileKey(10, 612, 412, "CVFR").url())
+    }
+
+    @Test fun onlyTheAppsOwnChartsArePrefetched() {
+        assertTrue(ChartLayer.prefetchable("CVFR"))
+        assertTrue(ChartLayer.prefetchable("Israel-Helicopters"))
+        assertFalse(ChartLayer.prefetchable("Satellite"))
+        assertFalse(ChartLayer.prefetchable("OSM"))
+    }
+
+    @Test fun creditsWhereTheTermsAskForThem() {
+        assertEquals("© OpenStreetMap", ChartLayer.credit("OSM"))
+        assertEquals("Imagery © Esri", ChartLayer.credit("Satellite"))
+        assertNull(ChartLayer.credit("CVFR"))
     }
 }

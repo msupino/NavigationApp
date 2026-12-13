@@ -31,4 +31,10 @@
     <!-- TalkBack: the direction arrow. %1$s = waypoint, %2$d = degrees to turn. -->
     <string name="arrow_desc">Direction to %1$s, %2$d°</string>
     <string name="map_desc">Route map with your position</string>
+    <string name="north_up">Switch to north-up</string>
+    <string name="track_up">Switch to track-up</string>
+    <string name="layer_satellite">Satellite</string>
+    <string name="range_auto">Auto</string>
+    <!-- TalkBack: the range button. %1$s = "10 NM" or "Auto". -->
+    <string name="range_desc">Range %1$s. Tap to change</string>
 </resources>

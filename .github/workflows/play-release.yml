@@ -36,6 +36,11 @@ on:
         description: 'Bundle the CVFR chart tiles (z7-z12, ~32 MB)'
         type: boolean
         default: true
+      wear:
+        description: 'Also upload the Wear OS watch app to this Wear track (wear:qa = internal testing)'
+        type: choice
+        options: [none, 'wear:qa', 'wear:beta', 'wear:production']
+        default: none
 
 permissions:
   contents: read
@@ -127,8 +132,8 @@ jobs:
         run: |
           cd mobile/android
           chmod +x ./gradlew
-          # The phone app only. The Wear OS watch app (:wear) ships on its own Play track, so a
-          # watch build problem can never hold up a phone release.
+          # The phone app. The Wear OS watch app (:wear) is built and uploaded after it, to its own
+          # Wear track, only when asked (the `wear` input).
           ./gradlew --no-daemon :app:bundleRelease
           v=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
           code=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle)
@@ -143,9 +148,32 @@ jobs:
           track: ${{ inputs.track }}
           status: ${{ inputs.status }}
 
+      # The watch app (mobile/android/wear): same package and upload key, its own Wear OS track
+      # (Play's form-factor tracks: wear:qa / wear:beta / wear:production). After the phone upload,
+      # so a watch problem never holds up a phone release. The Wear OS form factor has to be
+      # enabled in the Play Console first.
+      - name: Build the watch bundle (.aab)
+        if: ${{ inputs.wear != 'none' }}
+        run: |
+          cd mobile/android
+          ./gradlew --no-daemon :wear:bundleRelease
+          code=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' wear/build.gradle)
+          echo "Built the NavAid watch app (code $code)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the watch app to Google Play
+        if: ${{ inputs.wear != 'none' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
+          track: ${{ inputs.wear }}
+          status: ${{ inputs.status }}
+
       - name: Summary
         run: |
           echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status }}**." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           echo "Finish the release in the Play Console to roll it out." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the keystore

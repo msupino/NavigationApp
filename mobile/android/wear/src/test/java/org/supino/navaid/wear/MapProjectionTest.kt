@@ -1,6 +1,8 @@
 package org.supino.navaid.wear
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,6 +13,9 @@ class MapProjectionTest {
 
     private fun proj(trk: Int?) = MapProjection(centerLat = 32.0, centerLng = 35.0, trackTrue = trk,
         pxPerNm = 10f, cx = c, cy = c)
+
+    private fun northUp(trk: Int?) = MapProjection(centerLat = 32.0, centerLng = 35.0, trackTrue = trk,
+        pxPerNm = 10f, cx = c, cy = c, northUp = true)
 
     @Test fun northIsUpWithoutATrack() {
         val p = proj(null).toScreen(32.0 + 1.0 / 60, 35.0)       // 1 NM north
@@ -34,6 +39,15 @@ class MapProjectionTest {
         val n = proj(90).toScreen(32.0 + 1.0 / 60, 35.0)
         assertEquals(c - 10f, n.first, 0.5f)
         assertEquals(c, n.second, 0.5f)
+    }
+
+    @Test fun northUpIgnoresTrack() {
+        val east = northUp(90).toScreen(32.0, 35.0 + (1.0 / 60) / Math.cos(Math.toRadians(32.0)))
+        assertEquals(c + 10f, east.first, 0.5f)
+        assertEquals(c, east.second, 0.5f)
+        val north = northUp(90).toScreen(32.0 + 1.0 / 60, 35.0)
+        assertEquals(c, north.first, 0.5f)
+        assertEquals(c - 10f, north.second, 0.5f)
     }
 
     // The scale keeps the next waypoint on the face: at 70% of the radius (clear of the labels at
@@ -151,5 +165,40 @@ class MapSubjectTest {
         org.junit.Assert.assertEquals(32.5, s.lat, 1e-9)
         org.junit.Assert.assertEquals(32.2, s.ownLat!!, 1e-9)
         org.junit.Assert.assertTrue(s.ownship)
+    }
+}
+
+// The aircraft on the map: up when the map turns with the track; along its track when north-up.
+class OwnshipHeadingTest {
+    @Test fun upWhenTrackUpAlongTheTrackWhenNorthUp() {
+        assertEquals(0f, MapProjection.ownshipRotation(trackTrue = 58, northUp = false), 0f)
+        assertEquals(58f, MapProjection.ownshipRotation(trackTrue = 58, northUp = true), 0f)
+        assertEquals(0f, MapProjection.ownshipRotation(trackTrue = null, northUp = true), 0f)
+    }
+}
+
+// The range button: auto -> 5 -> 10 -> 20 NM -> auto; from a crown zoom, the next step above it.
+class RangeStepTest {
+    @Test fun cyclesThroughTheSteps() {
+        assertEquals(5.0, MapProjection.nextRange(null)!!, 0.0)
+        assertEquals(10.0, MapProjection.nextRange(5.0)!!, 0.0)
+        assertEquals(20.0, MapProjection.nextRange(10.0)!!, 0.0)
+        assertNull(MapProjection.nextRange(20.0))
+    }
+
+    @Test fun fromACrownZoomGoesToTheNextStepAbove() {
+        assertEquals(10.0, MapProjection.nextRange(7.3)!!, 0.0)
+        assertEquals(5.0, MapProjection.nextRange(1.5)!!, 0.0)
+        assertNull(MapProjection.nextRange(35.0))
+    }
+}
+
+// The map's buttons fade a few seconds after the last touch; never with TalkBack on (a hidden
+// button cannot be found by touch exploration).
+class ControlsShownTest {
+    @Test fun shownForAWhileAfterATouch() {
+        assertTrue(MapProjection.controlsShown(lastTouchAt = 1_000, now = 3_900, talkBack = false))
+        assertFalse(MapProjection.controlsShown(lastTouchAt = 1_000, now = 4_100, talkBack = false))
+        assertTrue(MapProjection.controlsShown(lastTouchAt = 1_000, now = 99_000, talkBack = true))
     }
 }

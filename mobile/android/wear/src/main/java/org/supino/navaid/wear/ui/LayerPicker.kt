@@ -54,7 +54,9 @@ internal fun LayerPicker(choice: String?, scroll: androidx.compose.foundation.Sc
                             .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(label, color = Color.White, fontSize = 15.sp,
+                        // One line: a long name ("OpenStreetMap") a size smaller, not broken mid-word.
+                        Text(label, color = Color.White, fontSize = if (label.length > 11) 13.sp else 15.sp,
+                            maxLines = 1, softWrap = false,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                     }
                 }
@@ -69,5 +71,7 @@ private fun layerLabel(phoneName: String): String = when (phoneName) {
     "Navigation" -> stringResource(R.string.layer_navigation)
     "Low Alt" -> stringResource(R.string.layer_low_alt)
     "Helicopters" -> stringResource(R.string.layer_helicopters)
+    "Satellite" -> stringResource(R.string.layer_satellite)
+    "OpenStreetMap" -> "OpenStreetMap"
     else -> "CVFR"
 }

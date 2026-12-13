@@ -47,7 +47,10 @@ class ScreenshotTest {
         override val version: StateFlow<Int> = MutableStateFlow(0)
         override fun want(keys: Collection<TileKey>) {}
         override fun get(key: TileKey): ImageBitmap? =
-            javaClass.getResourceAsStream("/tiles/${key.z}/${key.x}/${key.y}.png")?.use {
+            // A layer's own tiles when a local review put them there (tiles-OSM, tiles-Satellite;
+            // never committed: third-party imagery), else the CVFR chart.
+            (javaClass.getResourceAsStream("/tiles-${key.layer}/${key.z}/${key.x}/${key.y}.png")
+                ?: javaClass.getResourceAsStream("/tiles/${key.z}/${key.x}/${key.y}.png"))?.use {
                 android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
             }
     }
@@ -95,6 +98,21 @@ class ScreenshotTest {
     @Test fun mapPanned() = shoot(false) { MapPage(liveView(), route, chart, pan = Pair(32.215, 34.89)) }
     // Zoomed in by the crown past the tiles on hand: a coarser tile stands in, enlarged -- not black.
     @Test fun mapZoomedInFallback() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 1.5) }
+    // The orientation button: track-up (arrow), and north-up ("N" on blue, the aircraft along its track).
+    @Test fun mapTrackUpButton() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}) }
+    @Test fun mapNorthUp() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, northUp = true, onToggleOrientation = {}) }
+    @Test fun mapNorthUpHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, northUp = true, onToggleOrientation = {}) }
+    @Test fun mapNorthUpZoomed() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 20.0, onLayers = {}, northUp = true, onToggleOrientation = {}) }
+    // The range button (Auto, then a step), the buttons faded, and the credit OSM / Esri ask for.
+    @Test fun mapRangeAuto() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    @Test fun mapRangeTen() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    @Test fun mapRangeAutoHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    @Test fun mapControlsFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
+    @Test fun mapControlsFadedZoomed() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
+    @Test fun mapOsm() = shoot(false) { MapPage(liveView(), route, chart, layer = "OSM", onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    @Test fun mapSatellite() = shoot(false) { MapPage(liveView(), route, chart, layer = "Satellite", onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    @Test fun layerPickerMore() = shoot(false) { LayerPicker("Satellite", androidx.compose.foundation.ScrollState(10_000)) {} }
+
     @Test fun mapChartOffRoute() = shoot(false) { MapPage(liveView(live.copy(offRoute = true, next = null)), route, chart) }
     // The watch's largest font size: the live card holds its layout, the message wraps.
     @Test fun cardLiveLargeFont() {
