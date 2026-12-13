@@ -19,7 +19,8 @@ if (keystorePropsFile.exists()) {
 
 // The phone app's version (app/build.gradle), for the watch app's own.
 def phoneGradle = file('../app/build.gradle').text
-def phoneVersionCode = (phoneGradle =~ /versionCode (\d+)/)[0][1] as int
+// The code a release build sets (-PnavaidVersionCode, as for the phone), else the file's.
+def phoneVersionCode = (project.findProperty('navaidVersionCode') ?: (phoneGradle =~ /versionCode (\d+)/)[0][1]) as int
 def phoneVersionName = (phoneGradle =~ /versionName "([^"]+)"/)[0][1]
 
 android {
