@@ -28,7 +28,7 @@ test('the Play answer is read from bundles, APKs and every track release', async
   const codes = codesFrom({
     bundles: { bundles: [{ versionCode: 31 }, { versionCode: 100032 }] },
     apks: { apks: [{ versionCode: 12 }] },
-    tracks: { tracks: [{ track: 'internal', releases: [{ versionCodes: ['33'] }] }, { track: 'wear:qa', releases: [{}] }] },
+    tracks: { tracks: [{ track: 'internal', releases: [{ versionCodes: ['33'] }] }, { track: 'wear:internal', releases: [{}] }] },
   });
   expect(codes.sort((a, b) => a - b)).toEqual([12, 31, 33, 100032]);
   expect(codesFrom({ bundles: {}, apks: {}, tracks: {} })).toEqual([]);
@@ -64,4 +64,16 @@ test('the code reaches Gradle and Xcode', () => {
   expect(app).toMatch(/findProperty\('navaidVersionCode'\)/);
   const wear = fs.readFileSync(path.join(ROOT, 'mobile/android/wear/build.gradle'), 'utf8');
   expect(wear).toMatch(/findProperty\('navaidVersionCode'\)/);
+});
+
+// Play's own names for the Wear OS tracks, as its API listed them on the first Release run
+// ("wear:qa" was refused: Track(s) "wear:qa" could not be found).
+test('the watch tracks offered are ones Play has', () => {
+  const PLAY_WEAR = ['wear:internal', 'wear:beta', 'wear:production'];
+  for (const n of ['release.yml', 'play-release.yml']) {
+    const offered = [...wf(n).matchAll(/'(wear:[a-z]+)'/g)].map(m => m[1]);
+    expect(offered.length, n).toBeGreaterThan(0);
+    for (const t of offered) expect(PLAY_WEAR, `${n}: ${t}`).toContain(t);
+  }
+  expect(wf('release.yml')).toMatch(/default: 'wear:internal'/);
 });
