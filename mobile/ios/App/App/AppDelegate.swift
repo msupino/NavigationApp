@@ -6,6 +6,7 @@ import CoreFoundation
 import CoreMotion
 import CoreLocation
 import WebKit
+import WatchConnectivity
 
 @objc(XPlaneDiscoveryPlugin)
 public class XPlaneDiscoveryPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -632,6 +633,69 @@ enum NavAidKeyboardBars {
     }
 }
 
+// The Apple Watch companion's feed (mobile/ios/App/NavAidWatch): the iOS side of the contract
+// docs/app/wear.js already uses on Android (WearBridgePlugin): publishNav / publishRoute take the
+// JSON wear.js builds, nodes() says whether a watch can receive it. Sent two ways over
+// WatchConnectivity: the application context (kept by the system, delivered when the watch app
+// next wakes -- always the latest of both) and, while the watch app is open, a message (at once).
+// "navAt" is when it was sent, so the watch can tell how old it is.
+@objc(NavAidWearPlugin)
+public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
+    public let identifier = "NavAidWearPlugin"
+    public let jsName = "NavAidWear"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "publishNav", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "publishRoute", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "nodes", returnType: CAPPluginReturnPromise)
+    ]
+    private var context: [String: Any] = [:]
+    private let lock = NSLock()
+
+    override public func load() {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    private var session: WCSession? {
+        guard WCSession.isSupported() else { return nil }
+        let s = WCSession.default
+        return s.activationState == .activated && s.isPaired && s.isWatchAppInstalled ? s : nil
+    }
+
+    @objc func publishNav(_ call: CAPPluginCall) {
+        guard let json = call.getString("json") else { call.reject("json missing"); return }
+        send(["nav": json, "navAt": NSNumber(value: Int64(Date().timeIntervalSince1970 * 1000))])
+        call.resolve()
+    }
+
+    @objc func publishRoute(_ call: CAPPluginCall) {
+        guard let json = call.getString("json") else { call.reject("json missing"); return }
+        send(["route": json])
+        call.resolve()
+    }
+
+    // 1 when a paired watch has the NavAid watch app, else 0: wear.js sends nothing without one.
+    @objc func nodes(_ call: CAPPluginCall) {
+        call.resolve(["count": session == nil ? 0 : 1])
+    }
+
+    private func send(_ part: [String: Any]) {
+        lock.lock()
+        context.merge(part) { _, new in new }
+        let all = context
+        lock.unlock()
+        guard let s = session else { return }
+        try? s.updateApplicationContext(all)
+        if s.isReachable { s.sendMessage(part, replyHandler: nil, errorHandler: nil) }
+    }
+
+    public func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    public func sessionDidBecomeInactive(_ session: WCSession) {}
+    // A switch to another paired watch: start again with the new one.
+    public func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }
+}
+
 @objc(NavAidBridgeViewController)
 class NavAidBridgeViewController: CAPBridgeViewController {
     private var keyboardBarsObserver: NSObjectProtocol?
@@ -650,6 +714,7 @@ class NavAidBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NavAidPrintPlugin())
         bridge?.registerPluginInstance(BackgroundGeolocationPlugin())
         bridge?.registerPluginInstance(CompassHeadingPlugin())
+        bridge?.registerPluginInstance(NavAidWearPlugin())
     }
 }
 

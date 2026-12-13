@@ -1,0 +1,201 @@
+import Foundation
+
+// What the phone sends (docs/app/wear.js navMessage). Every figure is the phone app's own; the
+// watch only formats and draws. A field the phone could not work out arrives as null and stays nil.
+// Times are milliseconds since 1970, as JavaScript gives them.
+public struct NavState: Equatable {
+    // idx: the waypoint's index in the phone's route (nil for the destination line).
+    public struct Target: Equatable {
+        public var name: String
+        public var distNm: Double
+        public var brgMag: Int?
+        public var eteSec: Int?
+        public var idx: Int?
+        public var etaUtc: Int64?
+
+        public init(name: String, distNm: Double, brgMag: Int? = nil, eteSec: Int? = nil, idx: Int? = nil, etaUtc: Int64? = nil) {
+            self.name = name; self.distNm = distNm; self.brgMag = brgMag
+            self.eteSec = eteSec; self.idx = idx; self.etaUtc = etaUtc
+        }
+    }
+
+    public enum Freshness: Equatable { case live, stale, gone }
+
+    public var fix: Bool
+    public var t: Int64
+    public var lat: Double?
+    public var lng: Double?
+    public var trkTrue: Int?
+    public var trkMag: Int?
+    public var gs: Int?
+    public var alt: Int?
+    public var next: Target?
+    public var dest: Target?
+    public var count: Int?          // legs in the route: "waypoint idx of count"
+    public var altPlan: Int?        // the planned altitude for this leg
+    public var legStartAt: Int64?   // when this leg began (the leg timer)
+    public var offRoute: Bool       // the phone cannot tell which leg the aircraft is on
+
+    public init(fix: Bool, t: Int64, lat: Double? = nil, lng: Double? = nil, trkTrue: Int? = nil,
+                trkMag: Int? = nil, gs: Int? = nil, alt: Int? = nil, next: Target? = nil,
+                dest: Target? = nil, count: Int? = nil, altPlan: Int? = nil, legStartAt: Int64? = nil,
+                offRoute: Bool = false) {
+        self.fix = fix; self.t = t; self.lat = lat; self.lng = lng; self.trkTrue = trkTrue
+        self.trkMag = trkMag; self.gs = gs; self.alt = alt; self.next = next; self.dest = dest
+        self.count = count; self.altPlan = altPlan; self.legStartAt = legStartAt; self.offRoute = offRoute
+    }
+
+    public static let version = 1
+    // The phone sends once a second while it has fixes; this long without one and the watch says
+    // so instead of showing an old picture as if it were live.
+    public static let staleMs: Int64 = 20_000
+    // Past this the picture is not shown at all: "No data from phone".
+    public static let goneMs: Int64 = 60_000
+
+    public static func freshness(receivedAt: Int64, now: Int64) -> Freshness {
+        if now - receivedAt > goneMs { return .gone }
+        if now - receivedAt > staleMs { return .stale }
+        return .live
+    }
+
+    // When a message counts from: when the phone sent it, never later than now.
+    public static func receivedAt(sentAt: Int64?, now: Int64) -> Int64 {
+        guard let s = sentAt, s <= now else { return now }
+        return s
+    }
+
+    // nil for anything the watch cannot read -- garbage, or a newer message version this build
+    // does not know -- so an old watch app never shows a misread figure.
+    public static func parse(_ json: String) -> NavState? {
+        guard let data = json.data(using: .utf8),
+              let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              int(o["v"]) == version else { return nil }
+        return NavState(
+            fix: (o["fix"] as? Bool) ?? false,
+            t: long(o["t"]) ?? 0,
+            lat: dbl(o["lat"]), lng: dbl(o["lng"]),
+            trkTrue: int(o["trkTrue"]), trkMag: int(o["trkMag"]),
+            gs: int(o["gs"]), alt: int(o["alt"]),
+            next: target(o["next"]), dest: target(o["dest"]),
+            count: int(o["count"]), altPlan: int(o["altPlan"]),
+            legStartAt: long(o["legStartAt"]),
+            offRoute: (o["offRoute"] as? Bool) ?? false
+        )
+    }
+
+    static func dbl(_ v: Any?) -> Double? {
+        // A JSON true/false is an NSNumber too: not a figure.
+        guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+        let d = n.doubleValue
+        return d.isFinite ? d : nil
+    }
+    static func int(_ v: Any?) -> Int? {
+        guard let d = dbl(v), abs(d) < Double(Int32.max) else { return nil }
+        return Int(d.rounded())
+    }
+    static func long(_ v: Any?) -> Int64? {
+        guard let d = dbl(v), abs(d) < 9.0e15 else { return nil }
+        return Int64(d)
+    }
+    static func target(_ v: Any?) -> Target? {
+        guard let o = v as? [String: Any], let dist = dbl(o["distNm"]) else { return nil }
+        return Target(name: (o["name"] as? String) ?? "", distNm: dist, brgMag: int(o["brgMag"]),
+                      eteSec: int(o["eteSec"]), idx: int(o["idx"]), etaUtc: long(o["etaUtc"]))
+    }
+}
+
+// Formatting, in the phone app's own conventions (three-digit headings, NM, kt, ft).
+public enum Fmt {
+    // A waypoint name, isolated (U+2068 FSI .. U+2069 PDI): names come in the phone app's language,
+    // so a Hebrew name on an English watch (or the reverse) must not reorder the figures beside it.
+    public static func name(_ s: String) -> String { "\u{2068}" + s + "\u{2069}" }
+
+    public static func heading(_ deg: Int?) -> String {
+        guard let d = deg else { return "---" }
+        return String(format: "%03d", d)
+    }
+
+    // Tenths while close (the number that changes as you approach), whole miles further out.
+    public static func distNm(_ nm: Double?) -> String {
+        guard let n = nm else { return "--" }
+        return n < 10 ? String(format: "%.1f", n) : String(Int(n.rounded()))
+    }
+
+    // m:ss under an hour; h:mm with an "h" beyond, so 1:02h cannot be misread as a minute.
+    public static func ete(_ sec: Int?) -> String {
+        guard let s = sec, s >= 0 else { return "--:--" }
+        return s < 3600 ? String(format: "%d:%02d", s / 60, s % 60)
+            : String(format: "%d:%02dh", s / 3600, (s % 3600) / 60)
+    }
+
+    // The ETE now, counted down on the watch from the phone's ETA between messages.
+    public static func eteNow(etaUtc: Int64?, now: Int64) -> Int? {
+        guard let e = etaUtc else { return nil }
+        return max(0, Int((e - now) / 1000))
+    }
+
+    // An ETA in UTC, as pilots give it: "12:47Z".
+    public static func zulu(_ ms: Int64?) -> String {
+        guard let m = ms else { return "--:--Z" }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let c = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: Double(m) / 1000))
+        return String(format: "%02d:%02dZ", c.hour ?? 0, c.minute ?? 0)
+    }
+
+    // Where the waypoint is relative to the track, as the shortest signed turn (-179..180):
+    // positive = to the right. Without a track (stationary) the arrow is north-up.
+    public static func relativeBearing(_ brg: Int, trk: Int?) -> Int {
+        guard let t = trk else { return brg }
+        let r = (((brg - t) % 360) + 540) % 360 - 180
+        return r == -180 ? 180 : r
+    }
+}
+
+// The card's essentials for the watch-face complication. nil when there is nothing current to
+// show: no picture, gone (a minute without one), no position, or no next waypoint (and not off
+// route) -- a frozen ETE on a watch face reads as current.
+public struct Glance: Equatable {
+    public var offRoute: Bool
+    public var name: String?
+    public var distNm: Double?
+    public var brgMag: Int?
+    public var eteSec: Int?
+    public var etaUtc: Int64?
+    public var gs: Int?
+    public var alt: Int?
+    public var ageSec: Int?        // set when late (20..60 s): shown dimmed with it
+}
+
+public func glanceOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> Glance? {
+    guard let nav = nav, nav.fix else { return nil }
+    let fresh = NavState.freshness(receivedAt: receivedAt, now: now)
+    if fresh == .gone { return nil }
+    let age = fresh == .stale ? Int((now - receivedAt) / 1000) : nil
+    if nav.offRoute {
+        return Glance(offRoute: true, name: nil, distNm: nil, brgMag: nil, eteSec: nil, etaUtc: nil,
+                      gs: nav.gs, alt: nav.alt, ageSec: age)
+    }
+    guard let n = nav.next else { return nil }
+    return Glance(offRoute: false, name: n.name, distNm: n.distNm, brgMag: n.brgMag,
+                  eteSec: Fmt.eteNow(etaUtc: n.etaUtc, now: now) ?? n.eteSec, etaUtc: n.etaUtc,
+                  gs: nav.gs, alt: nav.alt, ageSec: age)
+}
+
+// What the card shows: waiting for the phone, gone quiet, no position, or the live picture
+// (ageSec set when it is late, 20..60 s: shown dimmed under its age).
+public enum WatchView: Equatable {
+    case waiting
+    case gone
+    case noFix
+    case live(NavState, ageSec: Int?, now: Int64)
+}
+
+public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> WatchView {
+    guard let nav = nav else { return .waiting }
+    switch NavState.freshness(receivedAt: receivedAt, now: now) {
+    case .gone: return .gone
+    case .stale: return nav.fix ? .live(nav, ageSec: Int((now - receivedAt) / 1000), now: now) : .noFix
+    case .live: return nav.fix ? .live(nav, ageSec: nil, now: now) : .noFix
+    }
+}
