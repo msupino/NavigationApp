@@ -10,8 +10,9 @@ Two pages, swiped sideways:
 1. **Next waypoint**: an arrow toward it (relative to the track, so straight up = dead ahead), its
    name, the distance, ETE and magnetic bearing, then GS and altitude, and the destination with
    its distance and ETE.
-2. **Map**: the route around the aircraft, track-up, zoomed so the next waypoint sits at 70% of the
-   radius. Lines and points only, no chart underneath.
+2. **Map**: the route around the aircraft, track-up by default, zoomed so the next waypoint sits at
+   70% of the radius. The compass control switches between track-up and north-up. Lines and points
+   only, no chart underneath.
 
 Plus "open NavAid on your phone", "no position" and "phone not updating" (nothing for 20 s).
 

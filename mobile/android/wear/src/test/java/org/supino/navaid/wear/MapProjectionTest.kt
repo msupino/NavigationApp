@@ -12,6 +12,9 @@ class MapProjectionTest {
     private fun proj(trk: Int?) = MapProjection(centerLat = 32.0, centerLng = 35.0, trackTrue = trk,
         pxPerNm = 10f, cx = c, cy = c)
 
+    private fun northUp(trk: Int?) = MapProjection(centerLat = 32.0, centerLng = 35.0, trackTrue = trk,
+        pxPerNm = 10f, cx = c, cy = c, northUp = true)
+
     @Test fun northIsUpWithoutATrack() {
         val p = proj(null).toScreen(32.0 + 1.0 / 60, 35.0)       // 1 NM north
         assertEquals(c, p.first, 0.5f)
@@ -34,6 +37,15 @@ class MapProjectionTest {
         val n = proj(90).toScreen(32.0 + 1.0 / 60, 35.0)
         assertEquals(c - 10f, n.first, 0.5f)
         assertEquals(c, n.second, 0.5f)
+    }
+
+    @Test fun northUpIgnoresTrack() {
+        val east = northUp(90).toScreen(32.0, 35.0 + (1.0 / 60) / Math.cos(Math.toRadians(32.0)))
+        assertEquals(c + 10f, east.first, 0.5f)
+        assertEquals(c, east.second, 0.5f)
+        val north = northUp(90).toScreen(32.0 + 1.0 / 60, 35.0)
+        assertEquals(c, north.first, 0.5f)
+        assertEquals(c - 10f, north.second, 0.5f)
     }
 
     // The scale keeps the next waypoint on the face: at 70% of the radius (clear of the labels at

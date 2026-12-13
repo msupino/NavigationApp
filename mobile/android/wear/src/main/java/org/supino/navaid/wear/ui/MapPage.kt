@@ -67,6 +67,8 @@ internal fun MapPage(
     own: OwnFix? = null,
     lastKnown: NavState? = null,
     pan: Pair<Double, Double>? = null,
+    northUp: Boolean = false,
+    onToggleOrientation: (() -> Unit)? = null,
     onPan: (Pair<Double, Double>) -> Unit = {},
     onRecenter: () -> Unit = {},
     onCard: () -> Unit = {},
@@ -86,7 +88,7 @@ internal fun MapPage(
     val radiusPx = min(cfg.screenWidthDp, cfg.screenHeightDp) * density / 2
     val tileScale = tileScaleFor(density)
     val range = rangeNm ?: MapProjection.autoRangeNm(live?.next?.distNm)
-    val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(range, radiusPx), radiusPx, radiusPx)
+    val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(range, radiusPx), radiusPx, radiusPx, northUp)
     val projNow by rememberUpdatedState(proj)
     val panNow by rememberUpdatedState(onPan)
     val inView = tilesInView(subject.lat, subject.lng, radiusPx, tileScale, range, layer)
@@ -106,7 +108,7 @@ internal fun MapPage(
                 },
         ) {
             tick
-            drawMap(subject, route, live?.next?.idx ?: -1, tiles, inView, range)
+            drawMap(subject, route, live?.next?.idx ?: -1, tiles, inView, range, northUp)
         }
         // Top: the track (and the time on this leg), where it points -- or, browsing, nothing.
         val top = when {
@@ -136,6 +138,17 @@ internal fun MapPage(
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(34.dp)) { drawLayersIcon() }
+            }
+        }
+        if (onToggleOrientation != null) {
+            val orientationDesc = stringResource(if (northUp) R.string.track_up else R.string.north_up)
+            Box(
+                Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp)
+                    .clickable(onClick = onToggleOrientation)
+                    .semantics { contentDescription = orientationDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(34.dp)) { drawOrientationIcon(northUp) }
             }
         }
         // Moved by hand: back to following.
@@ -191,6 +204,20 @@ private fun DrawScope.drawLayersIcon() {
     sheet(0f, Color(0xFF555555))
 }
 
+private fun DrawScope.drawOrientationIcon(northUp: Boolean) {
+    val c = center
+    drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
+    val p = Path().apply {
+        moveTo(c.x, size.height * 0.2f)
+        lineTo(size.width * 0.72f, size.height * 0.75f)
+        lineTo(c.x, size.height * 0.61f)
+        lineTo(size.width * 0.28f, size.height * 0.75f)
+        close()
+    }
+    drawPath(p, if (northUp) Color(0xFF90CAF9) else Color.White)
+    drawCircle(Color.White, radius = 2f, center = c)
+}
+
 private fun Modifier.plate() = this.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp)
 
 // A chart tile pixel takes this many screen pixels: the chart's print stays readable on a dense
@@ -207,11 +234,11 @@ internal fun tilesInView(lat: Double, lng: Double, radiusPx: Float, tileScale: F
 
 private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
-private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: Int, tiles: TileSource?, inView: Set<TileKey>, rangeNm: Double) {
+private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: Int, tiles: TileSource?, inView: Set<TileKey>, rangeNm: Double, northUp: Boolean) {
     val cx = size.width / 2
     val cy = size.height / 2
     val radius = min(cx, cy)
-    val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(rangeNm, radius), cx, cy)
+    val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(rangeNm, radius), cx, cy, northUp)
 
     // The chart: each tile mapped by three of its corners onto the track-up face.
     if (tiles != null) {

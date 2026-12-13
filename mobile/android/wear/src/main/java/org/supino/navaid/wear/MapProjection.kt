@@ -13,10 +13,11 @@ class MapProjection(
     private val pxPerNm: Float,
     private val cx: Float,
     private val cy: Float,
+    northUp: Boolean = false,
 ) {
     private val cosLat = cos(Math.toRadians(centerLat))
     // Counter-clockwise by the track (east/north axes): the track's direction turns to north = up.
-    private val rot = Math.toRadians((trackTrue ?: 0).toDouble())
+    private val rot = Math.toRadians(if (northUp) 0.0 else (trackTrue ?: 0).toDouble())
     private val cr = cos(rot)
     private val sr = sin(rot)
 
