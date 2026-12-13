@@ -1,6 +1,7 @@
-// The watch companion's feed. On each position fix the Android app hands the live navigation
-// picture to the NavAid watch app (mobile/android/wear) through the NavAidWear native plugin,
-// which puts it on the Wear OS Data Layer. The watch works nothing out for itself: every figure
+// The watch companion's feed. On each position fix the app hands the live navigation picture to
+// the NavAid watch app through the NavAidWear native plugin: on Android to the Wear OS app
+// (mobile/android/wear) over the Data Layer, on iOS to the Apple Watch app
+// (mobile/ios/App/NavAidWatch) over WatchConnectivity. The watch works nothing out for itself: every figure
 // here is one the phone app already uses (geo, gpsAlertLegIndex, gpsLastGS, the magnetic
 // variation), so the wrist and the phone never disagree.
 //
