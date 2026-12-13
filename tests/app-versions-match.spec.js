@@ -29,3 +29,15 @@ test('the TestFlight workflow builds the Android version, and refuses a differen
   expect(wf).toMatch(/if \[ -n "\$v" \] && \[ "\$v" != "\$android" \]; then[\s\S]*?exit 1/);
   expect(wf).toMatch(/v="\$android"/);
 });
+
+// The watch app ships on the phone's Play listing: one version name with the phone, and a
+// versionCode Play can tell apart (100000 + the phone's), both read from the phone's
+// build.gradle so a phone bump moves the watch with it.
+test('the watch app takes its version from the phone app', () => {
+  const wear = readFileSync(join(root, 'mobile/android/wear/build.gradle'), 'utf8');
+  expect(wear).not.toMatch(/^\s*versionCode \d+\s*$/m);
+  expect(wear).not.toMatch(/^\s*versionName "/m);
+  expect(wear).toMatch(/file\(['"]\.\.\/app\/build\.gradle['"]\)/);
+  expect(wear).toMatch(/versionCode 100000 \+ phoneVersionCode/);
+  expect(wear).toMatch(/versionName phoneVersionName/);
+});

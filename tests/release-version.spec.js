@@ -1,0 +1,67 @@
+// @ts-check
+// One release button for the three apps (Android phone, Wear OS watch, iOS): the version is
+// worked out once and every app is built with it. The name is the one in build.gradle (iOS must
+// match it); the versionCode is Play's highest + 1 unless typed in -- a hand bump that was
+// forgotten used to fail the upload as a duplicate. These cover the code arithmetic (not the
+// network) and that the workflows pass the one version along.
+const { test, expect } = require('./_setup');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const wf = (n) => fs.readFileSync(path.join(ROOT, '.github', 'workflows', n), 'utf8');
+const SCRIPT = path.join(ROOT, 'mobile', 'scripts', 'play-version-code.mjs');
+
+test('the next code is above every phone code on Play, and never below the file', async () => {
+  const { nextVersionCode } = await import(SCRIPT);
+  // Nothing on Play above the file: the file's code.
+  expect(nextVersionCode(32, [29, 30, 31])).toBe(32);
+  // The file is behind Play (a release built with an override): one above Play.
+  expect(nextVersionCode(32, [31, 32, 33])).toBe(34);
+  // Watch codes are the phone's + 100000: a watch at 100040 means phone 40 was used.
+  expect(nextVersionCode(32, [33, 100040])).toBe(41);
+  expect(nextVersionCode(32, [])).toBe(32);
+});
+
+test('the Play answer is read from bundles, APKs and every track release', async () => {
+  const { codesFrom } = await import(SCRIPT);
+  const codes = codesFrom({
+    bundles: { bundles: [{ versionCode: 31 }, { versionCode: 100032 }] },
+    apks: { apks: [{ versionCode: 12 }] },
+    tracks: { tracks: [{ track: 'internal', releases: [{ versionCodes: ['33'] }] }, { track: 'wear:qa', releases: [{}] }] },
+  });
+  expect(codes.sort((a, b) => a - b)).toEqual([12, 31, 33, 100032]);
+  expect(codesFrom({ bundles: {}, apks: {}, tracks: {} })).toEqual([]);
+});
+
+test('the script never prints the service account', () => {
+  const src = fs.readFileSync(SCRIPT, 'utf8');
+  expect(src).not.toMatch(/console\.(log|error)\([^)]*(private_key|PLAY_SERVICE_ACCOUNT_JSON|credentials|sa\b)/);
+});
+
+test('one Release workflow: version once, then Android + watch and iOS with it', () => {
+  const r = wf('release.yml');
+  expect(r).toMatch(/workflow_dispatch:/);
+  expect(r).toMatch(/version_code:/);
+  // The version job, then the two release workflows, each given its outputs.
+  expect(r).toMatch(/needs\.version\.outputs\.code/);
+  expect(r).toMatch(/uses: \.\/\.github\/workflows\/play-release\.yml/);
+  expect(r).toMatch(/uses: \.\/\.github\/workflows\/ios-testflight\.yml/);
+  expect(r).toMatch(/secrets: inherit/);
+  // Both callable, and still runnable on their own.
+  for (const n of ['play-release.yml', 'ios-testflight.yml']) {
+    expect(wf(n)).toMatch(/workflow_call:/);
+    expect(wf(n)).toMatch(/workflow_dispatch:/);
+  }
+});
+
+test('the code reaches Gradle and Xcode', () => {
+  const play = wf('play-release.yml');
+  expect(play).toMatch(/-PnavaidVersionCode=/);
+  const ios = wf('ios-testflight.yml');
+  expect(ios).toMatch(/CURRENT_PROJECT_VERSION="\$BUILD_NUMBER"/);
+  const app = fs.readFileSync(path.join(ROOT, 'mobile/android/app/build.gradle'), 'utf8');
+  expect(app).toMatch(/findProperty\('navaidVersionCode'\)/);
+  const wear = fs.readFileSync(path.join(ROOT, 'mobile/android/wear/build.gradle'), 'utf8');
+  expect(wear).toMatch(/findProperty\('navaidVersionCode'\)/);
+});

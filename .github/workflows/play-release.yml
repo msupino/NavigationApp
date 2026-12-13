@@ -14,18 +14,28 @@ name: Android Play release
 #                               permission in Play Console -> Users and permissions.
 #
 # Play re-signs the uploaded bundle with its own Play App Signing key; the keystore above is
-# only the upload key. The versionCode in mobile/android/app/build.gradle must be higher than
-# any bundle already uploaded (Play rejects a duplicate) -- bump it per release, as with 29->30.
+# only the upload key. The versionCode: typed in (`version_code`), else one above every code on
+# Play (mobile/scripts/play-version-code.mjs), never below build.gradle's. The name is always
+# build.gradle's. The Release workflow (release.yml) calls this one with the code it worked out,
+# so iOS is built with the same.
 # The very first upload of a package has to be made by hand in the Console; later ones (this
 # app is past that) can go through the API.
 
 on:
+  # From the Release workflow (all three apps at one version).
+  workflow_call:
+    inputs:
+      track: { type: string, default: internal }
+      status: { type: string, default: draft }
+      charts: { type: boolean, default: true }
+      wear: { type: string, default: none }
+      version_code: { type: string, default: '' }
   workflow_dispatch:
     inputs:
       track:
-        description: 'Play track to upload to'
+        description: 'Play track for the phone app (none = the watch app only)'
         type: choice
-        options: [internal, alpha, beta, production]
+        options: [internal, alpha, beta, production, none]
         default: internal
       status:
         description: 'Release status (draft = never auto-goes-live)'
@@ -41,6 +51,10 @@ on:
         type: choice
         options: [none, 'wear:qa', 'wear:beta', 'wear:production']
         default: none
+      version_code:
+        description: 'versionCode; empty = one above the highest on Play'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -128,18 +142,34 @@ jobs:
           keyPassword=$ANDROID_KEY_PASSWORD
           PROPS
 
+      - name: Version code
+        env:
+          # Through the environment, never pasted into the script: an input is text, not code.
+          INPUT_CODE: ${{ inputs.version_code }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          file=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' mobile/android/app/build.gradle)
+          if [ -n "$INPUT_CODE" ]; then
+            printf '%s' "$INPUT_CODE" | grep -Eq '^[0-9]{1,5}$' || { echo "::error::version_code must be a number below 100000"; exit 1; }
+            code="$INPUT_CODE"
+          else
+            code=$(node mobile/scripts/play-version-code.mjs org.supino.navaid "$file")
+          fi
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' mobile/android/app/build.gradle)" >> "$GITHUB_ENV"
+
       - name: Build the release bundle (.aab)
+        if: ${{ inputs.track != 'none' }}
         run: |
           cd mobile/android
           chmod +x ./gradlew
           # The phone app. The Wear OS watch app (:wear) is built and uploaded after it, to its own
           # Wear track, only when asked (the `wear` input).
-          ./gradlew --no-daemon :app:bundleRelease
-          v=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
-          code=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle)
-          echo "Built NavAid $v (code $code)" >> "$GITHUB_STEP_SUMMARY"
+          ./gradlew --no-daemon :app:bundleRelease -PnavaidVersionCode="$VERSION_CODE"
+          echo "Built NavAid $APP_VERSION (code $VERSION_CODE)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload to Google Play
+        if: ${{ inputs.track != 'none' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -156,9 +186,10 @@ jobs:
         if: ${{ inputs.wear != 'none' }}
         run: |
           cd mobile/android
-          ./gradlew --no-daemon :wear:bundleRelease
-          code=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' wear/build.gradle)
-          echo "Built the NavAid watch app (code $code)" >> "$GITHUB_STEP_SUMMARY"
+          chmod +x ./gradlew
+          # The watch takes the phone's version: same name, code + 100000 (wear/build.gradle).
+          ./gradlew --no-daemon :wear:bundleRelease -PnavaidVersionCode="$VERSION_CODE"
+          echo "Built the NavAid watch app $APP_VERSION (code $(( 100000 + VERSION_CODE )))" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the watch app to Google Play
         if: ${{ inputs.wear != 'none' }}
@@ -172,7 +203,7 @@ jobs:
 
       - name: Summary
         run: |
-          echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status }}**." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ inputs.track }}" != "none" ]; then echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           echo "Finish the release in the Play Console to roll it out." >> "$GITHUB_STEP_SUMMARY"
 
