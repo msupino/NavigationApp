@@ -1,0 +1,114 @@
+name: Release (Android, watch, iOS)
+
+# One button for the three apps: the Android phone app and the Wear OS watch app to Google Play,
+# the iOS app to TestFlight -- all at one version. Run by hand: Actions -> Release -> Run workflow.
+#
+# The version is worked out once, here:
+#   name  build.gradle's versionName (iOS must match it; tests/app-versions-match.spec.js).
+#   code  typed in (`version_code`), else one above every code already on Play, never below
+#         build.gradle's (mobile/scripts/play-version-code.mjs) -- no hand bump per release.
+#         The watch is built at code + 100000; iOS's build number is "<code>.<run>".
+# Then the two release workflows run with it, side by side (iOS needs a macOS runner): each is
+# still runnable on its own. Secrets: those of play-release.yml and ios-testflight.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: 'Play track for the phone app'
+        type: choice
+        options: [internal, alpha, beta, production, none]
+        default: internal
+      wear:
+        description: 'Wear OS track for the watch app (wear:qa = internal testing)'
+        type: choice
+        options: ['wear:qa', 'wear:beta', 'wear:production', none]
+        default: 'wear:qa'
+      ios:
+        description: 'Upload the iOS app to TestFlight'
+        type: boolean
+        default: true
+      status:
+        description: 'Play release status (draft = never auto-goes-live)'
+        type: choice
+        options: [draft, completed]
+        default: draft
+      charts:
+        description: 'Bundle the CVFR chart tiles (z7-z12, ~32 MB)'
+        type: boolean
+        default: true
+      version_code:
+        description: 'versionCode; empty = one above the highest on Play'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      code: ${{ steps.v.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Work out the version
+        id: v
+        env:
+          # Through the environment, never pasted into the script: an input is text, not code.
+          INPUT_CODE: ${{ inputs.version_code }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          name=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' mobile/android/app/build.gradle)
+          file=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' mobile/android/app/build.gradle)
+          [ -n "$name" ] && [ -n "$file" ] || { echo "::error::No version in build.gradle"; exit 1; }
+          if [ -n "$INPUT_CODE" ]; then
+            printf '%s' "$INPUT_CODE" | grep -Eq '^[0-9]{1,5}$' || { echo "::error::version_code must be a number below 100000"; exit 1; }
+            code="$INPUT_CODE"
+          else
+            code=$(node mobile/scripts/play-version-code.mjs org.supino.navaid "$file")
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo "### NavAid $name (code $code)"
+            echo "- Android phone: ${{ inputs.android }}"
+            echo "- Wear OS watch: ${{ inputs.wear }} (code $(( 100000 + code )))"
+            echo "- iOS TestFlight: ${{ inputs.ios && format('yes (build {0}.{1})', '$code', github.run_number) || 'no' }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    needs: version
+    if: ${{ inputs.android != 'none' || inputs.wear != 'none' }}
+    uses: ./.github/workflows/play-release.yml
+    with:
+      track: ${{ inputs.android }}
+      wear: ${{ inputs.wear }}
+      status: ${{ inputs.status }}
+      charts: ${{ inputs.charts }}
+      version_code: ${{ needs.version.outputs.code }}
+    secrets: inherit
+
+  ios:
+    needs: version
+    if: ${{ inputs.ios }}
+    uses: ./.github/workflows/ios-testflight.yml
+    with:
+      version: ${{ needs.version.outputs.name }}
+      charts: ${{ inputs.charts }}
+      # Rises with every release (the code) and every run of one code (the run number).
+      build: ${{ needs.version.outputs.code }}.${{ github.run_number }}
+    secrets: inherit
