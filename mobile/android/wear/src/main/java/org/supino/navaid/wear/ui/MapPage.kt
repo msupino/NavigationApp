@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -140,15 +141,24 @@ internal fun MapPage(
                 Canvas(Modifier.size(34.dp)) { drawLayersIcon() }
             }
         }
+        // North-up / track-up, opposite the layers button (the crown's range label owns the right
+        // edge, the centre button the left). North-up shows an "N" on the selected blue.
         if (onToggleOrientation != null) {
             val orientationDesc = stringResource(if (northUp) R.string.track_up else R.string.north_up)
             Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp)
+                Modifier.align(Alignment.TopStart).padding(top = 34.dp, start = 20.dp).size(48.dp)
                     .clickable(onClick = onToggleOrientation)
                     .semantics { contentDescription = orientationDesc },
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(Modifier.size(34.dp)) { drawOrientationIcon(northUp) }
+                if (northUp) {
+                    Box(Modifier.size(34.dp).background(SelectedBlue, androidx.compose.foundation.shape.CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Text("N", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Canvas(Modifier.size(34.dp)) { drawOrientationIcon() }
+                }
             }
         }
         // Moved by hand: back to following.
@@ -204,7 +214,8 @@ private fun DrawScope.drawLayersIcon() {
     sheet(0f, Color(0xFF555555))
 }
 
-private fun DrawScope.drawOrientationIcon(northUp: Boolean) {
+// Track-up: an arrow pointing up on a dark disc (the map turns with the aircraft).
+private fun DrawScope.drawOrientationIcon() {
     val c = center
     drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
     val p = Path().apply {
@@ -214,8 +225,7 @@ private fun DrawScope.drawOrientationIcon(northUp: Boolean) {
         lineTo(size.width * 0.28f, size.height * 0.75f)
         close()
     }
-    drawPath(p, if (northUp) Color(0xFF90CAF9) else Color.White)
-    drawCircle(Color.White, radius = 2f, center = c)
+    drawPath(p, Color.White)
 }
 
 private fun Modifier.plate() = this.background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp)
@@ -293,8 +303,9 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
         if (isNext) drawCircle(RouteMagenta, radius = 13f, center = Offset(x, y), style = Stroke(width = 3f))
     }
 
-    // The aircraft, pointing up (the map turns with its track): the app's own blue with a white
-    // halo. At the centre unless the map was dragged; none while browsing.
+    // The aircraft: pointing up when the map turns with its track, along its track when north-up.
+    // The app's own blue with a white halo. At the centre unless the map was dragged; none while
+    // browsing.
     if (!subject.ownship || subject.ownLat == null || subject.ownLng == null) return
     val (ox, oy) = proj.toScreen(subject.ownLat, subject.ownLng)
     val s = radius * 0.11f
@@ -305,7 +316,9 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
         lineTo(ox - s * 0.75f, oy + s * 0.8f)
         close()
     }
-    drawPath(own, Halo, style = Stroke(width = 5f))
-    drawPath(own, OwnshipBlue)
+    rotate(MapProjection.ownshipRotation(subject.trackTrue, northUp), pivot = Offset(ox, oy)) {
+        drawPath(own, Halo, style = Stroke(width = 5f))
+        drawPath(own, OwnshipBlue)
+    }
 }
 

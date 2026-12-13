@@ -95,6 +95,11 @@ class ScreenshotTest {
     @Test fun mapPanned() = shoot(false) { MapPage(liveView(), route, chart, pan = Pair(32.215, 34.89)) }
     // Zoomed in by the crown past the tiles on hand: a coarser tile stands in, enlarged -- not black.
     @Test fun mapZoomedInFallback() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 1.5) }
+    // The orientation button: track-up (arrow), and north-up ("N" on blue, the aircraft along its track).
+    @Test fun mapTrackUpButton() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}) }
+    @Test fun mapNorthUp() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, northUp = true, onToggleOrientation = {}) }
+    @Test fun mapNorthUpHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, northUp = true, onToggleOrientation = {}) }
+    @Test fun mapNorthUpZoomed() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 20.0, onLayers = {}, northUp = true, onToggleOrientation = {}) }
     @Test fun mapChartOffRoute() = shoot(false) { MapPage(liveView(live.copy(offRoute = true, next = null)), route, chart) }
     // The watch's largest font size: the live card holds its layout, the message wraps.
     @Test fun cardLiveLargeFont() {

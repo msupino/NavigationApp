@@ -52,6 +52,11 @@ class MapProjection(
         // Crown pixels for a factor of 2 in range (about a third of a turn on a Pixel Watch).
         private const val CROWN_PX_PER_DOUBLING = 120.0
 
+        // The aircraft symbol's turn: none when the map turns with the track (it points up), its
+        // track when the map is north-up.
+        fun ownshipRotation(trackTrue: Int?, northUp: Boolean): Float =
+            if (northUp) (trackTrue ?: 0).toFloat() else 0f
+
         // The automatic range: the next waypoint's distance, so it sits on the ring.
         fun autoRangeNm(distNm: Double?): Double =
             (distNm ?: DEFAULT_RANGE_NM).coerceIn(MIN_RANGE_NM, MAX_RANGE_NM)

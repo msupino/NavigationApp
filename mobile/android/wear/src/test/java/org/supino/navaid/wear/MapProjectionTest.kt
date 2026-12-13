@@ -165,3 +165,12 @@ class MapSubjectTest {
         org.junit.Assert.assertTrue(s.ownship)
     }
 }
+
+// The aircraft on the map: up when the map turns with the track; along its track when north-up.
+class OwnshipHeadingTest {
+    @Test fun upWhenTrackUpAlongTheTrackWhenNorthUp() {
+        assertEquals(0f, MapProjection.ownshipRotation(trackTrue = 58, northUp = false), 0f)
+        assertEquals(58f, MapProjection.ownshipRotation(trackTrue = 58, northUp = true), 0f)
+        assertEquals(0f, MapProjection.ownshipRotation(trackTrue = null, northUp = true), 0f)
+    }
+}

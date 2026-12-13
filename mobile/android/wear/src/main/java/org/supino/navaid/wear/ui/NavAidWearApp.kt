@@ -152,7 +152,8 @@ fun NavAidWearApp(
             var manualRange by manualRangeHolder
             // A centre set by dragging the map; null = following the aircraft.
             var pan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Double, Double>?>(null) }
-            var northUp by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            // North-up or track-up (default), kept on the watch like the layer.
+            var northUp by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("northUp", false)) }
             val nextIdx = (view as? View.Live)?.nav?.next?.idx
             androidx.compose.runtime.LaunchedEffect(nextIdx) { manualRange = null }
             // On the map a sideways drag moves the map, so the pager only swipes from the card; the
@@ -164,7 +165,8 @@ fun NavAidWearApp(
                         MapPage(
                             view, snap.route, tiles, manualRange,
                             own = own, lastKnown = snap.nav, pan = pan,
-                            northUp = northUp, onToggleOrientation = { northUp = !northUp },
+                            northUp = northUp,
+                            onToggleOrientation = { northUp = !northUp; prefs.edit().putBoolean("northUp", northUp).apply() },
                             onPan = { pan = it }, onRecenter = { pan = null },
                             onCard = { scope.launch { pager.animateScrollToPage(0) } },
                             layer = layer,
