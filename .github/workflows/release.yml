@@ -20,10 +20,10 @@ on:
         options: [internal, alpha, beta, production, none]
         default: internal
       wear:
-        description: 'Wear OS track for the watch app (wear:qa = internal testing)'
+        description: 'Wear OS track for the watch app (wear:internal = internal testing)'
         type: choice
-        options: ['wear:qa', 'wear:beta', 'wear:production', none]
-        default: 'wear:qa'
+        options: ['wear:internal', 'wear:beta', 'wear:production', none]
+        default: 'wear:internal'
       ios:
         description: 'Upload the iOS app to TestFlight'
         type: boolean

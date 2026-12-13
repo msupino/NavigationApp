@@ -47,9 +47,9 @@ on:
         type: boolean
         default: true
       wear:
-        description: 'Also upload the Wear OS watch app to this Wear track (wear:qa = internal testing)'
+        description: 'Also upload the Wear OS watch app to this Wear track (wear:internal = internal testing)'
         type: choice
-        options: [none, 'wear:qa', 'wear:beta', 'wear:production']
+        options: [none, 'wear:internal', 'wear:beta', 'wear:production']
         default: none
       version_code:
         description: 'versionCode; empty = one above the highest on Play'
@@ -179,7 +179,7 @@ jobs:
           status: ${{ inputs.status }}
 
       # The watch app (mobile/android/wear): same package and upload key, its own Wear OS track
-      # (Play's form-factor tracks: wear:qa / wear:beta / wear:production). After the phone upload,
+      # (Play's form-factor tracks: wear:internal / wear:beta / wear:production). After the phone upload,
       # so a watch problem never holds up a phone release. The Wear OS form factor has to be
       # enabled in the Play Console first.
       - name: Build the watch bundle (.aab)
