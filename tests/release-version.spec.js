@@ -77,3 +77,9 @@ test('the watch tracks offered are ones Play has', () => {
   }
   expect(wf('release.yml')).toMatch(/default: 'wear:internal'/);
 });
+
+// App Store Connect (ITMS-90725): from April 2027 uploads must be built with the iOS 27 SDK.
+// GitHub's xcode-27 image carries it (macos-latest still defaults to Xcode 26.x).
+test('the iOS build runs on the Xcode 27 image', () => {
+  expect(wf('ios-testflight.yml')).toMatch(/runs-on: xcode-27\b/);
+});
