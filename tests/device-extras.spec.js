@@ -24,7 +24,7 @@ async function boot(page, opts = {}) {
       KeepAwake: plug('KeepAwake'), Haptics: plug('Haptics'), ScreenBrightness: plug('ScreenBrightness'),
       Barometer: plug('Barometer'), Device: plug('Device'), StatusBar: plug('StatusBar'), Gdl90: plug('Gdl90'),
       BluetoothLe: plug('BluetoothLe'), ScreenOrientation: plug('ScreenOrientation'), Keyboard: plug('Keyboard'), Clipboard: plug('Clipboard'),
-      BluetoothLe: plug('BluetoothLe'), LockScreen: plug('LockScreen'),
+      LockScreen: plug('LockScreen'),
     } };
     if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
   }, opts);
