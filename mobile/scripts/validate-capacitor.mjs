@@ -60,6 +60,7 @@ const expectedIosPlugins = [
   '@capgo/capacitor-social-login',
   '@capgo/capacitor-updater',
   '@capacitor/network',
+  '@capacitor/preferences',
   // The rest of the Android app's plugins, so the iOS app does what it does.
   '@capacitor-community/bluetooth-le',
   '@capacitor-community/keep-awake',

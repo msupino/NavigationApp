@@ -24,6 +24,7 @@ async function boot(page, opts = {}) {
       KeepAwake: plug('KeepAwake'), Haptics: plug('Haptics'), ScreenBrightness: plug('ScreenBrightness'),
       Barometer: plug('Barometer'), Device: plug('Device'), StatusBar: plug('StatusBar'), Gdl90: plug('Gdl90'),
       BluetoothLe: plug('BluetoothLe'), ScreenOrientation: plug('ScreenOrientation'), Keyboard: plug('Keyboard'), Clipboard: plug('Clipboard'),
+      BluetoothLe: plug('BluetoothLe'), LockScreen: plug('LockScreen'),
     } };
     if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
   }, opts);
@@ -311,4 +312,17 @@ test('copy in a browser: the web clipboard', async ({ page }) => {
   await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
   expect(await page.evaluate(() => navCopyText('x'))).toBe('web');
   expect(await page.evaluate(() => window.__copied)).toBe('x');
+// Asked: "can we do live map on locked screen like google maps?" -- on Android the app itself
+// shows over the lock screen while a position shows, and stops when it goes.
+test('Android: the live map shows over the lock screen in flight, and stops after', async ({ page }) => {
+  await live(page);
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['LockScreen.setShowWhenLocked {"on":true}']));
+  await live(page, false);
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['LockScreen.setShowWhenLocked {"on":false}']));
+
+test('the lock-screen map follows its gist switch', async ({ page }) => {
+  await boot(page, { native: true, tune: { featureLockScreenMap: false } });
+  await live(page);
+  await page.waitForTimeout(300);
+  expect((await calls(page)).filter(c => c.startsWith('LockScreen.'))).toEqual([]);
 });
