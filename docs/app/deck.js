@@ -779,7 +779,7 @@
   // in English AND in Hebrew, otherwise the globe -- its name stays in the title and the
   // accessible name, and the hour is whole again.
   let tightKey = '';
-  // How much the clock line has shed to fit (see fitStripSub): 0 = nothing, up to 3.
+  // How much the clock line has shed to fit (see fitStripSub): 0 = nothing, up to 4.
   let stripShort = 0;
   function fitStripSub(parts) {
     watchStrip();
@@ -802,11 +802,13 @@
     // Even the globe alone can leave too little (a narrow phone, its wider monospace, the record
     // button live): "12-14 05:00Z" was cut to ".14 05:00Z". The line then sheds what it says
     // twice, one step at a time, until it fits: the Zulu clock's seconds, the look-ahead's
-    // "+2h" (the time beside it says when), and its date when that date is today. The hour
-    // itself is never cut.
+    // "+2h" (the time beside it says when), and its date when that date is today. A date that
+    // is not today has to stay (00:00Z alone would read as this morning), so past 22:00Z on a
+    // 320 px phone the line still did not fit: then the clock of now gives way to the hour the
+    // layers show, which is the one the pilot chose. The hour itself is never cut.
     stripShort = 0;
     applyStripShort();
-    while (tight && over() && stripShort < 3) { stripShort++; applyStripShort(); }
+    while (tight && over() && stripShort < 4) { stripShort++; applyStripShort(); }
   }
   function applyStripShort() {
     const zulu = stripSub.querySelector(':scope > bdi');
@@ -821,6 +823,11 @@
     const t = window.lookaheadTarget;
     const today = Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10);
     if (clock && stripShort >= 3 && today) clock.textContent = clock.textContent.replace(/\d{1,4}[-/.]\d{1,2}(?:[-/.]\d{2,4})?\s+(?=\d\d:\d\dZ)/, '');
+    // Last: the clock of now and its separator, only beside a look-ahead button.
+    const sep = stripSub.querySelector(':scope > .deck-strip-sep');
+    const dropNow = !!(zulu && clock && stripShort >= 4);
+    if (zulu) zulu.hidden = dropNow;
+    if (sep) sep.hidden = dropNow;
   }
   function fitStripVals(full) {
     watchStrip();
