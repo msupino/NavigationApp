@@ -21,7 +21,7 @@ if (keystorePropsFile.exists()) {
 def phoneGradle = file('../app/build.gradle').text
 // The code a release build sets (-PnavaidVersionCode, as for the phone), else the file's.
 def phoneVersionCode = (project.findProperty('navaidVersionCode') ?: (phoneGradle =~ /versionCode (\d+)/)[0][1]) as int
-def phoneVersionName = (phoneGradle =~ /versionName "([^"]+)"/)[0][1]
+def phoneVersionName = project.findProperty('navaidVersionName') ?: (phoneGradle =~ /versionName "([^"]+)"/)[0][1]
 
 android {
     // The R class lives here; the installed package (applicationId) is the phone app's own, so both

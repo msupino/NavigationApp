@@ -23,11 +23,16 @@ test('the Android and iOS app versions match', () => {
   expect(code).toBeGreaterThan(0);
 });
 
-test('the TestFlight workflow builds the Android version, and refuses a different one', () => {
+// One name for the three apps now comes from the Release workflow ("1.<code>", or typed in) and
+// is handed to each build -- the old guard (refuse an iOS name that differs from build.gradle)
+// would refuse every release, since build.gradle is no longer bumped by hand. Run on its own,
+// the TestFlight workflow still falls back to the repo's Android name.
+test('the TestFlight workflow builds the version it is given, else the Android one', () => {
   const wf = readFileSync(join(root, '.github/workflows/ios-testflight.yml'), 'utf8');
   expect(wf).toMatch(/android=\$\(sed -n 's\/\.\*versionName/);
-  expect(wf).toMatch(/if \[ -n "\$v" \] && \[ "\$v" != "\$android" \]; then[\s\S]*?exit 1/);
-  expect(wf).toMatch(/v="\$android"/);
+  expect(wf).toMatch(/\[ -n "\$v" \] \|\| v="\$android"/);
+  const rel = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+  expect(rel).toMatch(/version: \$\{\{ needs\.version\.outputs\.name \}\}/);
 });
 
 // The watch app ships on the phone's Play listing: one version name with the phone, and a
