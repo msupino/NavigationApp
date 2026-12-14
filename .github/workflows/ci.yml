@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     # 20: the unit tests now include the Wear OS watch app's (Kotlin compile + screenshot
     # rendering, whose renderer downloads on a cold cache).
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -84,6 +84,14 @@ jobs:
           npx cap sync android
           cd android
           ./gradlew testDebugUnitTest
+
+      # The release bundles, unsigned (no keystore here): R8 and the resource shrinker run only in
+      # a release build, so a keep-rule that stopped protecting a plugin, or a build-tools change
+      # that breaks them, shows up here instead of in a Release run (#3193).
+      - name: Build the release bundles (R8)
+        run: |
+          cd mobile/android
+          ./gradlew --no-daemon :app:bundleRelease :wear:bundleRelease
 
   native-ios:
     # Skip the dev -> main promotion PR. It is opened by GITHUB_TOKEN, so its
