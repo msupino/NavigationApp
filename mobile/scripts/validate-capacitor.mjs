@@ -67,7 +67,6 @@ const expectedIosPlugins = [
   '@capacitor/app',
   '@capacitor/device',
   '@capacitor/haptics',
-  '@capacitor/status-bar',
   // ATC-IL radio opens as a top-level page in a native WebView (atc-radio.js).
   '@capacitor/inappbrowser',
 ];

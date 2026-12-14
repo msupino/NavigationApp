@@ -87,7 +87,6 @@ export function remoteConfig() {
         '@capacitor/app',
         '@capacitor/device',
         '@capacitor/haptics',
-        '@capacitor/status-bar',
         '@capacitor/inappbrowser',
       ],
     },

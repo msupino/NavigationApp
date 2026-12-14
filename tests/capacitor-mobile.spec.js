@@ -78,7 +78,6 @@ test.describe('Capacitor mobile wrapper', () => {
       '@capacitor/app',
       '@capacitor/device',
       '@capacitor/haptics',
-      '@capacitor/status-bar',
       // The in-app browser: the ATC radio opens atc-il.live as a genuine top-level
       // navigation in the native WebView (not an iframe the site blocks).
       '@capacitor/inappbrowser',
