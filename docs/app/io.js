@@ -1824,9 +1824,7 @@ function showParkingRequestModal(res, park, opts) {
   copy.textContent = S.fplCopy || 'Copy';
   copy.onclick = () => {
     const text = preview.value;
-    const write = (navigator.clipboard && navigator.clipboard.writeText)
-      ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard API'));
-    write.then(() => showToast(S.fplCopied)).catch(() => showCopyText(S.fplCopy || 'Copy', text));
+    navCopyText(text).then(() => showToast(S.fplCopied)).catch(() => showCopyText(S.fplCopy || 'Copy', text));
   };
   const cancel = document.createElement('button');
   cancel.type = 'button';
@@ -10184,8 +10182,7 @@ function renderAltitudePairsTable(altSection, opts) {
     e.preventDefault();
     const text = altitudePairsJsonForCopy();
     try {
-      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('no clipboard');
-      await navigator.clipboard.writeText(text);
+      await navCopyText(text);
       copy.textContent = S.altPairsCopied || 'Copied';
       if (typeof showToast === 'function') showToast(S.altPairsCopied || 'Copied');
     } catch (err) {
@@ -11987,12 +11984,9 @@ window.simStop  = simStop;
 function shareRoute() {
   const r = buildShareUrl();
   if (r.err) { refuse(S[r.err]); return; }
-  // Clipboard API requires a secure context + user gesture; the button
-  // click satisfies the gesture, but http://localhost might fall back.
-  const writePromise = (navigator.clipboard && navigator.clipboard.writeText)
-    ? navigator.clipboard.writeText(r.url)
-    : Promise.reject(new Error('no clipboard API'));
-  writePromise
+  // The button click is the user gesture the web clipboard needs; navCopyText (clipboard.js)
+  // uses the native clipboard in the app and falls back on the web.
+  navCopyText(r.url)
     .then(() => showToast(S.shareCopied))
     .catch(() => {
       // Fallback: show the URL, selected, so the user can copy it by hand.
@@ -13202,10 +13196,7 @@ function showFplDialog(opts) {
     copy.textContent = S.fplCopy || 'Copy';
     copy.onclick = () => {
       if (!requireAcks()) return;
-      const write = (navigator.clipboard && navigator.clipboard.writeText)
-        ? navigator.clipboard.writeText(res.text)
-        : Promise.reject(new Error('no clipboard API'));
-      write.then(() => showToast(S.fplCopied))
+      navCopyText(res.text).then(() => showToast(S.fplCopied))
         .catch(() => showCopyText(S.fplCopy || 'Copy', res.text));
     };
     const formOnly = (res.warns || []).includes('warnFplCrossForm');

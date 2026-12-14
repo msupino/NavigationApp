@@ -11,6 +11,7 @@
 //   featureBarometer         the pressure sensor: pressure altitude and vertical speed
 //   featureBatteryWarn       a warning when the battery runs low in flight (off by default)
 //   featureFullscreenFlight  the Android status bar hidden while a position shows (off by default)
+//   (the orientation lock and the keyboard: orientation-keyboard.js, loaded later)
 //
 // The ADS-B receiver (gdl90.js) and the Bluetooth GPS (ble-gps.js) have their own files.
 (function () {
