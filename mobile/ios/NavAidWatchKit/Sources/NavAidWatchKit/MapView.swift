@@ -346,7 +346,7 @@ public struct LayerPicker: View {
 
     public var body: some View {
         Group {
-            if scrolls { ScrollView { rows } } else { rows.frame(maxHeight: .infinity, alignment: .top) }
+            if scrolls { ScrollView { rows } } else { rows.frame(minHeight: 0, maxHeight: .infinity, alignment: .top).clipped() }
         }
         .background(Color.black)
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
