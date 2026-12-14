@@ -11,6 +11,7 @@
 //   featureBarometer         the pressure sensor: pressure altitude and vertical speed
 //   featureBatteryWarn       a warning when the battery runs low in flight (off by default)
 //   featureFullscreenFlight  the Android status bar hidden while a position shows (off by default)
+//   (the orientation lock and the keyboard: orientation-keyboard.js, loaded later)
 //
 // The ADS-B receiver (gdl90.js) and the Bluetooth GPS (ble-gps.js) have their own files.
 (function () {
@@ -170,6 +171,18 @@
     call(native('StatusBar'), want ? 'hide' : 'show');
   }
 
+  // --- the live map over the lock screen (Android) ---------------------------------------
+  // As Google Maps while navigating: in flight the app shows on top of the lock screen, so a
+  // pilot who wakes the phone sees the moving chart without unlocking. Off again when the
+  // position goes. iOS allows no app over its lock screen: there the Live Activity does it.
+  let overLock = false;
+  function syncLockScreen() {
+    const want = feat('featureLockScreenMap') && flying();
+    if (want === overLock) return;
+    overLock = want;
+    call(native('LockScreen'), 'setShowWhenLocked', { on: want });
+  }
+
   // --- barometer ----------------------------------------------------------------------
   // Pressure altitude from the standard atmosphere, and vertical speed as the slope of the last
   // ten seconds of it (a least-squares fit, so one noisy reading does not swing the needle).
@@ -215,6 +228,7 @@
   function tick() {
     syncAwake();
     syncStatusBar();
+    syncLockScreen();
     syncBaro();
     checkBattery();
   }
