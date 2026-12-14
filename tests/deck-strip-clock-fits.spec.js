@@ -57,3 +57,31 @@ test('a wide phone shows the language name', async ({ page }) => {
   await expect(page.locator('.deck-strip-lang .lang-quick-label')).toBeVisible();
   await expect(page.locator('.deck-strip-lang svg')).toBeHidden();
 });
+
+// Reported again from a phone in Hebrew, with the globe already alone: "12-14 05:00Z" came out
+// as ".14 05:00Z" -- the date half cut -- with the record button live beside it. When even the
+// globe leaves too little, the Zulu clock gives up its seconds first, then the look-ahead its
+// date when that date is today; the hour itself is never cut.
+for (const lang of ['he', 'en']) {
+  test('a strip too narrow even for the globe still shows the whole hour (' + lang + ')', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('?lang=' + lang + '&nogist');
+    await page.waitForFunction(() => document.querySelector('.deck-strip-clock'));
+    // Look two hours ahead, so the button carries a date and a time, as on the phone.
+    await page.evaluate(() => {
+      const r = document.querySelector('#map-time input[type="range"]');
+      if (r) { r.value = String(Math.min(Number(r.max) || 2, 2)); r.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => {
+      const line = document.querySelector('.deck-strip-sub');
+      const sub = line.getBoundingClientRect();
+      const btn = document.querySelector('.deck-strip-clock').getBoundingClientRect();
+      return { over: line.scrollWidth - line.clientWidth, sub: [sub.left, sub.right], btn: [btn.left, btn.right], text: line.textContent };
+    });
+    expect(r.over, 'the line overflows its column: ' + JSON.stringify(r)).toBeLessThanOrEqual(1);
+    expect(r.btn[0], JSON.stringify(r)).toBeGreaterThanOrEqual(r.sub[0] - 0.5);
+    expect(r.btn[1], JSON.stringify(r)).toBeLessThanOrEqual(r.sub[1] + 0.5);
+    expect(r.text, 'the look-ahead hour is there').toMatch(/\d\d:\d\dZ/);
+  });
+}

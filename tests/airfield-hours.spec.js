@@ -240,3 +240,28 @@ for (const lang of ['he', 'en']) {
     expect(m.right).toBeLessThanOrEqual(m.panelRight + 1);
   });
 }
+
+// Reported with a phone screenshot of Herzliya before opening: the card led with the weather
+// and the runways, and the "outside published hours" verdict sat far below them. A field the
+// published hours say is shut now says so FIRST -- the top of the card, loud -- and follows the
+// time slider like the verdict.
+test('a field shut by its published hours says so at the top of the card', async ({ page }) => {
+  await boot(page, 'en', '2026-10-12T05:30:00+03:00');   // Monday, before the 07:00 opening
+  await open(page, 'LLHZ');
+  const banner = page.locator('#insp-body .af-closed-hours');
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveText('Probably closed now — outside published hours · opens 07:00');
+  expect(await page.evaluate(() => document.querySelector('#insp-body').firstElementChild.classList.contains('af-closed-banner'))).toBe(true);
+  // Two hours on (07:30 local): open, so no banner.
+  await page.evaluate(() => { const m = document.getElementById('lookahead-time'); m.value = '2'; m.dispatchEvent(new Event('input')); });
+  await expect(banner).toBeHidden();
+});
+
+test('open now: no banner; in Hebrew the banner is Hebrew', async ({ page }) => {
+  await boot(page, 'en', '2026-10-12T10:00:00+03:00');
+  await open(page, 'LLHZ');
+  await expect(page.locator('#insp-body .af-closed-hours')).toBeHidden();
+  await boot(page, 'he', '2026-10-12T15:00:00+03:00');   // the midday break
+  await open(page, 'LLHZ');
+  await expect(page.locator('#insp-body .af-closed-hours')).toHaveText('כנראה סגור כעת — מחוץ לשעות הפעילות המפורסמות · נפתח ב-16:00');
+});

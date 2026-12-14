@@ -779,6 +779,8 @@
   // in English AND in Hebrew, otherwise the globe -- its name stays in the title and the
   // accessible name, and the hour is whole again.
   let tightKey = '';
+  // How much the clock line has shed to fit (see fitStripSub): 0 = nothing, up to 3.
+  let stripShort = 0;
   function fitStripSub(parts) {
     watchStrip();
     const key = parts.map(p => p.length).join(',') + '|' + stripWidth + '|' + strip.classList.contains('deck-strip-live');
@@ -797,6 +799,28 @@
     }
     if (lab) lab.textContent = own;
     if (tight) strip.classList.add('deck-strip-tight');
+    // Even the globe alone can leave too little (a narrow phone, its wider monospace, the record
+    // button live): "12-14 05:00Z" was cut to ".14 05:00Z". The line then sheds what it says
+    // twice, one step at a time, until it fits: the Zulu clock's seconds, the look-ahead's
+    // "+2h" (the time beside it says when), and its date when that date is today. The hour
+    // itself is never cut.
+    stripShort = 0;
+    applyStripShort();
+    while (tight && over() && stripShort < 3) { stripShort++; applyStripShort(); }
+  }
+  function applyStripShort() {
+    const zulu = stripSub.querySelector(':scope > bdi');
+    const clock = stripSub.querySelector('.deck-strip-clock > bdi');
+    for (const el of [zulu, clock]) {
+      if (!el) continue;
+      if (el.dataset.full == null) el.dataset.full = el.textContent;
+      el.textContent = el.dataset.full;
+    }
+    if (zulu && stripShort >= 1) zulu.textContent = zulu.textContent.replace(/\b(\d\d:\d\d):\d\d(?=Z)/, '$1');
+    if (clock && stripShort >= 2) clock.textContent = clock.textContent.replace(/^\s*[+-]\d+\S*\s*\u00b7\s*/, '');
+    const t = window.lookaheadTarget;
+    const today = Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10);
+    if (clock && stripShort >= 3 && today) clock.textContent = clock.textContent.replace(/\d{1,4}[-/.]\d{1,2}(?:[-/.]\d{2,4})?\s+(?=\d\d:\d\dZ)/, '');
   }
   function fitStripVals(full) {
     watchStrip();
@@ -889,6 +913,8 @@
     // The second line decides how wide the language button is, and that width is the readout's
     // room -- so it is fitted first.
     fitStripSub(parts);
+    // Rebuilt every second (the clock ticks): the shortening chosen by the last fit is re-applied.
+    applyStripShort();
     fitStripVals(txt('gps-readout'));
     // Measurements read left to right in Hebrew as well; the readout's own element says so
     // and the copy on the strip has to say it too.

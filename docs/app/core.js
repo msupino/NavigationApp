@@ -3124,6 +3124,16 @@ window.S = Object.assign({
   afHoursTitle: 'Hours',
   afHoursWithin: 'Within published hours',
   afHoursOutside: 'Outside published hours',
+  // The banners at the top of an airfield's card: below the VFR ceiling minimum, or shut by
+  // its published hours.
+  afClosedWxBanner: function (ft, src, ctr) {
+    return 'Probably closed to VFR \u2014 ceiling ~' + ft + ' ft AGL (' + src + '), below '
+      + (ctr ? 'the 1,500 ft a control zone needs' : 'CVFR minima');
+  },
+  afClosedBanner: function (at, opens, approx) {
+    return (at ? 'Probably closed at ' + at + ' local' : 'Probably closed now')
+      + ' \u2014 outside published hours' + (opens ? ' \u00b7 opens ' + (approx ? '~' : '') + opens : '');
+  },
   afHoursAt: function (t) { return 'At ' + t + ' local'; },
   afHoursUntil: function (t, approx) { return 'until ' + (approx ? '~' : '') + t; },
   afHoursOpens: function (t, approx) { return 'opens ' + (approx ? '~' : '') + t; },

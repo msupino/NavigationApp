@@ -128,6 +128,11 @@ jobs:
           echo "BUILD_NUMBER=${b:-${{ github.run_number }}}" >> "$GITHUB_ENV"
           echo "Version $v (build ${b:-${{ github.run_number }}})" >> "$GITHUB_STEP_SUMMARY"
 
+      # Automatic signing makes a development certificate on every fresh runner; the keychain's
+      # certificates now, to tell afterwards which one this run made (and revoke only that).
+      - name: Keychain before signing
+        run: security find-certificate -a -Z > "$RUNNER_TEMP/certs-before.txt" || true
+
       - name: Xcode in use
         run: xcodebuild -version | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -175,6 +180,19 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "Uploaded NavAid $APP_VERSION ($BUILD_NUMBER). It appears in TestFlight after Apple's processing (~10-30 min)." >> "$GITHUB_STEP_SUMMARY"
+
+      # Apple caps the development certificates on an account ("Your account has reached the maximum
+      # number of certificates"): revoke the one this run created, matched by fingerprint. Never
+      # fails the run (mobile/scripts/asc-cert-cleanup.mjs).
+      - name: Revoke the certificate this run created
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          [ -f "$RUNNER_TEMP/certs-before.txt" ] && [ -n "$ASC_KEY_PATH" ] || { echo "Nothing to clean up."; exit 0; }
+          security find-certificate -a -Z > "$RUNNER_TEMP/certs-after.txt" || true
+          node mobile/scripts/asc-cert-cleanup.mjs "$RUNNER_TEMP/certs-before.txt" "$RUNNER_TEMP/certs-after.txt"
 
       - name: Remove the API key
         if: always()
