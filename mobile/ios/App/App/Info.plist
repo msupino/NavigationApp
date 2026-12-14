@@ -43,6 +43,10 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>NavAid finds X-Plane and connects to simulator bridges on your local network.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
