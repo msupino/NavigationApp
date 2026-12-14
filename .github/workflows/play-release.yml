@@ -180,8 +180,16 @@ jobs:
           ./gradlew --no-daemon :app:bundleRelease -PnavaidVersionCode="$VERSION_CODE" -PnavaidVersionName="$APP_VERSION"
           echo "Built NavAid $APP_VERSION (code $VERSION_CODE)" >> "$GITHUB_STEP_SUMMARY"
 
+      # Play sends a committed edit for review by itself -- except while the app has rejected or
+      # held changes, when it refuses ("Changes cannot be sent for review automatically. Please set
+      # the query parameter changesNotSentForReview to true"). Then the same upload is committed
+      # with changesNotSentForReview, and the pilot sends it for review in the Play Console. Not
+      # always set: when Play does send automatically it refuses that flag instead. A refused
+      # commit leaves nothing behind (the edit is discarded), so the retry starts clean.
       - name: Upload to Google Play
+        id: play_phone
         if: ${{ inputs.track != 'none' }}
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -189,6 +197,17 @@ jobs:
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
           track: ${{ inputs.track }}
           status: ${{ inputs.status }}
+
+      - name: Upload to Google Play (changes not sent for review)
+        if: ${{ inputs.track != 'none' && steps.play_phone.outcome == 'failure' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+          changesNotSentForReview: true
 
       # The watch app (mobile/android/wear): same package and upload key, its own Wear OS track
       # (Play's form-factor tracks: wear:internal / wear:beta / wear:production). After the phone upload,
@@ -204,7 +223,9 @@ jobs:
           echo "Built the NavAid watch app $APP_VERSION (code $(( 100000 + VERSION_CODE )))" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the watch app to Google Play
+        id: play_wear
         if: ${{ inputs.wear != 'none' }}
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -213,11 +234,25 @@ jobs:
           track: ${{ inputs.wear }}
           status: ${{ inputs.status }}
 
+      - name: Upload the watch app to Google Play (changes not sent for review)
+        if: ${{ inputs.wear != 'none' && steps.play_wear.outcome == 'failure' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
+          track: ${{ inputs.wear }}
+          status: ${{ inputs.status }}
+          changesNotSentForReview: true
+
       - name: Summary
         run: |
           if [ "${{ inputs.track }}" != "none" ]; then echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           echo "Finish the release in the Play Console to roll it out." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.play_phone.outcome }}" = failure ] || [ "${{ steps.play_wear.outcome }}" = failure ]; then
+            echo "Play would not send these changes for review by itself: send them from **Publishing overview** in the Play Console." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Remove the keystore
         if: always()

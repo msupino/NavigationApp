@@ -103,3 +103,16 @@ test('the version name follows the code unless typed in, for all three apps', ()
   // iOS takes the name it is given; it no longer refuses one that differs from build.gradle.
   expect(wf('ios-testflight.yml')).not.toMatch(/differs from the Android app/);
 });
+
+// A Release on 2026-12-14 failed at the Play upload: "Changes cannot be sent for review
+// automatically. Please set the query parameter changesNotSentForReview to true" (the app had a
+// rejected update). Each upload now retries once with that flag, only after a refusal.
+test('a Play upload Play will not send for review is committed for the Console instead', () => {
+  const wf = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
+  for (const id of ['play_phone', 'play_wear']) {
+    const first = wf.match(new RegExp(`id: ${id}\\n[\\s\\S]*?status: \\$\\{\\{ inputs\\.status \\}\\}\\n`))[0];
+    expect(first).toMatch(/continue-on-error: true/);
+    expect(first).not.toMatch(/changesNotSentForReview/);
+    expect(wf).toMatch(new RegExp(`steps\\.${id}\\.outcome == 'failure'[\\s\\S]*?changesNotSentForReview: true`));
+  }
+});
