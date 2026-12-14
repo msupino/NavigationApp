@@ -243,3 +243,25 @@ test('a chart the watch cannot draw: the floor under it if the watch has that, e
   await page.evaluate(() => { window.baseLayerName = 'OpenFlightMaps'; return NavAid.wear.publish(true); });
   expect((await wear(page)).route.at(-1).layer).toBe('CVFR');
 });
+
+// Play rejected wear build 100035 under the Wear App Quality Guidelines: no scrollbar on a
+// scrolling screen, and no app icon on black at launch. Both are held here.
+test('Wear app quality: a scrollbar on the scrolling chart list, and the icon on black at launch', () => {
+  const fs = require('fs');
+  const w = p => fs.readFileSync(require('path').join(__dirname, '..', 'mobile/android/wear', p), 'utf8');
+  // Every screen that scrolls shows the bar: today only the chart list does.
+  const ui = 'src/main/java/org/supino/navaid/wear/ui/';
+  for (const f of fs.readdirSync(require('path').join(__dirname, '..', 'mobile/android/wear', ui))) {
+    const src = w(ui + f);
+    if (/verticalScroll\(|ScalingLazyColumn|TransformingLazyColumn|LazyColumn/.test(src)) expect(src, f).toMatch(/ScrollIndicator\(/);
+  }
+  expect(w(ui + 'LayerPicker.kt')).toMatch(/ScrollIndicator\(state = scroll/);
+  // The launch screen: the app icon on black, installed before the activity draws.
+  const theme = w('src/main/res/values/themes.xml');
+  expect(theme).toMatch(/parent="Theme\.SplashScreen"/);
+  expect(theme).toMatch(/windowSplashScreenBackground">@android:color\/black/);
+  expect(theme).toMatch(/windowSplashScreenAnimatedIcon">@mipmap\/ic_launcher/);
+  expect(w('src/main/AndroidManifest.xml')).toMatch(/\.MainActivity"[\s\S]*?android:theme="@style\/Theme\.NavAid\.Starting"/);
+  expect(w('src/main/java/org/supino/navaid/wear/MainActivity.kt')).toMatch(/installSplashScreen\(\)[\s\S]*super\.onCreate/);
+  expect(w('build.gradle')).toMatch(/core-splashscreen/);
+});
