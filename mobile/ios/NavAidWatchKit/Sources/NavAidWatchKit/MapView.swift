@@ -1,0 +1,375 @@
+import SwiftUI
+import CoreGraphics
+
+// The map's colours: the phone app's ownship blue with a white halo, the route's magenta, the
+// toolbar's selected blue (the Pixel Watch app's NavAidWearApp.kt).
+extension WatchColors {
+    public static let ownshipBlue = Color(red: 0x0B / 255, green: 0x62 / 255, blue: 0xD6 / 255)
+    public static let selectedBlue = Color(red: 0x1D / 255, green: 0x6F / 255, blue: 0xE0 / 255)
+    static let plate = Color.black.opacity(0.8)
+}
+
+// The second page, the map: the chart the phone shows under the route. Centred on the phone's
+// position (track-up, or north-up when asked), else browsing north-up from the last known position
+// or the route. A drag moves it (the centre button brings it back), the crown zooms (in the app).
+// Labels sit on dark plates so they read over the chart; the bottom one goes back to the card.
+// A port of the Pixel Watch app's MapPage.kt. rangeNm: the crown's or the range button's zoom (the
+// ring's distance); nil = automatic, the next waypoint on the ring. controlsShown: the buttons,
+// which fade a few seconds after the last touch (MapProjection.controlsShown).
+public struct MapView: View {
+    let view: WatchView
+    let route: RouteState?
+    let lastKnown: NavState?
+    let own: OwnFix?
+    let tiles: TileSource?
+    let tilesVersion: Int
+    let rangeNm: Double?
+    let pan: LatLng?
+    let northUp: Bool
+    let layer: String
+    let controlsShown: Bool
+    let l: L10n
+    let tileScale: Double
+    var onTouch: () -> Void = {}
+    var onPan: (LatLng) -> Void = { _ in }
+    var onRecenter: () -> Void = {}
+    var onCard: () -> Void = {}
+    var onLayers: (() -> Void)?
+    var onRange: (() -> Void)?
+    var onToggleOrientation: (() -> Void)?
+
+    @State private var lastDrag: CGSize = .zero
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    // tileScale: screen points one tile pixel takes. 0.8 pt (1.6 px on a 2x screen) keeps the chart's
+    // print readable, as the Pixel Watch app's density / 1.25.
+    public init(view: WatchView, route: RouteState?, lastKnown: NavState? = nil, own: OwnFix? = nil, tiles: TileSource? = nil,
+                tilesVersion: Int = 0, rangeNm: Double? = nil, pan: LatLng? = nil, northUp: Bool = false,
+                layer: String? = nil, controlsShown: Bool = true, l10n: L10n = .device, tileScale: Double = 0.8,
+                onTouch: @escaping () -> Void = {}, onPan: @escaping (LatLng) -> Void = { _ in },
+                onRecenter: @escaping () -> Void = {}, onCard: @escaping () -> Void = {},
+                onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil,
+                onToggleOrientation: (() -> Void)? = nil) {
+        self.view = view; self.route = route; self.lastKnown = lastKnown; self.own = own; self.tiles = tiles
+        self.tilesVersion = tilesVersion; self.rangeNm = rangeNm; self.pan = pan; self.northUp = northUp
+        self.layer = layer ?? route?.layer ?? ChartLayer.defaultLayer
+        self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale
+        self.onTouch = onTouch; self.onPan = onPan; self.onRecenter = onRecenter; self.onCard = onCard
+        self.onLayers = onLayers; self.onRange = onRange; self.onToggleOrientation = onToggleOrientation
+    }
+
+    private var live: NavState? {
+        if case let .live(nav, age, _) = view, age == nil { return nav }
+        return nil
+    }
+    private var now: Int64 {
+        if case let .live(_, _, n) = view { return n }
+        return Int64(Date().timeIntervalSince1970 * 1000)
+    }
+
+    public var body: some View {
+        GeometryReader { geo in
+            let radius = min(geo.size.width, geo.size.height) / 2
+            if let subject = mapSubject(live: live, own: own, lastKnown: lastKnown ?? liveOrLate, route: route, pan: pan) {
+                face(subject, size: geo.size, radius: radius)
+            } else {
+                CardView(view: view, l10n: l)
+            }
+        }
+        .background(Color.black)
+        .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
+    }
+
+    // A late picture is still where the aircraft was: browse from it rather than from nothing.
+    private var liveOrLate: NavState? {
+        if case let .live(nav, _, _) = view { return nav }
+        return nil
+    }
+
+    private var range: Double { rangeNm ?? MapProjection.autoRangeNm(live?.next?.distNm) }
+    private var shown: Bool { controlsShown || voiceOver }
+
+    @ViewBuilder
+    private func face(_ s: MapSubject, size: CGSize, radius: Double) -> some View {
+        let pxPerNm = MapProjection.pxPerNmForRange(range, radiusPx: radius)
+        let proj = MapProjection(centerLat: s.lat, centerLng: s.lng, trackTrue: s.trackTrue, pxPerNm: pxPerNm,
+                                 cx: size.width / 2, cy: size.height / 2, northUp: northUp)
+        let inView = MapView.tilesInView(lat: s.lat, lng: s.lng, radiusPx: radius, coverPx: hypot(size.width, size.height) / 2, tileScale: tileScale, rangeNm: range, layer: layer)
+        ZStack {
+            Canvas { ctx, sz in
+                _ = tilesVersion            // redrawn as tiles arrive
+                drawMap(&ctx, size: sz, subject: s, proj: proj, inView: inView, radius: radius)
+            }
+            .accessibilityLabel(l.mapDesc)
+            .contentShape(Rectangle())
+            .onTapGesture { onTouch() }
+            // Ahead of the page swipe: on the map a sideways drag moves the map (as on the Pixel
+            // Watch); the bottom label goes back to the card.
+            .highPriorityGesture(DragGesture(minimumDistance: 4)
+                .onChanged { v in
+                    let dx = v.translation.width - lastDrag.width, dy = v.translation.height - lastDrag.height
+                    lastDrag = v.translation
+                    onTouch()
+                    onPan(proj.panned(dx: dx, dy: dy))
+                }
+                .onEnded { _ in lastDrag = .zero })
+            overlays(s, radius: radius)
+        }
+        .task(id: inView) { tiles?.want(inView.union(TileMath.fallbacks(inView))) }
+    }
+
+    @ViewBuilder
+    private func overlays(_ s: MapSubject, radius: Double) -> some View {
+        VStack(spacing: 0) {
+            if let top = topText { plateText(top, size: 12).padding(.top, 6) }
+            Spacer()
+            plateText(bottomText.0, size: 13, color: bottomText.1 ? WatchColors.warn : .white, weight: .semibold)
+                .onTapGesture(perform: onCard)
+                .accessibilityAddTraits(.isButton)
+            if tiles != nil, let credit = ChartLayer.credit(layer) {
+                Text(credit).font(.system(size: 8)).foregroundColor(.white.opacity(0.8)).padding(.top, 1)
+            }
+        }
+        .padding(.bottom, 4)
+        HStack {
+            // Moved by hand: back to following. Never faded -- it is the only way back.
+            if pan != nil {
+                circleButton(l.recenter, action: onRecenter) {
+                    ZStack {
+                        Circle().stroke(Color.white, lineWidth: 2).frame(width: 14, height: 14)
+                        Circle().fill(Color.white).frame(width: 5, height: 5)
+                    }
+                }
+            }
+            Spacer()
+            if let onRange, shown {
+                Button(action: { onTouch(); onRange() }) {
+                    Text(rangeText).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 5)
+                        .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 12))
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(l.rangeDesc(rangeText))
+            } else if rangeNm != nil {
+                plateText(rangeText, size: 11)
+            }
+        }
+        .padding(.horizontal, 2)
+        .animation(.easeInOut(duration: 0.25), value: shown)
+        VStack {
+            HStack {
+                // North-up / track-up, opposite the layers button. North-up shows an "N" on the selected blue.
+                if let onToggleOrientation, shown {
+                    circleButton(northUp ? l.trackUp : l.northUp, fill: northUp ? WatchColors.selectedBlue : WatchColors.plate,
+                                 action: { onTouch(); onToggleOrientation() }) {
+                        if northUp {
+                            Text("N").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                        } else {
+                            ArrowShape().fill(Color.white).frame(width: 13, height: 15)
+                        }
+                    }
+                }
+                Spacer()
+                if let onLayers, shown {
+                    circleButton(l.layers, action: { onTouch(); onLayers() }) { LayersIcon().frame(width: 18, height: 18) }
+                }
+            }
+            .padding(.horizontal, radius * 0.16)
+            .padding(.top, radius * 0.26)
+            Spacer()
+        }
+        .animation(.easeInOut(duration: 0.25), value: shown)
+    }
+
+    private var rangeText: String {
+        rangeNm.map { Fmt.name(Fmt.distNm($0) + " " + l.nm) } ?? l.rangeAuto
+    }
+
+    // Top: the track (and the time on this leg); the watch's own GPS gives a true track; browsing, nothing.
+    private var topText: String? {
+        guard let n = live else { return own.map { Fmt.name(Fmt.heading($0.trkTrue) + "°T") } }
+        var s = Fmt.name(Fmt.heading(n.trkMag) + "°")
+        if let start = n.legStartAt { s += "   " + l.leg + " " + Fmt.ete(Int(max(0, (now - start) / 1000))) }
+        return s
+    }
+
+    // Bottom: the next waypoint (or off route / no route / no position); tap for the card.
+    private var bottomText: (String, Bool) {
+        if let n = live {
+            if n.offRoute { return (l.offRoute, true) }
+            if let next = n.next { return (Fmt.name(next.name) + "  " + Fmt.distNm(next.distNm) + " " + l.nm, false) }
+            return (l.noRoute, false)
+        }
+        // The watch's own GPS: its ground speed and altitude.
+        if let o = own {
+            return (Fmt.name(l.gs + " " + (o.gs.map(String.init) ?? "--") + " " + l.kt + "  " + (o.alt.map(String.init) ?? "--") + " " + l.ft), false)
+        }
+        return (l.noFix, true)
+    }
+
+    private func plateText(_ s: String, size: CGFloat, color: Color = .white, weight: Font.Weight = .regular) -> some View {
+        Text(s).font(.system(size: size, weight: weight)).foregroundColor(color).lineLimit(1)
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func circleButton<C: View>(_ label: String, fill: Color = WatchColors.plate, action: @escaping () -> Void,
+                                       @ViewBuilder content: () -> C) -> some View {
+        Button(action: action) {
+            ZStack { Circle().fill(fill).frame(width: 32, height: 32); content() }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    // radiusPx sets the scale; coverPx is how far from the centre the face reaches (its
+    // half-diagonal, so a turned map still fills the corners).
+    public static func tilesInView(lat: Double, lng: Double, radiusPx: Double, coverPx: Double? = nil, tileScale: Double,
+                                   rangeNm: Double, layer: String) -> Set<TileKey> {
+        let pxPerNm = MapProjection.pxPerNmForRange(rangeNm, radiusPx: radiusPx)
+        let z = TileMath.zoomFor(pxPerNm: pxPerNm, lat: lat, tileScale: tileScale)
+        // The face's reach in world pixels at this zoom (any rotation fits inside it).
+        let r = (coverPx ?? radiusPx) / pxPerNm / TileMath.nmPerWorldPx(lat: lat, z: z)
+        return TileMath.tilesAround(lat: lat, lng: lng, z: z, radiusWorldPx: r, layer: layer)
+    }
+
+    private func drawMap(_ ctx: inout GraphicsContext, size: CGSize, subject s: MapSubject, proj: MapProjection,
+                         inView: Set<TileKey>, radius: Double) {
+        let cx = size.width / 2, cy = size.height / 2
+        if let tiles {
+            // Each tile placed by three of its corners onto the (possibly turned) face. A tile not
+            // here yet is drawn from the piece of a coarser one that covers its ground.
+            for k in inView {
+                var img = tiles.image(k)
+                if img == nil {
+                    for up in 1...TileMath.fallbackLevels where k.z - up >= TileMath.minZoom {
+                        guard let p = tiles.image(TileMath.ancestor(k, up: up)) else { continue }
+                        let piece = TileMath.pieceOf(k, up: up, parentPx: p.width)
+                        img = p.cropping(to: CGRect(x: piece.left, y: piece.top, width: piece.size, height: piece.size))
+                        break
+                    }
+                }
+                guard let im = img else { continue }
+                let a = TileMath.cornerLatLng(z: k.z, x: k.x, y: k.y)
+                let b = TileMath.cornerLatLng(z: k.z, x: k.x + 1, y: k.y)
+                let d = TileMath.cornerLatLng(z: k.z, x: k.x, y: k.y + 1)
+                let pa = proj.toScreen(lat: a.lat, lng: a.lng)
+                let pb = proj.toScreen(lat: b.lat, lng: b.lng)
+                let pd = proj.toScreen(lat: d.lat, lng: d.lng)
+                let w = Double(im.width)
+                var c = ctx
+                c.concatenate(CGAffineTransform(a: (pb.x - pa.x) / w, b: (pb.y - pa.y) / w,
+                                                c: (pd.x - pa.x) / w, d: (pd.y - pa.y) / w, tx: pa.x, ty: pa.y))
+                c.draw(Image(decorative: im, scale: 1), in: CGRect(x: 0, y: 0, width: w, height: w))
+            }
+            // Dimmed a little: the route and the aircraft must stand out from a busy chart.
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.25)))
+        }
+
+        // Range ring at the zoom's fit distance: a sense of scale without numbers.
+        let ring = Path(ellipseIn: CGRect(x: cx - radius * 0.7, y: cy - radius * 0.7, width: radius * 1.4, height: radius * 1.4))
+        ctx.stroke(ring, with: .color(tiles != nil ? .black.opacity(0.4) : .white.opacity(0.2)), lineWidth: 1)
+
+        let pts = (route?.points ?? []).map { proj.toScreen(lat: $0.lat, lng: $0.lng) }
+        if pts.count >= 2 {
+            var line = Path()
+            line.move(to: CGPoint(x: pts[0].x, y: pts[0].y))
+            for p in pts.dropFirst() { line.addLine(to: CGPoint(x: p.x, y: p.y)) }
+            ctx.stroke(line, with: .color(WatchColors.routeMagenta), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        }
+        let nextIdx = live?.next?.idx ?? -1
+        for (i, p) in pts.enumerated() {
+            let isNext = i == nextIdx
+            let r = isNext ? 4.5 : 3.0
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),
+                     with: .color(isNext ? .white : WatchColors.routeMagenta))
+            if isNext {
+                ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 6.5, y: p.y - 6.5, width: 13, height: 13)),
+                           with: .color(WatchColors.routeMagenta), lineWidth: 1.5)
+            }
+        }
+
+        // The aircraft: up when the map turns with its track, along its track when north-up. At
+        // the centre unless the map was dragged; none while browsing.
+        guard s.ownship, let oLat = s.ownLat, let oLng = s.ownLng else { return }
+        let o = proj.toScreen(lat: oLat, lng: oLng)
+        let sz = radius * 0.11
+        var own = Path()
+        own.move(to: CGPoint(x: 0, y: -sz))
+        own.addLine(to: CGPoint(x: sz * 0.75, y: sz * 0.8))
+        own.addLine(to: CGPoint(x: 0, y: sz * 0.4))
+        own.addLine(to: CGPoint(x: -sz * 0.75, y: sz * 0.8))
+        own.closeSubpath()
+        var c = ctx
+        c.translateBy(x: o.x, y: o.y)
+        c.rotate(by: .degrees(MapProjection.ownshipRotation(trackTrue: s.trackTrue, northUp: northUp)))
+        c.stroke(own, with: .color(.white), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+        c.fill(own, with: .color(WatchColors.ownshipBlue))
+    }
+}
+
+// Two stacked sheets: the usual "layers" sign.
+struct LayersIcon: View {
+    var body: some View {
+        Canvas { ctx, s in
+            func sheet(_ dy: Double, _ fill: Color) {
+                var p = Path()
+                p.move(to: CGPoint(x: s.width * 0.5, y: s.height * 0.12 + dy))
+                p.addLine(to: CGPoint(x: s.width * 0.95, y: s.height * 0.35 + dy))
+                p.addLine(to: CGPoint(x: s.width * 0.5, y: s.height * 0.58 + dy))
+                p.addLine(to: CGPoint(x: s.width * 0.05, y: s.height * 0.35 + dy))
+                p.closeSubpath()
+                ctx.fill(p, with: .color(fill))
+                ctx.stroke(p, with: .color(.white), lineWidth: 1.5)
+            }
+            sheet(s.height * 0.28, Color(white: 0.17))
+            sheet(0, Color(white: 0.33))
+        }
+    }
+}
+
+// The watch's chart: as on the phone, or one of the app's own charts. choice: a phone layer name,
+// nil = as on the phone. The selected row is the app's selected blue.
+public struct LayerPicker: View {
+    let choice: String?
+    let l: L10n
+    let onPick: (String?) -> Void
+    // false: the rows without their scroll view -- an ImageRenderer snapshot draws a ScrollView blank.
+    let scrolls: Bool
+
+    public init(choice: String?, l10n: L10n = .device, scrolls: Bool = true, onPick: @escaping (String?) -> Void) {
+        self.choice = choice; self.l = l10n; self.scrolls = scrolls; self.onPick = onPick
+    }
+
+    public var body: some View {
+        Group {
+            if scrolls { ScrollView { rows } } else { rows.frame(minHeight: 0, maxHeight: .infinity, alignment: .top).clipped() }
+        }
+        .background(Color.black)
+        .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
+    }
+
+    private var rows: some View {
+        VStack(spacing: 4) {
+            Text(l.layers).font(.system(size: 13)).foregroundColor(WatchColors.dim)
+            row(nil, l.layerFollow)
+            ForEach(ChartLayer.choices, id: \.self) { row($0, l.layerLabel($0)) }
+        }
+        .padding(.horizontal, 8)
+    }
+
+    private func row(_ value: String?, _ label: String) -> some View {
+        let on = value == choice
+        return Button(action: { onPick(value) }) {
+            Text(label).font(.system(size: label.count > 11 ? 13 : 15, weight: on ? .semibold : .regular))
+                .foregroundColor(.white).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(on ? WatchColors.selectedBlue : Color(white: 0.13), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}

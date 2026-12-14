@@ -988,13 +988,19 @@ function _withDrive(once) {
 // the pilot's real backup with its own empty defaults.
 const GDRIVE_SETTINGS_BACKUP_FILE = 'navaid-settings-backup.json';
 const SETTINGS_BACKUP_AT_KEY = 'navaid.settingsBackupAt';   // device-local: this device's last backup or restore
+// Kept per device by the live sync, but part of "this device's settings" when the pilot asks for
+// them back: the backup carries them and an explicit Restore applies them (asked: "restore
+// settings from backup in app should restore dark mode?"). Never in GDRIVE_SETTINGS_KEYS, so
+// the sync between devices still leaves each screen its own light/dark.
+const GDRIVE_BACKUP_ONLY_KEYS = ['navaid.theme'];
+const GDRIVE_BACKUP_KEYS = GDRIVE_SETTINGS_KEYS.concat(GDRIVE_BACKUP_ONLY_KEYS);
 function _readSettingsBackup(file) {
   return gdriveDownloadJson(file.id).then(b =>
     (b && typeof b === 'object' && b.values && typeof b.values === 'object') ? b : null);
 }
 function _restoreFrom(backup) {
   // Only allowlisted keys, as a sync applies them; throws (rolled back) when storage is full.
-  const applied = applySyncableSettings(backup.values, GDRIVE_SETTINGS_KEYS);
+  const applied = applySyncableSettings(backup.values, GDRIVE_BACKUP_KEYS);
   _lsSet(SETTINGS_BACKUP_AT_KEY, String(Date.now()));
   return { applied, restored: true };
 }
@@ -1002,7 +1008,7 @@ function _restoreFrom(backup) {
 function _gdriveBackupSettingsOnce(opts) {
   return gdriveFindNamed(GDRIVE_SETTINGS_BACKUP_FILE).then(file => {
     const upload = () => gdriveUploadJson(file && file.id, GDRIVE_SETTINGS_BACKUP_FILE,
-      { updatedAt: Date.now(), values: collectSyncableSettings(GDRIVE_SETTINGS_KEYS) })
+      { updatedAt: Date.now(), values: collectSyncableSettings(GDRIVE_BACKUP_KEYS) })
       .then(() => { _lsSet(SETTINGS_BACKUP_AT_KEY, String(Date.now())); return { backedUp: true }; });
     if (!file || _lsGet(SETTINGS_BACKUP_AT_KEY)) return upload();
     return _readSettingsBackup(file).then(backup => {
