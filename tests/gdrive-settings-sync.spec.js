@@ -844,3 +844,36 @@ test('the sync note names AI keys only while the gist offers the assistant', asy
     expect(txt).toMatch(lang === 'he' ? /AIS/ : /AIS filing address/);
   }
 });
+
+// Asked: "restore settings from backup in app should restore dark mode?" -- yes. Light/dark stays
+// out of the live sync (each screen keeps its own day to day), but the backup carries it and an
+// explicit Restore brings it back with everything else.
+test('the backup carries light/dark and Restore brings it back; the live sync still does not', async ({ page }) => {
+  await stubBackup(page, null);
+  const up = await page.evaluate(async () => {
+    localStorage.setItem('navaid.theme', 'dark');
+    await _gdriveBackupSettingsOnce({});
+    return window.__uploaded;
+  });
+  expect(up.values['navaid.theme']).toBe('dark');
+
+  await stubBackup(page, { updatedAt: 1, values: { 'navaid.theme': 'dark', 'navaid.layer': 'nav' } });
+  const r = await page.evaluate(async () => {
+    localStorage.setItem('navaid.theme', 'light');
+    const res = await gdriveRestoreSettings();
+    return { res, theme: localStorage.getItem('navaid.theme'),
+      synced: GDRIVE_SETTINGS_KEYS.includes('navaid.theme') || collectSyncableSettings()['navaid.theme'] !== undefined };
+  });
+  expect(r.res.restored).toBe(true);
+  expect(r.theme).toBe('dark');
+  expect(r.synced).toBe(false);
+
+  // An old backup with no theme leaves this device's choice alone.
+  await stubBackup(page, { updatedAt: 1, values: { 'navaid.layer': 'nav' } });
+  const kept = await page.evaluate(async () => {
+    localStorage.setItem('navaid.theme', 'dark');
+    await gdriveRestoreSettings();
+    return localStorage.getItem('navaid.theme');
+  });
+  expect(kept).toBe('dark');
+});

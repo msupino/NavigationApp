@@ -40,3 +40,34 @@ test('the shared package has the Pixel Watch app\'s cases', () => {
   }
   expect(read('.github/workflows/apple-watch.yml')).toMatch(/swift test/);
 });
+
+// Step 2, the map: the Pixel Watch app's map ported -- its maths held to the same test cases, its
+// tiles from the same servers, and the watch app showing it as the second page.
+test('the Apple Watch map: the Pixel Watch app\'s maths and tiles, as the second page', () => {
+  const t = read('mobile/ios/NavAidWatchKit/Tests/NavAidWatchKitTests/MapTests.swift');
+  for (const c of ['testTileOfHerzliya', 'testCorridorCoversTheLegs', 'testAncestorAndItsPiece', 'testTrackUpPutsTheTrackAtTheTop',
+    'testArrowPointsWhereTheMapDrawsTheWaypoint', 'testCrownZoom', 'testPanIsTheInverse', 'testOwnshipRangeStepsAndFading',
+    'testTheWatchsChoiceWinsOverThePhone', 'testRouteParse']) {
+    expect(t).toContain(c);
+  }
+  // Same servers as the Pixel Watch app.
+  const kt = read('mobile/android/wear/src/main/java/org/supino/navaid/wear/TileMath.kt');
+  const sw = read('mobile/ios/NavAidWatchKit/Sources/NavAidWatchKit/MapMath.swift');
+  for (const host of ['navaid-tiles.supino.org', 'services.arcgisonline.com', 'tile.openstreetmap.org']) {
+    expect(kt).toContain(host);
+    expect(sw).toContain(host);
+  }
+  const app = read('mobile/ios/App/NavAidWatch/NavAidWatchApp.swift');
+  expect(app).toMatch(/MapView\(/);
+  expect(app).toMatch(/\.tabViewStyle\(\.page\)/);
+  expect(app).toMatch(/tiles\.prefetch/);
+  expect(app).toMatch(/digitalCrownRotation/);
+  // The iPhone already sends the route (step 1); the watch now reads it.
+  expect(read('mobile/ios/App/App/AppDelegate.swift')).toMatch(/send\(\["route": json\]\)/);
+  expect(app).toMatch(/d\["route"\]/);
+  // The watch's own GPS while the phone sends no position, as the Pixel Watch app.
+  expect(t).toContain('testThenTheWatchsOwnGps');
+  expect(app).toMatch(/CLLocationManager/);
+  expect(app).toMatch(/OwnFix\.usable/);
+  expect(read('mobile/ios/App/NavAidWatch/Info.plist')).toMatch(/NSLocationWhenInUseUsageDescription/);
+});

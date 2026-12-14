@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
 import org.supino.navaid.wear.ChartLayer
 import org.supino.navaid.wear.R
@@ -62,6 +63,9 @@ internal fun LayerPicker(choice: String?, scroll: androidx.compose.foundation.Sc
                 }
             }
         }
+        // The list runs past the face: the curved bar at the edge shows there is more and where
+        // you are in it (Wear app quality: a scrolling screen shows a scrollbar).
+        ScrollIndicator(state = scroll, modifier = Modifier.align(Alignment.CenterEnd))
     }
 }
 

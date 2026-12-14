@@ -82,6 +82,8 @@ kotlin {
 
 dependencies {
     implementation "androidx.core:core-ktx:$androidxCoreVersion"
+    // The launch screen shows the app icon on black (Wear app quality: splash screen with the icon).
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "androidx.activity:activity-compose:$androidxActivityVersion"
     implementation platform('androidx.compose:compose-bom:2025.06.00')
     implementation 'androidx.compose.ui:ui'
