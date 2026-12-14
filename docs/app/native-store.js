@@ -90,6 +90,6 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
   window.addEventListener('pagehide', () => { save(); });
 
-  // Its own global: it loads before core.js, which starts window.NavAid afresh.
+  // Its own global (window.NavAid is started afresh by core.js).
   window.NavAidNativeStore = { save, forget, started, collect, SNAPSHOT_KEY, MARKER };
 })();
