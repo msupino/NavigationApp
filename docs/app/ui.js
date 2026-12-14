@@ -6363,8 +6363,8 @@ async function handOverFollowMeLink(link, live) {
     catch (e) { cancelled = !!(e && e.name === 'AbortError'); }
   }
   let copied = false;
-  if (!shared && !cancelled && navigator.clipboard && navigator.clipboard.writeText) {
-    try { await navigator.clipboard.writeText(link); copied = true; } catch (e) { /* denied */ }
+  if (!shared && !cancelled) {
+    try { await navCopyText(link); copied = true; } catch (e) { /* denied */ }
   }
   if (copied && typeof showToast === 'function') {
     // Ground vs air: on the ground the link is real but the map will not move until a fix is

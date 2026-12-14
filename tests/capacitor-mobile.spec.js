@@ -75,6 +75,12 @@ test.describe('Capacitor mobile wrapper', () => {
       '@capacitor-community/bluetooth-le',
       '@capacitor-community/keep-awake',
       '@capacitor-community/screen-brightness',
+      // the same copy on iOS, Android and the web (clipboard.js)
+      '@capacitor/clipboard',
+      // the orientation lock (orientation.js)
+      '@capacitor/screen-orientation',
+      // the keyboard keeps the focused field in view (device-extras.js)
+      '@capacitor/keyboard',
       '@capacitor/app',
       '@capacitor/device',
       '@capacitor/haptics',

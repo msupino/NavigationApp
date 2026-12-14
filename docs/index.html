@@ -1164,6 +1164,16 @@
           <input type="range" id="brightness-range" min="0" max="100" step="5" value="100">
           <span class="slider-val" id="brightness-val"></span>
         </label>
+        <!-- Orientation lock (device-extras.js): a phone on a kneeboard stops flipping between
+             portrait and landscape in turbulence. The installed app only: dimmed in a browser. -->
+        <label class="navtoggle" id="orientation-row">
+          <span data-i18n="tbOrientation"></span>
+          <select id="orientation-lock">
+            <option value="auto" data-i18n="tbOrientationAuto"></option>
+            <option value="portrait" data-i18n="tbOrientationPortrait"></option>
+            <option value="landscape" data-i18n="tbOrientationLandscape"></option>
+          </select>
+        </label>
         <button id="ble-gps-btn" type="button" data-i18n="tbBleGps"></button>
       </div>
     </div>
@@ -1513,6 +1523,7 @@
         'app/wmm.js' + v,
         'data/gist-snapshot.js' + v,
         'app/core.js' + v,
+        'app/clipboard.js' + v,
         'app/save-file.js' + v,
         'app/native-print.js' + v,
         'app/route-graph-shapes.js' + v,
