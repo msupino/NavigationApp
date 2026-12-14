@@ -2322,6 +2322,10 @@ body.theme-light .resize-grip {
    non-wrapping line below it (HDG/GS/WCA/time stay together). */
 .row.wind-fx-row { flex-direction: column; align-items: flex-start; gap: 2px; }
 .row.wind-fx-row .val { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* The ceiling row is phrases, each its own isolate in the page's direction. `plaintext` (the
+   .val default below) takes the direction from the first strong letter OUTSIDE isolates -- here
+   there is none, so Hebrew came out left to right, phrases backwards (reported from a phone). */
+.row .val.airfield-ceiling-val { unicode-bidi: isolate; }
 .row input[type="number"],
 .row input[type="text"],
 .row select {
@@ -5610,6 +5614,18 @@ body.theme-light .hours-toggle { color: #1d6fe0; }
 .hours-section > .insp-frame-head { flex-wrap: wrap; gap: 4px 8px; }
 .hours-now.is-open { color: #4caf50; }
 .hours-now.is-closed { color: #e0a030; }
+/* The field is shut by its published hours: the first thing on the card, and loud. */
+.af-closed-banner {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border-inline-start: 4px solid #e53935;
+  background: rgba(229, 57, 53, .16);
+  color: #ffb4b0;
+  font-weight: 700;
+  line-height: 1.35;
+}
+body.theme-light .af-closed-banner { background: #fdecea; color: #a31515; }
 body.theme-light .hours-now.is-open { color: #1b7a32; }
 body.theme-light .hours-now.is-closed { color: #9a5b00; }
 /* Whether an area is in force right now, beside its printed hours. */

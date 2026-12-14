@@ -3713,6 +3713,15 @@ function appendAirfieldHours(body, af) {
   lbl.onclick = () => { if (!toggle.hidden) setExpanded(!expanded); };
   setExpanded(false);
   body.appendChild(sec);
+  // Closed by the published hours: said at the TOP of the card, where it is read first. The
+  // verdict in the hours frame sits below the coordinates, type and runways, and a pilot opening
+  // the card on a phone saw the weather and the runways of a field that was shut (reported).
+  // "Probably": the AIP hours only -- a NOTAM or the operator can change them either way.
+  const banner = document.createElement('div');
+  banner.className = 'af-closed-banner af-closed-hours';
+  banner.setAttribute('role', 'status');
+  banner.hidden = true;
+  body.insertBefore(banner, body.firstChild);
   const lang = (document.documentElement.lang || '').toLowerCase().startsWith('he') ? 'he' : 'en';
   const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
   const paint = () => {
@@ -3726,6 +3735,7 @@ function appendAirfieldHours(body, af) {
       sec.appendChild(none);
       pill.hidden = true;
       toggle.hidden = true;
+      banner.hidden = true;
       return;
     }
     toggle.hidden = false;
@@ -3750,6 +3760,14 @@ function appendAirfieldHours(body, af) {
     const at = ahead ? new Date(window.lookaheadTarget) : new Date();
     const st = AH.status(af.name, af, at, lookup);
     caveat.hidden = st.state !== 'open';
+    banner.hidden = st.state !== 'closed';
+    if (st.state === 'closed') {
+      const atLocal = ahead ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at) : null;
+      banner.textContent = typeof S.afClosedBanner === 'function'
+        ? S.afClosedBanner(atLocal, st.opens || null, !!st.approx)
+        : (S.afHoursOutside || 'Outside published hours');
+    }
     if (st.state === null) { pill.hidden = true; return; }
     const bits = [];
     if (ahead && typeof S.afHoursAt === 'function') {
