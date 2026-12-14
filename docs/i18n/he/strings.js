@@ -1249,6 +1249,14 @@ window.S = {
   afHoursTitle: 'שעות פעילות',
   afHoursWithin: 'בתוך שעות הפעילות המפורסמות',
   afHoursOutside: 'מחוץ לשעות הפעילות המפורסמות',
+  afClosedWxBanner: function (ft, src, ctr) {
+    return 'כנראה סגור ל-VFR \u2014 בסיס עננים כ-' + ft + ' רגל מעל הקרקע (' + src + '), '
+      + (ctr ? 'מתחת ל-1,500 רגל הנדרשים ב-CTR' : 'מתחת למינימום CVFR');
+  },
+  afClosedBanner: function (at, opens, approx) {
+    return (at ? 'כנראה סגור ב-' + at + ' שעון ישראל' : 'כנראה סגור כעת')
+      + ' \u2014 מחוץ לשעות הפעילות המפורסמות' + (opens ? ' \u00b7 נפתח ' + (approx ? 'בערך ' : '') + 'ב-' + opens : '');
+  },
   afHoursAt: function (t) { return 'ב-' + t + ' שעון ישראל'; },
   afHoursUntil: function (t, approx) { return 'עד ' + (approx ? 'בערך ' : '') + t; },
   afHoursOpens: function (t, approx) { return 'נפתח ' + (approx ? 'בערך ' : '') + 'ב-' + t; },

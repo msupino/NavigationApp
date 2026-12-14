@@ -89,10 +89,10 @@ test('ceiling layer toggle exists, off by default', async ({ page }) => {
 
 // A fake fetch (model: low broken cloud everywhere) and a fake METAR file (one field reporting a
 // high ceiling) -- so we can prove the reported value beats the model at live time, with no network.
-async function seed(page) {
+async function seed(page, base = 3000) {
   await page.evaluate(() => loadAirfields());
   await page.waitForFunction(() => Array.isArray(window.airfields) && airfields.length > 0);
-  await page.evaluate(async () => {
+  await page.evaluate(async (base) => {
     const now = new Date();
     const hr = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours()));
     const iso = hr.toISOString().slice(0, 16);                 // YYYY-MM-DDTHH:00
@@ -103,10 +103,10 @@ async function seed(page) {
         hourly: { time: [iso], temperature_2m: [20], dew_point_2m: [19], cloud_cover_low: [80] },
       })),
     });
-    const fakeWx = async () => ({ stations: { LLHZ: { metar: { clouds: [{ cover: 'BKN', base: 3000 }], obsTime: Math.floor(Date.now() / 1000) } } } });
+    const fakeWx = async () => ({ stations: { LLHZ: { metar: { clouds: [{ cover: 'BKN', base }], obsTime: Math.floor(Date.now() / 1000) } } } });
     await NavAid.afCeiling.fetchCeilings(airfields, { fetch: fakeFetch });
     await NavAid.afCeiling.loadObserved({ loadWxFile: fakeWx });
-  });
+  }, base);
 }
 
 test('reported ceiling beats the model at live; model estimate elsewhere', async ({ page }) => {
@@ -181,4 +181,56 @@ test('flight plan flags a route airfield that may be below CVFR minima', async (
   const txt = await page.locator('#fp-ceiling-finding').innerText();
   expect(txt).toContain('may be below CVFR minima');
   expect(txt.toLowerCase()).toContain('est.');
+});
+
+// Reported from a phone in Hebrew: the row was laid out left to right, so its Hebrew pieces read
+// backwards and the CTR rule -- a Hebrew sentence that opens with "CTR:" -- was taken for an
+// English one, scattering its parentheses ("(AIP ... ENR 1.2)" split across lines). The row now
+// runs in the page's direction, and each phrase is isolated in it.
+test('in Hebrew the ceiling row reads right to left, the CTR rule as a Hebrew sentence', async ({ page }) => {
+  await page.goto('?lang=he&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.afCeiling && typeof showInspector === 'function');
+  await seed(page);
+  await page.evaluate(() => {
+    state.selected = { type: 'airfield', index: airfields.findIndex(a => a.name === 'LLHZ') };
+    showInspector();
+  });
+  const val = page.locator('.airfield-ceiling-val').first();
+  await expect(val).toContainText('CTR');
+  const r = await val.evaluate((el) => {
+    const pieces = [...el.querySelectorAll('bdi')];
+    const rule = pieces.find(b => b.textContent.startsWith('CTR'));
+    return {
+      row: getComputedStyle(el).direction,
+      rule: getComputedStyle(rule).direction,
+      first: pieces[0].getBoundingClientRect().right,
+      second: pieces[1].getBoundingClientRect().right,
+      sameLine: Math.abs(pieces[0].getBoundingClientRect().top - pieces[1].getBoundingClientRect().top) < 4,
+    };
+  });
+  expect(r.row).toBe('rtl');
+  expect(r.rule, 'the CTR rule is a Hebrew sentence').toBe('rtl');
+  // The ceiling figure comes first, so in Hebrew it is the rightmost piece.
+  if (r.sameLine) expect(r.first).toBeGreaterThan(r.second);
+});
+
+// Reported with the same screenshot: "there should be a significant indicator that the field is
+// probably closed". A ceiling below the VFR minimum is said at the top of the card, not only on
+// the third line of the ceiling row; a workable ceiling adds nothing there.
+test('below the VFR ceiling minimum, the top of the card says the field is probably closed', async ({ page }) => {
+  await boot(page);
+  await page.waitForFunction(() => typeof showInspector === 'function');
+  await seed(page, 1000);
+  const openHz = () => page.evaluate(() => {
+    state.selected = { type: 'airfield', index: airfields.findIndex(a => a.name === 'LLHZ') };
+    showInspector();
+  });
+  await openHz();
+  const banner = page.locator('#insp-body .af-closed-wx');
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveText('Probably closed to VFR \u2014 ceiling ~1,000 ft AGL (reported), below the 1,500 ft a control zone needs');
+  expect(await page.evaluate(() => document.querySelector('#insp-body').firstElementChild.classList.contains('af-closed-banner'))).toBe(true);
+  await seed(page, 3000);
+  await openHz();
+  await expect(page.locator('#insp-body .af-closed-wx')).toBeHidden();
 });

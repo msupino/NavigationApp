@@ -198,7 +198,10 @@ test('the Hebrew clock line keeps its pieces apart', async ({ page }) => {
   const got = await page.evaluate(() => {
     const sub = document.querySelector('.deck-strip-sub');
     return {
-      pieces: Array.from(sub.querySelectorAll('bdi')).map(b => b.textContent),
+      // The source of each piece: a narrow strip may show it shortened (seconds, "+2h", today's
+      // date dropped -- deck-strip-clock-fits.spec.js), never mixed with the other.
+      pieces: Array.from(sub.querySelectorAll('bdi')).map(b => b.dataset.full || b.textContent),
+      shown: Array.from(sub.querySelectorAll('bdi')).map(b => b.textContent),
       zulu: (document.getElementById('zulu-clock').textContent || '').trim(),
       read: (document.getElementById('map-time-read').textContent || '').trim(),
     };
@@ -206,6 +209,7 @@ test('the Hebrew clock line keeps its pieces apart', async ({ page }) => {
   // Each source lands in one isolate, intact -- not merged into a single run.
   expect(got.pieces).toEqual([got.zulu, got.read]);
   expect(got.pieces[1]).toContain('+2');
+  expect(got.shown[1]).toMatch(/\d\d:\d\dZ/);
 });
 
 // Reported from the phone: the flight plan is a bit hidden by the top bar. A modal centres

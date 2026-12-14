@@ -280,10 +280,23 @@
     lbl.textContent = S.afCeilingRow || 'Ceiling';
     const val = document.createElement('span');
     val.className = 'val airfield-ceiling-val';
-    val.dir = 'ltr';
+    // The page's direction, not a forced LTR: in Hebrew a forced-LTR row read its phrases
+    // backwards and took the CTR rule -- a Hebrew sentence that opens with "CTR:" -- for an
+    // English one, scattering its parentheses across the lines (reported from a phone). Each
+    // phrase is an isolate in that same direction; the Latin runs inside order themselves.
+    const pageDir = getComputedStyle(document.documentElement).direction === 'rtl' ? 'rtl' : 'ltr';
     row.appendChild(lbl);
     row.appendChild(val);
     body.appendChild(row);
+    // Below the VFR minimum: said at the TOP of the card as well, as the hours banner does. A
+    // pilot opening Herzliya on a phone saw its runways and a satellite photo first, and the red
+    // verdict only on the third line of a row further down (reported: "there should be a
+    // significant indicator that the field is probably closed").
+    const banner = document.createElement('div');
+    banner.className = 'af-closed-banner af-closed-wx';
+    banner.setAttribute('role', 'status');
+    banner.hidden = true;
+    body.insertBefore(banner, body.firstChild);
 
     const fmtFt = (n) => Math.round(n / 100) * 100;
     const lookColor = (k) => (typeof tune === 'function' ? tune({
@@ -297,6 +310,7 @@
 
     const render = () => {
       val.textContent = '';
+      banner.hidden = true;
       // The inspector can outlive its airfield (switched away while the fetch was out); a stale
       // async render just writes to a row no longer in the document -- guarded here, harmless.
       if (!row.isConnected) return;
@@ -305,6 +319,7 @@
       const inCtr = fieldHasCtr(af);
       const add = (text, cls) => {
         const bdi = document.createElement('bdi');
+        bdi.dir = pageDir;
         if (cls) bdi.className = cls;
         bdi.textContent = text;
         val.appendChild(bdi);
@@ -323,10 +338,15 @@
       }
       sep();
       const el = document.createElement('bdi');
+      el.dir = pageDir;
       el.textContent = lookWord(kind);
       const col = lookColor(kind);
       if (col) { el.style.color = col; el.style.fontWeight = '600'; }
       val.appendChild(el);
+      if (kind === 'below' && !res.noCeiling && typeof S.afClosedWxBanner === 'function') {
+        banner.textContent = S.afClosedWxBanner(fmtFt(res.ceilingFtAgl).toLocaleString('en-US'), src, inCtr);
+        banner.hidden = false;
+      }
     };
 
     render();
