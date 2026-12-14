@@ -1164,6 +1164,16 @@
           <input type="range" id="brightness-range" min="0" max="100" step="5" value="100">
           <span class="slider-val" id="brightness-val"></span>
         </label>
+        <!-- Orientation lock (device-extras.js): a phone on a kneeboard stops flipping between
+             portrait and landscape in turbulence. The installed app only: dimmed in a browser. -->
+        <label class="navtoggle" id="orientation-row">
+          <span data-i18n="tbOrientation"></span>
+          <select id="orientation-lock">
+            <option value="auto" data-i18n="tbOrientationAuto"></option>
+            <option value="portrait" data-i18n="tbOrientationPortrait"></option>
+            <option value="landscape" data-i18n="tbOrientationLandscape"></option>
+          </select>
+        </label>
         <button id="ble-gps-btn" type="button" data-i18n="tbBleGps"></button>
       </div>
     </div>
@@ -1569,6 +1579,12 @@
         'app/wear.js' + v,
         'app/geo-import.js' + v,
         'app/file-open.js' + v,
+        'app/clipboard.js' + v,
+        'app/orientation-keyboard.js' + v,
+        'app/live-activity.js' + v,
+        // The installed app's native copy of the pilot's data. Second phase, off the critical
+        // path: a wiped web storage is put back and the app reloads, so it need not run first.
+        'app/native-store.js' + v,
         'app/tour.js' + v,
         'app/atc-radio.js' + v,
         'app/ota.js' + v

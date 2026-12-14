@@ -81,9 +81,13 @@ export function remoteConfig() {
         '@capgo/capacitor-social-login',
         '@capgo/capacitor-updater',
         '@capacitor/network',
+        '@capacitor/preferences',
         '@capacitor-community/bluetooth-le',
         '@capacitor-community/keep-awake',
         '@capacitor-community/screen-brightness',
+        '@capacitor/clipboard',
+        '@capacitor/screen-orientation',
+        '@capacitor/keyboard',
         '@capacitor/app',
         '@capacitor/device',
         '@capacitor/haptics',
@@ -102,6 +106,7 @@ export function remoteConfig() {
     plugins: {
       CapacitorUpdater: { autoUpdate: false, resetWhenUpdate: true, statsUrl: '' },
       SocialLogin: SOCIAL_LOGIN,
+      Keyboard: KEYBOARD,
     },
     server: { url: REMOTE_URL, androidScheme: 'https' },
   };
@@ -113,6 +118,10 @@ export function remoteConfig() {
 // (a property in the app's gradle.properties is overridden by it), so this is the switch.
 // Apple and X stay as they were: they bring no SDK of their own.
 const SOCIAL_LOGIN = { providers: { google: true, facebook: false, apple: true, twitter: true } };
+
+// The keyboard slides over the page instead of shrinking it (the map would redraw on every
+// keystroke); docs/app/orientation-keyboard.js scrolls the field being typed in above it.
+const KEYBOARD = { resize: 'none', resizeOnFullScreen: true };
 
 export function embeddedConfig() {
   const config = remoteConfig();
@@ -139,6 +148,7 @@ export function embeddedConfig() {
       resetWhenUpdate: true,
       statsUrl: '',
     },
+    Keyboard: KEYBOARD,
   };
   delete config.server.url;
   return config;

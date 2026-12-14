@@ -71,10 +71,18 @@ test.describe('Capacitor mobile wrapper', () => {
       // to spend a pilot's data plan on -- navigator.connection does not exist in WKWebView.
       '@capgo/capacitor-updater',
       '@capacitor/network',
+      // The installed app's native copy of the pilot's data (native-store.js).
+      '@capacitor/preferences',
       // The rest of the Android app's plugins, so the iOS app does what it does.
       '@capacitor-community/bluetooth-le',
       '@capacitor-community/keep-awake',
       '@capacitor-community/screen-brightness',
+      // the same copy on iOS, Android and the web (clipboard.js)
+      '@capacitor/clipboard',
+      // the orientation lock (orientation.js)
+      '@capacitor/screen-orientation',
+      // the keyboard keeps the focused field in view (device-extras.js)
+      '@capacitor/keyboard',
       '@capacitor/app',
       '@capacitor/device',
       '@capacitor/haptics',
