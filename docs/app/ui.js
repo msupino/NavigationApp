@@ -6197,7 +6197,7 @@ refreshRouteFileRows();
 document.getElementById('file').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
-  if (/\.gpx$/i.test(f.name)) loadGpx(f);
+  if (/\.(gpx|kml|kmz)$/i.test(f.name)) importGeoFile(f);
   else if (/\.pln$/i.test(f.name)) loadPln(f);
   else load(f);
   e.target.value = '';

@@ -968,7 +968,7 @@
         </label>
         <button id="follow-me-new" type="button" hidden
                 data-i18n="tbFollowMeNewLink" data-i18n-title="tbFollowMeNewLinkTitle"></button>
-        <input type="file" id="file" accept="application/json,.json,.gpx,application/gpx+xml,.pln,application/xml" hidden>
+        <input type="file" id="file" accept="application/json,.json,.gpx,application/gpx+xml,.kml,application/vnd.google-earth.kml+xml,.kmz,application/vnd.google-earth.kmz,.pln,application/xml" hidden>
         <!-- Wiping every saved route + setting now lives in Settings > Storage, as the
              marked last-resort below the safe cache clear (showStorageModal), so it is not
              a stray danger button beside the everyday export/import actions. -->
@@ -1567,6 +1567,8 @@
         'app/gdl90.js' + v,
         'app/ble-gps.js' + v,
         'app/wear.js' + v,
+        'app/geo-import.js' + v,
+        'app/file-open.js' + v,
         'app/tour.js' + v,
         'app/atc-radio.js' + v,
         'app/ota.js' + v
