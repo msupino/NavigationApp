@@ -1,0 +1,62 @@
+From 34f8aff22456f05f49620a3f0afea374de9c5846 Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Mon, 14 Dec 2026 14:58:39 +0000
+Subject: [PATCH] Features: import GPX, KML and KMZ routes and tracks, and Open
+ in NavAid
+
+---
+ Features-he.md | 6 ++++--
+ Features.md    | 6 ++++--
+ 2 files changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index cbc81e5..adbfc32 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -20,7 +20,7 @@
+ | **תכנית טיסה** | פותח את טבלת תכנית הטיסה (+ייצוא CSV) — ראו [תוכנית טיסה](Flight-Plan-he) |
+ | **דפיות** | **תבניות מסלול**, טופס תכנון טיסה, מציג מפות גישה לשדות, **מפות SIGWX**, **מפות רוח/טמפ׳**, רשימות **SIGMET** ו-**AIRMET**, בדיקת מסלול, **רשימת NOTAM**, **בועות LSA** (גובה נמוך), **CVFR לא מקוון** |
+ | **שכבות נוספות** | **הצג NOTAM** (+ ציר זמן), **הצג AIRMET**, **הצג SIGMET**, רוח, **הצג רוח/טמפ׳** (PWX), **הצג SIGWX**, **תרשימי שדה** (כולל **תרשים שדה** מנספח א׳), מפת IFR, תעבורה, טייסי NavAid, פני השטח, מרחבי אוויר, **הצג בועות LSA** (גובה נמוך) — ראו [שכבות נוספות](Extra-Layers-he) |
+-| **ייצוא/ייבוא** | ייצוא/ייבוא JSON / GPX / PLN, ✈️ Google Earth, 🔗 שיתוף קישור, **מסלולים שמורים** (+ **סנכרון Google Drive**) |
++| **ייצוא/ייבוא** | ייצוא JSON / GPX / PLN, ייבוא JSON / GPX / KML / KMZ / PLN, ✈️ Google Earth, 🔗 שיתוף קישור, **מסלולים שמורים** (+ **סנכרון Google Drive**) |
+ | **הדפסה** | מסגרת עמוד A3 / A4 + מתג כיוון ▭/▯ + שמירת PNG |
+ | **הגדרות** | שפה, **מצב תצוגה (בהיר כברירת מחדל, או כהה)**, מהירות ברירת מחדל, נטייה מגנטית, יחידת לחץ, גובה לפי (GPS / ברומטר + QNH), הקלטה אוטומטית עם מיקום, חלונית בזמן הצגת מיקום, טבלת ברירות תדר, טבלת זוגות גובה, הסיור, בהירות מסך ו-GPS בבלוטות׳ (אפליקציה), גרסת האפליקציה |
+ | **GPS** | ⏺ **הקלטה** / ⏹ עצור, 📍 **מיקום** (בטלפון — לשוניות בסרגל התחתון) — ראו [הקלטת מסלול GPS](GPS-Track-Recording-he) |
+@@ -221,7 +221,9 @@
+ בקטע **📤 Export**:
+ 
+ - **⬇ Export** — תפריט נפתח לפורמט: **JSON** (מסלול NavAid מלא + הערות), **GPX** (נקודות מסלול), או **PLN** (תוכנית טיסה MSFS / FSX). שם הקובץ עם חותמת זמן.
+-- **⬆ Import** — טעינת **JSON / GPX / PLN**. בדיקת סכמה קפדנית דוחה קלט פגום עם שגיאת נתיב-שדה; גודל קובץ מוגבל ל-2 MB לפני הפענוח. ‎.pln מנותח מקואורדינטות DMS של <span dir="ltr"><code>WorldPosition</code></span>.
++- **⬆ Import** — טעינת **JSON / GPX / KML / KMZ / PLN**. בדיקת סכמה קפדנית דוחה קלט פגום עם שגיאת נתיב-שדה; גודל קובץ מוגבל ל-2 MB לפני הפענוח (5 MB ל-GPX / KML / KMZ). ‎.pln מנותח מקואורדינטות DMS של <span dir="ltr"><code>WorldPosition</code></span>.
++  - **GPX / KML / KMZ מאפליקציות אחרות:** מסלול (מסלול או נקודות GPX, נקודות KML, קו KML קצר) נטען כמסלול, וכל נקודה במרחק עד 0.25 מ"י משדה תעופה או מנקודת דיווח מקבלת את המיקום והשם המפורסמים שלה. מסלול טיסה מוקלט (track של GPX, ‏<span dir="ltr"><code>gx:Track</code></span> של KML, קו KML ארוך) נשמר ב**מסלולים שמורים** ומוצג כמו הקלטת טיסה. קובץ שיש בו את שניהם פותח את המסלול ושומר את מסלול הטיסה.
++  - **באפליקציה:** <span dir="ltr">Open in NavAid</span> (iPhone) / <span dir="ltr">Open with NavAid</span> (Android) מ-Files, Drive, דואר או אפליקציה אחרת פותח את הקובץ באותה דרך.
+ - **🔗 Share** — מעתיק קישור עצמאי של המסלול הנוכחי ללוח. עד 64 נקודות.
+ - **✈️ Open route in Google Earth** — סיור KML (<span dir="ltr"><code>gx:Tour</code></span>) הטס במסלול בגבהים מתוך תוכנית הטיסה. ראו [Google Earth](Google-Earth-he).
+ - **⬇ Save PNG** (קטע Print) — מפת A3 / A4 ממוסגרת + מסלול כ-PNG ברזולוציה גבוהה. כיוון נבחר דרך מתג ▭/▯.
+diff --git a/Features.md b/Features.md
+index d414123..a82ab72 100644
+--- a/Features.md
++++ b/Features.md
+@@ -18,7 +18,7 @@ The toolbar (a menu bar on a computer, the deck's Menu sheet on a phone) is grou
+ | **Flight plan** | Opens the flight plan table (+ CSV export) — see [Flight Plan](Flight-Plan) |
+ | **Charts** | **Route templates**, flight planning form, airport approach charts viewer, **SIGWX charts**, **wind/temp charts**, **SIGMET** and **AIRMET** lists, route check, **NOTAM list**, **LSA bubbles** (Low Alt), **offline CVFR** |
+ | **Extra layers** | **Show NOTAMs** (areas/lines/badges, decoded text, timeline), **Show AIRMETs**, **Show SIGMETs**, wind effect + field, **Show wind/temp** (PWX, FL030–FL180), **Show SIGWX**, **airfield plates** (incl. the **aerodrome chart**), IFR chart, traffic, NavAid pilots, terrain, airspace, **Show LSA bubbles** (Low Alt) — see [Extra layers](Extra-Layers) |
+-| **Export/import** | Export / import JSON / GPX / PLN, ✈️ Google Earth, 🔗 share link, **Saved routes** (+ **Google Drive sync**) |
++| **Export/import** | Export JSON / GPX / PLN, import JSON / GPX / KML / KMZ / PLN, ✈️ Google Earth, 🔗 share link, **Saved routes** (+ **Google Drive sync**) |
+ | **Print** | A3 / A4 page frame + ▭/▯ orientation toggle + Save PNG |
+ | **Settings** | Language, **theme (light by default, or dark)**, default speed, magnetic variation, pressure unit, altitude from (GPS / barometer + QNH), record automatically with location, panel while showing position, frequency-defaults table, altitude-pairs table, the tour, screen brightness and Bluetooth GPS (APK), app version |
+ | **Simulator** (✈) | Footer ✈ icon → panel: live aircraft from SimConnect bridge, heading-rotated icon, **Connect / Follow / Center** — see [Simulator Connect](Simulator-Connect) |
+@@ -229,7 +229,9 @@ The **🧭 Alt pairs** button in the Charts section opens a searchable table of
+ Live in the **📤 Export** section:
+ 
+ - **⬇ Export** — a format dropdown: **JSON** (full route + notes), **GPX** (route points), or **PLN** (MSFS / FSX flight plan). The dropdown resets to its placeholder after firing. Filename is timestamped.
+-- **⬆ Import** — load a route from **JSON / GPX / PLN**. Strict schema check rejects malformed input with a field-path error; file size is capped at 2 MB before parsing. `.pln` is parsed from each `ATCWaypoint`'s DMS `WorldPosition`.
++- **⬆ Import** — load a route from **JSON / GPX / KML / KMZ / PLN**. Strict schema check rejects malformed input with a field-path error; file size is capped at 2 MB before parsing (5 MB for GPX / KML / KMZ). `.pln` is parsed from each `ATCWaypoint`'s DMS `WorldPosition`.
++  - **GPX / KML / KMZ from other apps:** a route (GPX route or waypoints, KML points, a short KML line) becomes the route, and each point within 0.25 NM of an airfield or reporting point takes that point's published position and name. A track (GPX track, KML `gx:Track`, a long KML line) is saved to **Saved routes** and shown like a recorded flight. A file with both opens the route and keeps the track.
++  - **In the app:** *Open in NavAid* (iPhone) / *Open with NavAid* (Android) from Files, Drive, mail or another app opens the file the same way.
+ - **🔗 Share** — copies a self-contained URL of the current route to the clipboard. Polyline-encoded coords + base64url names, fits up to 64 waypoints. Recipient pastes the link, NavAid opens with the same route. Toast confirmation (no popup).
+ - **✈️ Open route in Google Earth** — KML tour (`gx:Tour`) flying the route at the per-leg altitudes from your flight plan; the route line and waypoints are clamped to the ground. See [Google Earth](Google-Earth).
+ - **⬇ Save PNG** (Print section) — A3 / A4 framed map + route as a high-resolution PNG. Orientation picked via the inline ▭/▯ toggle next to A3/A4 (default portrait, persisted). Map opacity is honored, airfields/nav-waypoints are included when enabled, map interaction is locked during export, and chart tiles outside coverage are skipped silently. Chart export tiles come from the CORS-enabled `navaid-tiles.supino.org` mirror; OSM and Esri support CORS directly.
+-- 
+2.43.0
+

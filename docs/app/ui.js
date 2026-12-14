@@ -6197,7 +6197,7 @@ refreshRouteFileRows();
 document.getElementById('file').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
-  if (/\.gpx$/i.test(f.name)) loadGpx(f);
+  if (/\.(gpx|kml|kmz)$/i.test(f.name)) importGeoFile(f);
   else if (/\.pln$/i.test(f.name)) loadPln(f);
   else load(f);
   e.target.value = '';
@@ -6363,8 +6363,8 @@ async function handOverFollowMeLink(link, live) {
     catch (e) { cancelled = !!(e && e.name === 'AbortError'); }
   }
   let copied = false;
-  if (!shared && !cancelled && navigator.clipboard && navigator.clipboard.writeText) {
-    try { await navigator.clipboard.writeText(link); copied = true; } catch (e) { /* denied */ }
+  if (!shared && !cancelled) {
+    try { await navCopyText(link); copied = true; } catch (e) { /* denied */ }
   }
   if (copied && typeof showToast === 'function') {
     // Ground vs air: on the ground the link is real but the map will not move until a fix is
@@ -12174,6 +12174,8 @@ async function navClearLocalStore() {
     Object.keys(sessionStorage).filter(k => k.indexOf('navaid.') === 0)
       .forEach(k => sessionStorage.removeItem(k));
   } catch (e) { /* storage unavailable */ }
+  // The installed app's native copy goes too, or the next launch would put it all back.
+  try { if (window.NavAidNativeStore) await window.NavAidNativeStore.forget(); } catch (e) { /* gone */ }
   location.reload();
   return true;
 }

@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B17E0A00000000000000000A /* NavAidActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000001 /* NavAidActivityAttributes.swift */; };
+		B17E0A00000000000000000B /* NavAidActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000001 /* NavAidActivityAttributes.swift */; };
+		B17E0A00000000000000000C /* NavAidWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000003 /* NavAidWidgetsBundle.swift */; };
+		B17E0A00000000000000000D /* NavAidLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000004 /* NavAidLiveActivity.swift */; };
+		B17E0A00000000000000000E /* NavAidWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000006 /* NavAidWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA2288000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA2288000000000000000002 /* PrivacyInfo.xcprivacy */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
@@ -23,6 +28,11 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B17E0A000000000000000001 /* NavAidActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAidActivityAttributes.swift; sourceTree = "<group>"; };
+		B17E0A000000000000000003 /* NavAidWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAidWidgetsBundle.swift; sourceTree = "<group>"; };
+		B17E0A000000000000000004 /* NavAidLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAidLiveActivity.swift; sourceTree = "<group>"; };
+		B17E0A000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B17E0A000000000000000006 /* NavAidWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NavAidWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA2288000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -41,6 +51,17 @@
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		B17E0A00000000000000001B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B17E0A00000000000000000E /* NavAidWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A7C0DE00000000000000000F /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -55,6 +76,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
+		B17E0A00000000000000001C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B17E0A000000000000000014;
+			remoteInfo = NavAidWidgets;
+		};
 		A7C0DE000000000000000015 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
@@ -65,6 +93,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		B17E0A000000000000000019 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3011FED79650016851F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -84,12 +119,32 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B17E0A000000000000000007 /* NavAidWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				B17E0A000000000000000003 /* NavAidWidgetsBundle.swift */,
+				B17E0A000000000000000004 /* NavAidLiveActivity.swift */,
+				B17E0A000000000000000005 /* Info.plist */,
+			);
+			path = NavAidWidgets;
+			sourceTree = "<group>";
+		};
+		B17E0A000000000000000008 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B17E0A000000000000000001 /* NavAidActivityAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				A7C0DE000000000000000005 /* NavAidWatch */,
+				B17E0A000000000000000007 /* NavAidWidgets */,
+				B17E0A000000000000000008 /* Shared */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -99,6 +154,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				A7C0DE000000000000000004 /* NavAidWatch.app */,
+				B17E0A000000000000000006 /* NavAidWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -132,6 +188,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B17E0A000000000000000014 /* NavAidWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B17E0A000000000000000015 /* Build configuration list for PBXNativeTarget "NavAidWidgets" */;
+			buildPhases = (
+				B17E0A000000000000000018 /* Sources */,
+				B17E0A000000000000000019 /* Frameworks */,
+				B17E0A00000000000000001A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NavAidWidgets;
+			productName = NavAidWidgets;
+			productReference = B17E0A000000000000000006 /* NavAidWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		504EC3031FED79650016851F /* App */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
@@ -140,11 +213,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				A7C0DE00000000000000000F /* Embed Watch Content */,
+				B17E0A00000000000000001B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				A7C0DE000000000000000014 /* PBXTargetDependency */,
+				B17E0A00000000000000001D /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -192,6 +267,10 @@
 						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
+					B17E0A000000000000000014 = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
@@ -213,11 +292,19 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				A7C0DE000000000000000010 /* NavAidWatch */,
+				B17E0A000000000000000014 /* NavAidWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		B17E0A00000000000000001A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3021FED79650016851F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -243,11 +330,22 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		B17E0A000000000000000018 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B17E0A00000000000000000B /* NavAidActivityAttributes.swift in Sources */,
+				B17E0A00000000000000000C /* NavAidWidgetsBundle.swift in Sources */,
+				B17E0A00000000000000000D /* NavAidLiveActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				B17E0A00000000000000000A /* NavAidActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +360,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		B17E0A00000000000000001D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B17E0A000000000000000014 /* NavAidWidgets */;
+			targetProxy = B17E0A00000000000000001C /* PBXContainerItemProxy */;
+		};
 		A7C0DE000000000000000014 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A7C0DE000000000000000010 /* NavAidWatch */;
@@ -289,6 +392,58 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		B17E0A000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NavAidWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = NavAid;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.32;
+				PRODUCT_BUNDLE_IDENTIFIER = org.supino.navaid.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B17E0A000000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NavAidWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = NavAid;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.32;
+				PRODUCT_BUNDLE_IDENTIFIER = org.supino.navaid.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
@@ -503,6 +658,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		B17E0A000000000000000015 /* Build configuration list for PBXNativeTarget "NavAidWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B17E0A000000000000000016 /* Debug */,
+				B17E0A000000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
