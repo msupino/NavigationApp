@@ -146,6 +146,35 @@
     tr.append(th, td);
     tbody.appendChild(tr);
   }
+  // A small attitude indicator from the receiver's AHRS: the horizon turns with the bank and moves
+  // with the pitch (2 px a degree) behind a fixed aircraft symbol. A cross-check, not an
+  // instrument to fly by -- the caption says so.
+  function attitudeSvg(roll, pitch) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const wrap = document.createElement('figure');
+    wrap.className = 'gps-status-attitude';
+    const svg = el('svg', { viewBox: '-50 -50 100 100', width: '96', height: '96', role: 'img',
+      'aria-label': str('gpsStatusAttitude', 'Attitude (AHRS)') });
+    const clip = el('clipPath', { id: 'gps-att-clip' });
+    clip.appendChild(el('circle', { cx: 0, cy: 0, r: 46 }));
+    svg.appendChild(clip);
+    const g = el('g', { 'clip-path': 'url(#gps-att-clip)' });
+    const p = Math.max(-30, Math.min(30, pitch || 0)) * 2;
+    const horizon = el('g', { transform: 'rotate(' + (-(roll || 0)) + ') translate(0 ' + p + ')' });
+    horizon.appendChild(el('rect', { x: -150, y: -150, width: 300, height: 150, class: 'att-sky' }));
+    horizon.appendChild(el('rect', { x: -150, y: 0, width: 300, height: 150, class: 'att-ground' }));
+    horizon.appendChild(el('line', { x1: -150, y1: 0, x2: 150, y2: 0, class: 'att-line' }));
+    for (const d of [-20, -10, 10, 20]) horizon.appendChild(el('line', { x1: -8, y1: -d * 2, x2: 8, y2: -d * 2, class: 'att-tick' }));
+    g.appendChild(horizon);
+    svg.appendChild(g);
+    svg.appendChild(el('circle', { cx: 0, cy: 0, r: 46, class: 'att-rim' }));
+    svg.appendChild(el('path', { d: 'M-26 0h16l4 5 4-5h16', class: 'att-plane' }));
+    const cap = document.createElement('figcaption');
+    cap.textContent = str('gpsStatusAttitudeNote', 'From the receiver’s AHRS: a cross-check, not an instrument to fly by.');
+    wrap.append(svg, cap);
+    return wrap;
+  }
   function fillDetail() {
     const body = detail.body;
     body.replaceChildren();
@@ -203,8 +232,30 @@
       if (Number.isFinite(baro.vsFpm)) parts.push((baro.vsFpm >= 0 ? '+' : '\u2212') + Math.abs(Math.round(baro.vsFpm / 10) * 10) + ' fpm');
       row(tb, str('gpsStatusBaro', 'Barometer'), parts);
     }
+    // A Wi-Fi ADS-B / AHRS receiver (gdl90.js): Stratux, Sentry, GDL 52, Dynon and the like.
+    const rx = window.NavAid && NavAid.gdl90 && typeof NavAid.gdl90.status === 'function' ? NavAid.gdl90.status() : null;
+    if (rx) {
+      const parts = [rx.device || str('gpsStatusReceiverUnnamed', 'ADS-B receiver')];
+      parts.push(rx.gps ? str('gpsStatusReceiverGps', 'GPS fix') : str('gpsStatusReceiverNoGps', 'no GPS fix'));
+      parts.push(typeof S.gpsStatusTraffic === 'function' ? S.gpsStatusTraffic(rx.traffic) : rx.traffic + ' traffic');
+      if (Number.isFinite(rx.geoAltFt)) parts.push(typeof S.gpsStatusGeoAlt === 'function' ? S.gpsStatusGeoAlt(rx.geoAltFt.toLocaleString('en-US')) : 'GPS alt ' + rx.geoAltFt.toLocaleString('en-US') + ' ft');
+      row(tb, str('gpsStatusReceiver', 'ADS-B receiver'), parts);
+      if (rx.ahrs) {
+        const a = rx.ahrs;
+        const att = [];
+        const bank = Math.round(a.roll);
+        att.push(bank === 0 ? str('gpsStatusWingsLevel', 'wings level')
+          : (typeof S.gpsStatusBank === 'function' ? S.gpsStatusBank(Math.abs(bank), bank < 0) : 'bank ' + Math.abs(bank) + '\u00b0 ' + (bank < 0 ? 'L' : 'R')));
+        const p = Math.round(a.pitch);
+        att.push((typeof S.gpsStatusPitch === 'function' ? S.gpsStatusPitch(p) : 'pitch ' + (p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p) + '\u00b0'));
+        if (Number.isFinite(a.hdg)) att.push(String(Math.round(a.hdg) % 360).padStart(3, '0') + '\u00b0' + (a.hdgMag ? 'M' : 'T'));
+        if (Number.isFinite(a.g)) att.push(a.g.toFixed(1) + ' G');
+        row(tb, str('gpsStatusAttitude', 'Attitude (AHRS)'), att);
+      }
+    }
     tbl.appendChild(tb);
     body.appendChild(tbl);
+    if (rx && rx.ahrs) body.appendChild(attitudeSvg(rx.ahrs.roll, rx.ahrs.pitch));
     if (!gnss) {
       // Why there are no satellites: in a browser that is all there is; in the app, the reason.
       const note = {

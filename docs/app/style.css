@@ -6347,6 +6347,15 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
   cursor: pointer;
 }
 #search-help:hover, #search-help[aria-expanded="true"] { background: #443f3f; color: #fff; }
+/* The receiver's attitude (gps-status.js): instrument colours, the same in both themes. */
+.gps-status-attitude { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
+.gps-status-attitude svg { flex: 0 0 auto; }
+.gps-status-attitude figcaption { font-size: 11px; line-height: 1.35; opacity: 0.75; }
+.gps-status-attitude .att-sky { fill: #3b82c4; }
+.gps-status-attitude .att-ground { fill: #8a5a2b; }
+.gps-status-attitude .att-line, .gps-status-attitude .att-tick { stroke: #fff; stroke-width: 1.5; }
+.gps-status-attitude .att-rim { fill: none; stroke: #222; stroke-width: 3; }
+.gps-status-attitude .att-plane { fill: none; stroke: #ffcc00; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 #search-examples {
   flex-basis: 100%;
   max-height: 60vh;
