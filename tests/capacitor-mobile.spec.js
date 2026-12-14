@@ -77,6 +77,8 @@ test.describe('Capacitor mobile wrapper', () => {
       // New NOTAMs on the route, as a count on the app icon (notam-badge.js).
       '@capawesome/capacitor-badge',
       '@capacitor-community/bluetooth-le',
+      // Speak the route into the waypoint search (speech-input.js).
+      '@capacitor-community/speech-recognition',
       '@capacitor-community/keep-awake',
       '@capacitor-community/screen-brightness',
       // the same copy on iOS, Android and the web (clipboard.js)

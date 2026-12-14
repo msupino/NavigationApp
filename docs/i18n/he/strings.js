@@ -70,6 +70,9 @@ window.S = {
   reportingMandatory: '📍 דיווח חובה',
   reportingOnRequest: '📍 דיווח לפי דרישה',
   tbSearchPlaceholder: 'חפש ציון ניווטי',
+  searchMicTitle: 'אמרו את המסלול: “lima lima hotel zulu, bazra”, או תדר. בדקו ואז הקישו Enter',
+  searchMicUnavailable: 'קלט קולי אינו זמין במכשיר הזה',
+  searchMicNothing: 'לא נשמע דבר. נסו שוב, או הקלידו.',
   tbSearchHint: 'טיפ: הקלד קודים מופרדים ברווח (למשל \u2066LLHZ\u00a0BAZRA\u00a0DEROR\u00a0SHARO\u00a0HADRA\u2069) ולחץ \u2066Enter\u2069 לבניית מסלול.',
   errSearchUnknown: function(t) { return 'ציון ניווט לא מוכר: ' + t; },
   // \u2068..\u2069 isolate the code and the chart names: Latin runs ("ABIMI", "נתיבי ATS,")

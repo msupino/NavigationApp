@@ -84,6 +84,7 @@ export function remoteConfig() {
         '@capacitor/preferences',
         '@capawesome/capacitor-badge',
         '@capacitor-community/bluetooth-le',
+        '@capacitor-community/speech-recognition',
         '@capacitor-community/keep-awake',
         '@capacitor-community/screen-brightness',
         '@capacitor/clipboard',
