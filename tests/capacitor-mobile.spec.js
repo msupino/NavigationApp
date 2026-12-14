@@ -74,6 +74,8 @@ test.describe('Capacitor mobile wrapper', () => {
       // The installed app's native copy of the pilot's data (native-store.js).
       '@capacitor/preferences',
       // The rest of the Android app's plugins, so the iOS app does what it does.
+      // New NOTAMs on the route, as a count on the app icon (notam-badge.js).
+      '@capawesome/capacitor-badge',
       '@capacitor-community/bluetooth-le',
       '@capacitor-community/keep-awake',
       '@capacitor-community/screen-brightness',
