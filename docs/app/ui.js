@@ -12173,6 +12173,8 @@ async function navClearLocalStore() {
     Object.keys(sessionStorage).filter(k => k.indexOf('navaid.') === 0)
       .forEach(k => sessionStorage.removeItem(k));
   } catch (e) { /* storage unavailable */ }
+  // The installed app's native copy goes too, or the next launch would put it all back.
+  try { if (window.NavAidNativeStore) await window.NavAidNativeStore.forget(); } catch (e) { /* gone */ }
   location.reload();
   return true;
 }
