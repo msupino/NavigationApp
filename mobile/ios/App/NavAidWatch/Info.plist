@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>NavAid</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>To show your position on the map when the iPhone sends none.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>

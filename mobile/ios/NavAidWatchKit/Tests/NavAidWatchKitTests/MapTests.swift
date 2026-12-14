@@ -227,6 +227,30 @@ final class MapSubjectTests: XCTestCase {
         XCTAssertNil(mapSubject(live: nil, lastKnown: nil, route: nil, pan: nil))
     }
 
+    // The phone first, then the watch's own GPS (track-up, with an aircraft), then browsing.
+    func testThenTheWatchsOwnGps() {
+        let own = OwnFix(lat: 31.0, lng: 34.0, trkTrue: 10, gs: 50, alt: 900, at: 0)
+        XCTAssertEqual(mapSubject(live: nav, own: own, lastKnown: nil, route: route, pan: nil)?.lat, 32.2)
+        let s = mapSubject(live: nil, own: own, lastKnown: nav, route: route, pan: nil)
+        XCTAssertEqual(s?.lat, 31.0); XCTAssertEqual(s?.trackTrue, 10); XCTAssertEqual(s?.ownship, true)
+    }
+
+    // From CoreLocation's units: a track only when moving (a standing watch's course is noise),
+    // knots, feet; CoreLocation's -1 means "not known".
+    func testOwnFixFromCoreLocation() {
+        let f = OwnFix.from(lat: 32, lng: 35, courseDeg: 58.4, speedMps: 50, altitudeM: 300, altitudeValid: true, at: 7)
+        XCTAssertEqual(f.trkTrue, 58); XCTAssertEqual(f.gs, 97); XCTAssertEqual(f.alt, 984); XCTAssertEqual(f.at, 7)
+        let still = OwnFix.from(lat: 32, lng: 35, courseDeg: 200, speedMps: 1, altitudeM: 0, altitudeValid: false, at: 0)
+        XCTAssertNil(still.trkTrue); XCTAssertEqual(still.gs, 2); XCTAssertNil(still.alt)
+        let unknown = OwnFix.from(lat: 32, lng: 35, courseDeg: -1, speedMps: -1, altitudeM: 0, altitudeValid: true, at: 0)
+        XCTAssertNil(unknown.trkTrue); XCTAssertNil(unknown.gs)
+        XCTAssertEqual(OwnFix.from(lat: 0, lng: 0, courseDeg: 359.7, speedMps: 20, altitudeM: 0, altitudeValid: true, at: 0).trkTrue, 0)
+        // Used only while fresh (10 s) and only while the phone sends no live position.
+        XCTAssertTrue(OwnFix.usable(f, phoneLive: false, now: 10_000))
+        XCTAssertFalse(OwnFix.usable(f, phoneLive: true, now: 10_000))
+        XCTAssertFalse(OwnFix.usable(f, phoneLive: false, now: 10_008))
+    }
+
     func testADragOverridesTheCentreButKeepsTheAircraft() {
         let s = mapSubject(live: nav, lastKnown: nil, route: route, pan: LatLng(lat: 32.5, lng: 35.1))
         XCTAssertEqual(s?.lat, 32.5); XCTAssertEqual(s?.ownLat, 32.2); XCTAssertEqual(s?.ownship, true)

@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import CoreLocation
 import NavAidWatchKit
 
 // NavAid on the Apple Watch, fed by NavAid on the paired iPhone (the NavAidWear plugin in
@@ -10,10 +11,11 @@ import NavAidWatchKit
 struct NavAidWatchApp: App {
     @StateObject private var store = NavStore()
     @StateObject private var tiles = TileStore.appStore()
+    @StateObject private var ownLocation = OwnLocation()
 
     var body: some Scene {
         WindowGroup {
-            WatchRoot(store: store, tiles: tiles)
+            WatchRoot(store: store, tiles: tiles, ownLocation: ownLocation)
                 .onAppear { store.onRoute = { tiles.prefetch($0) }; if let r = store.route { tiles.prefetch(r) } }
         }
     }
@@ -22,6 +24,8 @@ struct NavAidWatchApp: App {
 struct WatchRoot: View {
     @ObservedObject var store: NavStore
     @ObservedObject var tiles: TileStore
+    @ObservedObject var ownLocation: OwnLocation
+    @Environment(\.scenePhase) private var scenePhase
     @State private var page = 0
     @State private var rangeNm: Double?
     @State private var pan: LatLng?
@@ -42,7 +46,11 @@ struct WatchRoot: View {
                 map(view, now: ctx.date).tag(1)
             }
             .tabViewStyle(.page)
+            // The watch's own GPS only while the app is on screen and the phone sends no live
+            // position: it costs the watch's battery.
+            .onChange(of: gpsWanted(view), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
         }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { ownLocation.stop() } }
         .sheet(isPresented: $picking) {
             LayerPicker(choice: layerChoice.isEmpty ? nil : layerChoice) { pick in
                 layerChoice = pick ?? ""
@@ -52,11 +60,20 @@ struct WatchRoot: View {
         }
     }
 
+    private func phoneLive(_ view: WatchView) -> Bool {
+        if case let .live(nav, age, _) = view, age == nil, nav.lat != nil { return true }
+        return false
+    }
+
+    private func gpsWanted(_ view: WatchView) -> Bool { scenePhase == .active && !phoneLive(view) }
+
     private func map(_ view: WatchView, now: Date) -> some View {
+        let nowMs = Int64(now.timeIntervalSince1970 * 1000)
+        let own = OwnFix.usable(ownLocation.fix, phoneLive: phoneLive(view), now: nowMs) ? ownLocation.fix : nil
         let layer = ChartLayer.effective(choice: layerChoice.isEmpty ? nil : layerChoice, route: store.route)
         let shown = MapProjection.controlsShown(lastTouchAt: Int64(lastTouch.timeIntervalSince1970 * 1000),
                                                 now: Int64(now.timeIntervalSince1970 * 1000), voiceOver: false)
-        return MapView(view: view, route: store.route, lastKnown: store.nav, tiles: tiles, tilesVersion: tiles.version,
+        return MapView(view: view, route: store.route, lastKnown: store.nav, own: own, tiles: tiles, tilesVersion: tiles.version,
                        rangeNm: rangeNm, pan: pan, northUp: northUp, layer: layer, controlsShown: shown,
                        onTouch: touch,
                        onPan: { pan = $0 },
@@ -84,6 +101,54 @@ extension WatchView {
         if case let .live(nav, _, _) = self { return nav }
         return nil
     }
+}
+
+// The watch's own GPS, for the map while the phone sends no position (the Pixel Watch app's
+// OwnLocation.kt). Runs only while asked; permission asked the first time it is needed.
+final class OwnLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
+    @Published private(set) var fix: OwnFix?
+    private let manager = CLLocationManager()
+    private var running = false
+    private var wanted = false
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+    }
+
+    func start() {
+        wanted = true
+        guard !running else { return }
+        switch manager.authorizationStatus {
+        case .notDetermined: manager.requestWhenInUseAuthorization()   // started once granted
+        case .authorizedWhenInUse, .authorizedAlways: running = true; manager.startUpdatingLocation()
+        default: break                                                  // refused: browsing instead
+        }
+    }
+
+    func stop() {
+        wanted = false
+        guard running else { return }
+        running = false
+        manager.stopUpdatingLocation()
+    }
+
+    func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
+        // Called at launch too: start only if the map asked for it.
+        if wanted, !running, m.authorizationStatus == .authorizedWhenInUse || m.authorizationStatus == .authorizedAlways {
+            running = true; m.startUpdatingLocation()
+        }
+    }
+
+    func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
+        guard let l = locs.last, l.horizontalAccuracy >= 0 else { return }
+        fix = OwnFix.from(lat: l.coordinate.latitude, lng: l.coordinate.longitude, courseDeg: l.course,
+                          speedMps: l.speed, altitudeM: l.altitude, altitudeValid: l.verticalAccuracy >= 0,
+                          at: Int64(l.timestamp.timeIntervalSince1970 * 1000))
+    }
+
+    func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {}
 }
 
 // The latest picture and route from the phone. The iPhone sends them two ways (WatchConnectivity):

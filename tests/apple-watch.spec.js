@@ -65,4 +65,9 @@ test('the Apple Watch map: the Pixel Watch app\'s maths and tiles, as the second
   // The iPhone already sends the route (step 1); the watch now reads it.
   expect(read('mobile/ios/App/App/AppDelegate.swift')).toMatch(/send\(\["route": json\]\)/);
   expect(app).toMatch(/d\["route"\]/);
+  // The watch's own GPS while the phone sends no position, as the Pixel Watch app.
+  expect(t).toContain('testThenTheWatchsOwnGps');
+  expect(app).toMatch(/CLLocationManager/);
+  expect(app).toMatch(/OwnFix\.usable/);
+  expect(read('mobile/ios/App/NavAidWatch/Info.plist')).toMatch(/NSLocationWhenInUseUsageDescription/);
 });

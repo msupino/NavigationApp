@@ -77,6 +77,11 @@ final class MapSnapshotTests: XCTestCase {
         // No position from the phone: browsing north-up from the route, no aircraft.
         try shoot("map-browsing", MapView(view: .waiting, route: route, tiles: tiles(for: LatLng(lat: 32.1806, lng: 34.8347), range: 10, layer: "CVFR"),
                                           controlsShown: false, l10n: L10n(lang: "en")))
+        // The phone silent, the watch's own GPS: true track on top, its GS and altitude below.
+        let ownFix = OwnFix(lat: 32.21, lng: 34.84, trkTrue: 15, gs: 92, alt: 1450, at: 0)
+        try shoot("map-own-gps", MapView(view: .gone, route: route, own: ownFix,
+                                         tiles: tiles(for: LatLng(lat: 32.21, lng: 34.84), range: 10, layer: "CVFR"),
+                                         controlsShown: false, l10n: L10n(lang: "en")))
         try shoot("layer-picker", LayerPicker(choice: "Satellite", l10n: L10n(lang: "en"), scrolls: false, onPick: { _ in }))
         try shoot("layer-picker-he", LayerPicker(choice: nil, l10n: L10n(lang: "he"), scrolls: false, onPick: { _ in }))
     }

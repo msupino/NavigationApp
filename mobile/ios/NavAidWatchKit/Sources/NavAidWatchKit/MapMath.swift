@@ -275,13 +275,43 @@ public struct MapSubject: Equatable {
     public var ownLat: Double?, ownLng: Double?
 }
 
-// The phone's live position, else browsing (north up, no aircraft) from the last known position
-// or the route's start. pan: a centre set by dragging. (The Pixel Watch app also falls back to the
-// watch's own GPS; not on the Apple Watch yet.)
-public func mapSubject(live: NavState?, lastKnown: NavState?, route: RouteState?, pan: LatLng?) -> MapSubject? {
+// A position from the watch's own GPS (used only while the phone sends none).
+public struct OwnFix: Equatable {
+    public var lat: Double, lng: Double
+    public var trkTrue: Int?, gs: Int?, alt: Int?
+    public var at: Int64
+    public init(lat: Double, lng: Double, trkTrue: Int?, gs: Int?, alt: Int?, at: Int64) {
+        self.lat = lat; self.lng = lng; self.trkTrue = trkTrue; self.gs = gs; self.alt = alt; self.at = at
+    }
+
+    // From CoreLocation's units (degrees, m/s, metres; -1 = not known). A track only above 1.5 m/s:
+    // a standing watch's course is noise (as the Pixel Watch app's OwnLocation.kt).
+    public static func from(lat: Double, lng: Double, courseDeg: Double, speedMps: Double, altitudeM: Double,
+                            altitudeValid: Bool, at: Int64) -> OwnFix {
+        let moving = speedMps > 1.5 && courseDeg >= 0
+        return OwnFix(lat: lat, lng: lng,
+                      trkTrue: moving ? Int(courseDeg.rounded()) % 360 : nil,
+                      gs: speedMps >= 0 ? Int((speedMps * 1.943844).rounded()) : nil,
+                      alt: altitudeValid ? Int((altitudeM * 3.28084).rounded()) : nil,
+                      at: at)
+    }
+
+    // The watch's own fix counts only while the phone sends no live position, and only while fresh.
+    public static let freshMs: Int64 = 10_000
+    public static func usable(_ f: OwnFix?, phoneLive: Bool, now: Int64) -> Bool {
+        guard let f, !phoneLive else { return false }
+        return now - f.at < freshMs
+    }
+}
+
+// The phone's live position first, else the watch's own GPS, else browsing (north up, no
+// aircraft) from the last known position or the route's start. pan: a centre set by dragging.
+public func mapSubject(live: NavState?, own: OwnFix? = nil, lastKnown: NavState?, route: RouteState?, pan: LatLng?) -> MapSubject? {
     var base: MapSubject
     if let l = live, let lat = l.lat, let lng = l.lng {
         base = MapSubject(lat: lat, lng: lng, trackTrue: l.trkTrue, ownship: true, ownLat: lat, ownLng: lng)
+    } else if let o = own {
+        base = MapSubject(lat: o.lat, lng: o.lng, trackTrue: o.trkTrue, ownship: true, ownLat: o.lat, ownLng: o.lng)
     } else if let k = lastKnown, let lat = k.lat, let lng = k.lng {
         base = MapSubject(lat: lat, lng: lng, trackTrue: nil, ownship: false)
     } else if let p = route?.points.first {

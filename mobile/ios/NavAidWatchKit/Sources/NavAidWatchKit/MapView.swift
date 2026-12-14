@@ -20,6 +20,7 @@ public struct MapView: View {
     let view: WatchView
     let route: RouteState?
     let lastKnown: NavState?
+    let own: OwnFix?
     let tiles: TileSource?
     let tilesVersion: Int
     let rangeNm: Double?
@@ -42,14 +43,14 @@ public struct MapView: View {
 
     // tileScale: screen points one tile pixel takes. 0.8 pt (1.6 px on a 2x screen) keeps the chart's
     // print readable, as the Pixel Watch app's density / 1.25.
-    public init(view: WatchView, route: RouteState?, lastKnown: NavState? = nil, tiles: TileSource? = nil,
+    public init(view: WatchView, route: RouteState?, lastKnown: NavState? = nil, own: OwnFix? = nil, tiles: TileSource? = nil,
                 tilesVersion: Int = 0, rangeNm: Double? = nil, pan: LatLng? = nil, northUp: Bool = false,
                 layer: String? = nil, controlsShown: Bool = true, l10n: L10n = .device, tileScale: Double = 0.8,
                 onTouch: @escaping () -> Void = {}, onPan: @escaping (LatLng) -> Void = { _ in },
                 onRecenter: @escaping () -> Void = {}, onCard: @escaping () -> Void = {},
                 onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil,
                 onToggleOrientation: (() -> Void)? = nil) {
-        self.view = view; self.route = route; self.lastKnown = lastKnown; self.tiles = tiles
+        self.view = view; self.route = route; self.lastKnown = lastKnown; self.own = own; self.tiles = tiles
         self.tilesVersion = tilesVersion; self.rangeNm = rangeNm; self.pan = pan; self.northUp = northUp
         self.layer = layer ?? route?.layer ?? ChartLayer.defaultLayer
         self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale
@@ -69,7 +70,7 @@ public struct MapView: View {
     public var body: some View {
         GeometryReader { geo in
             let radius = min(geo.size.width, geo.size.height) / 2
-            if let subject = mapSubject(live: live, lastKnown: lastKnown ?? liveOrLate, route: route, pan: pan) {
+            if let subject = mapSubject(live: live, own: own, lastKnown: lastKnown ?? liveOrLate, route: route, pan: pan) {
                 face(subject, size: geo.size, radius: radius)
             } else {
                 CardView(view: view, l10n: l)
@@ -185,9 +186,9 @@ public struct MapView: View {
         rangeNm.map { Fmt.name(Fmt.distNm($0) + " " + l.nm) } ?? l.rangeAuto
     }
 
-    // Top: the track (and the time on this leg) -- or, browsing, nothing.
+    // Top: the track (and the time on this leg); the watch's own GPS gives a true track; browsing, nothing.
     private var topText: String? {
-        guard let n = live else { return nil }
+        guard let n = live else { return own.map { Fmt.name(Fmt.heading($0.trkTrue) + "°T") } }
         var s = Fmt.name(Fmt.heading(n.trkMag) + "°")
         if let start = n.legStartAt { s += "   " + l.leg + " " + Fmt.ete(Int(max(0, (now - start) / 1000))) }
         return s
@@ -199,6 +200,10 @@ public struct MapView: View {
             if n.offRoute { return (l.offRoute, true) }
             if let next = n.next { return (Fmt.name(next.name) + "  " + Fmt.distNm(next.distNm) + " " + l.nm, false) }
             return (l.noRoute, false)
+        }
+        // The watch's own GPS: its ground speed and altitude.
+        if let o = own {
+            return (Fmt.name(l.gs + " " + (o.gs.map(String.init) ?? "--") + " " + l.kt + "  " + (o.alt.map(String.init) ?? "--") + " " + l.ft), false)
         }
         return (l.noFix, true)
     }
