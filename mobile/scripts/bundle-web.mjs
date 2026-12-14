@@ -82,6 +82,7 @@ export function remoteConfig() {
         '@capgo/capacitor-updater',
         '@capacitor/network',
         '@capacitor-community/bluetooth-le',
+        '@capacitor-community/speech-recognition',
         '@capacitor-community/keep-awake',
         '@capacitor-community/screen-brightness',
         '@capacitor/app',

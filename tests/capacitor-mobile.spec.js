@@ -73,6 +73,8 @@ test.describe('Capacitor mobile wrapper', () => {
       '@capacitor/network',
       // The rest of the Android app's plugins, so the iOS app does what it does.
       '@capacitor-community/bluetooth-le',
+      // Speak the route into the waypoint search (speech-input.js).
+      '@capacitor-community/speech-recognition',
       '@capacitor-community/keep-awake',
       '@capacitor-community/screen-brightness',
       '@capacitor/app',

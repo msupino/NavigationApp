@@ -62,6 +62,7 @@ const expectedIosPlugins = [
   '@capacitor/network',
   // The rest of the Android app's plugins, so the iOS app does what it does.
   '@capacitor-community/bluetooth-le',
+  '@capacitor-community/speech-recognition',
   '@capacitor-community/keep-awake',
   '@capacitor-community/screen-brightness',
   '@capacitor/app',

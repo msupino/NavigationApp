@@ -51,6 +51,10 @@
 	<string>NavAid connects to a Bluetooth GPS receiver you choose, for a more accurate position in flight.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>NavAid reads the barometer for pressure altitude and vertical speed while a position is shown.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>NavAid listens only after you tap the mic beside the waypoint search, so you can speak a route or a frequency instead of typing it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>NavAid turns what you say at the waypoint search into reporting-point codes and frequencies, which you check before using.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NavAid uses your location to show your position on the chart and to record your flight track, which continues with the screen locked while a recording or live position is on.</string>
 	<key>UILaunchStoryboardName</key>
