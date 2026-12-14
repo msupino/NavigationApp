@@ -86,7 +86,7 @@ public struct MapView: View {
         return nil
     }
 
-    private var range: Double { rangeNm ?? MapProjection.autoRangeNm(live?.next?.distNm) }
+    private var range: Double { MapProjection.rangeFor(rangeNm, layer: layer) ?? MapProjection.autoRangeNm(live?.next?.distNm) }
     private var shown: Bool { controlsShown || voiceOver }
 
     @ViewBuilder
@@ -183,7 +183,7 @@ public struct MapView: View {
     }
 
     private var rangeText: String {
-        rangeNm.map { Fmt.name(Fmt.distNm($0) + " " + l.nm) } ?? l.rangeAuto
+        MapProjection.rangeFor(rangeNm, layer: layer).map { Fmt.name(Fmt.distNm($0) + " " + l.nm) } ?? l.rangeAuto
     }
 
     // Top: the track (and the time on this leg); the watch's own GPS gives a true track; browsing, nothing.
@@ -230,7 +230,7 @@ public struct MapView: View {
     public static func tilesInView(lat: Double, lng: Double, radiusPx: Double, coverPx: Double? = nil, tileScale: Double,
                                    rangeNm: Double, layer: String) -> Set<TileKey> {
         let pxPerNm = MapProjection.pxPerNmForRange(rangeNm, radiusPx: radiusPx)
-        let z = TileMath.zoomFor(pxPerNm: pxPerNm, lat: lat, tileScale: tileScale)
+        let z = TileMath.zoomFor(pxPerNm: pxPerNm, lat: lat, tileScale: tileScale, layer: layer)
         // The face's reach in world pixels at this zoom (any rotation fits inside it).
         let r = (coverPx ?? radiusPx) / pxPerNm / TileMath.nmPerWorldPx(lat: lat, z: z)
         return TileMath.tilesAround(lat: lat, lng: lng, z: z, radiusWorldPx: r, layer: layer)
