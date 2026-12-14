@@ -83,3 +83,23 @@ test('the watch tracks offered are ones Play has', () => {
 test('the iOS build runs on the Xcode 27 image', () => {
   expect(wf('ios-testflight.yml')).toMatch(/runs-on: xcode-27\b/);
 });
+
+// Asked: "why is version name still 1.32?" -- only the code was automatic; the name was a hand
+// edit in build.gradle that nobody made, so code 34 shipped as 1.32 again. The name now follows
+// the code ("1.<code>": code 35 -> 1.35) unless one is typed in, and reaches all three apps.
+test('the version name follows the code unless typed in, for all three apps', () => {
+  const r = wf('release.yml');
+  expect(r).toMatch(/version_name:/);
+  expect(r).toMatch(/name="1\.\$code"/);
+  expect(r).toMatch(/version_name: \$\{\{ needs\.version\.outputs\.name \}\}/);
+  const play = wf('play-release.yml');
+  expect(play).toMatch(/version_name:/);
+  expect(play).toMatch(/:app:bundleRelease [^\n]*-PnavaidVersionName="\$APP_VERSION"/);
+  expect(play).toMatch(/:wear:bundleRelease [^\n]*-PnavaidVersionName="\$APP_VERSION"/);
+  const app = fs.readFileSync(path.join(ROOT, 'mobile/android/app/build.gradle'), 'utf8');
+  expect(app).toMatch(/findProperty\('navaidVersionName'\)/);
+  const wear = fs.readFileSync(path.join(ROOT, 'mobile/android/wear/build.gradle'), 'utf8');
+  expect(wear).toMatch(/findProperty\('navaidVersionName'\)/);
+  // iOS takes the name it is given; it no longer refuses one that differs from build.gradle.
+  expect(wf('ios-testflight.yml')).not.toMatch(/differs from the Android app/);
+});

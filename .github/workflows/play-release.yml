@@ -30,6 +30,7 @@ on:
       charts: { type: boolean, default: true }
       wear: { type: string, default: none }
       version_code: { type: string, default: '' }
+      version_name: { type: string, default: '' }
   workflow_dispatch:
     inputs:
       track:
@@ -53,6 +54,10 @@ on:
         default: none
       version_code:
         description: 'versionCode; empty = one above the highest on Play'
+        required: false
+        default: ''
+      version_name:
+        description: 'Version name; empty = 1.<versionCode>'
         required: false
         default: ''
 
@@ -146,6 +151,7 @@ jobs:
         env:
           # Through the environment, never pasted into the script: an input is text, not code.
           INPUT_CODE: ${{ inputs.version_code }}
+          INPUT_NAME: ${{ inputs.version_name }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           file=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' mobile/android/app/build.gradle)
@@ -156,7 +162,13 @@ jobs:
             code=$(node mobile/scripts/play-version-code.mjs org.supino.navaid "$file")
           fi
           echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
-          echo "APP_VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' mobile/android/app/build.gradle)" >> "$GITHUB_ENV"
+          # The name: typed in, else "1.<code>" (as the Release workflow), never the file's by hand.
+          name="1.$code"
+          if [ -n "$INPUT_NAME" ]; then
+            printf '%s' "$INPUT_NAME" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$' || { echo "::error::version_name must look like 1.35 or 2.0.1"; exit 1; }
+            name="$INPUT_NAME"
+          fi
+          echo "APP_VERSION=$name" >> "$GITHUB_ENV"
 
       - name: Build the release bundle (.aab)
         if: ${{ inputs.track != 'none' }}
@@ -165,7 +177,7 @@ jobs:
           chmod +x ./gradlew
           # The phone app. The Wear OS watch app (:wear) is built and uploaded after it, to its own
           # Wear track, only when asked (the `wear` input).
-          ./gradlew --no-daemon :app:bundleRelease -PnavaidVersionCode="$VERSION_CODE"
+          ./gradlew --no-daemon :app:bundleRelease -PnavaidVersionCode="$VERSION_CODE" -PnavaidVersionName="$APP_VERSION"
           echo "Built NavAid $APP_VERSION (code $VERSION_CODE)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload to Google Play
@@ -188,7 +200,7 @@ jobs:
           cd mobile/android
           chmod +x ./gradlew
           # The watch takes the phone's version: same name, code + 100000 (wear/build.gradle).
-          ./gradlew --no-daemon :wear:bundleRelease -PnavaidVersionCode="$VERSION_CODE"
+          ./gradlew --no-daemon :wear:bundleRelease -PnavaidVersionCode="$VERSION_CODE" -PnavaidVersionName="$APP_VERSION"
           echo "Built the NavAid watch app $APP_VERSION (code $(( 100000 + VERSION_CODE )))" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the watch app to Google Play

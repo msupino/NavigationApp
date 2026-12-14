@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Marketing version; empty = the Android versionName (anything else must equal it)'
+        description: 'Marketing version; empty = the Android versionName in the repo'
         required: false
         default: ''
       charts:
@@ -100,7 +100,7 @@ jobs:
           npm run bundle:check
           npm run embed
 
-      - name: Version (always the Android app's)
+      - name: Version (the Release workflow's, else the Android app's)
         env:
           # Through the environment, never pasted into the script: an input is text, not code.
           INPUT_VERSION: ${{ inputs.version }}
@@ -112,13 +112,9 @@ jobs:
           fi
           android=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' mobile/android/app/build.gradle)
           [ -n "$android" ] || { echo "::error::No versionName in build.gradle"; exit 1; }
-          # The two apps carry one version: a typed one that differs from the APK's is refused
-          # (1.26.1 was nearly shipped beside APK 1.26). Bump build.gradle and the Xcode project
-          # together instead -- tests/app-versions-match.spec.js holds them to each other.
-          if [ -n "$v" ] && [ "$v" != "$android" ]; then
-            echo "::error::Version $v differs from the Android app's $android -- bump both apps to one version"; exit 1
-          fi
-          v="$android"
+          # The Release workflow passes the one version all three apps are built with ("1.<code>",
+          # or typed in); run on its own, the repo's Android versionName.
+          [ -n "$v" ] || v="$android"
           echo "APP_VERSION=$v" >> "$GITHUB_ENV"
           # The build number: the Release workflow's (Android code + run), else this run's number.
           b="$INPUT_BUILD"
