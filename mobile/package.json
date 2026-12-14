@@ -4,6 +4,7 @@
   "private": true,
   "description": "Native iOS and Android shell for NavAid, built with Capacitor around the static docs app.",
   "scripts": {
+    "postinstall": "node scripts/patch-android-plugins.mjs",
     "validate": "node scripts/validate-capacitor.mjs",
     "bundle": "node scripts/bundle-web.mjs",
     "bundle:check": "node scripts/bundle-web.mjs --check",
@@ -32,6 +33,7 @@
     "@capacitor/ios": "8.4.3",
     "@capacitor/local-notifications": "^8.2.1",
     "@capacitor/network": "^8.0.1",
+    "@capacitor/preferences": "^8.0.1",
     "@capacitor/share": "^8.0.1",
     "@capacitor/status-bar": "^8.0.4",
     "@capawesome/capacitor-app-update": "^8.1.1",

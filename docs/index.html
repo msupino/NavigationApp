@@ -1568,6 +1568,9 @@
         'app/ble-gps.js' + v,
         'app/wear.js' + v,
         'app/live-activity.js' + v,
+        // The installed app's native copy of the pilot's data. Second phase, off the critical
+        // path: a wiped web storage is put back and the app reloads, so it need not run first.
+        'app/native-store.js' + v,
         'app/tour.js' + v,
         'app/atc-radio.js' + v,
         'app/ota.js' + v
