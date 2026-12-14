@@ -4,7 +4,8 @@ name: Release (Android, watch, iOS)
 # the iOS app to TestFlight -- all at one version. Run by hand: Actions -> Release -> Run workflow.
 #
 # The version is worked out once, here:
-#   name  build.gradle's versionName (iOS must match it; tests/app-versions-match.spec.js).
+#   name  typed in (`version_name`), else "1.<code>" -- code 35 ships as 1.35. Nothing to bump by
+#         hand: build.gradle's versionName (which iOS matches in the repo) is only the local default.
 #   code  typed in (`version_code`), else one above every code already on Play, never below
 #         build.gradle's (mobile/scripts/play-version-code.mjs) -- no hand bump per release.
 #         The watch is built at code + 100000; iOS's build number is "<code>.<run>".
@@ -41,6 +42,10 @@ on:
         description: 'versionCode; empty = one above the highest on Play'
         required: false
         default: ''
+      version_name:
+        description: 'Version name, e.g. 2.0; empty = 1.<versionCode>'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -70,17 +75,23 @@ jobs:
         env:
           # Through the environment, never pasted into the script: an input is text, not code.
           INPUT_CODE: ${{ inputs.version_code }}
+          INPUT_NAME: ${{ inputs.version_name }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          name=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' mobile/android/app/build.gradle)
           file=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' mobile/android/app/build.gradle)
-          [ -n "$name" ] && [ -n "$file" ] || { echo "::error::No version in build.gradle"; exit 1; }
+          [ -n "$file" ] || { echo "::error::No versionCode in build.gradle"; exit 1; }
+          if [ -n "$INPUT_NAME" ] && ! printf '%s' "$INPUT_NAME" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$'; then
+            echo "::error::version_name must look like 1.35 or 2.0.1"; exit 1
+          fi
           if [ -n "$INPUT_CODE" ]; then
             printf '%s' "$INPUT_CODE" | grep -Eq '^[0-9]{1,5}$' || { echo "::error::version_code must be a number below 100000"; exit 1; }
             code="$INPUT_CODE"
           else
             code=$(node mobile/scripts/play-version-code.mjs org.supino.navaid "$file")
           fi
+          # The name follows the code, so every release has its own: no hand bump to forget.
+          name="1.$code"
+          [ -z "$INPUT_NAME" ] || name="$INPUT_NAME"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           {
@@ -100,6 +111,7 @@ jobs:
       status: ${{ inputs.status }}
       charts: ${{ inputs.charts }}
       version_code: ${{ needs.version.outputs.code }}
+      version_name: ${{ needs.version.outputs.name }}
     secrets: inherit
 
   ios:

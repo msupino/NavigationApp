@@ -18,9 +18,10 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 32
         versionName "1.32"
-        // A release build may set the code (the Release workflow: Play's highest + 1, or typed in);
-        // the name stays the one above, which iOS matches.
+        // A release build sets the code (the Release workflow: Play's highest + 1, or typed in) and
+        // the name ("1.<code>", or typed in); the two above are only the local build's.
         if (project.findProperty('navaidVersionCode')) versionCode project.findProperty('navaidVersionCode') as int
+        if (project.findProperty('navaidVersionName')) versionName project.findProperty('navaidVersionName')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
