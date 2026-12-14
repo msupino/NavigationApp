@@ -10793,6 +10793,8 @@ body.deck-on #gps-status { top: calc(var(--navaid-deck-strip-bottom, var(--navai
    it chooses a level and switches the phone's own off. */
 #brightness-row.brightness-dimmed > :not(.slider-val) { opacity: 0.45; }
 #brightness-row.brightness-dimmed .slider-val { opacity: 0.7; }
+/* The orientation lock in a browser: dimmed, the reason in its title (dim, never hide). */
+#orientation-row.orientation-dimmed { opacity: 0.45; }
 /* Screen brightness below what a browser can set (device-extras.js): a dark veil over
    everything, taps passing through. */
 #dim-veil { position: fixed; inset: 0; background: #000; pointer-events: none; z-index: 2147483000; }

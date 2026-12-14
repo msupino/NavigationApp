@@ -7,6 +7,7 @@ import CoreMotion
 import CoreLocation
 import WebKit
 import WatchConnectivity
+import ActivityKit
 
 @objc(XPlaneDiscoveryPlugin)
 public class XPlaneDiscoveryPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -696,6 +697,127 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     public func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }
 }
 
+// The in-flight Live Activity on the lock screen and in the Dynamic Island (the widget extension
+// draws it: NavAidWidgets/NavAidLiveActivity.swift). docs/app/live-activity.js calls update()
+// every few seconds while a position shows, with the watch's nav message and the route, and
+// end() when it stops. iOS 16.2+ with Live Activities allowed; otherwise every call does nothing.
+@objc(NavAidLiveActivityPlugin)
+public class NavAidLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NavAidLiveActivityPlugin"
+    public let jsName = "NavAidLiveActivity"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func available(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) {
+            call.resolve(["available": ActivityAuthorizationInfo().areActivitiesEnabled])
+        } else {
+            call.resolve(["available": false])
+        }
+    }
+
+    @objc func update(_ call: CAPPluginCall) {
+        guard let nav = call.getString("nav") else { call.reject("nav missing"); return }
+        let route = call.getString("route")
+        if #available(iOS 16.2, *) {
+            Task {
+                await NavAidLiveActivityController.shared.update(navJSON: nav, routeJSON: route)
+                call.resolve()
+            }
+        } else {
+            call.resolve()
+        }
+    }
+
+    @objc func end(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) {
+            Task {
+                await NavAidLiveActivityController.shared.end()
+                call.resolve()
+            }
+        } else {
+            call.resolve()
+        }
+    }
+}
+
+@available(iOS 16.2, *)
+actor NavAidLiveActivityController {
+    static let shared = NavAidLiveActivityController()
+    private var activity: Activity<NavAidActivityAttributes>?
+
+    func update(navJSON: String, routeJSON: String?) async {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled,
+              let state = Self.state(navJSON: navJSON, routeJSON: routeJSON) else { return }
+        // Shown as stale (dimmed) if no update comes for two minutes: the app was stopped.
+        let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(120))
+        if activity == nil { activity = Activity<NavAidActivityAttributes>.activities.first }
+        if let a = activity, a.activityState == .active {
+            await a.update(content)
+        } else {
+            // Starting one needs the app in the foreground; a failure here is retried next update.
+            activity = try? Activity.request(attributes: NavAidActivityAttributes(title: "NavAid"),
+                                             content: content, pushType: nil)
+        }
+    }
+
+    func end() async {
+        for a in Activity<NavAidActivityAttributes>.activities {
+            await a.end(nil, dismissalPolicy: .immediate)
+        }
+        activity = nil
+    }
+
+    static func state(navJSON: String, routeJSON: String?) -> NavAidActivityAttributes.ContentState? {
+        guard let data = navJSON.data(using: .utf8),
+              let nav = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        func num(_ o: [String: Any]?, _ k: String) -> Double? {
+            guard let n = o?[k] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+            let d = n.doubleValue
+            return d.isFinite ? d : nil
+        }
+        func int(_ o: [String: Any]?, _ k: String) -> Int? { num(o, k).map { Int($0.rounded()) } }
+        func date(_ o: [String: Any]?, _ k: String) -> Date? { num(o, k).map { Date(timeIntervalSince1970: $0 / 1000) } }
+        let next = nav["next"] as? [String: Any]
+        let dest = nav["dest"] as? [String: Any]
+        var route: [Float] = []
+        if let r = routeJSON?.data(using: .utf8),
+           let obj = (try? JSONSerialization.jsonObject(with: r)) as? [String: Any],
+           let pts = obj["pts"] as? [[Any]] {
+            let all: [(Float, Float)] = pts.compactMap { p in
+                guard p.count >= 2, let a = p[0] as? NSNumber, let b = p[1] as? NSNumber else { return nil }
+                return (a.floatValue, b.floatValue)
+            }
+            // ActivityKit's 4 KB cap: an evenly thinned route, first and last kept.
+            let maxPts = NavAidActivityAttributes.MAX_ROUTE_POINTS
+            let kept: [(Float, Float)] = all.count <= maxPts ? all :
+                (0..<maxPts).map { all[Int((Double($0) * Double(all.count - 1) / Double(maxPts - 1)).rounded())] }
+            route = kept.flatMap { [$0.0, $0.1] }
+        }
+        return NavAidActivityAttributes.ContentState(
+            fix: (nav["fix"] as? Bool) ?? false,
+            offRoute: (nav["offRoute"] as? Bool) ?? false,
+            count: int(nav, "count") ?? 0,
+            nextIdx: int(next, "idx"),
+            nextName: (next?["name"] as? String).map { String($0.prefix(24)) },
+            distNm: num(next, "distNm"),
+            brgMag: int(next, "brgMag"),
+            eta: date(next, "etaUtc"),
+            destName: (dest?["name"] as? String).map { String($0.prefix(24)) },
+            destDistNm: num(dest, "distNm"),
+            destEta: date(dest, "etaUtc"),
+            gs: int(nav, "gs"),
+            alt: int(nav, "alt"),
+            trkMag: int(nav, "trkMag"),
+            lat: num(nav, "lat"),
+            lng: num(nav, "lng"),
+            route: route)
+    }
+}
+
 @objc(NavAidBridgeViewController)
 class NavAidBridgeViewController: CAPBridgeViewController {
     private var keyboardBarsObserver: NSObjectProtocol?
@@ -715,6 +837,7 @@ class NavAidBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(BackgroundGeolocationPlugin())
         bridge?.registerPluginInstance(CompassHeadingPlugin())
         bridge?.registerPluginInstance(NavAidWearPlugin())
+        bridge?.registerPluginInstance(NavAidLiveActivityPlugin())
     }
 }
 
