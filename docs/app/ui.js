@@ -9844,6 +9844,7 @@ function showNotamModal(only, opts) {
     // Everything the pilot could see is marked, not only what the filter left showing --
     // scrolling past a card is reading it, and a filter is not a promise to come back.
     try { notamSeenMark(shown.map(n => n && n.id).filter(Boolean)); } catch (e) { /* storage */ }
+    if (window.NavAid && NavAid.notamBadge) NavAid.notamBadge.refresh();   // the icon's count drops
     clearTimeout(sizeSaveTimer);
     saveSize();
     if (sizeObserver) sizeObserver.disconnect();

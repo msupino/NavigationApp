@@ -81,6 +81,7 @@ export function remoteConfig() {
         '@capgo/capacitor-social-login',
         '@capgo/capacitor-updater',
         '@capacitor/network',
+        '@capawesome/capacitor-badge',
         '@capacitor-community/bluetooth-le',
         '@capacitor-community/keep-awake',
         '@capacitor-community/screen-brightness',
