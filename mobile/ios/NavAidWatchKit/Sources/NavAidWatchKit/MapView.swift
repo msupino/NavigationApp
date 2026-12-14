@@ -329,22 +329,28 @@ public struct LayerPicker: View {
     let choice: String?
     let l: L10n
     let onPick: (String?) -> Void
+    // false: the rows without their scroll view -- an ImageRenderer snapshot draws a ScrollView blank.
+    let scrolls: Bool
 
-    public init(choice: String?, l10n: L10n = .device, onPick: @escaping (String?) -> Void) {
-        self.choice = choice; self.l = l10n; self.onPick = onPick
+    public init(choice: String?, l10n: L10n = .device, scrolls: Bool = true, onPick: @escaping (String?) -> Void) {
+        self.choice = choice; self.l = l10n; self.scrolls = scrolls; self.onPick = onPick
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(spacing: 4) {
-                Text(l.layers).font(.system(size: 13)).foregroundColor(WatchColors.dim)
-                row(nil, l.layerFollow)
-                ForEach(ChartLayer.choices, id: \.self) { row($0, l.layerLabel($0)) }
-            }
-            .padding(.horizontal, 8)
+        Group {
+            if scrolls { ScrollView { rows } } else { rows }
         }
         .background(Color.black)
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
+    }
+
+    private var rows: some View {
+        VStack(spacing: 4) {
+            Text(l.layers).font(.system(size: 13)).foregroundColor(WatchColors.dim)
+            row(nil, l.layerFollow)
+            ForEach(ChartLayer.choices, id: \.self) { row($0, l.layerLabel($0)) }
+        }
+        .padding(.horizontal, 8)
     }
 
     private func row(_ value: String?, _ label: String) -> some View {
