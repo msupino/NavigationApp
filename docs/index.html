@@ -1512,6 +1512,9 @@
         'app/native-tiles.js' + v,
         'app/wmm.js' + v,
         'data/gist-snapshot.js' + v,
+        // The installed app's native copy of the pilot's data: first, so a wiped web storage is
+        // put back (and the app reloaded) before anything is drawn from it.
+        'app/native-store.js' + v,
         'app/core.js' + v,
         'app/save-file.js' + v,
         'app/native-print.js' + v,
