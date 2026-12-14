@@ -779,6 +779,8 @@
   // in English AND in Hebrew, otherwise the globe -- its name stays in the title and the
   // accessible name, and the hour is whole again.
   let tightKey = '';
+  // How much the clock line has shed to fit (see fitStripSub): 0 = nothing, up to 3.
+  let stripShort = 0;
   function fitStripSub(parts) {
     watchStrip();
     const key = parts.map(p => p.length).join(',') + '|' + stripWidth + '|' + strip.classList.contains('deck-strip-live');
@@ -806,7 +808,6 @@
     applyStripShort();
     while (tight && over() && stripShort < 3) { stripShort++; applyStripShort(); }
   }
-  let stripShort = 0;
   function applyStripShort() {
     const zulu = stripSub.querySelector(':scope > bdi');
     const clock = stripSub.querySelector('.deck-strip-clock > bdi');
