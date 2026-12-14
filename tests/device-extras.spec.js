@@ -28,7 +28,7 @@ async function boot(page, opts = {}) {
     if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
   }, opts);
   await page.goto('?lang=' + (opts.lang || 'en') + '&nogist');
-  await page.waitForFunction(() => NavAid.device && NavAid.gdl90 && NavAid.bleGps && typeof onLivePosition === 'function');
+  await page.waitForFunction(() => NavAid.device && NavAid.gdl90 && NavAid.bleGps && NavAid.orientationKeyboard && window.navCopyText && typeof onLivePosition === 'function');
 }
 const calls = (page) => page.evaluate(() => window.__calls);
 const live = (page, v = true) => page.evaluate((v) => { new Function('gpsLiveOn = ' + v + '; gpsFollow = false')(); NavAid.device.tick(); }, v);
