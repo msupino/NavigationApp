@@ -251,6 +251,22 @@ final class MapSubjectTests: XCTestCase {
         XCTAssertFalse(OwnFix.usable(f, phoneLive: false, now: 10_008))
     }
 
+    // A turned map on a tall face: every screen corner lies on a tile that is asked for.
+    func testTheTilesFillTheCornersOfATurnedFace() {
+        let w = 198.0, h = 242.0, radius = 99.0, range = 10.0
+        let pxPerNm = MapProjection.pxPerNmForRange(range, radiusPx: radius)
+        let keys = MapView.tilesInView(lat: 32.21, lng: 34.84, radiusPx: radius, coverPx: hypot(w, h) / 2, tileScale: 0.8,
+                                       rangeNm: range, layer: "CVFR")
+        let z = keys.first!.z
+        for trk in [0, 15, 45, 300] {
+            let p = MapProjection(centerLat: 32.21, centerLng: 34.84, trackTrue: trk, pxPerNm: pxPerNm, cx: w / 2, cy: h / 2)
+            for (x, y) in [(0.0, 0.0), (w, 0), (0, h), (w, h)] {
+                let c = p.toLatLng(x: x, y: y)
+                XCTAssertTrue(keys.contains(TileMath.tileAt(lat: c.lat, lng: c.lng, z: z, layer: "CVFR")), "corner \(x),\(y) at \(trk)")
+            }
+        }
+    }
+
     func testADragOverridesTheCentreButKeepsTheAircraft() {
         let s = mapSubject(live: nav, lastKnown: nil, route: route, pan: LatLng(lat: 32.5, lng: 35.1))
         XCTAssertEqual(s?.lat, 32.5); XCTAssertEqual(s?.ownLat, 32.2); XCTAssertEqual(s?.ownship, true)

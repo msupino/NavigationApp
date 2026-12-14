@@ -94,7 +94,7 @@ public struct MapView: View {
         let pxPerNm = MapProjection.pxPerNmForRange(range, radiusPx: radius)
         let proj = MapProjection(centerLat: s.lat, centerLng: s.lng, trackTrue: s.trackTrue, pxPerNm: pxPerNm,
                                  cx: size.width / 2, cy: size.height / 2, northUp: northUp)
-        let inView = MapView.tilesInView(lat: s.lat, lng: s.lng, radiusPx: radius, tileScale: tileScale, rangeNm: range, layer: layer)
+        let inView = MapView.tilesInView(lat: s.lat, lng: s.lng, radiusPx: radius, coverPx: hypot(size.width, size.height) / 2, tileScale: tileScale, rangeNm: range, layer: layer)
         ZStack {
             Canvas { ctx, sz in
                 _ = tilesVersion            // redrawn as tiles arrive
@@ -225,11 +225,14 @@ public struct MapView: View {
         .accessibilityLabel(label)
     }
 
-    public static func tilesInView(lat: Double, lng: Double, radiusPx: Double, tileScale: Double, rangeNm: Double, layer: String) -> Set<TileKey> {
+    // radiusPx sets the scale; coverPx is how far from the centre the face reaches (its
+    // half-diagonal, so a turned map still fills the corners).
+    public static func tilesInView(lat: Double, lng: Double, radiusPx: Double, coverPx: Double? = nil, tileScale: Double,
+                                   rangeNm: Double, layer: String) -> Set<TileKey> {
         let pxPerNm = MapProjection.pxPerNmForRange(rangeNm, radiusPx: radiusPx)
         let z = TileMath.zoomFor(pxPerNm: pxPerNm, lat: lat, tileScale: tileScale)
-        // The face's radius in world pixels at this zoom (any rotation fits inside it).
-        let r = radiusPx / pxPerNm / TileMath.nmPerWorldPx(lat: lat, z: z)
+        // The face's reach in world pixels at this zoom (any rotation fits inside it).
+        let r = (coverPx ?? radiusPx) / pxPerNm / TileMath.nmPerWorldPx(lat: lat, z: z)
         return TileMath.tilesAround(lat: lat, lng: lng, z: z, radiusWorldPx: r, layer: layer)
     }
 
@@ -343,7 +346,7 @@ public struct LayerPicker: View {
 
     public var body: some View {
         Group {
-            if scrolls { ScrollView { rows } } else { rows }
+            if scrolls { ScrollView { rows } } else { rows.frame(maxHeight: .infinity, alignment: .top) }
         }
         .background(Color.black)
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)

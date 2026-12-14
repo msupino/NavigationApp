@@ -29,7 +29,7 @@ final class MapSnapshotTests: XCTestCase {
         guard snapshotDir != nil else { return nil }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("navaid-tiles-\(UUID().uuidString)")
         let store = TileStore(dir: dir)
-        let keys = MapView.tilesInView(lat: subject.lat, lng: subject.lng, radiusPx: 99, tileScale: 0.8, rangeNm: range, layer: layer)
+        let keys = MapView.tilesInView(lat: subject.lat, lng: subject.lng, radiusPx: 99, coverPx: hypot(99, 121), tileScale: 0.8, rangeNm: range, layer: layer)
         store.want(keys)
         let deadline = Date().addingTimeInterval(30)
         while Date() < deadline, !keys.allSatisfy({ store.image($0) != nil }) {
