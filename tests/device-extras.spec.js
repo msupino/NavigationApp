@@ -22,7 +22,7 @@ async function boot(page, opts = {}) {
       : p[fn]) }); };
     window.Capacitor = { isNativePlatform: () => !!o.native, getPlatform: () => o.platform || (o.native ? 'android' : 'web'), Plugins: {
       KeepAwake: plug('KeepAwake'), Haptics: plug('Haptics'), ScreenBrightness: plug('ScreenBrightness'),
-      Barometer: plug('Barometer'), Device: plug('Device'), StatusBar: plug('StatusBar'), Gdl90: plug('Gdl90'),
+      Barometer: plug('Barometer'), Device: plug('Device'), SystemBars: plug('SystemBars'), Gdl90: plug('Gdl90'),
       BluetoothLe: plug('BluetoothLe'), ScreenOrientation: plug('ScreenOrientation'), Keyboard: plug('Keyboard'), Clipboard: plug('Clipboard'),
       LockScreen: plug('LockScreen'),
     } };
@@ -37,9 +37,9 @@ const live = (page, v = true) => page.evaluate((v) => { new Function('gpsLiveOn 
 test('keep-awake and full screen follow the position (full screen only when switched on)', async ({ page }) => {
   await boot(page, { native: true, tune: { featureFullscreenFlight: true } });
   await live(page);
-  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['KeepAwake.keepAwake', 'StatusBar.hide']));
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['KeepAwake.keepAwake', 'SystemBars.hide {"bar":"StatusBar"}']));
   await live(page, false);
-  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['KeepAwake.allowSleep', 'StatusBar.show']));
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['KeepAwake.allowSleep', 'SystemBars.show {"bar":"StatusBar"}']));
 });
 
 test('the app keeps the screen on while the simulator is connected, like the GPS', async ({ page }) => {

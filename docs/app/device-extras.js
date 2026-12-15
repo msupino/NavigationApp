@@ -168,7 +168,9 @@
     const want = feat('featureFullscreenFlight') && flying();
     if (want === barHidden) return;
     barHidden = want;
-    call(native('StatusBar'), want ? 'hide' : 'show');
+    // Capacitor 8's own SystemBars (core, no plugin), status bar only: the StatusBar plugin it
+    // replaces used the window colour calls Android 15 deprecates (Play's edge-to-edge warning).
+    call(native('SystemBars'), want ? 'hide' : 'show', { bar: 'StatusBar' });
   }
 
   // --- the live map over the lock screen (Android) ---------------------------------------

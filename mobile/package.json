@@ -39,7 +39,6 @@
     "@capacitor/screen-orientation": "^8.0.2",
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/share": "^8.0.1",
-    "@capacitor/status-bar": "^8.0.4",
     "@capawesome/capacitor-app-update": "^8.1.1",
     "@capawesome/capacitor-badge": "^8.0.4",
     "@capgo/capacitor-social-login": "^8.3.35",
