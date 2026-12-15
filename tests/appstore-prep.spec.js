@@ -156,3 +156,35 @@ test('CI builds the embedded release and verifies the built app resources', () =
   expect(ios).toContain('-configuration Release');
   expect(ios).toContain('verify-ios-app.mjs');
 });
+
+// iOS 27 traps any app linked against the iOS 27 SDK that has not adopted the UIScene life cycle
+// (EXC_BREAKPOINT in _UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption) about a second
+// after launch, on every iPhone and iPad. 1.36 (36.5), the first build from Xcode 27, was rejected
+// for exactly that. The scene manifest must name a delegate class that is actually compiled into
+// the App target: a manifest whose class is missing does not crash, it shows a black screen.
+test('the iOS app adopts the UIScene life cycle that iOS 27 requires', () => {
+  const plist = read('mobile/ios/App/App/Info.plist');
+  const manifest = plist.match(/<key>UIApplicationSceneManifest<\/key>\s*<dict>([\s\S]*?<\/array>)\s*<\/dict>\s*<\/dict>/);
+  expect(manifest, 'Info.plist has no UIApplicationSceneManifest').toBeTruthy();
+  const body = manifest[1];
+  expect(body).toMatch(/<key>UIWindowSceneSessionRoleApplication<\/key>/);
+  expect(body).toMatch(/<key>UISceneDelegateClassName<\/key>\s*<string>\$\(PRODUCT_MODULE_NAME\)\.SceneDelegate<\/string>/);
+  // The window and the Capacitor bridge still come from the main storyboard.
+  expect(body).toMatch(/<key>UISceneStoryboardFile<\/key>\s*<string>Main<\/string>/);
+
+  const swift = read('mobile/ios/App/App/SceneDelegate.swift');
+  expect(swift).toMatch(/class SceneDelegate: UIResponder, UIWindowSceneDelegate/);
+  // URL opens and Universal Links reach the scene, not the app delegate, once scenes are on.
+  expect(swift).toMatch(/openURLContexts/);
+  expect(swift).toMatch(/continue userActivity/);
+  expect(swift).toMatch(/ApplicationDelegateProxy\.shared/);
+
+  // Compiled into the App target: a file reference alone leaves the class out of the binary.
+  const pbx = read('mobile/ios/App/App.xcodeproj/project.pbxproj');
+  const ref = pbx.match(/(\w{24}) \/\* SceneDelegate\.swift \*\/ = \{isa = PBXFileReference;/);
+  expect(ref, 'SceneDelegate.swift is not in the Xcode project').toBeTruthy();
+  const build = pbx.match(new RegExp('(\\w{24}) /\\* SceneDelegate\\.swift in Sources \\*/ = \\{isa = PBXBuildFile; fileRef = ' + ref[1]));
+  expect(build, 'SceneDelegate.swift has no build file').toBeTruthy();
+  const appSources = pbx.match(/504EC3081FED79650016851F \/\* AppDelegate\.swift in Sources \*\/,[\s\S]*?\);/);
+  expect(appSources && appSources[0]).toContain(build[1] + ' /* SceneDelegate.swift in Sources */');
+});

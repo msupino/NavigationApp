@@ -125,16 +125,20 @@ test.describe('Capacitor mobile wrapper', () => {
 
   test('keeps the native iOS screen awake only while the app is active', () => {
     const iosDelegate = readText('mobile/ios/App/App/AppDelegate.swift');
+    const sceneDelegate = readText('mobile/ios/App/App/SceneDelegate.swift');
 
     expect(iosDelegate).toMatch(
       /didFinishLaunchingWithOptions[^{]*\{[^}]*application\.isIdleTimerDisabled = true/,
     );
-    expect(iosDelegate).toMatch(
-      /applicationWillResignActive[^{]*\{[^}]*application\.isIdleTimerDisabled = false/,
+    // With the UIScene life cycle the scene, not the app delegate, hears active / resign-active.
+    expect(sceneDelegate).toMatch(
+      /sceneWillResignActive[^{]*\{[^}]*UIApplication\.shared\.isIdleTimerDisabled = false/,
     );
-    expect(iosDelegate).toMatch(
-      /applicationDidBecomeActive[^{]*\{[^}]*application\.isIdleTimerDisabled = true/,
+    expect(sceneDelegate).toMatch(
+      /sceneDidBecomeActive[^{]*\{[^}]*UIApplication\.shared\.isIdleTimerDisabled = true/,
     );
+    // App-delegate callbacks UIKit no longer calls would only mislead the next change.
+    expect(iosDelegate).not.toMatch(/func applicationDidBecomeActive|func applicationWillResignActive|var window: UIWindow/);
   });
 
   test('registers native X-Plane discovery without requiring an iOS multicast entitlement', () => {
