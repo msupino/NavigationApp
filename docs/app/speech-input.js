@@ -1,6 +1,7 @@
 'use strict';
 
 // Speak a route instead of typing it on a bumpy flight: the mic beside the waypoint search.
+// Tap it to listen; tap it again while it listens to stop.
 // "lima lima hotel zulu bazra deror" -> LLHZ BAZRA DEROR; "one two two decimal eight" -> 122.8.
 // What was heard goes into the search box, where the pilot sees it and presses Enter (or fixes
 // it) -- nothing is applied unseen.
@@ -56,6 +57,9 @@
   const WebRec = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const lang = () => (document.documentElement.lang === 'he' ? 'he-IL' : 'en-US');
 
+  // A second tap on the mic while it listens stops it: set while listening, cleared after.
+  let cancel = null;
+
   // -> the words heard, or null.
   async function listenNative(P) {
     try {
@@ -65,7 +69,15 @@
         const p = await P.requestPermissions();
         if (p && p.speechRecognition && p.speechRecognition !== 'granted') return null;
       }
-      const r = await P.start({ language: lang(), maxResults: 1, partialResults: false, popup: false });
+      if (cancelled) return null; // stopped while the permission prompt was up
+      // Stopping resolves at once: a recogniser that never answers stop() can't hold the mic on.
+      const stopped = new Promise((resolve) => {
+        cancel = () => {
+          try { if (typeof P.stop === 'function') Promise.resolve(P.stop()).catch(() => {}); } catch (e) { /* */ }
+          resolve(null);
+        };
+      });
+      const r = await Promise.race([P.start({ language: lang(), maxResults: 1, partialResults: false, popup: false }), stopped]);
       return (r && r.matches && r.matches[0]) || null;
     } catch (e) { return null; }
   }
@@ -81,24 +93,40 @@
         rec.onresult = (e) => finish(e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : null);
         rec.onerror = () => finish(null);
         rec.onend = () => finish(null);
+        cancel = () => { try { rec.abort(); } catch (e) { /* */ } finish(null); };
         rec.start();
       } catch (e) { finish(null); }
     });
   }
 
-  let busy = false;
+  let busy = false, cancelled = false;
+  function stop() {
+    if (!busy) return;
+    cancelled = true;
+    const c = cancel;
+    cancel = null;
+    if (c) c();
+  }
   async function listen() {
-    if (busy) return null;
+    if (busy) { stop(); return null; }
     const btn = document.getElementById('search-mic');
     const P = nativeRec(), R = WebRec();
     if (!P && !R) return null;
     busy = true;
-    if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.classList.add('listening'); }
+    cancelled = false;
+    if (btn) {
+      btn.setAttribute('aria-pressed', 'true'); btn.classList.add('listening');
+      const t = str('searchMicStop', 'Listening. Tap again to stop');
+      btn.title = t; btn.setAttribute('aria-label', t);
+    }
     let heard = null;
     try { heard = P ? await listenNative(P) : await listenWeb(R); } finally {
       busy = false;
+      cancel = null;
       if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('listening'); }
+      sync();
     }
+    if (cancelled) return null;
     const q = heard ? spokenToQuery(heard) : '';
     const input = document.getElementById('wp-search');
     if (q && input) {
@@ -132,5 +160,5 @@
   sync();
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.speechInput = { spokenToQuery, listen, sync };
+  window.NavAid.speechInput = { spokenToQuery, listen, stop, sync };
 })();
