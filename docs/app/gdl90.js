@@ -8,6 +8,12 @@
 //   0x00 heartbeat          the receiver is alive (and whether it has its own GPS fix)
 //   0x0A ownship report     the receiver's own position, pressure altitude
 //   0x14 traffic report     every other aircraft it hears
+//   0x0B ownship geo alt    the receiver's GPS (geometric) altitude
+//   0x65 ForeFlight         sub 0: the device's name (Stratux, Sentry, GDL 52...);
+//                           sub 1: AHRS -- roll, pitch, heading (also IAS/TAS where it has them)
+//   0x4C Levil/Stratux AHRS roll, pitch, heading, slip, G (Stratux's own AHRS format)
+// The receiver, its GPS fix, the traffic count and the attitude show in the GPS details window
+// (gps-status.js), with a small attitude indicator while the AHRS is live.
 //
 // Traffic goes onto the map through the traffic layer (traffic.js, trafficSetExternal); a target
 // not heard for 20 s is dropped. Off unless the gist turns featureGdl90 on. A browser cannot
@@ -85,7 +91,13 @@
   }
 
   const targets = new Map();          // hex -> latest traffic report
-  const state = { heartbeatAt: 0, receiverGps: null, ownship: null, packets: 0 };
+  const state = { heartbeatAt: 0, receiverGps: null, ownship: null, packets: 0, device: null, geoAltFt: null, ahrs: null };
+  const s16 = (a, b) => { const v = (a << 8) | b; return v & 0x8000 ? v - 0x10000 : v; };
+  const ascii = (bytes) => String.fromCharCode(...bytes).replace(/[^\x20-\x7e]/g, '').trim();
+  // Tenths of a degree, or null for the "invalid" pattern 0x7FFF.
+  const tenths = (a, b) => { const v = s16(a, b); return v === 0x7fff ? null : v / 10; };
+  const AHRS_STALE_MS = 3000;
+  function ahrsLive() { return !!(state.ahrs && Date.now() - state.ahrs.at < AHRS_STALE_MS && state.ahrs.roll != null && state.ahrs.pitch != null); }
   function handle(m) {
     switch (m[0]) {
       case 0x00:
@@ -93,6 +105,28 @@
         state.receiverGps = !!(m[1] & 0x80);
         break;
       case 0x0a: state.ownship = report(m); break;
+      case 0x0b:
+        if (m.length >= 3) { const v = s16(m[1], m[2]); state.geoAltFt = v === -0x8000 ? null : v * 5; }
+        break;
+      case 0x65:
+        if (m[1] === 0x00 && m.length >= 35) {
+          state.device = ascii(m.slice(19, 35)) || ascii(m.slice(11, 19)) || null;
+        } else if (m[1] === 0x01 && m.length >= 8) {
+          const hRaw = (m[6] << 8) | m[7];
+          state.ahrs = { roll: tenths(m[2], m[3]), pitch: tenths(m[4], m[5]),
+            hdg: hRaw === 0xffff ? null : (hRaw & 0x7fff) / 10, hdgMag: !!(hRaw & 0x8000),
+            ias: m.length >= 10 && ((m[8] << 8) | m[9]) !== 0xffff ? ((m[8] << 8) | m[9]) : null,
+            at: Date.now(), format: 'foreflight' };
+        }
+        break;
+      case 0x4c:
+        if (m[1] === 0x45 && m[2] === 0x01 && m.length >= 16) {
+          const g = tenths(m[14], m[15]);
+          state.ahrs = { roll: tenths(m[4], m[5]), pitch: tenths(m[6], m[7]), hdg: tenths(m[8], m[9]),
+            hdgMag: true, slip: tenths(m[10], m[11]), g, at: Date.now(), format: 'levil' };
+          if (!state.device) state.device = 'Stratux';
+        }
+        break;
       case 0x14: {
         const r = report(m);
         if (r && Number.isFinite(r.lat) && (r.lat || r.lon)) targets.set(r.hex, r);
@@ -139,5 +173,11 @@
   setInterval(sync, 3000);
 
   window.NavAid = window.NavAid || {};
-  NavAid.gdl90 = { crc16, frames, report, feed, feedBase64, targets, state, sync };
+  // For the GPS details window: null when no receiver has been heard for 10 s.
+  function status() {
+    if (!state.heartbeatAt || Date.now() - state.heartbeatAt > 10000) return null;
+    return { device: state.device, gps: state.receiverGps, traffic: targets.size, geoAltFt: state.geoAltFt,
+      ahrs: ahrsLive() ? Object.assign({}, state.ahrs) : null };
+  }
+  NavAid.gdl90 = { crc16, frames, report, feed, feedBase64, targets, state, sync, status, ahrsLive };
 }());

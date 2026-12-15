@@ -1,0 +1,40 @@
+From 970ee43487dfa37d81a46d6a123cda5185912c71 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 14 Dec 2026 15:27:11 +0000
+Subject: [PATCH] GPS details: the Wi-Fi ADS-B receiver's name, GPS fix,
+ traffic count and AHRS attitude
+
+---
+ GPS-Track-Recording-he.md | 2 +-
+ GPS-Track-Recording.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index 152513f..1eeea7a 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -140,7 +140,7 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ | **ברומטר** (<span dir="ltr"><code>featureBarometer</code></span>) | פעיל | לחץ, גובה לחץ ומהירות אנכית ב[פרטי ה-GPS](#שורת-ה-gps). |
+ | **אזהרת סוללה** (<span dir="ltr"><code>featureBatteryWarn</code></span>) | כבוי | בטיסה ולא בטעינה: אזהרה ורטט ב-20% וב-10%. |
+ | **מסך מלא בטיסה** (<span dir="ltr"><code>featureFullscreenFlight</code></span>) | כבוי | מסתיר את שורת המצב כל עוד מיקום מוצג. |
+-| **מקלט ADS-B** (<span dir="ltr"><code>featureGdl90</code></span>) | כבוי | תעבורה ממקלט בתא (Stratux, SkyEcho, Sentry) ב-Wi-Fi, GDL90 ב-UDP 4000. המטרות מצטרפות ל[שכבת התעבורה](#תעבורה-סביבכם-ads-b) וגוברות על הפיד מהאינטרנט לאותו מטוס; מטרה שלא נשמעה 20 שנ׳ נמחקת. |
++| **מקלט ADS-B** (<span dir="ltr"><code>featureGdl90</code></span>) | כבוי | תעבורה ממקלט בתא (Stratux, SkyEcho, Sentry) ב-Wi-Fi, GDL90 ב-UDP 4000. המטרות מצטרפות ל[שכבת התעבורה](#תעבורה-סביבכם-ads-b) וגוברות על הפיד מהאינטרנט לאותו מטוס; מטרה שלא נשמעה 20 שנ׳ נמחקת. חלון פרטי ה-GPS (הקשה על שורת מצב המיקום) מציג את שם המקלט (Stratux, Sentry, GDL 52...), אם יש לו קליטת GPS, כמה מטוסים הוא שומע ואת גובה ה-GPS שלו; מקלט עם AHRS מוסיף את מצב הטיסה -- הטיה, עלרוד, כיוון -- ומחוון מצב טיסה קטן, לבדיקה הצלבתית, לא מכשיר להטיס לפיו. |
+ | **GPS בבלוטות׳** (<span dir="ltr"><code>featureBleGps</code></span>) | כבוי | **הגדרות ← חיבור GPS בבלוטות׳** — ראו [סרגל הכלים](Toolbar-he#הגדרות). |
+ 
+ מקלט ה-ADS-B וה-GPS בבלוטות׳ נבדקו בנתונים סינתטיים, עדיין לא בחומרה אמיתית.
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index b3367bc..a6bd6b3 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -152,7 +152,7 @@ Device extras, each with its own gist switch:
+ | **Barometer** (`featureBarometer`) | on | Pressure, pressure altitude and vertical speed in [the GPS details](#the-gps-line). |
+ | **Battery warning** (`featureBatteryWarn`) | off | In flight and not charging: a warning and a vibration at 20 % and 10 %. |
+ | **Full screen in flight** (`featureFullscreenFlight`) | off | Hides the status bar while a position shows. |
+-| **ADS-B receiver** (`featureGdl90`) | off | Traffic from a cockpit receiver (Stratux, SkyEcho, Sentry) over Wi-Fi, GDL90 on UDP 4000. Its targets join the [traffic layer](Features#live-traffic-app), and win over the internet feed for the same aircraft; a target unheard for 20 s is dropped. |
++| **ADS-B receiver** (`featureGdl90`) | off | Traffic from a cockpit receiver (Stratux, SkyEcho, Sentry) over Wi-Fi, GDL90 on UDP 4000. Its targets join the [traffic layer](Features#live-traffic-app), and win over the internet feed for the same aircraft; a target unheard for 20 s is dropped. The GPS details window (tap the location status line) shows the receiver's name (Stratux, Sentry, GDL 52...), whether it has a GPS fix, how many aircraft it hears and its GPS altitude; a receiver with an AHRS adds the attitude -- bank, pitch, heading -- and a small attitude indicator, as a cross-check, not an instrument to fly by. |
+ | **Bluetooth GPS** (`featureBleGps`) | off | **Settings → Connect Bluetooth GPS** — see [Toolbar](Toolbar#settings). |
+ 
+ The ADS-B receiver and Bluetooth GPS paths are tested with synthetic data, not yet with real
+-- 
+2.43.0
+
