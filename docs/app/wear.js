@@ -176,9 +176,12 @@
     routeQueued = true;
     setTimeout(() => { routeQueued = false; syncRoute(); }, 0);
   }
-  // Start-up (the saved route) and a chart picked on the map.
+  // Start-up (the saved route) and a chart picked on the map. And every NODES_EVERY_MS: a watch
+  // that connects after the last edit, with Location off, gets the route without waiting for the
+  // next one (syncRoute returns at once when the route was already sent).
   window.addEventListener('load', () => {
     routeChanged();
+    if (plugin()) setInterval(routeChanged, NODES_EVERY_MS);
     try { if (typeof map !== 'undefined' && map) map.on('layeradd layerremove', routeChanged); } catch (e) { /* no map */ }
   });
 

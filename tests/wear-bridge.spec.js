@@ -254,6 +254,20 @@ test('the same route is not sent twice, and no watch means nothing is sent', asy
   expect((await wear(page)).route.length).toBe(n);
 });
 
+test('a watch that connects later gets the route without another edit', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => { window.__nodes = 0; });
+  await boot(page, { native: true, nodes: 0 });       // no watch from the very first check
+  await page.evaluate(() => { Capacitor.Plugins.NavAidWear.nodes = async () => ({ count: window.__nodes }); });
+  await page.clock.runFor(31000);
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await page.clock.runFor(100);
+  expect((await wear(page)).route).toEqual([]);
+  await page.evaluate(() => { window.__nodes = 1; });
+  await page.clock.runFor(65000);
+  expect((await wear(page)).route.at(-1).pts.map(p => p[2])).toEqual(['LLHZ', 'MID']);
+});
+
 test('no watch connected: the route is not sent', async ({ page }) => {
   await boot(page, { native: true, nodes: 0 });
   await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
