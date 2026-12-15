@@ -64,3 +64,70 @@ test('the gist switch removes the mic', async ({ page }) => {
   await boot(page, { native: { heard: 'x' }, tune: { featureSpeechInput: false } });
   expect(await page.locator('#search-mic').evaluate(b => b.hidden)).toBe(true);
 });
+
+test('tapping the mic again while it listens stops it, quietly (app)', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__sr = [];
+    let release = null;
+    const SpeechRecognition = {
+      async available() { return { available: true }; },
+      async requestPermissions() { return { speechRecognition: 'granted' }; },
+      start() { window.__sr.push('start'); return new Promise((r) => { release = r; }); },
+      async stop() { window.__sr.push('stop'); if (release) release({ matches: [] }); },
+    };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { SpeechRecognition } };
+  });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.speechInput && typeof draw === 'function');
+  await page.evaluate(() => { window.__t = []; window.showToast = (m) => window.__t.push(m); });
+  const mic = page.locator('#search-mic');
+  await mic.evaluate(b => b.click());
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await expect(mic).toHaveAttribute('aria-label', 'Listening. Tap again to stop');
+  await mic.evaluate(b => b.click());
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await expect(mic).not.toHaveClass(/listening/);
+  await expect(mic).toHaveAttribute('aria-label', /^Speak the route/);
+  expect(await page.evaluate(() => window.__sr)).toEqual(['start', 'stop']);
+  expect(await page.evaluate(() => window.__t)).toEqual([]);
+});
+
+test('tapping the mic again while it listens stops it, even if the phone never answers', async ({ page }) => {
+  await page.addInitScript(() => {
+    const SpeechRecognition = {
+      async available() { return { available: true }; },
+      async requestPermissions() { return { speechRecognition: 'granted' }; },
+      start() { return new Promise(() => {}); },
+      stop() { return new Promise(() => {}); },
+    };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { SpeechRecognition } };
+  });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.speechInput && typeof draw === 'function');
+  const mic = page.locator('#search-mic');
+  await mic.evaluate(b => b.click());
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await mic.evaluate(b => b.click());
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('tapping the mic again while the browser listens aborts it', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__sr = [];
+    window.SpeechRecognition = class {
+      start() { window.__sr.push('start'); }
+      abort() { window.__sr.push('abort'); if (this.onend) this.onend(); }
+      stop() { window.__sr.push('stop'); if (this.onend) this.onend(); }
+    };
+  });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.speechInput && typeof draw === 'function');
+  await page.evaluate(() => { window.__t = []; window.showToast = (m) => window.__t.push(m); });
+  const mic = page.locator('#search-mic');
+  await mic.evaluate(b => b.click());
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await mic.evaluate(b => b.click());
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => window.__sr)).toEqual(['start', 'abort']);
+  expect(await page.evaluate(() => window.__t)).toEqual([]);
+});

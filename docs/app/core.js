@@ -1931,6 +1931,7 @@ window.S = Object.assign({
   reportingOnRequest: '📍 Report on request',
   tbSearchPlaceholder: 'Find navigation waypoint',
   searchMicTitle: 'Speak the route: “lima lima hotel zulu, bazra”, or a frequency. Check it, then press Enter',
+  searchMicStop: 'Listening. Tap again to stop',
   searchMicUnavailable: 'Speech input is not available on this device',
   searchMicNothing: 'Nothing heard. Try again, or type.',
   tbSearchHint: 'Tip: type space-separated waypoint codes (e.g. LLHZ BAZRA DEROR SHARO HADRA) and press Enter to build a route.',

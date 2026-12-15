@@ -71,6 +71,7 @@ window.S = {
   reportingOnRequest: '📍 דיווח לפי דרישה',
   tbSearchPlaceholder: 'חפש ציון ניווטי',
   searchMicTitle: 'אמרו את המסלול: “lima lima hotel zulu, bazra”, או תדר. בדקו ואז הקישו Enter',
+  searchMicStop: 'האזנה פעילה. הקישו שוב כדי לעצור',
   searchMicUnavailable: 'קלט קולי אינו זמין במכשיר הזה',
   searchMicNothing: 'לא נשמע דבר. נסו שוב, או הקלידו.',
   tbSearchHint: 'טיפ: הקלד קודים מופרדים ברווח (למשל \u2066LLHZ\u00a0BAZRA\u00a0DEROR\u00a0SHARO\u00a0HADRA\u2069) ולחץ \u2066Enter\u2069 לבניית מסלול.',
