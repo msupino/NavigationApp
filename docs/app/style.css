@@ -6356,6 +6356,31 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
 .gps-status-attitude .att-line, .gps-status-attitude .att-tick { stroke: #fff; stroke-width: 1.5; }
 .gps-status-attitude .att-rim { fill: none; stroke: #222; stroke-width: 3; }
 .gps-status-attitude .att-plane { fill: none; stroke: #ffcc00; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+/* The mic beside the "?": the same quiet round button; the toolbar's selected blue while it
+   listens; dimmed (still tappable, it says why) where the device cannot listen. */
+#search-mic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #b9b3b3;
+  background: transparent;
+  border: 1px solid #443f3f;
+  border-radius: 50%;
+  cursor: pointer;
+}
+#search-mic[hidden] { display: none; }
+#search-mic svg { width: 16px; height: 16px; }
+#search-mic:hover { background: #443f3f; color: #fff; }
+#search-mic.listening { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
+#search-mic.search-mic-dimmed { opacity: 0.45; }
+#search-mic:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #search-mic.listening { animation: search-mic-pulse 1.2s ease-in-out infinite; }
+}
+@keyframes search-mic-pulse { 50% { box-shadow: 0 0 0 5px rgba(29, 111, 224, 0.35); } }
 #search-examples {
   flex-basis: 100%;
   max-height: 60vh;
@@ -6401,6 +6426,9 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
 }
 /* The search card follows the light theme; its examples have to as well (reported: a dark
    list inside the light card). Same palette as the light results list. */
+body.theme-light #search-mic { color: #647184; border-color: #c6ccd6; }
+body.theme-light #search-mic:hover { color: #111820; background: rgba(29, 111, 224, 0.08); }
+body.theme-light #search-mic.listening { color: #fff; background: #1d6fe0; border-color: #1d6fe0; }
 body.theme-light #search-help {
   color: #647184;
   border-color: #c6ccd6;
@@ -7613,6 +7641,8 @@ html[data-theme="light"] #insp-body .insp-actions {
   #rotate-hdg { min-height: 44px; min-width: 56px; font-size: 15px; }
   #lang-select { min-height: 44px; font-size: 15px; }
   #search-close { min-width: 44px; min-height: 44px; }
+  #search-mic { width: 44px; height: 44px; }
+  #search-mic svg { width: 20px; height: 20px; }
   /* 44px tall, so a measured box and a thumb agree. It was drawn 30px with a 44px ::before ring
      reaching up. The negative margin takes back most of the 14px it adds, all of it above (the
      bottom bar is right under it): its top edge lands exactly on the bottom of the zoom column
@@ -9759,6 +9789,10 @@ html.search-no-close #search-overlay.docked #search-close { display: none; }
    flip. Only there when the box has something in it. */
 .search-box { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
 .search-box #wp-search { padding-inline-end: 26px; }
+/* The box gives way to the buttons beside it (?, mic, ✕): an input's natural width would push the
+   ✕ onto a second line on a phone. */
+.search-box { flex-basis: 0; }
+.search-box #wp-search { min-width: 0; width: 0; }
 .search-clear {
   position: absolute;
   inset-inline-end: 4px;
@@ -10768,6 +10802,8 @@ body.deck-on #gps-status { top: calc(var(--navaid-deck-strip-bottom, var(--navai
    it chooses a level and switches the phone's own off. */
 #brightness-row.brightness-dimmed > :not(.slider-val) { opacity: 0.45; }
 #brightness-row.brightness-dimmed .slider-val { opacity: 0.7; }
+/* The orientation lock in a browser: dimmed, the reason in its title (dim, never hide). */
+#orientation-row.orientation-dimmed { opacity: 0.45; }
 /* Screen brightness below what a browser can set (device-extras.js): a dark veil over
    everything, taps passing through. */
 #dim-veil { position: fixed; inset: 0; background: #000; pointer-events: none; z-index: 2147483000; }

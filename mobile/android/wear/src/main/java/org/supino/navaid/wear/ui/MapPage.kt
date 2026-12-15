@@ -101,7 +101,7 @@ internal fun MapPage(
     val cfg = LocalConfiguration.current
     val radiusPx = min(cfg.screenWidthDp, cfg.screenHeightDp) * density / 2
     val tileScale = tileScaleFor(density)
-    val range = rangeNm ?: MapProjection.autoRangeNm(live?.next?.distNm)
+    val range = MapProjection.rangeFor(rangeNm, layer) ?: MapProjection.autoRangeNm(live?.next?.distNm)
     val proj = MapProjection(subject.lat, subject.lng, subject.trackTrue, MapProjection.pxPerNmForRange(range, radiusPx), radiusPx, radiusPx, northUp)
     val projNow by rememberUpdatedState(proj)
     val panNow by rememberUpdatedState(onPan)
@@ -158,7 +158,7 @@ internal fun MapPage(
         // The range: the ring's distance ("Auto" = the next waypoint on the ring). A tap steps
         // 5 / 10 / 20 NM / Auto -- easier with gloves than the crown. Without a handler (or with
         // the buttons faded), the crown's zoom still shows as a plain label.
-        val rangeText = if (rangeNm != null) Fmt.name(Fmt.distNm(rangeNm) + " " + stringResource(R.string.unit_nm))
+        val rangeText = if (rangeNm != null) Fmt.name(Fmt.distNm(range) + " " + stringResource(R.string.unit_nm))
             else stringResource(R.string.range_auto)
         if (onRange != null) {
             val rangeDesc = stringResource(R.string.range_desc, rangeText)
@@ -289,7 +289,7 @@ internal fun tileScaleFor(density: Float): Float = (density / 1.25f).coerceIn(1f
 
 internal fun tilesInView(lat: Double, lng: Double, radiusPx: Float, tileScale: Float, rangeNm: Double, layer: String): Set<TileKey> {
     val pxPerNm = MapProjection.pxPerNmForRange(rangeNm, radiusPx)
-    val z = TileMath.zoomFor(pxPerNm, lat, tileScale)
+    val z = TileMath.zoomFor(pxPerNm, lat, tileScale, layer)
     // The face's radius in world pixels at this zoom (any rotation fits inside it).
     val r = radiusPx / pxPerNm / TileMath.nmPerWorldPx(lat, z)
     return TileMath.tilesAround(lat, lng, z, r, layer)

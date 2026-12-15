@@ -151,6 +151,8 @@
   // force: send now, past the once-a-second limit and the send-on-change rule (a stop, a route
   // change). now: the clock, for tests.
   async function publish(force, now) {
+    // The iPhone's lock screen hears every fix too, watch or no watch (live-activity.js).
+    if (window.NavAid.liveActivity) window.NavAid.liveActivity.tick(force, now);
     if (!on()) return;
     const P = plugin();
     if (!P || typeof P.publishNav !== 'function') return;
@@ -180,5 +182,5 @@
   }
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.wear = { publish, _navMessage: navMessage };
+  window.NavAid.wear = { publish, _navMessage: navMessage, _live: live };
 })();

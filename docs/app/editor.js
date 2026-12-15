@@ -470,8 +470,7 @@
     };
     box.querySelector('#ed-copy').onclick = function () {
       taEl.select();
-      if (navigator.clipboard) navigator.clipboard.writeText(json()).catch(function () { document.execCommand('copy'); });
-      else document.execCommand('copy');
+      navCopyText(json()).catch(function () { taEl.select(); document.execCommand('copy'); });
     };
     box.querySelector('#ed-dl').onclick = function () {
       // saveFile owns the blob URL (and revokes it itself); there is no anchor here. A

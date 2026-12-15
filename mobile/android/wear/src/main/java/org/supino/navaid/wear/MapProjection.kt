@@ -1,6 +1,7 @@
 package org.supino.navaid.wear
 
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.sin
 
 // Lat/lng -> watch-face pixels: centred on the aircraft, rotated so the track points up (north-up
@@ -48,6 +49,12 @@ class MapProjection(
         private const val DEFAULT_RANGE_NM = 10.0
 
         private const val CROWN_MIN_NM = 1.0
+        // Satellite: the crown goes on in to a tenth of a mile -- about 300 m across the face,
+        // level-16 imagery, a runway's markings and the taxiways.
+        private const val SATELLITE_CROWN_MIN_NM = 0.1
+        fun crownMinNm(layer: String): Double = if (layer == ChartLayer.SATELLITE) SATELLITE_CROWN_MIN_NM else CROWN_MIN_NM
+        // A range the crown set on satellite, kept after switching to a chart: no closer than that chart goes.
+        fun rangeFor(rangeNm: Double?, layer: String): Double? = rangeNm?.let { max(it, crownMinNm(layer)) }
         private const val CROWN_MAX_NM = 80.0
         // Crown pixels for a factor of 2 in range (about a third of a turn on a Pixel Watch).
         private const val CROWN_PX_PER_DOUBLING = 120.0
@@ -74,8 +81,8 @@ class MapProjection(
             (distNm ?: DEFAULT_RANGE_NM).coerceIn(MIN_RANGE_NM, MAX_RANGE_NM)
 
         // The crown turned by scrollPx (positive = up): up zooms in, down zooms out.
-        fun crownZoom(rangeNm: Double, scrollPx: Float): Double =
-            (rangeNm * Math.pow(2.0, -scrollPx / CROWN_PX_PER_DOUBLING)).coerceIn(CROWN_MIN_NM, CROWN_MAX_NM)
+        fun crownZoom(rangeNm: Double, scrollPx: Float, layer: String = ChartLayer.DEFAULT): Double =
+            (rangeNm * Math.pow(2.0, -scrollPx / CROWN_PX_PER_DOUBLING)).coerceIn(crownMinNm(layer), CROWN_MAX_NM)
 
         // The ring (at FIT of the radius) is rangeNm away.
         fun pxPerNmForRange(rangeNm: Double, radiusPx: Float): Float = (radiusPx * FIT / rangeNm).toFloat()
