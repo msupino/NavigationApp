@@ -165,11 +165,13 @@ test('the inspector offers it on a mid-route point, lights it, and takes it back
   await expect(page.locator('#insp-timer-reset-status')).toHaveCount(0);
 });
 
-test('the inspector does not offer it on the departure or the destination', async ({ page }) => {
+// Dim, never hide (asked): the button is there, dimmed, so the panel's buttons keep their places.
+test('the inspector dims it on the departure and the destination, with the reason', async ({ page }) => {
   await boot(page);
   for (const i of [0, 4]) {
     await page.evaluate((i) => { state.selected = { type: 'wp', index: i }; showInspector(); }, i);
-    await expect(page.locator('#insp-timer-reset-btn')).toHaveCount(0);
+    await expect(page.locator('#insp-timer-reset-btn')).toBeDisabled();
+    await expect(page.locator('#insp-timer-reset-btn')).toHaveAttribute('title', /departure or the destination/);
   }
 });
 

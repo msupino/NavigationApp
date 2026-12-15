@@ -4116,7 +4116,10 @@ function appendAirfieldWeather(body, af) {
 // the destructive ones cannot fall below the fold on a phone, and only genuinely
 // destructive ones keep the alarm red.
 // The order a pilot reads them in, not the order the panel happens to build them in.
-// Anything not named here keeps its relative position after these.
+// Anything not named here keeps its relative position after these. Every route waypoint shows
+// the same buttons in this order (asked): one that does not apply to this point is DIMMED with its
+// reason, never left out, so no button changes place from one waypoint to the next. Only a gist
+// switch that turns a feature off removes its button.
 // Delete is not in this list: a destructive action comes last, apart from the rest (ui-ux:
 // separate the dangerous action; it used to be the first and loudest button in the panel).
 const INSPECTOR_ACTION_ORDER = [
@@ -4124,6 +4127,9 @@ const INSPECTOR_ACTION_ORDER = [
   'add-freq-change-btn',    // (class) add a frequency change here
   'insp-hotspot-btn',       // mark it as a hotspot
   'insp-turn-btn',          // mark the turn
+  'insp-direct-to',         // fly straight there
+  'insp-timer-btn',         // start the clock here
+  'insp-timer-reset-btn',   // reset the clock here
 ];
 function inspectorActionRank(el) {
   // Add and Delete frequency change are one control in two states: the same slot, so the
@@ -4159,8 +4165,8 @@ function finalizeInspectorActions(body) {
   // pressed one moved 47 px from under the finger (found by a sweep for controls that move
   // when pressed). There the status lines sit at the end of the scrolling content instead,
   // just above the block, where appearing moves no button. In a wider panel the block is not
-  // pinned, and a line under its own button pushed every button below it down (~44 px), so
-  // they go after the last button: appearing there moves nothing either.
+  // pinned until it is full, and a line under its own button pushed every button below it down
+  // (~44 px), so they go after the block (below).
   const narrow = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 680px)').matches;
   const statuses = ranked.filter(r => r.el.classList.contains('insp-status')).map(r => r.el);
   if (narrow) for (const el of statuses) body.appendChild(el);
@@ -4173,12 +4179,17 @@ function finalizeInspectorActions(body) {
     }
     wrap.appendChild(b);
   }
-  if (!narrow) for (const el of statuses) wrap.appendChild(el);
   // More than six actions (a route waypoint that is also a frequency-change point) went to a
   // fourth row of two on a phone, and the pinned block covered the rows above it. Three across
   // keeps it to three rows (picked from screenshots of the options).
   if (wrap.querySelectorAll('.insp-btn').length > 6) wrap.classList.add('insp-actions-many');
   body.appendChild(wrap);
+  // In a wider panel the lines go AFTER the block, outside it. The block is pinned to the panel's
+  // foot (sticky) at every width; once the panel reached its full height, a line inside the
+  // block grew it upwards and lifted every button (19 px, found when the waypoint panel gained
+  // the clock-reset button). Below the block, a line that appears changes nothing above it:
+  // the block keeps its place whether the panel has room to grow or not.
+  if (!narrow) for (const el of statuses) body.appendChild(el);
 }
 
 // Re-render an inspector that is ALREADY on screen, and never resurrect a hidden
@@ -5131,10 +5142,12 @@ function showInspector() {
     // route up at a reporting point: the times they want are the ones from where they actually
     // start. One per route -- two origins would make "cumulative" mean nothing -- and pressing
     // it on the point that already holds it clears it, back to counting from departure.
-    // Not offered on the departure point itself: the clock already starts there.
-    if (state.selected.index > 0) {
+    // Dimmed on the departure point itself, never hidden: the clock already starts there, and a
+    // button that is missing on one waypoint moves every button after it (asked).
+    {
+      const atDeparture = state.selected.index === 0;
       const timerIdx = (typeof routeTimerIndex === 'function') ? routeTimerIndex() : -1;
-      const isTimer = timerIdx === state.selected.index;
+      const isTimer = !atDeparture && timerIdx === state.selected.index;
       const timer = document.createElement('button');
       // Lit while the clock starts here, like every other toggle in this panel (hotspot,
       // turning point, frequency change): it was the one toggle with no pressed look.
@@ -5145,6 +5158,10 @@ function showInspector() {
         ? (S.inspTimerClear || '⏱ Clear clock start')
         : (S.inspTimerStart || '⏱ Start the clock here');
       if (S.inspTimerStartTitle) timer.title = S.inspTimerStartTitle;
+      if (atDeparture) {
+        timer.disabled = true;
+        timer.title = S.inspTimerAtDeparture || 'The clock already starts at the departure';
+      }
       timer.onclick = () => {
         if (typeof setTimerWaypoint === 'function') setTimerWaypoint(state.selected.index);
         persist();
@@ -5169,10 +5186,12 @@ function showInspector() {
     // on the way, then the next part of the flight. Any number of points can hold one, and the
     // legs before keep their times. An airfield in the middle of the route resets by default;
     // this button overrides that either way. Not on the departure or the destination.
-    if (state.selected.index > 0 && state.selected.index < state.waypoints.length - 1
-      && typeof timerResetAt === 'function') {
+    // Dimmed, never hidden, on the departure (the count already starts there) and the
+    // destination (nothing follows it).
+    if (typeof timerResetAt === 'function') {
       const idx = state.selected.index;
-      const on = timerResetAt(idx);
+      const atEnd = idx <= 0 || idx >= state.waypoints.length - 1;
+      const on = !atEnd && timerResetAt(idx);
       const w = state.waypoints[idx];
       const auto = on && !(w && w.timerReset === 1);
       const rb = document.createElement('button');
@@ -5181,6 +5200,10 @@ function showInspector() {
       rb.setAttribute('aria-pressed', on ? 'true' : 'false');
       rb.textContent = S.inspTimerReset || '\u23f1 Reset the clock here';
       if (S.inspTimerResetTitle) rb.title = S.inspTimerResetTitle;
+      if (atEnd) {
+        rb.disabled = true;
+        rb.title = S.inspTimerResetAtEnds || 'Not on the departure or the destination: there is nothing to restart';
+      }
       rb.onclick = () => {
         if (typeof toggleTimerReset === 'function') toggleTimerReset(idx);
         persist();
@@ -5200,9 +5223,10 @@ function showInspector() {
         body.appendChild(st);
       }
     }
-    // Airfields do not expose the route-only turning-point action, including when the
-    // overlap chooser keeps a coincident route waypoint as the editable selection.
-    if (!afInsp) {
+    // Every waypoint shows the turning-point button (asked: dim, never hide; the buttons keep
+    // their places). On an airfield -- including when the overlap chooser keeps a coincident
+    // route waypoint as the editable selection -- it is dimmed with the reason.
+    {
       // Geometry-derived turns use the same selected treatment as manual turns. The action
       // remains available so a pilot can persist an explicit turn for non-retracing loops.
       const idx = state.selected.index;
@@ -5236,6 +5260,16 @@ function showInspector() {
       // move it: this point IS where it turns, so there is no action to offer -- on this
       // waypoint or on any other. The status line says which point that is.
       if (definitive) {
+        // Settled by the geometry: nothing here can move it, so the button is dimmed -- lit on the
+        // point that IS the turn -- and the status line says which point that is.
+        const fixedBtn = document.createElement('button');
+        fixedBtn.className = 'insp-btn' + (effectiveTurn ? ' insp-btn-on' : '');
+        fixedBtn.id = 'insp-turn-btn';
+        fixedBtn.textContent = S.inspTurnSet || '↻ Mark as turning point';
+        fixedBtn.disabled = true;
+        fixedBtn.title = S.inspTurnFixedTitle || 'The route doubles back, so its turning point is fixed';
+        fixedBtn.setAttribute('aria-pressed', effectiveTurn ? 'true' : 'false');
+        body.appendChild(fixedBtn);
         if (status) body.appendChild(status);
         if (!effectiveTurn) {
           const held = document.createElement('div');
@@ -5249,33 +5283,36 @@ function showInspector() {
             : ('The route turns for home at ' + turnName + '.');
           body.appendChild(held);
         }
-        return;                          // no button: there is nothing to press
+        // No early return: it skipped arranging the panel's actions and remembering the selection.
+      } else {
+        const turnBtn = document.createElement('button');
+        turnBtn.className = 'insp-btn' + (effectiveTurn ? ' insp-btn-on' : '');
+        turnBtn.id = 'insp-turn-btn';
+        turnBtn.textContent = manualTurn ? (S.inspTurnClear || '↻ Clear turning point')
+                                         : (S.inspTurnSet || '↻ Mark as turning point');
+        // A route that does not come home has no far end to mark -- unless one is already in
+        // force, by hand or from a leg that retraces. Disabling the button then would leave
+        // the app using a turning point the pilot can neither move nor clear, on a button
+        // drawn as pressed.
+        turnBtn.disabled = !!afInsp || (!homeAgain && !manualTurn && !effectiveTurn);
+        turnBtn.title = afInsp
+          ? (S.inspTurnNotAirfield || 'Not available on an airfield')
+          : turnBtn.disabled
+            ? (S.inspTurnNeedsSameField || 'Available on a route that returns to the airfield it started from.')
+            : (S.inspTurnTitle || '');
+        turnBtn.setAttribute('aria-pressed', effectiveTurn ? 'true' : 'false');
+        turnBtn.onclick = () => {
+          setTurnWaypoint(idx);
+          if (typeof seedCommChangeNotes === 'function') seedCommChangeNotes();
+          if (typeof persist === 'function') persist();
+          if (typeof refreshLegDirEnabled === 'function') refreshLegDirEnabled();
+          if (typeof refreshTurnDependentControls === 'function') refreshTurnDependentControls();
+          draw();
+          showInspector();      // relabel to what the button now does
+        };
+        body.appendChild(turnBtn);
+        if (status) body.appendChild(status);        // below the button, so pressing moves nothing
       }
-      const turnBtn = document.createElement('button');
-      turnBtn.className = 'insp-btn' + (effectiveTurn ? ' insp-btn-on' : '');
-      turnBtn.id = 'insp-turn-btn';
-      turnBtn.textContent = manualTurn ? (S.inspTurnClear || '↻ Clear turning point')
-                                       : (S.inspTurnSet || '↻ Mark as turning point');
-      // A route that does not come home has no far end to mark -- unless one is already in
-      // force, by hand or from a leg that retraces. Disabling the button then would leave
-      // the app using a turning point the pilot can neither move nor clear, on a button
-      // drawn as pressed.
-      turnBtn.disabled = !homeAgain && !manualTurn && !effectiveTurn;
-      turnBtn.title = turnBtn.disabled
-        ? (S.inspTurnNeedsSameField || 'Available on a route that returns to the airfield it started from.')
-        : (S.inspTurnTitle || '');
-      turnBtn.setAttribute('aria-pressed', effectiveTurn ? 'true' : 'false');
-      turnBtn.onclick = () => {
-        setTurnWaypoint(idx);
-        if (typeof seedCommChangeNotes === 'function') seedCommChangeNotes();
-        if (typeof persist === 'function') persist();
-        if (typeof refreshLegDirEnabled === 'function') refreshLegDirEnabled();
-        if (typeof refreshTurnDependentControls === 'function') refreshTurnDependentControls();
-        draw();
-        showInspector();      // relabel to what the button now does
-      };
-      body.appendChild(turnBtn);
-      if (status) body.appendChild(status);        // below the button, so pressing moves nothing
     }
   }
   finalizeInspectorActions(body);

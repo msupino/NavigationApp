@@ -510,7 +510,8 @@ test.describe('Point selection chooser', () => {
     await llha.click();
     expect(await page.evaluate(() => state.selected)).toEqual({ type: 'wp', index: 10 });
     await expect(page.locator('#insp-title')).toHaveValue(/LLHA.*Haifa/);
-    await expect(page.locator('#insp-turn-btn')).toHaveCount(0);
+    // Dim, never hide (asked): the button is there, dimmed, so the panel's buttons keep their places.
+    await expect(page.locator('#insp-turn-btn')).toBeDisabled();
   });
 
   test('unnamed route points retain their generated chooser number', async ({ page }) => {

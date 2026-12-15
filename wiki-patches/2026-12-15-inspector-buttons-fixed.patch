@@ -1,0 +1,56 @@
+From cf32320bd64c0c01f2cf47e290c89e82aad368af Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 15 Dec 2026 13:52:09 +0000
+Subject: [PATCH] Route and legs: the waypoint panel keeps one set of buttons
+ in one order, dimmed where they do not apply
+
+---
+ Route-and-Legs-he.md | 3 ++-
+ Route-and-Legs.md    | 3 ++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/Route-and-Legs-he.md b/Route-and-Legs-he.md
+index 9c8f81a..531d229 100644
+--- a/Route-and-Legs-he.md
++++ b/Route-and-Legs-he.md
+@@ -89,6 +89,7 @@
+ - **חץ** — כיוון הטיסה, עם תווית מרחק.
+ - **סימון אמצע קטע** — תווית המציגה מרחק (ניתן להפעיל/לכבות).
+ - **עפיפון זמן מצטבר** — הקצה שלו מצביע על נקודת הציון שאליה הוא סופר, ומיקום ברירת המחדל שלו מפנה את מעגל הנקודה. קטע הנטוס בתוך ה-CTR של שדה היציאה אינו מצייר עפיפון זמן מצטבר: הוא נטוס לפי הנוהל של השדה ולא לפי שעון העצר של המסלול.
++- **הכפתורים בחלונית נקודת הציון** זהים בכל נקודה במסלול ותמיד באותו סדר: איפוס שם, שינוי תדר, נקודה חמה, נקודת חזרה, ישר לשם, התחלת השעון, איפוס השעון, מחיקה. כפתור שאינו רלוונטי לנקודה מעומעם, ומעבר עליו או לחיצה ארוכה מסבירים למה — למשל נקודת חזרה בשדה תעופה, או התחלת השעון בשדה היציאה. כפתור מוסר רק כשהיכולת כבויה לכולם.
+ - **לאפס את השעון כאן** — כפתור בחלונית של נקודת ציון באמצע המסלול. הזמן המצטבר מתחיל שם מחדש מאפס, למשל אחרי נחיתה בדרך. הקטעים שלפניה שומרים על הזמנים שלהם. אפשר לסמן כך כמה נקודות. **פועל כברירת מחדל בשדה תעופה מוכר** באמצע המסלול וכבוי בכל מקום אחר; לחיצה על הכפתור מחליפה את המצב. עפיפוני המפה, יומן הניווט (מסומן ↺) ועמודת הזמן המצטבר בטופס תכנון הטיסה מתחילים שם מחדש. אחרי איפוס טופס התכנון אינו מציג ETA, כי הזמן על הקרקע אינו מתוכנן. הדלק המצטבר ממשיך להיספר משדה היציאה.
+ - **סימוני דקות** לאורך הקטע, לפי המהירות המתוכננת: סימון בכל דקה, וכל שני ארוך יותר ועם מספר.
+   **מראה ← סימוני דקות** קובע את ה**גודל** ואת הצבעים (**צבע הלוך** כחול, **צבע חזור** אדום לדרך חזרה).
+@@ -133,7 +134,7 @@
+ - **המסלול מוכיח זאת** כשקטע טס בחזרה על מסלול שכבר נטס — הקטע הראשון כזה **הוא** נקודת
+   החזרה, וכל מה שאחריו הוא הדרך הביתה. במסלול <span dir="ltr"><code>A → B → A</code></span> הפנייה היא ב-**B** ובשום מקום
+   אחר, ולכן אין מה לבחור: החלונית של B מציגה *"↻ זו נקודת החזרה — מכאן המסלול חוזר על
+-  עקבותיו"* ואינה מציעה כפתור, וכל נקודה אחרת במסלול מציינת היכן הפנייה. **נקודת חזרה
++  עקבותיו"*, וכפתור **סימון כנקודת חזרה** מעומעם (ומודגש בנקודה עצמה), וכל נקודה אחרת במסלול מציינת היכן הפנייה. **נקודת חזרה
+   מוכחת אי אפשר להזיז או לבטל** — ביטול היה משאיר מסלול שרואים שהוא חוזר על עקבותיו, בלי
+   נקודת חזרה כלל.
+ - **אתם מסמנים** כשאין חזרה על עקבות. במסלול טבעתי אף קטע אינו חוזר, ולכן לגאומטריה אין
+diff --git a/Route-and-Legs.md b/Route-and-Legs.md
+index 6d40e1a..a896394 100644
+--- a/Route-and-Legs.md
++++ b/Route-and-Legs.md
+@@ -82,6 +82,7 @@ A leg with **no altitude** is flown level for timing, and drawn dashed on the pr
+   tuning panel's **Route line** group.
+ - **Leg kite** — heading / time / altitude, per leg.
+ - **Cumulative kite** — running time. Its tip points at the waypoint it counts to, and its default offset clears that waypoint's circle. A leg inside the departure field's CTR draws no cumulative kite: it is flown on the field's procedure, not the route's stopwatch.
++- **The waypoint panel's buttons** are the same on every route waypoint, always in the same order: reset name, frequency change, hotspot, turning point, Direct to, start the clock, reset the clock, Delete. A button that does not apply to that point is dimmed, and hovering or long-pressing it says why — for example, the turning point on an airfield, or starting the clock at the departure. A button is removed only when the feature is switched off for everyone.
+ - **Reset the clock here** — a button in a mid-route waypoint's panel. The cumulative time starts again from zero at that point, for example after a landing on the way. The legs before it keep their times. Any number of points can have one. It is **on by default at a known airfield** in the middle of the route and off everywhere else; press the button to switch it either way. The map kites, the nav log (marked ↺) and the planning form's cumulative column all restart there. The planning form shows no ETA after a reset, because the time on the ground is not planned. Cumulative fuel keeps counting from departure.
+ - **Minute ticks** along the leg, from the planned speed: a tick every minute, every second one
+   longer and numbered. **Display → Minute markers** sets their **Size** and colours (**To color**
+@@ -120,7 +121,7 @@ flight** — and above all because that is how it is **filed**.
+ - **The route proves it** when a leg flies back down a track already flown — the first such
+   leg *is* the turn, and everything from there on is the return. On `A → B → A` the route
+   turns at **B** and nowhere else, so there is nothing to choose: the inspector on B says
+-  *"↻ Turning point — the route doubles back here"* and offers no button, and every other
++  *"↻ Turning point — the route doubles back here"*, and its **Mark as turning point** button is dimmed (lit on B), and every other
+   waypoint on that route says where the turn is. **A proven turn cannot be moved or
+   cleared** — clearing it would leave a route that visibly doubles back with no turn at all.
+ - **You mark it** when nothing retraces. A loop repeats no leg, so the geometry has nothing
+-- 
+2.43.0
+

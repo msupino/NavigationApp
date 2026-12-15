@@ -123,10 +123,12 @@ test('the inspector offers it, says when it is set, and takes it back', async ({
   await expect(page.locator('#insp-timer-status')).toHaveCount(0);
 });
 
-test('the departure waypoint gets no such button', async ({ page }) => {
+// Dim, never hide (asked): the button is there, dimmed, so the panel's buttons keep their places.
+test('the departure waypoint gets the button dimmed, with the reason', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => { state.selected = { type: 'wp', index: 0 }; showInspector(); });
-  await expect(page.locator('#insp-timer-btn')).toHaveCount(0);
+  await expect(page.locator('#insp-timer-btn')).toBeDisabled();
+  await expect(page.locator('#insp-timer-btn')).toHaveAttribute('title', 'The clock already starts at the departure');
 });
 
 // Three places rebuild a waypoint field by field, and anything not named there is dropped --
