@@ -87,8 +87,9 @@ struct WatchRoot: View {
             .digitalCrownRotation($crown, from: -1_000_000, through: 1_000_000, sensitivity: .medium,
                                   isContinuous: true, isHapticFeedbackEnabled: false)
             .onChange(of: crown) { old, new in
-                let base = rangeNm ?? MapProjection.autoRangeNm(store.view(at: Date()).liveNav?.next?.distNm)
-                rangeNm = MapProjection.crownZoom(base, scrollPx: (new - old) * 20)
+                let layer = ChartLayer.effective(choice: layerChoice.isEmpty ? nil : layerChoice, route: store.route)
+                let base = MapProjection.rangeFor(rangeNm, layer: layer) ?? MapProjection.autoRangeNm(store.view(at: Date()).liveNav?.next?.distNm)
+                rangeNm = MapProjection.crownZoom(base, scrollPx: (new - old) * 20, layer: layer)
                 touch()
             }
     }

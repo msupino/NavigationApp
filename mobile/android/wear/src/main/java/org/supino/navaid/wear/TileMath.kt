@@ -62,6 +62,11 @@ object TileMath {
     const val TILE = 256
     const val MIN_ZOOM = 7
     const val MAX_ZOOM = 13          // the chart's native maximum (core.js TILE.maxNativeZoom)
+    // Satellite imagery has detail far below the charts' last level: runways, taxiways, fields.
+    // It is fetched live, never ahead (ChartLayer.prefetchable), so the deeper levels cost nothing
+    // until the crown asks for them. 17 is what the phone's opened-out satellite preview uses.
+    const val SATELLITE_MAX_ZOOM = 17
+    fun maxZoom(layer: String): Int = if (layer == ChartLayer.SATELLITE) SATELLITE_MAX_ZOOM else MAX_ZOOM
     // What the map page's zoom range (2..50 NM to the next waypoint) asks for on a watch face.
     const val MIN_PREFETCH_ZOOM = 8
     const val MAX_PREFETCH_ZOOM = 13      // the crown zooms in to 1 NM
@@ -111,9 +116,9 @@ object TileMath {
     // The zoom whose tiles come closest to their own size at the map's scale. tileScale: how many
     // screen pixels one tile pixel takes (more than 1 on a dense screen, so the chart's print
     // stays readable).
-    fun zoomFor(pxPerNm: Float, lat: Double, tileScale: Float = 1f): Int {
+    fun zoomFor(pxPerNm: Float, lat: Double, tileScale: Float = 1f, layer: String = ChartLayer.DEFAULT): Int {
         val zf = log2(max(pxPerNm.toDouble() / max(tileScale, 0.1f), 1e-9) * nmPerWorldPx(lat, 0))
-        return zf.roundToInt().coerceIn(MIN_ZOOM, MAX_ZOOM)
+        return zf.roundToInt().coerceIn(MIN_ZOOM, maxZoom(layer))
     }
 
     // The tiles covering a square of +-radius world pixels around a point.

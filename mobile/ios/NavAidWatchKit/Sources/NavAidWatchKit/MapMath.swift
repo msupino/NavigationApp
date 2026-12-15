@@ -103,6 +103,11 @@ public enum TileMath {
     public static let tile = 256
     public static let minZoom = 7
     public static let maxZoom = 13            // the chart's native maximum (core.js TILE.maxNativeZoom)
+    // Satellite imagery has detail far below the charts' last level: runways, taxiways, fields.
+    // It is fetched live, never ahead (ChartLayer.prefetchable), so the deeper levels cost nothing
+    // until the crown asks for them. 17 is what the phone's opened-out satellite preview uses.
+    public static let satelliteMaxZoom = 17
+    public static func maxZoom(for layer: String) -> Int { layer == ChartLayer.satellite ? satelliteMaxZoom : maxZoom }
     public static let minPrefetchZoom = 8
     public static let maxPrefetchZoom = 13    // the crown zooms in to 1 NM
     public static let fallbackLevels = 3
@@ -154,9 +159,9 @@ public enum TileMath {
 
     // The zoom whose tiles come closest to their own size at the map's scale. tileScale: how many
     // screen units one tile pixel takes.
-    public static func zoomFor(pxPerNm: Double, lat: Double, tileScale: Double = 1) -> Int {
+    public static func zoomFor(pxPerNm: Double, lat: Double, tileScale: Double = 1, layer: String = ChartLayer.defaultLayer) -> Int {
         let zf = log2(max(pxPerNm / max(tileScale, 0.1), 1e-9) * nmPerWorldPx(lat: lat, z: 0))
-        return min(max(Int(zf.rounded()), minZoom), maxZoom)
+        return min(max(Int(zf.rounded()), minZoom), maxZoom(for: layer))
     }
 
     // The tiles covering a square of +-radius world pixels around a point.
@@ -229,6 +234,12 @@ public struct MapProjection {
     static let fit = 0.7               // the next waypoint sits at 70% of the radius, clear of the labels
     static let minRangeNm = 2.0, maxRangeNm = 50.0, defaultRangeNm = 10.0
     static let crownMinNm = 1.0, crownMaxNm = 80.0
+    // Satellite: the crown goes on in to a tenth of a mile -- about 300 m across the face, level-16
+    // imagery, a runway's markings and the taxiways.
+    static let satelliteCrownMinNm = 0.1
+    public static func crownMinNm(for layer: String) -> Double { layer == ChartLayer.satellite ? satelliteCrownMinNm : crownMinNm }
+    // A range the crown set on satellite, kept after switching to a chart: no closer than that chart goes.
+    public static func rangeFor(_ rangeNm: Double?, layer: String) -> Double? { rangeNm.map { max($0, crownMinNm(for: layer)) } }
     static let crownPxPerDoubling = 120.0
     static let rangeSteps = [5.0, 10.0, 20.0]
 
@@ -256,8 +267,8 @@ public struct MapProjection {
     }
 
     // The crown turned by scrollPx (positive = up): up zooms in, down zooms out.
-    public static func crownZoom(_ rangeNm: Double, scrollPx: Double) -> Double {
-        min(max(rangeNm * pow(2, -scrollPx / crownPxPerDoubling), crownMinNm), crownMaxNm)
+    public static func crownZoom(_ rangeNm: Double, scrollPx: Double, layer: String = ChartLayer.defaultLayer) -> Double {
+        min(max(rangeNm * pow(2, -scrollPx / crownPxPerDoubling), crownMinNm(for: layer)), crownMaxNm)
     }
 
     public static func pxPerNmForRange(_ rangeNm: Double, radiusPx: Double) -> Double { radiusPx * fit / rangeNm }

@@ -186,6 +186,21 @@ final class MapProjectionTests: XCTestCase {
         XCTAssertEqual(MapProjection.crownZoom(60, scrollPx: -10_000), 80, accuracy: 1e-9)
     }
 
+    // Satellite zooms on past the charts' last level: the crown to 0.1 NM, tiles to 17.
+    func testSatelliteZoomsDeeper() {
+        XCTAssertEqual(MapProjection.crownZoom(1.2, scrollPx: 10_000, layer: ChartLayer.satellite), 0.1, accuracy: 1e-9)
+        XCTAssertEqual(MapProjection.crownZoom(1.2, scrollPx: 10_000, layer: ChartLayer.defaultLayer), 1, accuracy: 1e-9)
+        XCTAssertEqual(TileMath.zoomFor(pxPerNm: 10_000, lat: 32, layer: ChartLayer.satellite), 17)
+        XCTAssertEqual(TileMath.zoomFor(pxPerNm: 10_000, lat: 32, layer: ChartLayer.defaultLayer), TileMath.maxZoom)
+        // The closest range on a 92 px face asks for level 16 imagery, not a stretched 13.
+        let pxPerNm = MapProjection.pxPerNmForRange(0.1, radiusPx: 92)
+        XCTAssertEqual(TileMath.zoomFor(pxPerNm: pxPerNm, lat: 32, tileScale: 0.8, layer: ChartLayer.satellite), 16)
+        // Back on a chart, a satellite range no closer than the chart goes; automatic stays automatic.
+        XCTAssertEqual(MapProjection.rangeFor(0.25, layer: ChartLayer.defaultLayer), 1)
+        XCTAssertEqual(MapProjection.rangeFor(0.25, layer: ChartLayer.satellite), 0.25)
+        XCTAssertNil(MapProjection.rangeFor(nil, layer: ChartLayer.satellite))
+    }
+
     func testPanIsTheInverse() {
         for trk in [nil, 0, 58, 200] as [Int?] {
             let p = MapProjection(centerLat: 32.2, centerLng: 34.9, trackTrue: trk, pxPerNm: 30, cx: 192, cy: 192)

@@ -138,8 +138,9 @@ fun NavAidWearApp(
                     when {
                         picking -> { scope.launch { pickerScroll.scrollBy(e.verticalScrollPixels) }; true }
                         pager.currentPage == 1 -> {
-                            val from = manualRangeHolder.value ?: org.supino.navaid.wear.MapProjection.autoRangeNm((view as? View.Live)?.nav?.next?.distNm)
-                            manualRangeHolder.value = org.supino.navaid.wear.MapProjection.crownZoom(from, e.verticalScrollPixels)
+                            val from = org.supino.navaid.wear.MapProjection.rangeFor(manualRangeHolder.value, layer)
+                                ?: org.supino.navaid.wear.MapProjection.autoRangeNm((view as? View.Live)?.nav?.next?.distNm)
+                            manualRangeHolder.value = org.supino.navaid.wear.MapProjection.crownZoom(from, e.verticalScrollPixels, layer)
                             true
                         }
                         else -> false

@@ -12,9 +12,15 @@
       "@capgo/capacitor-social-login",
       "@capgo/capacitor-updater",
       "@capacitor/network",
+      "@capacitor/preferences",
+      "@capawesome/capacitor-badge",
       "@capacitor-community/bluetooth-le",
+      "@capacitor-community/speech-recognition",
       "@capacitor-community/keep-awake",
       "@capacitor-community/screen-brightness",
+      "@capacitor/clipboard",
+      "@capacitor/screen-orientation",
+      "@capacitor/keyboard",
       "@capacitor/app",
       "@capacitor/device",
       "@capacitor/haptics",
@@ -35,6 +41,10 @@
         "apple": true,
         "twitter": true
       }
+    },
+    "Keyboard": {
+      "resize": "none",
+      "resizeOnFullScreen": true
     }
   },
   "server": {

@@ -1824,9 +1824,7 @@ function showParkingRequestModal(res, park, opts) {
   copy.textContent = S.fplCopy || 'Copy';
   copy.onclick = () => {
     const text = preview.value;
-    const write = (navigator.clipboard && navigator.clipboard.writeText)
-      ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard API'));
-    write.then(() => showToast(S.fplCopied)).catch(() => showCopyText(S.fplCopy || 'Copy', text));
+    navCopyText(text).then(() => showToast(S.fplCopied)).catch(() => showCopyText(S.fplCopy || 'Copy', text));
   };
   const cancel = document.createElement('button');
   cancel.type = 'button';
@@ -3017,58 +3015,7 @@ function exportFdr() {
   saveFile(blob, routeFileSlug() + '-' + fileStamp() + '.fdr');
 }
 
-// --- GPX import --------------------------------------------------------
-function loadGpx(file) {
-  const MAX_ROUTE_BYTES = 2 * 1024 * 1024;
-  if (file && file.size > MAX_ROUTE_BYTES) {
-    refuse(S.errLoadFile + 'file too large (' +
-          (file.size / 1024 / 1024).toFixed(1) + ' MB; max 2 MB)');
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      const xml = new DOMParser().parseFromString(reader.result, 'text/xml');
-      const parseErr = xml.querySelector('parsererror');
-      if (parseErr) throw new Error('XML parse error: ' + parseErr.textContent);
-      const rtepts = xml.querySelectorAll('rtept');
-      if (!rtepts.length) {
-        refuse(S.errLoadFile + 'no <rtept> elements found in GPX');
-        return;
-      }
-      const wps = [];
-      for (const pt of rtepts) {
-        const lat = parseFloat(pt.getAttribute('lat'));
-        const lng = parseFloat(pt.getAttribute('lon'));
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-        const name = (pt.querySelector('name') || {}).textContent || '';
-        wps.push({ lat: r5(lat), lng: r5(lng), name: name.trim() });
-      }
-      if (wps.length < 2) {
-        refuse(S.errNeedWps);
-        return;
-      }
-      // The same question a .json route asks: this overwrites the plan on the map outright,
-      // and a GPX/PLN file used to replace it without a word.
-      if (!await askReplaceRoute()) return;
-      routeAltPrefix = null;   // replacing the route unpins its altitude layer
-      currentRouteLibraryId = null;   // decoded/imported route is not a saved entry
-      state.waypoints = wps;
-      state.legs = [];
-      state.notes = [];
-      state.commChangeSuppressions = [];
-      state.wind = { dir: 270, speed: 0 };   // imported route carries no route-wide wind — don't inherit the previous route's
-      syncLegs();
-      state.selected = null;
-      showInspector();
-      fitView();
-      draw();
-    } catch (err) {
-      refuse(S.errLoadFile + err.message);
-    }
-  };
-  reader.readAsText(file);
-}
+// --- GPX / KML / KMZ import: geo-import.js (importGeoFile) ---------------
 
 // --- PLN import (MSFS / FSX flight plan) -------------------------------
 // Parse a DMS WorldPosition / *LLA value, e.g. N32° 0' 42.12",E34° 53' 7.08"
@@ -10184,8 +10131,7 @@ function renderAltitudePairsTable(altSection, opts) {
     e.preventDefault();
     const text = altitudePairsJsonForCopy();
     try {
-      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('no clipboard');
-      await navigator.clipboard.writeText(text);
+      await navCopyText(text);
       copy.textContent = S.altPairsCopied || 'Copied';
       if (typeof showToast === 'function') showToast(S.altPairsCopied || 'Copied');
     } catch (err) {
@@ -11987,12 +11933,9 @@ window.simStop  = simStop;
 function shareRoute() {
   const r = buildShareUrl();
   if (r.err) { refuse(S[r.err]); return; }
-  // Clipboard API requires a secure context + user gesture; the button
-  // click satisfies the gesture, but http://localhost might fall back.
-  const writePromise = (navigator.clipboard && navigator.clipboard.writeText)
-    ? navigator.clipboard.writeText(r.url)
-    : Promise.reject(new Error('no clipboard API'));
-  writePromise
+  // The button click is the user gesture the web clipboard needs; navCopyText (clipboard.js)
+  // uses the native clipboard in the app and falls back on the web.
+  navCopyText(r.url)
     .then(() => showToast(S.shareCopied))
     .catch(() => {
       // Fallback: show the URL, selected, so the user can copy it by hand.
@@ -13202,10 +13145,7 @@ function showFplDialog(opts) {
     copy.textContent = S.fplCopy || 'Copy';
     copy.onclick = () => {
       if (!requireAcks()) return;
-      const write = (navigator.clipboard && navigator.clipboard.writeText)
-        ? navigator.clipboard.writeText(res.text)
-        : Promise.reject(new Error('no clipboard API'));
-      write.then(() => showToast(S.fplCopied))
+      navCopyText(res.text).then(() => showToast(S.fplCopied))
         .catch(() => showCopyText(S.fplCopy || 'Copy', res.text));
     };
     const formOnly = (res.warns || []).includes('warnFplCrossForm');
