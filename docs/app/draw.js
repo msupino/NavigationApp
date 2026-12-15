@@ -5826,6 +5826,7 @@ function drawLegs() {
   // have no cumulative time to show, and the chain restarts on it -- the same mark and the same
   // rule the planning form's Cum time column reads.
   const timerAt = (typeof routeTimerIndex === 'function') ? routeTimerIndex() : -1;
+  const timerResets = new Set((typeof routeTimerResets === 'function') ? routeTimerResets() : []);
 
   for (let i = 0; i < state.legs.length; i++) {
     const A = state.waypoints[i], B = state.waypoints[i + 1];
@@ -5922,6 +5923,8 @@ function drawLegs() {
     // the total. See legRetraceTurnIndex.
     if (typeof legRetraceTurnIndex === 'function' && i === legRetraceTurnIndex()) cumInH = 0;
     if (timerAt > 0 && i === timerAt) cumInH = 0;
+    // A reset (a landing on the way): the count starts again here, the legs before keep theirs.
+    if (timerResets.has(i) && i > timerAt) cumInH = 0;
     // Before the mark the clock is not running: nothing to add, and no kite -- the same
     // treatment a leg inside the departure CTR already gets. See legOffCumClock.
     const offClock = typeof legOffCumClock === 'function' ? legOffCumClock(i) : preClock;

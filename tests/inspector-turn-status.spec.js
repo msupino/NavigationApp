@@ -38,6 +38,7 @@ const turnUi = (page) => page.evaluate(() => {
   return {
     status: status ? status.textContent : null,
     label: btn ? btn.textContent : null,
+    disabled: btn ? btn.disabled : null,
     pressed: btn ? btn.getAttribute('aria-pressed') : null,
     title: btn ? btn.title : null,
   };
@@ -50,9 +51,10 @@ test('a proven turn is stated, and offers nothing to press', async ({ page }) =>
   expect(ui.status).toMatch(/turning point/i);
   expect(ui.status).toMatch(/doubles back/i);   // and where the app got it from
   expect(ui.status).toMatch(/cannot be moved/i);
-  // a-b-a turns at b and nowhere else, so there is no action: clearing it would leave a
-  // route that visibly doubles back with no turn at all.
-  expect(ui.label).toBeNull();
+  // a-b-a turns at b and nowhere else, so there is nothing to press: clearing it would leave a
+  // route that visibly doubles back with no turn at all. // Dim, never hide (asked): the button is there, dimmed, so the panel's buttons keep their places.
+  expect(ui.disabled).toBe(true);
+  expect(ui.pressed).toBe('true');               // lit: this IS the turn
 });
 
 test('every other point on that route says where the turn is', async ({ page }) => {
@@ -60,7 +62,8 @@ test('every other point on that route says where the turn is', async ({ page }) 
   await openWp(page, ['LLHZ', 'FAR', 'LLHZ', 'SIDE', 'LLHZ'], 3);
   const ui = await turnUi(page);
   expect(ui.status).toMatch(/turns for home at FAR/i);
-  expect(ui.label).toBeNull();                  // and offers no mark of its own
+  expect(ui.disabled).toBe(true);               // and offers no mark of its own (dimmed)
+  expect(ui.pressed).toBe('false');
 });
 
 test('the proven turn cannot be moved or cleared from code either', async ({ page }) => {
@@ -172,10 +175,14 @@ test('the line reads below the button it belongs to', async ({ page }) => {
   const order = await page.evaluate(() => {
     const btn = document.getElementById('insp-turn-btn');
     const line = document.getElementById('insp-turn-status');
-    return { sameParent: btn.parentNode === line.parentNode,
+    // In a wide panel the line sits after the whole action block (still below its button), so
+    // that appearing cannot lift the pinned block; it is the line's place, not its parent, that
+    // matters here.
+    const b = btn.getBoundingClientRect(), l = line.getBoundingClientRect();
+    return { below: l.top >= b.bottom - 1,
              after: !!(btn.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) };
   });
-  expect(order.sameParent).toBe(true);
+  expect(order.below).toBe(true);
   expect(order.after).toBe(true);
 });
 

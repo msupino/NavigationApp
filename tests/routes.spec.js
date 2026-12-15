@@ -195,6 +195,8 @@ test.describe('Split leg', () => {
 
   test('splitLegAt inserts a blank waypoint and preserves the old leg values', async ({ page }) => {
     const out = await page.evaluate(() => {
+      // The panel shows the new point's name only when the pilot asked for it to open on add.
+      localStorage.setItem('navaid.inspectorOnAdd', '1');
       const idx = 2;
       Object.assign(state.legs[idx], {
         inboundAltitude: 1234,
@@ -307,6 +309,7 @@ test.describe('Split leg', () => {
   });
 
   test('double-clicking a leg splits it at the clicked point', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('navaid.inspectorOnAdd', '1'));
     const pos = await pickLegOnlyPoint(page);
     await page.mouse.dblclick(pos.x, pos.y);
     const after = await page.evaluate(legIndex => ({
@@ -327,6 +330,7 @@ test.describe('Split leg', () => {
 
   test('double-clicking a leg over a visible map waypoint still splits it', async ({ page }) => {
     const pos = await page.evaluate(async () => {
+      localStorage.setItem('navaid.inspectorOnAdd', '1');
       await loadNavWaypoints();
       showNavWP = true;
       const point = navWP.find(w => w.name === 'DEROR');
@@ -506,7 +510,8 @@ test.describe('Point selection chooser', () => {
     await llha.click();
     expect(await page.evaluate(() => state.selected)).toEqual({ type: 'wp', index: 10 });
     await expect(page.locator('#insp-title')).toHaveValue(/LLHA.*Haifa/);
-    await expect(page.locator('#insp-turn-btn')).toHaveCount(0);
+    // Dim, never hide (asked): the button is there, dimmed, so the panel's buttons keep their places.
+    await expect(page.locator('#insp-turn-btn')).toBeDisabled();
   });
 
   test('unnamed route points retain their generated chooser number', async ({ page }) => {

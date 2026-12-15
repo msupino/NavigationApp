@@ -186,7 +186,8 @@ test('return direction hides outbound hotspot projection, recognizes geometric t
     // nothing to press -- a proven turn is not the pilot's to move.
     const turnStatus = document.getElementById('insp-turn-status');
     const turnStated = !!turnStatus && /turning point/i.test(turnStatus.textContent);
-    const turnHasButton = !!document.getElementById('insp-turn-btn');
+    // Dim, never hide (asked): the button is there, dimmed, so the panel's buttons keep their places.
+    const turnHasButton = !!(document.getElementById('insp-turn-btn') && !document.getElementById('insp-turn-btn').disabled);
 
     // If the same chart hotspot also occurs on the visible return half, keep its
     // projection. Only points whose every route occurrence is hidden are suppressed.
@@ -216,7 +217,7 @@ test('return direction hides outbound hotspot projection, recognizes geometric t
       projectedWhenAlsoVisible,
       navReferenceHitsWhenAlsoVisible,
       routeWaypointResolvesToAirfield: !!airfieldAtWaypoint(state.waypoints[5]),
-      airfieldHasTurnButton: !!document.getElementById('insp-turn-btn'),
+      airfieldHasTurnButton: !!(document.getElementById('insp-turn-btn') && !document.getElementById('insp-turn-btn').disabled),
     };
   });
 

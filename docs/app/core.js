@@ -1259,7 +1259,7 @@ NavAid.tuningDefaults = {
   // instead. On brings that back, for anyone who was using it to go straight into naming the
   // point they had just added. Named for what switching it ON does, like every other key here.
   addToRouteOpensInspector: { value: false, type: 'bool',
-    label: 'Adding to the route opens the inspector' },
+    label: 'Adding a waypoint opens its inspector (default for the Settings switch)' },
   reverseRotatesMap: { value: true, type: 'bool', label: 'Reverse also turns the map 180°' },
   reverseWarnBlink: { value: true, type: 'bool', label: 'Reverse warning blinks' },
   defaultShowNavWP: { value: true, type: 'bool', label: 'Default: show VFR reporting points' },
@@ -3639,6 +3639,8 @@ window.S = Object.assign({
   tbAutoRoute: 'Auto-route through waypoints',
   tbAutoRouteTitle: 'Adding a point fills in the published reporting points between it and the previous one (CVFR). Closed routes are avoided.',
   tbInspectorTracking: 'Panel while showing position',
+  tbInspectorOnAdd: 'Open the panel after adding a point',
+  tbInspectorOnAddTitle: 'Open a new waypoint\u2019s panel as soon as you add it. Off by default: the chart stays clear. This device only.',
   tbAutoRecord: 'Record automatically with location',
   tbAutoRecordTitle: 'Showing your location also records the flight. When location stops, a recording too short to be a flight is not kept.',
   gpsAutoRecShort: (min, nm) => 'Short recording not kept (under ' + min + ' min or ' + nm + ' nm)',
@@ -4269,6 +4271,15 @@ window.S = Object.assign({
   inspTimerStart: '\u23f1 Start the clock here',
   inspTimerClear: '\u23f1 Clear clock start',
   inspTimerStartTitle: 'Count the cumulative times from this point instead of from the departure field',
+  inspTimerAtDeparture: 'The clock already starts at the departure',
+  inspTimerResetAtEnds: 'Not on the departure or the destination: there is nothing to restart',
+  inspTurnNotAirfield: 'Not available on an airfield',
+  inspTurnFixedTitle: 'The route doubles back, so its turning point is fixed',
+  inspTimerReset: '\u23f1 Reset the clock here',
+  inspTimerResetTitle: 'Restart the cumulative time from zero here, e.g. after a landing on the way. On by default at a mid-route airfield.',
+  inspTimerResetIsHere: '\u23f1 The cumulative time restarts from zero here. No ETA after it on the planning form.',
+  inspTimerResetIsAuto: '\u23f1 Mid-route airfield: the cumulative time restarts here by default. Press to count through it.',
+  fpEtaAfterResetTitle: 'No ETA after a clock reset: ground time is not planned',
   inspTimerIsHere: '\u23f1 The cumulative times count from here, on the map and on the planning form.',
   inspTurnIsManual: '\u21bb Turning point \u2014 you marked this as where the route turns for home.',
   inspTurnNeedsSameField: 'Available on a route that returns to the airfield it started from — a one-way trip has no return to separate from its outbound.',
@@ -5617,6 +5628,9 @@ function navLogRows(input) {
       if (Number.isInteger(rows[i].legIndex) && rows[i].legIndex === timerAt - 1) zeroRow = i;
     }
   }
+  // Resets: the count starts again at zero on the first row of each leg that leaves one.
+  const resetLegs = new Set(Array.isArray(o.timerResetIndexes) ? o.timerResetIndexes : []);
+  const resetDone = new Set();
   let cumTimeH = 0, cumFuel = 0;
   let clockRunning = timerAt < 0;
   for (let i = 0; i < rows.length; i++) {
@@ -5634,6 +5648,12 @@ function navLogRows(input) {
       if (i === zeroRow) { row.timerStartsHere = true; row.cumTimeH = 0; }
       if (Number.isInteger(row.legIndex) && row.legIndex >= timerAt) clockRunning = true;
       if (!clockRunning) continue;
+    }
+    if (Number.isInteger(row.legIndex) && resetLegs.has(row.legIndex) && !resetDone.has(row.legIndex)
+      && row.legIndex > timerAt) {
+      resetDone.add(row.legIndex);
+      cumTimeH = 0;
+      row.timerResetHere = true;
     }
     cumTimeH += row.timeH > 0 ? row.timeH : 0;
     row.cumTimeH = cumTimeH;
@@ -9122,6 +9142,44 @@ function setTimerWaypoint(idx) {
   return false;
 }
 if (typeof window !== 'undefined') window.setTimerWaypoint = setTimerWaypoint;
+
+// Where the cumulative count restarts at zero: a landing at a field on the way, then the next
+// part of the flight. Unlike the start mark above, any number of points can hold one, and the
+// legs before a reset keep their times -- the count just begins again from there. Not on the
+// departure (the count already starts there) or the destination (nothing follows it).
+// A mid-route point on an airfield resets by default -- that is where a pilot lands on the way.
+// The waypoint's timerReset overrides it either way: 1 resets, 0 does not, absent = automatic.
+function timerResetAuto(w) {
+  return !!(w && typeof airfieldAtWaypoint === 'function' && airfieldAtWaypoint(w));
+}
+function timerResetAt(idx) {
+  const wps = (typeof state !== 'undefined' && state.waypoints) || [];
+  const w = wps[idx];
+  if (!w || idx <= 0 || idx >= wps.length - 1) return false;
+  if (w.timerReset === 1) return true;
+  if (w.timerReset === 0) return false;
+  return timerResetAuto(w);
+}
+if (typeof window !== 'undefined') window.timerResetAt = timerResetAt;
+function routeTimerResets() {
+  const wps = (typeof state !== 'undefined' && state.waypoints) || [];
+  const out = [];
+  for (let i = 1; i < wps.length - 1; i++) if (timerResetAt(i)) out.push(i);
+  return out;
+}
+if (typeof window !== 'undefined') window.routeTimerResets = routeTimerResets;
+// Flip it at one point. Returns whether the point resets afterwards. An override is stored only
+// while it differs from the automatic answer, so flipping back hands the point back to "auto".
+function toggleTimerReset(idx) {
+  const wps = (typeof state !== 'undefined' && state.waypoints) || [];
+  const w = wps[idx];
+  if (!w || idx <= 0 || idx >= wps.length - 1) return false;
+  const next = !timerResetAt(idx);
+  if (next === timerResetAuto(w)) delete w.timerReset;
+  else w.timerReset = next ? 1 : 0;
+  return next;
+}
+if (typeof window !== 'undefined') window.toggleTimerReset = toggleTimerReset;
 
 // Is leg i off the cumulative clock? Two reasons, and they behave the same way: it lies inside
 // the departure CTR, or it runs before the waypoint the pilot started the clock at. Off the
