@@ -64,7 +64,8 @@ test('a loop that comes home offers the turning point', async ({ page }) => {
 test('a route that doubles back states its turn instead of offering one', async ({ page }) => {
   await boot(page);
   await route(page, ['LLHZ', 'LLIB', 'LLHZ']);
-  expect(await turnBtn(page)).toBeNull();
+  // Dim, never hide (asked): the button is there, dimmed, so the panel's buttons keep their places.
+  expect((await turnBtn(page)).disabled).toBe(true);
   const stated = await page.evaluate(() => {
     const el = document.getElementById('insp-turn-status');
     return el && el.textContent;
@@ -184,7 +185,7 @@ test('a proven turn stays in force on a route that does not come home', async ({
   const out = await page.evaluate(() => ({
     retrace: legRetraceTurnIndex(),
     home: routeReturnsHome(),
-    button: !!document.getElementById('insp-turn-btn'),
+    button: !!(document.getElementById('insp-turn-btn') && !document.getElementById('insp-turn-btn').disabled),
     stated: (document.getElementById('insp-turn-status') || {}).textContent || '',
   }));
   expect(out.home).toBe(false);          // it does not come home...

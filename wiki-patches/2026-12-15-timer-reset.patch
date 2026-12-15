@@ -1,0 +1,66 @@
+From bd4b1f97df8fed4708aba574ef6924277b67383f Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 15 Dec 2026 12:59:29 +0000
+Subject: [PATCH] Route and legs: reset the clock at any waypoint, on by
+ default at mid-route airfields
+
+---
+ Keyboard-and-Touch-he.md | 2 +-
+ Keyboard-and-Touch.md    | 2 +-
+ Route-and-Legs-he.md     | 1 +
+ Route-and-Legs.md        | 1 +
+ 4 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/Keyboard-and-Touch-he.md b/Keyboard-and-Touch-he.md
+index c3c53e0..0675ee0 100644
+--- a/Keyboard-and-Touch-he.md
++++ b/Keyboard-and-Touch-he.md
+@@ -31,7 +31,7 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ | מתחת לסמן | תפריט |
+ | --- | --- |
+ | מפה ריקה | הוסף למסלול (*התחל מסלול כאן* כשאין מסלול) · ישר לשם · הוסף הערה כאן · מה יש כאן · מרחק מהמטוס |
+-| נקודת ציון במסלול | הוסף נקודה אחרי · שנה שם · ואז כפתורי החלונית של הנקודה: איפוס שם, הוספה / מחיקה של שינוי תדר, נקודה חמה, נקודת חזרה, ישר לשם, התחלת השעון, מחיקה |
++| נקודת ציון במסלול | הוסף נקודה אחרי · שנה שם · ואז כפתורי החלונית של הנקודה: איפוס שם, הוספה / מחיקה של שינוי תדר, נקודה חמה, נקודת חזרה, ישר לשם, התחלת השעון, איפוס השעון, מחיקה |
+ | קטע | הוסף נקודה כאן (במקום הלחיצה) · ואז כפתורי הקטע |
+ | עפיפון הקטע (תיבת כיוון / זמן) | התפריט של הקטע, כמו על קו הקטע |
+ | נקודת מפה, שדה תעופה, VOR | כפתורי החלונית שלה: ישר לשם, הוסף למסלול, … |
+diff --git a/Keyboard-and-Touch.md b/Keyboard-and-Touch.md
+index b6b4011..d9944b8 100644
+--- a/Keyboard-and-Touch.md
++++ b/Keyboard-and-Touch.md
+@@ -28,7 +28,7 @@ On a computer with a mouse, a right-click on the map opens a small menu at the p
+ | Under the pointer | Menu |
+ | --- | --- |
+ | Open map | Add to route (*Start route here* on an empty route) · Direct to · Add note here · Point details · Distance from the aircraft |
+-| Route waypoint | Insert waypoint after · Rename · then the waypoint panel's own buttons: reset name, add / delete frequency change, hotspot, turning point, Direct to, start the clock, Delete |
++| Route waypoint | Insert waypoint after · Rename · then the waypoint panel's own buttons: reset name, add / delete frequency change, hotspot, turning point, Direct to, start the clock, reset the clock, Delete |
+ | Leg | Insert waypoint here (where you clicked) · then the leg's own buttons |
+ | Leg kite (heading / time box) | The leg's menu, as on the leg line |
+ | Chart point, airfield, VOR | Its panel's buttons: Direct to, Add to route, … |
+diff --git a/Route-and-Legs-he.md b/Route-and-Legs-he.md
+index bf947d7..9c8f81a 100644
+--- a/Route-and-Legs-he.md
++++ b/Route-and-Legs-he.md
+@@ -89,6 +89,7 @@
+ - **חץ** — כיוון הטיסה, עם תווית מרחק.
+ - **סימון אמצע קטע** — תווית המציגה מרחק (ניתן להפעיל/לכבות).
+ - **עפיפון זמן מצטבר** — הקצה שלו מצביע על נקודת הציון שאליה הוא סופר, ומיקום ברירת המחדל שלו מפנה את מעגל הנקודה. קטע הנטוס בתוך ה-CTR של שדה היציאה אינו מצייר עפיפון זמן מצטבר: הוא נטוס לפי הנוהל של השדה ולא לפי שעון העצר של המסלול.
++- **לאפס את השעון כאן** — כפתור בחלונית של נקודת ציון באמצע המסלול. הזמן המצטבר מתחיל שם מחדש מאפס, למשל אחרי נחיתה בדרך. הקטעים שלפניה שומרים על הזמנים שלהם. אפשר לסמן כך כמה נקודות. **פועל כברירת מחדל בשדה תעופה מוכר** באמצע המסלול וכבוי בכל מקום אחר; לחיצה על הכפתור מחליפה את המצב. עפיפוני המפה, יומן הניווט (מסומן ↺) ועמודת הזמן המצטבר בטופס תכנון הטיסה מתחילים שם מחדש. אחרי איפוס טופס התכנון אינו מציג ETA, כי הזמן על הקרקע אינו מתוכנן. הדלק המצטבר ממשיך להיספר משדה היציאה.
+ - **סימוני דקות** לאורך הקטע, לפי המהירות המתוכננת: סימון בכל דקה, וכל שני ארוך יותר ועם מספר.
+   **מראה ← סימוני דקות** קובע את ה**גודל** ואת הצבעים (**צבע הלוך** כחול, **צבע חזור** אדום לדרך חזרה).
+ - **מסגרת שינוי גובה / מהירות**: כש**הדגש הפרש גובה/מהירות** דולק, עפיפון שהגובה או המהירות שלו
+diff --git a/Route-and-Legs.md b/Route-and-Legs.md
+index bfe5d7d..6d40e1a 100644
+--- a/Route-and-Legs.md
++++ b/Route-and-Legs.md
+@@ -82,6 +82,7 @@ A leg with **no altitude** is flown level for timing, and drawn dashed on the pr
+   tuning panel's **Route line** group.
+ - **Leg kite** — heading / time / altitude, per leg.
+ - **Cumulative kite** — running time. Its tip points at the waypoint it counts to, and its default offset clears that waypoint's circle. A leg inside the departure field's CTR draws no cumulative kite: it is flown on the field's procedure, not the route's stopwatch.
++- **Reset the clock here** — a button in a mid-route waypoint's panel. The cumulative time starts again from zero at that point, for example after a landing on the way. The legs before it keep their times. Any number of points can have one. It is **on by default at a known airfield** in the middle of the route and off everywhere else; press the button to switch it either way. The map kites, the nav log (marked ↺) and the planning form's cumulative column all restart there. The planning form shows no ETA after a reset, because the time on the ground is not planned. Cumulative fuel keeps counting from departure.
+ - **Minute ticks** along the leg, from the planned speed: a tick every minute, every second one
+   longer and numbered. **Display → Minute markers** sets their **Size** and colours (**To color**
+   blue, **From color** red for the way back).
+-- 
+2.43.0
+
