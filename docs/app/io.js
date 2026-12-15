@@ -5627,7 +5627,6 @@ function showFlightPlan() {
       clockH += dur;
       const eta = (dep && !pastReset) ? new Date(dep.getTime() + clockH * 3600000) : null;
       etaCells[i].textContent = eta ? etaClock(eta, zulu) : '--';
-      if (pastReset) etaCells[i].dataset.afterReset = '1'; else delete etaCells[i].dataset.afterReset;
       // After last light at the point itself, for the departure's own date: a VFR day
       // flight that runs past midnight is past last light too, which this still says.
       const ll = eta && typeof lastLightAt === 'function' ? lastLightAt(B.lat, B.lng, etd.date) : null;
