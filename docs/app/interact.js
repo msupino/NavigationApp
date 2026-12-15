@@ -5139,6 +5139,41 @@ function showInspector() {
         body.appendChild(st);
       }
     }
+    // Reset the clock here: the cumulative time starts again from zero at this point -- a landing
+    // on the way, then the next part of the flight. Any number of points can hold one, and the
+    // legs before keep their times. An airfield in the middle of the route resets by default;
+    // this button overrides that either way. Not on the departure or the destination.
+    if (state.selected.index > 0 && state.selected.index < state.waypoints.length - 1
+      && typeof timerResetAt === 'function') {
+      const idx = state.selected.index;
+      const on = timerResetAt(idx);
+      const w = state.waypoints[idx];
+      const auto = on && !(w && w.timerReset === 1);
+      const rb = document.createElement('button');
+      rb.className = 'insp-btn' + (on ? ' insp-btn-on' : '');
+      rb.id = 'insp-timer-reset-btn';
+      rb.setAttribute('aria-pressed', on ? 'true' : 'false');
+      rb.textContent = S.inspTimerReset || '\u23f1 Reset the clock here';
+      if (S.inspTimerResetTitle) rb.title = S.inspTimerResetTitle;
+      rb.onclick = () => {
+        if (typeof toggleTimerReset === 'function') toggleTimerReset(idx);
+        persist();
+        draw();
+        if (typeof NavAid === 'object' && NavAid.navLog
+          && typeof NavAid.navLog.routeChanged === 'function') NavAid.navLog.routeChanged();
+        showInspector();
+      };
+      body.appendChild(rb);
+      if (on) {
+        const st = document.createElement('div');
+        st.className = 'insp-status insp-timer-status';
+        st.id = 'insp-timer-reset-status';
+        st.textContent = auto
+          ? (S.inspTimerResetIsAuto || '\u23f1 An airfield in the middle of the route: the cumulative time starts again from zero here by default.')
+          : (S.inspTimerResetIsHere || '\u23f1 The cumulative time starts again from zero here.');
+        body.appendChild(st);
+      }
+    }
     // Airfields do not expose the route-only turning-point action, including when the
     // overlap chooser keeps a coincident route waypoint as the editable selection.
     if (!afInsp) {

@@ -552,6 +552,8 @@
       // departure field. It lives on the route, not in the sheet's own settings: it is a fact
       // about this flight, and the map's cumulative kites read the same mark.
       timerFromIndex: (typeof routeTimerIndex === 'function') ? routeTimerIndex() : -1,
+      // Points where the count restarts at zero (a landing on the way); the legs before keep theirs.
+      timerResetIndexes: (typeof routeTimerResets === 'function') ? routeTimerResets() : [],
       // The altitude on each leg's own kite. A route that leaves at 800 ft and steps up to
       // 2,500 climbs twice, and the first top of climb is inside the first leg where the pilot
       // put it -- reported as a TOC that landed in the second leg because the whole route was
@@ -1130,6 +1132,7 @@
           if (col === COL_CUM_TIME) {
             if (row.cumTimeH === null) text = '\u2014';
             else if (row.timerStartsHere) text = '\u25b6 ' + text;
+            else if (row.timerResetHere) text = '\u21ba ' + text;
           }
           // Aviation values read left to right in either language, like the live readout.
           const bdi = document.createElement('bdi');

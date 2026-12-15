@@ -1196,6 +1196,8 @@ function serializeRoute() {
       // where it turns for home -- the pilot does.
       ...(w.turn ? { turn: 1 } : {}),
       ...(w.timerStart ? { timerStart: 1 } : {}),
+      // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
+      ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
       ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
     })),
     legs: state.legs.map(l => ({
@@ -3285,6 +3287,8 @@ function applyRouteData(d) {
     ...(w._defaultWpName ? { _defaultWpName: 1 } : {}),
     ...(w.turn ? { turn: 1 } : {}),
     ...(w.timerStart ? { timerStart: 1 } : {}),
+    // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
+    ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
   }));
   // Use the blob's `legArrowSize` if present (forward-compat — current
@@ -5568,6 +5572,10 @@ function showFlightPlan() {
     const dep = etd && typeof etdInstant === 'function' ? etdInstant(etd) : null;
     const zulu = typeof etaZulu === 'function' && etaZulu();
     let lastVisible = -1, arrival = null, clockH = 0;
+    // A clock reset (a landing on the way): the cumulative column restarts at zero there, and
+    // the ETAs stop -- the time on the ground is not planned, so a clock time past it is a guess.
+    const fpResets = new Set((typeof routeTimerResets === 'function') ? routeTimerResets() : []);
+    let cumH = 0, pastReset = false;
     for (let i = 0; i < state.legs.length; i++) {
       const visible = typeof legDirVisible !== 'function' || legDirVisible(i);
       if (legRows[i]) legRows[i].hidden = !visible;
@@ -5598,6 +5606,8 @@ function showFlightPlan() {
       const preClock = typeof legInsideCtr === 'function' && legInsideCtr(i);
       td += dist;
       if (!preClock) th += dur;
+      if (fpResets.has(i)) { cumH = 0; pastReset = true; }
+      if (!preClock) cumH += dur;
       timeCells[i].textContent = preClock ? '---' : (dur > 0 ? toHMS(dur) : '--');
       if (ac) {
         const fuel = prof && prof.legs[i] ? prof.legs[i].fuel : dur * ac.gph;
@@ -5609,21 +5619,25 @@ function showFlightPlan() {
         fuelCells[i].textContent = '--';
         fuelCells[i].title = '';
       }
-      cumTimeCells[i].textContent = preClock ? '---' : (th > 0 ? toHMS(th) : '--');
+      cumTimeCells[i].textContent = preClock ? '---' : (cumH > 0 ? toHMS(cumH) : '--');
       lastVisible = i;
       // A clock time counts every leg from take-off, the ones inside the departure CTR too:
       // the cumulative column starts at the boundary by design, and an ETA (and the night
       // and opening-hours checks on it) that skipped those minutes came out early.
       clockH += dur;
-      const eta = dep ? new Date(dep.getTime() + clockH * 3600000) : null;
+      const eta = (dep && !pastReset) ? new Date(dep.getTime() + clockH * 3600000) : null;
       etaCells[i].textContent = eta ? etaClock(eta, zulu) : '--';
+      if (pastReset) etaCells[i].dataset.afterReset = '1'; else delete etaCells[i].dataset.afterReset;
       // After last light at the point itself, for the departure's own date: a VFR day
       // flight that runs past midnight is past last light too, which this still says.
       const ll = eta && typeof lastLightAt === 'function' ? lastLightAt(B.lat, B.lng, etd.date) : null;
       const dark = !!(ll && eta > ll.lastLight);
       etaCells[i].classList.toggle('fp-eta-night', dark);
-      etaCells[i].title = dark && S.fpEtaDarkTitle ? S.fpEtaDarkTitle(etaClock(ll.lastLight, zulu)) : '';
+      etaCells[i].title = pastReset
+        ? (S.fpEtaAfterResetTitle || 'No ETA after a clock reset: the time on the ground there is not planned')
+        : (dark && S.fpEtaDarkTitle ? S.fpEtaDarkTitle(etaClock(ll.lastLight, zulu)) : '');
       if (eta) arrival = eta;
+      else if (pastReset) arrival = null;
       cumFuelCells[i].textContent = ac ? tf.toFixed(1) : '--';
       cumFuelCells[i].title = '';
       if (speedInputs[i] && document.activeElement !== speedInputs[i])
@@ -8293,6 +8307,8 @@ function restoreRoute() {
     // turning point vanished on every reload -- and switching language IS a reload.
     ...(w.turn ? { turn: 1 } : {}),
     ...(w.timerStart ? { timerStart: 1 } : {}),
+    // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
+    ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
   }));
   // Normalise inLabel/outLabel offsets to a zoom-12 reference so they
