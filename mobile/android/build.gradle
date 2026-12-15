@@ -7,14 +7,14 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath 'com.android.tools.build:gradle:9.5.3'
         classpath 'com.google.gms:google-services:4.4.4'
         // Kotlin + the Compose compiler for the Wear OS watch app (:wear). Version pinned to the
         // one the Kotlin Capacitor plugins use (variables.gradle kotlin_version).
         classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20'
         classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.2.20'
         // Screenshot tests for the watch app's screens, rendered on the JVM (no emulator needed).
-        classpath 'app.cash.paparazzi:paparazzi-gradle-plugin:2.0.0-alpha02'
+        classpath 'app.cash.paparazzi:paparazzi-gradle-plugin:2.0.0-alpha05.1'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
@@ -30,6 +30,6 @@ allprojects {
     }
 }
 
-task clean(type: Delete) {
-    delete rootProject.buildDir
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
 }

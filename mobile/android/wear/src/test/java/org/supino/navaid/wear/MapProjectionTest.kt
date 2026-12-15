@@ -201,4 +201,19 @@ class ControlsShownTest {
         assertFalse(MapProjection.controlsShown(lastTouchAt = 1_000, now = 4_100, talkBack = false))
         assertTrue(MapProjection.controlsShown(lastTouchAt = 1_000, now = 99_000, talkBack = true))
     }
+
+    // Satellite zooms on past the charts' last level: the crown to 0.1 NM, tiles to 17.
+    @Test fun satelliteZoomsDeeper() {
+        assertEquals(0.1, MapProjection.crownZoom(1.2, 10_000f, ChartLayer.SATELLITE), 1e-9)
+        assertEquals(1.0, MapProjection.crownZoom(1.2, 10_000f, ChartLayer.DEFAULT), 1e-9)
+        assertEquals(17, TileMath.zoomFor(100_000f, 32.0, 1f, ChartLayer.SATELLITE))
+        assertEquals(TileMath.MAX_ZOOM, TileMath.zoomFor(100_000f, 32.0, 1f, ChartLayer.DEFAULT))
+        // The closest range on a Pixel Watch face (192 px radius, tile scale 1.6) asks for level 16.
+        val pxPerNm = MapProjection.pxPerNmForRange(0.1, 192f)
+        assertEquals(16, TileMath.zoomFor(pxPerNm, 32.0, 1.6f, ChartLayer.SATELLITE))
+        // Back on a chart, a satellite range no closer than the chart goes; automatic stays automatic.
+        assertEquals(1.0, MapProjection.rangeFor(0.1, ChartLayer.DEFAULT)!!, 1e-9)
+        assertEquals(0.1, MapProjection.rangeFor(0.1, ChartLayer.SATELLITE)!!, 1e-9)
+        assertNull(MapProjection.rangeFor(null, ChartLayer.SATELLITE))
+    }
 }

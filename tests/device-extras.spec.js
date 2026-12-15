@@ -23,12 +23,13 @@ async function boot(page, opts = {}) {
     window.Capacitor = { isNativePlatform: () => !!o.native, getPlatform: () => o.platform || (o.native ? 'android' : 'web'), Plugins: {
       KeepAwake: plug('KeepAwake'), Haptics: plug('Haptics'), ScreenBrightness: plug('ScreenBrightness'),
       Barometer: plug('Barometer'), Device: plug('Device'), SystemBars: plug('SystemBars'), Gdl90: plug('Gdl90'),
-      BluetoothLe: plug('BluetoothLe'),
+      BluetoothLe: plug('BluetoothLe'), ScreenOrientation: plug('ScreenOrientation'), Keyboard: plug('Keyboard'), Clipboard: plug('Clipboard'),
+      LockScreen: plug('LockScreen'),
     } };
     if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
   }, opts);
   await page.goto('?lang=' + (opts.lang || 'en') + '&nogist');
-  await page.waitForFunction(() => NavAid.device && NavAid.gdl90 && NavAid.bleGps && typeof onLivePosition === 'function');
+  await page.waitForFunction(() => NavAid.device && NavAid.gdl90 && NavAid.bleGps && NavAid.orientationKeyboard && window.navCopyText && typeof onLivePosition === 'function');
 }
 const calls = (page) => page.evaluate(() => window.__calls);
 const live = (page, v = true) => page.evaluate((v) => { new Function('gpsLiveOn = ' + v + '; gpsFollow = false')(); NavAid.device.tick(); }, v);
@@ -252,4 +253,80 @@ test('brightness: the phone\'s own is a switch; the slider is dimmed while it is
   // ...and off again: that level, not full.
   await page.evaluate(() => { const c = document.getElementById('brightness-system'); c.checked = false; c.dispatchEvent(new Event('change')); });
   await expect(page.locator('#brightness-val')).toHaveText('40%');
+});
+
+// #3233: a phone on a kneeboard stops flipping in turbulence. Settings -> Screen orientation.
+// (The row sits in the closed Settings menu: picked as the pilot's change event would.)
+const pick = (page, v) => page.evaluate((v) => { const s = document.getElementById('orientation-lock'); s.value = v; s.dispatchEvent(new Event('change')); }, v);
+test('the orientation lock locks the app, is kept on the device, and Auto unlocks', async ({ page }) => {
+  await boot(page, { native: true });
+  await pick(page, 'landscape');
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['ScreenOrientation.lock {"orientation":"landscape"}']));
+  expect(await page.evaluate(() => localStorage.getItem('navaid.orientationLock'))).toBe('landscape');
+  await pick(page, 'auto');
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['ScreenOrientation.unlock']));
+  expect(await page.evaluate(() => localStorage.getItem('navaid.orientationLock'))).toBeNull();
+});
+
+test('a kept orientation is applied at start', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('navaid.orientationLock', 'portrait'));
+  await boot(page, { native: true });
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['ScreenOrientation.lock {"orientation":"portrait"}']));
+  await expect(page.locator('#orientation-lock')).toHaveValue('portrait');
+});
+
+test('in a browser the orientation row is dimmed with the reason, never hidden', async ({ page }) => {
+  await boot(page);
+  const row = page.locator('#orientation-row');
+  await expect(row).toBeAttached();
+  expect(await row.evaluate(r => r.hidden)).toBe(false);
+  await expect(row).toHaveClass(/orientation-dimmed/);
+  await expect(row).toHaveAttribute('title', /app only/);
+  await expect(page.locator('#orientation-lock')).toBeDisabled();
+});
+
+test('the orientation row follows its gist switch', async ({ page }) => {
+  await boot(page, { native: true, tune: { featureOrientationLock: false } });
+  expect(await page.locator('#orientation-row').evaluate(r => r.hidden)).toBe(true);
+});
+
+// #3236: a tap on the map closes the keyboard.
+test('a tap on the map closes the keyboard', async ({ page }) => {
+  await boot(page, { native: true });
+  await page.evaluate(() => { const i = document.createElement('input'); i.id = 'zz-in'; document.body.appendChild(i); i.focus(); });
+  await page.evaluate(() => document.getElementById('map').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).not.toBe('zz-in');
+  expect(await calls(page)).toEqual(expect.arrayContaining(['Keyboard.hide']));
+  expect(await calls(page)).toEqual(expect.arrayContaining(['Keyboard.addListener keyboardDidShow']));
+});
+
+// #3237: one copy that works the same in the app and the browser.
+test('copy uses the native clipboard in the app', async ({ page }) => {
+  await boot(page, { native: true });
+  expect(await page.evaluate(() => navCopyText('LLHZ DCT LLBG'))).toBe('native');
+  expect(await calls(page)).toEqual(expect.arrayContaining(['Clipboard.write {"string":"LLHZ DCT LLBG"}']));
+});
+
+test('copy in a browser: the web clipboard', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
+  expect(await page.evaluate(() => navCopyText('x'))).toBe('web');
+  expect(await page.evaluate(() => window.__copied)).toBe('x');
+});
+
+// Asked: "can we do live map on locked screen like google maps?" -- on Android the app itself
+// shows over the lock screen while a position shows, and stops when it goes.
+test('Android: the live map shows over the lock screen in flight, and stops after', async ({ page }) => {
+  await boot(page, { native: true });
+  await live(page);
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['LockScreen.setShowWhenLocked {"on":true}']));
+  await live(page, false);
+  await expect.poll(() => calls(page)).toEqual(expect.arrayContaining(['LockScreen.setShowWhenLocked {"on":false}']));
+});
+
+test('the lock-screen map follows its gist switch', async ({ page }) => {
+  await boot(page, { native: true, tune: { featureLockScreenMap: false } });
+  await live(page);
+  await page.waitForTimeout(300);
+  expect((await calls(page)).filter(c => c.startsWith('LockScreen.'))).toEqual([]);
 });
