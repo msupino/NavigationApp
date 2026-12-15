@@ -849,7 +849,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Older iPads cannot use the web Screen Wake Lock API. Keep the chart visible
-        // while NavAid is active, then restore the user's Auto-Lock behavior below.
+        // while NavAid is active; SceneDelegate gives the user's Auto-Lock back when it is not.
         application.isIdleTimerDisabled = true
         return true
     }
