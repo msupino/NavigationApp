@@ -10,9 +10,14 @@
 //            bearing, distance, ETE, ETA), the destination, when the current leg began, or "off
 //            route" when the app cannot tell which leg the aircraft is on.
 //   route -- the route's points and the chart layer shown, only when they change (the watch map).
-// Sent only while Location, a recording or the simulator runs (and once more when they stop, as
-// "no fix"), only with a watch connected, at most once a second, and only when a figure the watch
-// shows changed -- or every 15 s, so the watch can tell a quiet picture from a dead one.
+//            Sent whether or not Location is on (reported: with the phone's Location off the
+//            watch map had no route): at start-up, the moment the route is created, changed or
+//            deleted (every edit runs persist(), which calls routeChanged), and when the chart
+//            changes.
+// nav is sent only while Location, a recording or the simulator runs (and once more when they
+// stop, as "no fix"), at most once a second, and only when a figure the watch shows changed -- or
+// every 15 s, so the watch can tell a quiet picture from a dead one. Both only with a watch
+// connected.
 // A browser, an APK built before the plugin, or the gist switch off: nothing is sent.
 // (First designed in #2926; carried over here.)
 (function () {
@@ -148,6 +153,38 @@
     return nodes > 0;
   }
 
+  // The route, whenever what the watch draws (points, names, chart) differs from what it was last
+  // sent -- Location on or off. Coalesced: a burst of edits in one task sends once.
+  let routeQueued = false;
+  async function syncRoute() {
+    if (!on()) return;
+    const P = plugin();
+    if (!P || typeof P.publishRoute !== 'function') return;
+    try {
+      const wps = (typeof state !== 'undefined' && state.waypoints) || [];
+      const route = routeMessage(wps);
+      const rKey = route.layer + JSON.stringify(route.pts);
+      if (rKey === lastRouteKey) return;
+      if (!(await watchConnected(P, Date.now()))) return;
+      if (rKey === lastRouteKey) return;            // sent while the check was out
+      lastRouteKey = rKey;
+      await Promise.resolve(P.publishRoute({ json: JSON.stringify(route) })).catch(() => {});
+    } catch (e) { /* never let the watch feed break an edit */ }
+  }
+  function routeChanged() {
+    if (routeQueued) return;
+    routeQueued = true;
+    setTimeout(() => { routeQueued = false; syncRoute(); }, 0);
+  }
+  // Start-up (the saved route) and a chart picked on the map. And every NODES_EVERY_MS: a watch
+  // that connects after the last edit, with Location off, gets the route without waiting for the
+  // next one (syncRoute returns at once when the route was already sent).
+  window.addEventListener('load', () => {
+    routeChanged();
+    if (plugin()) setInterval(routeChanged, NODES_EVERY_MS);
+    try { if (typeof map !== 'undefined' && map) map.on('layeradd layerremove', routeChanged); } catch (e) { /* no map */ }
+  });
+
   // force: send now, past the once-a-second limit and the send-on-change rule (a stop, a route
   // change). now: the clock, for tests.
   async function publish(force, now) {
@@ -167,12 +204,7 @@
       wasLive = isLive;
       // Unfiltered: gpsAlertLegIndex and the watch's next.idx both index state.waypoints as it is.
       const wps = (typeof state !== 'undefined' && state.waypoints) || [];
-      const route = routeMessage(wps);
-      const rKey = route.layer + JSON.stringify(route.pts);
-      if (rKey !== lastRouteKey && typeof P.publishRoute === 'function') {
-        lastRouteKey = rKey;
-        Promise.resolve(P.publishRoute({ json: JSON.stringify(route) })).catch(() => {});
-      }
+      syncRoute();
       const msg = isLive ? navMessage(wps, now) : { v: 1, fix: false, t: now };
       const key = shownKey(msg);
       if (!force && key === lastKey && now - lastSentAt < KEEPALIVE_MS) return;
@@ -182,5 +214,5 @@
   }
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.wear = { publish, _navMessage: navMessage, _live: live };
+  window.NavAid.wear = { publish, routeChanged, _navMessage: navMessage, _live: live };
 })();

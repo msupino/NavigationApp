@@ -62,15 +62,20 @@ test('each fix sends the next waypoint, its bearing and distance, ETE, GS and al
 
 test('the route goes once, and again only when it changes', async ({ page }) => {
   await boot(page, { native: true });
+  // Start-up sends the route as it is (here: none), so the watch drops one left from before.
+  await page.waitForFunction(() => window.__wear.route.length > 0);
+  const base = (await wear(page)).route.length;
   await flyFirstLeg(page);
   await page.evaluate(() => NavAid.wear.publish(true));
+  await page.evaluate(() => new Promise(r => setTimeout(r, 50)));
   let w = await wear(page);
-  expect(w.route.length).toBe(1);
-  expect(w.route[0].pts.map(p => p[2])).toEqual(['LLHZ', 'MID', 'LLBG']);
+  expect(w.route.length).toBe(base + 1);
+  expect(w.route.at(-1).pts.map(p => p[2])).toEqual(['LLHZ', 'MID', 'LLBG']);
   await page.evaluate(() => { state.waypoints.push({ lat: 31.9, lng: 34.8, name: 'END' }); return NavAid.wear.publish(true); });
+  await page.evaluate(() => new Promise(r => setTimeout(r, 50)));
   w = await wear(page);
-  expect(w.route.length).toBe(2);
-  expect(w.route[1].pts.length).toBe(4);
+  expect(w.route.length).toBe(base + 2);
+  expect(w.route.at(-1).pts.length).toBe(4);
 });
 
 test('fixes faster than once a second are not all sent', async ({ page }) => {
@@ -199,6 +204,75 @@ test('the simulator alone (no Location) feeds the watch too', async ({ page }) =
   const n = (await wear(page)).nav.at(-1);
   expect(n.fix).toBe(true);
   expect(n.gs).toBe(120);
+});
+
+// The watch map shows the route whether or not the phone's Location is on (reported: with
+// Location off the watch map had no route). The route goes the moment it is created, changed or
+// deleted -- every route edit runs persist() -- and once at start-up; the live picture ("nav")
+// still goes only while Location, a recording or the simulator runs.
+async function setRoute(page, pts) {
+  await page.evaluate((pts) => {
+    state.waypoints = pts.map(([lat, lng, name]) => ({ lat, lng, name }));
+    syncLegs(); persist();
+  }, pts);
+}
+const settle = (page) => page.evaluate(() => new Promise(r => setTimeout(r, 50)));
+
+test('Location off: creating, changing and deleting the route reaches the watch at once', async ({ page }) => {
+  await boot(page, { native: true, nodes: 1 });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await settle(page);
+  let w = await wear(page);
+  expect(w.route.at(-1).pts.map(p => p[2])).toEqual(['LLHZ', 'MID']);
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID'], [32.0, 34.88, 'LLBG']]);
+  await settle(page);
+  w = await wear(page);
+  expect(w.route.at(-1).pts.length).toBe(3);
+  await setRoute(page, []);
+  await settle(page);
+  w = await wear(page);
+  expect(w.route.at(-1).pts).toEqual([]);
+  expect(w.nav).toEqual([]);                    // no live picture without Location
+});
+
+test('a route already saved goes to the watch at start-up, with Location off', async ({ page }) => {
+  await boot(page, { native: true, nodes: 1 });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await page.evaluate(() => new Promise(r => setTimeout(r, 1500)));   // the debounced save
+  await page.reload();
+  await page.waitForFunction(() => window.__wear && window.__wear.route.length > 0, null, { timeout: 8000 });
+  expect((await wear(page)).route.at(-1).pts.map(p => p[2])).toEqual(['LLHZ', 'MID']);
+});
+
+test('the same route is not sent twice, and no watch means nothing is sent', async ({ page }) => {
+  await boot(page, { native: true, nodes: 1 });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await settle(page);
+  const n = (await wear(page)).route.length;
+  await page.evaluate(() => persist());          // a save that changes nothing the watch draws
+  await settle(page);
+  expect((await wear(page)).route.length).toBe(n);
+});
+
+test('a watch that connects later gets the route without another edit', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => { window.__nodes = 0; });
+  await boot(page, { native: true, nodes: 0 });       // no watch from the very first check
+  await page.evaluate(() => { Capacitor.Plugins.NavAidWear.nodes = async () => ({ count: window.__nodes }); });
+  await page.clock.runFor(31000);
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await page.clock.runFor(100);
+  expect((await wear(page)).route).toEqual([]);
+  await page.evaluate(() => { window.__nodes = 1; });
+  await page.clock.runFor(65000);
+  expect((await wear(page)).route.at(-1).pts.map(p => p[2])).toEqual(['LLHZ', 'MID']);
+});
+
+test('no watch connected: the route is not sent', async ({ page }) => {
+  await boot(page, { native: true, nodes: 0 });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await settle(page);
+  expect((await wear(page)).route).toEqual([]);
 });
 
 // The chart the pilot picked is the layer ON the map (core.js `layers`); baseLayerName is only the
