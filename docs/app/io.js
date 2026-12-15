@@ -8119,6 +8119,10 @@ function persist() {
   if (window.NavAid && NavAid.navLog && typeof NavAid.navLog.routeChanged === 'function') {
     NavAid.navLog.routeChanged();
   }
+  // The watch map draws the route, Location on or off: sent the moment it changes (wear.js).
+  if (window.NavAid && NavAid.wear && typeof NavAid.wear.routeChanged === 'function') {
+    NavAid.wear.routeChanged();
+  }
   // Save's label and its unsaved-changes dot follow the route.
   if (typeof window.refreshRouteFileRows === 'function') window.refreshRouteFileRows();
   if (persistTimer || quotaWarned) return;
