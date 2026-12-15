@@ -10408,6 +10408,12 @@ body.theme-dark #insp-body .insp-actions {
 /* And down to the panel's edge: #insp-body's 10px bottom padding left a strip under the pinned
    buttons where the rows scrolling beneath still showed (a "300 ft AGL" under Delete, reported). */
 #insp-body .insp-actions { bottom: calc(-1 * var(--insp-pad-b, 10px)); padding-bottom: var(--insp-pad-b, 10px); }
+/* Pinned on phones and tablets only (#1336 was a phone fix). In the desktop menubar layout the
+   panel is scrolled with a mouse and can be resized, and a pinned block there moved every button
+   up when a status line appeared under it -- as soon as the panel reached its full height (the
+   turning point, the clock: finalizeInspectorActions puts those lines after the last button,
+   on the understanding that a wide panel is not pinned). */
+:where(html.menubar) #insp-body .insp-actions { position: static; }
 body.theme-light #insp-body .insp-actions {
   background: linear-gradient(to bottom, rgba(250, 252, 255, 0), rgb(250, 252, 255) 10px);
 }
