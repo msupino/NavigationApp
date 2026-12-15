@@ -959,7 +959,10 @@
   // publicly): look again whenever sharing may have started or stopped.
   // Sharing alone counts too: a pilot who chose See others during a public share sees everyone
   // until that share ends, and its end has to be noticed though the share was not public then.
-  let lastPublicSharing = '';
+  // Seeded with the state now, so the first tick is not a change: it used to be, and a refresh
+  // with nothing switched on stops the pilots layer -- taking away a pilot drawn in the first two
+  // seconds (the page's load handler has already applied the same state).
+  let lastPublicSharing = String(followMeSharing()) + followMePublicOn();
   setInterval(() => {
     const now = String(followMeSharing()) + followMePublicOn();
     if (now !== lastPublicSharing) {

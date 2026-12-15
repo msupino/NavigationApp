@@ -34,6 +34,11 @@ async function boot(page) {
   });
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => !!(window.NavAid && NavAid.followMe && NavAid.publicPilots) && typeof setTune === 'function');
+  // The page's load handler (ui.js) applies the pilots switch -- off here, so it stops the layer
+  // and removes every pilot drawn. On a busy runner it ran after a test had already drawn one,
+  // and the mark was gone before it could be tapped. Wait for it, and the tick it awaits.
+  await page.waitForFunction(() => document.readyState === 'complete');
+  await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
   await page.evaluate(() => {
     setTune('featureFollowMe', true);
     window.gpsLiveOn = true;
