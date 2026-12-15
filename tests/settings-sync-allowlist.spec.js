@@ -93,6 +93,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.nativeStore$/,       'marks that this installed app keeps a native copy of its own data (native-store.js)'],
   [/^navaid\.nativeSnapshot$/,    'the key of that native copy, in native storage, never in localStorage'],
   [/^navaid\.theme$/,             'light/dark follows the screen you are on (the backup carries it: GDRIVE_BACKUP_ONLY_KEYS)'],
+  [/^navaid\.inspectorOnAdd$/,    'whether adding a point opens its panel: a phone and a desktop want different answers'],
   [/^navaid\.tabletLayout$/,     'tablet menu layout is chosen for this touch device'],
   [/^navaid\.appLang$/,         'the installed app\'s last language, on this phone only -- a browser never reads it'],
   [/^navaid\.searchShown$/,       'docked-search dismissal, per screen size'],

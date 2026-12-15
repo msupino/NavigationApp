@@ -7341,6 +7341,18 @@ try {
     };
   }
 }
+// The panel after adding a point. Off by default on every device (asked): the answer to "put a
+// point here" is the point on the map, not a panel over it. inspectorOnAddOn (interact.js).
+{
+  const cb = document.getElementById('insp-on-add-cb');
+  if (cb) {
+    cb.checked = typeof inspectorOnAddOn === 'function' ? inspectorOnAddOn() : false;
+    cb.onchange = (e) => {
+      try { localStorage.setItem('navaid.inspectorOnAdd', e.target.checked ? '1' : '0'); }
+      catch (err) { /* storage unavailable */ }
+    };
+  }
+}
 // The panel while a position is showing. Off by default: in flight the map is what is being
 // read, and a tap meant to check where you are -- or a stray one on a kneeboard -- should not
 // put a waypoint panel over the chart. But that rule had no control on screen and no voice,

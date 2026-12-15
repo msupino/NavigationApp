@@ -203,6 +203,33 @@ function clearStoredInspectorSelection() {
   try { sessionStorage.removeItem(INSPECTOR_SELECTION_KEY); } catch (e) { /* */ }
 }
 
+// Does adding a waypoint open its panel? The pilot's switch in Settings first (this device only:
+// a phone and a desktop want different answers), else the gist default -- off. It used to open
+// on every screen wider than a phone, over the chart the pilot was still placing points on.
+const INSPECTOR_ON_ADD_KEY = 'navaid.inspectorOnAdd';
+function inspectorOnAddOn() {
+  try {
+    const saved = localStorage.getItem(INSPECTOR_ON_ADD_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch (e) { /* storage unavailable */ }
+  return typeof tune === 'function' && tune('addToRouteOpensInspector') === true;
+}
+window.inspectorOnAddOn = inspectorOnAddOn;
+// After a point is added at idx: it is selected (drawn as selected) either way; its panel opens
+// only when the switch says so, and a panel left open for something else is put away rather than
+// left showing the old selection.
+function revealAddedWaypoint(idx) {
+  if (inspectorOnAddOn()) {
+    state.selected = { type: 'wp', index: idx };
+    showInspector();
+    return;
+  }
+  closeInspectorIfOpen();
+  state.selected = { type: 'wp', index: idx };
+}
+window.revealAddedWaypoint = revealAddedWaypoint;
+
 // Dismiss the point inspector if it is open. Opening another full panel over the chart -- the
 // legend key, a chart/plate window -- should clear the inspector rather than stack on it (on a
 // phone the inspector is a bottom sheet the new panel would sit under or over).
@@ -1373,9 +1400,8 @@ function splitLegAt(legIndex, latlng) {
   state.legs.splice(i, 1, splitLegCopy(source), splitLegCopy(source));
   if (typeof reanchorReportPoints === 'function') reanchorReportPoints(rpGeo);
   if (state.legs.length !== Math.max(0, state.waypoints.length - 1)) syncLegs();
-  state.selected = { type: 'wp', index: i + 1 };
+  revealAddedWaypoint(i + 1);
   draw();
-  showInspector();
   return true;
 }
 window.splitLegAt = splitLegAt;
@@ -1575,7 +1601,7 @@ function appendAddToRouteButton(body, pt) {
     // clock. The pilot pressed "add to route", and the answer to that is the point on the map,
     // not a different panel over it. The gist can turn the old behaviour back ON for anyone who
     // was using it to go straight into naming what they had just added.
-    const opens = typeof tune === 'function' && tune('addToRouteOpensInspector') === true;
+    const opens = inspectorOnAddOn();
     state.selected = opens ? { type: 'wp', index: state.waypoints.length - 1 } : null;
     draw();
     showInspector();
@@ -6588,15 +6614,10 @@ map.on('click', e => {
   if (state.mode === 'add') {
     // Snap, the zero-length and third-pass guards, frequency changes, corridor: addRoutePoint.
     if (!addRoutePoint({ lat: e.latlng.lat, lng: e.latlng.lng })) return;
-    state.selected = { type: 'wp', index: state.waypoints.length - 1 };
-    // On phones the inspector is a near-full-screen panel that blankets the
-    // map, so auto-opening it after every add-mode tap hides the chart while
-    // you're still placing waypoints. Keep it closed on narrow viewports —
-    // the new waypoint is still selected; tap it to open the inspector and
-    // edit its name. (Note mode below still opens it: typing the note needs it.)
-    if (!(window.matchMedia && window.matchMedia('(max-width: 680px)').matches)) {
-      showInspector();
-    }
+    // Its panel opens only when the pilot asked for that (Settings; off by default): on a phone
+    // the panel blankets the map, and on a desktop it covered the chart while points were still
+    // being placed. The new waypoint is selected either way -- tap it to open the panel.
+    revealAddedWaypoint(state.waypoints.length - 1);
     draw();
   } else if (state.mode === 'note') {
     state.notes.push({ lat: r5(e.latlng.lat), lng: r5(e.latlng.lng),

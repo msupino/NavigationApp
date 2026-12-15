@@ -1259,7 +1259,7 @@ NavAid.tuningDefaults = {
   // instead. On brings that back, for anyone who was using it to go straight into naming the
   // point they had just added. Named for what switching it ON does, like every other key here.
   addToRouteOpensInspector: { value: false, type: 'bool',
-    label: 'Adding to the route opens the inspector' },
+    label: 'Adding a waypoint opens its inspector (default for the Settings switch)' },
   reverseRotatesMap: { value: true, type: 'bool', label: 'Reverse also turns the map 180°' },
   reverseWarnBlink: { value: true, type: 'bool', label: 'Reverse warning blinks' },
   defaultShowNavWP: { value: true, type: 'bool', label: 'Default: show VFR reporting points' },
@@ -3639,6 +3639,8 @@ window.S = Object.assign({
   tbAutoRoute: 'Auto-route through waypoints',
   tbAutoRouteTitle: 'Adding a point fills in the published reporting points between it and the previous one (CVFR). Closed routes are avoided.',
   tbInspectorTracking: 'Panel while showing position',
+  tbInspectorOnAdd: 'Open the panel after adding a point',
+  tbInspectorOnAddTitle: 'When you add a waypoint (a tap in add mode, a point inserted on a leg, or Add to route), open its panel. Off by default: the new point shows on the map and the chart stays clear. Remembered on this device.',
   tbAutoRecord: 'Record automatically with location',
   tbAutoRecordTitle: 'Showing your location also records the flight. When location stops, a recording too short to be a flight is not kept.',
   gpsAutoRecShort: (min, nm) => 'Short recording not kept (under ' + min + ' min or ' + nm + ' nm)',
