@@ -239,6 +239,10 @@ public struct MapView: View {
     private func drawMap(_ ctx: inout GraphicsContext, size: CGSize, subject s: MapSubject, proj: MapProjection,
                          inView: Set<TileKey>, radius: Double) {
         let cx = size.width / 2, cy = size.height / 2
+        // The look the phone sent (the gist's watch* tunables); its defaults with no route yet.
+        // Its sizes are screen pixels: every Apple Watch draws two to a point.
+        let st = route?.style ?? RouteStyle()
+        func pt(_ px: Double) -> Double { px / 2 }
         if let tiles {
             // Each tile placed by three of its corners onto the (possibly turned) face. A tile not
             // here yet is drawn from the piece of a coarser one that covers its ground.
@@ -266,7 +270,7 @@ public struct MapView: View {
                 c.draw(Image(decorative: im, scale: 1), in: CGRect(x: 0, y: 0, width: w, height: w))
             }
             // Dimmed a little: the route and the aircraft must stand out from a busy chart.
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.25)))
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(st.chartDim)))
         }
 
         // Range ring at the zoom's fit distance: a sense of scale without numbers.
@@ -278,17 +282,25 @@ public struct MapView: View {
             var line = Path()
             line.move(to: CGPoint(x: pts[0].x, y: pts[0].y))
             for p in pts.dropFirst() { line.addLine(to: CGPoint(x: p.x, y: p.y)) }
-            ctx.stroke(line, with: .color(WatchColors.routeGreen), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            ctx.stroke(line, with: .color(WatchColors.rgb(st.routeColor)), style: StrokeStyle(lineWidth: pt(st.routeWidthPx), lineCap: .round, lineJoin: .round))
         }
         let nextIdx = live?.next?.idx ?? -1
+        // Every waypoint: a dot inside a dark ring, wider than the line, so it shows on the line it
+        // sits on. The next one: its own colour, with a ring round it.
+        func dot(_ p: (x: Double, y: Double), _ r: Double) -> Path {
+            Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
+        }
         for (i, p) in pts.enumerated() {
-            let isNext = i == nextIdx
-            let r = isNext ? 4.5 : 3.0
-            ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),
-                     with: .color(isNext ? .white : WatchColors.routeGreen))
-            if isNext {
-                ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 6.5, y: p.y - 6.5, width: 13, height: 13)),
-                           with: .color(WatchColors.routeGreen), lineWidth: 1.5)
+            if i == nextIdx {
+                let r = pt(st.nextWaypointRadiusPx)
+                ctx.fill(dot((p.x, p.y), r), with: .color(WatchColors.rgb(st.nextWaypointColor)))
+                ctx.stroke(dot((p.x, p.y), r + 2), with: .color(WatchColors.rgb(st.nextRingColor)), lineWidth: 1.5)
+            } else {
+                let r = pt(st.waypointRadiusPx)
+                if st.waypointOutlinePx > 0 {
+                    ctx.fill(dot((p.x, p.y), r + pt(st.waypointOutlinePx)), with: .color(WatchColors.rgb(st.waypointOutlineColor)))
+                }
+                ctx.fill(dot((p.x, p.y), r), with: .color(WatchColors.rgb(st.waypointColor)))
             }
         }
 
@@ -307,7 +319,7 @@ public struct MapView: View {
         c.translateBy(x: o.x, y: o.y)
         c.rotate(by: .degrees(MapProjection.ownshipRotation(trackTrue: s.trackTrue, northUp: northUp)))
         c.stroke(own, with: .color(.white), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-        c.fill(own, with: .color(WatchColors.ownshipBlue))
+        c.fill(own, with: .color(WatchColors.rgb(st.ownshipColor)))
     }
 }
 

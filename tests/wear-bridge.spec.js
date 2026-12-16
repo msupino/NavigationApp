@@ -358,3 +358,81 @@ test('both watches draw the route in the app\'s green, not magenta', () => {
   expect(read(wearUi + 'NavAidWearApp.kt')).toMatch(/internal val RouteGreen = Color\(0xFF00FF00\)/);
   expect(read(kit + 'CardView.swift')).toMatch(/static let routeGreen = Color\(red: 0, green: 1, blue: 0\)/);
 });
+
+// Asked: "can't the phone publish the colour to the watch?", then: "add gist for all watch
+// parameters" -- route colour and width, waypoint size and colours, the next waypoint, the
+// aircraft, how much the chart is dimmed. The route message carries them as `style`; each watch app
+// reads what it can and keeps its own default for anything missing or unreadable, so a change in
+// the gist reaches the watch with no store build. Sizes are watch pixels.
+const STYLE_DEFAULTS = {
+  routeColor: '#00ff00', routeWidthPx: 5,
+  waypointColor: '#00ff00', waypointRadiusPx: 6,
+  waypointOutlineColor: '#000000', waypointOutlinePx: 3,
+  nextWaypointColor: '#ffffff', nextWaypointRadiusPx: 9, nextRingColor: '#00ff00',
+  ownshipColor: '#0b62d6', chartDim: 0.25,
+};
+
+test('the route message carries the watch style from the gist, defaults first', async ({ page }) => {
+  await boot(page, { native: true, nodes: 1 });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await settle(page);
+  expect((await wear(page)).route.at(-1).style).toEqual(STYLE_DEFAULTS);
+});
+
+test('every style value changed in the gist is sent; a bad one falls back to its default', async ({ page }) => {
+  await boot(page, { native: true, nodes: 1, tune: {
+    watchRouteColor: '#FF8800', watchRouteWidthPx: 8, watchWaypointColor: '#ffff00', watchWaypointRadiusPx: 10,
+    watchWaypointOutlineColor: '#222222', watchWaypointOutlinePx: 2, watchNextWaypointColor: '#ff0000',
+    watchNextWaypointRadiusPx: 12, watchNextRingColor: '#00ffff', watchOwnshipColor: '#123456', watchChartDim: 0.5,
+  } });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await settle(page);
+  expect((await wear(page)).route.at(-1).style).toEqual({
+    routeColor: '#ff8800', routeWidthPx: 8, waypointColor: '#ffff00', waypointRadiusPx: 10,
+    waypointOutlineColor: '#222222', waypointOutlinePx: 2, nextWaypointColor: '#ff0000',
+    nextWaypointRadiusPx: 12, nextRingColor: '#00ffff', ownshipColor: '#123456', chartDim: 0.5,
+  });
+});
+
+// A colour that is not #rrggbb goes as its default; a number out of range is clamped by tune().
+test('a bad gist value is replaced by its default, or clamped', async ({ page }) => {
+  await boot(page, { native: true, nodes: 1, tune: { watchRouteColor: 'green', watchRouteWidthPx: -3, watchChartDim: 4 } });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await settle(page);
+  const st = (await wear(page)).route.at(-1).style;
+  expect(st.routeColor).toBe('#00ff00');
+  expect(st.routeWidthPx).toBe(1);
+  expect(st.chartDim).toBe(0.9);
+});
+
+test('changing the style in the gist re-sends the route', async ({ page }) => {
+  await boot(page, { native: true, nodes: 1 });
+  await setRoute(page, [[32.18, 34.83, 'LLHZ'], [32.18, 35.0, 'MID']]);
+  await settle(page);
+  const n = (await wear(page)).route.length;
+  await page.evaluate(() => { NavAid.tuning.watchRouteWidthPx = 7; NavAid.wear.routeChanged(); });
+  await settle(page);
+  const w = await wear(page);
+  expect(w.route.length).toBe(n + 1);
+  expect(w.route.at(-1).style.routeWidthPx).toBe(7);
+});
+
+test('both watches draw from the sent style, with their own defaults, every waypoint outlined', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  const wear = 'mobile/android/wear/src/main/java/org/supino/navaid/wear/';
+  const kit = 'mobile/ios/NavAidWatchKit/Sources/NavAidWatchKit/';
+  const kt = read(wear + 'NavState.kt') + read(wear + 'ui/MapPage.kt');
+  const sw = read(kit + 'MapMath.swift') + read(kit + 'MapView.swift');
+  for (const k of Object.keys(STYLE_DEFAULTS)) {
+    expect(kt, 'Wear OS reads ' + k).toContain('"' + k + '"');
+    expect(sw, 'Apple Watch reads ' + k).toContain('"' + k + '"');
+  }
+  // The watch's defaults are the gist's defaults.
+  expect(read(wear + 'NavState.kt')).toMatch(/routeWidthPx(: Float)?\s*=\s*5f/);
+  expect(read(kit + 'MapMath.swift')).toMatch(/routeWidthPx(: Double)?\s*=\s*5\b/);
+  // Every drawing reads the style, not a fixed colour.
+  expect(read(wear + 'ui/MapPage.kt')).not.toMatch(/drawPath\(line, RouteGreen|OwnshipBlue\)|Color\(0x40000000\)/);
+  expect(read(kit + 'MapView.swift')).not.toMatch(/\.color\(WatchColors\.routeGreen\)|\.color\(WatchColors\.ownshipBlue\)/);
+});
