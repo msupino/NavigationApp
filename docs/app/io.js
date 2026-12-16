@@ -31,7 +31,10 @@ function makeModalDraggable(el, handle, key) {
     const f = frame();
     const back = el.closest && el.closest('.modal-back');
     const b = back ? back.getBoundingClientRect() : { left: f.left, top: f.top, right: f.left + f.w, bottom: f.top + f.h };
-    const minX = b.left - f.left, minY = b.top - f.top;
+    // ...and never up under the desktop menu bar (menuFloorY): the title bar and close button
+    // would go with it.
+    const floor = typeof menuFloorY === 'function' ? menuFloorY() : 0;
+    const minX = b.left - f.left, minY = Math.max(b.top, floor) - f.top;
     return {
       x: Math.max(minX, Math.min(b.right - f.left - el.offsetWidth, x)),
       y: Math.max(minY, Math.min(b.bottom - f.top - el.offsetHeight, y)),

@@ -4319,6 +4319,8 @@ function showInspector() {
   }
   state.selected = normalized;
   insp.classList.remove('hidden');
+  // Every inspector (waypoint, leg, traffic...) opens below the menu bar, never under it.
+  if (window.NavAid && typeof NavAid.keepInspectorClearOfMenus === 'function') NavAid.keepInspectorClearOfMenus();
 
   if (state.selected.type === 'leg') {
     const idx = state.selected.index;
