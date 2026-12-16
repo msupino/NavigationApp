@@ -7109,6 +7109,28 @@ function commCalloutDragging(noteIndex) {
   return !!owner && owner === note.cc;
 }
 
+// The time beside an identification point's oval, pushed further right (along the oval's own
+// axis) while it would sit on a leg arrow -- asked: "If the leg time is hidden by the nav arrow,
+// push it to the right automatically". Tested against the arrow's own grab shape (hitLegLabel,
+// touch margin included), so the time clears what the pilot sees and can grab. Returns the
+// time's start x in the oval's frame (cx0, cy0 turned by ang).
+function reportTimeClearX(cx0, cy0, ang, tx0, tw, h) {
+  if (typeof hitLegLabel !== 'function') return tx0;
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const onArrow = (tx) => {
+    for (const lx of [tx, tx + tw / 2, tx + tw]) {
+      for (const ly of [-h / 2, 0, h / 2]) {
+        if (hitLegLabel(cx0 + lx * c - ly * s, cy0 + lx * s + ly * c)) return true;
+      }
+    }
+    return false;
+  };
+  const step = Math.max(1, tune('reportTimeClearStepPx'));
+  const max = tune('reportTimeClearMaxPx');
+  for (let d = 0; d <= max; d += step) if (!onArrow(tx0 + d)) return tx0 + d;
+  return tx0;
+}
+
 function drawNotes() {
   for (let i = 0; i < state.notes.length; i++) {
     const n = state.notes[i];
@@ -7192,9 +7214,9 @@ function drawNotes() {
     if (rpTime) {
       octx.font = `bold ${rpTimePx}px sans-serif`;
       octx.textAlign = 'left';
-      const tx = r.w / 2 + rpTimePx * 0.4;
-      octx.fillText(rpTime, tx, 0);
       const tw = octx.measureText(rpTime).width;
+      const tx = reportTimeClearX(cx0, cy0, ang, r.w / 2 + rpTimePx * 0.4, tw, rpTimePx);
+      octx.fillText(rpTime, tx, 0);
       const uy = rpTimePx * 0.6;
       octx.strokeStyle = tune('inkColor');
       octx.lineWidth = Math.max(1, tune('noteStrokeWidthPx'));

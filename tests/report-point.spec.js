@@ -394,3 +394,45 @@ test('the planned time is drawn to the right of the oval, not inside it', async 
   expect(along).toBeGreaterThan(r.halfW);
   expect(s.align).toBe('left');
 });
+
+// Asked: "If the leg time is hidden by the nav arrow, push it to the right automatically". Slid
+// along the leg, past the leg arrow at mid-leg, the time beside the oval never lands on that arrow:
+// it moves further right (along the oval's own axis) until it clears.
+test('the time beside the oval moves right, clear of the leg arrow', async ({ page }) => {
+  await boot(page);
+  await oneLeg(page);
+  const out = await page.evaluate(() => {
+    addReportPointToLeg(0);
+    const i = state.notes.findIndex(n => n && n.rp);
+    const n = state.notes[i];
+    const res = [];
+    for (const t of [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65]) {
+      n.rp.t = t;
+      const txt = reportPointTime(n);
+      let seen = null;
+      const orig = octx.fillText;
+      octx.fillText = function (s, x, y) {
+        if (s === txt && !seen) {
+          const m = octx.getTransform(), dpr = m.a || m.b ? Math.hypot(m.a, m.b) : 1;
+          const w = octx.measureText(s).width;
+          const font = parseFloat(octx.font.match(/(\d+(\.\d+)?)px/)[1]);
+          const pt = (lx, ly) => ({ x: (m.a * lx + m.c * ly + m.e) / dpr, y: (m.b * lx + m.d * ly + m.f) / dpr });
+          seen = [pt(x, y), pt(x + w / 2, y), pt(x + w, y), pt(x, y - font / 2), pt(x + w, y + font / 2), pt(x, y + font / 2), pt(x + w, y - font / 2)];
+        }
+        return orig.apply(this, arguments);
+      };
+      try { draw(); } finally { octx.fillText = orig; }
+      const r = noteRect(i);
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2, ang = noteDrawAngle(n);
+      const along = (p) => (p.x - cx) * Math.cos(ang) + (p.y - cy) * Math.sin(ang);
+      res.push({ t, drawn: !!seen, hits: seen ? seen.filter(p => hitLegLabel(p.x, p.y)).length : -1,
+        right: seen ? along(seen[0]) > r.w / 2 : false });
+    }
+    return res;
+  });
+  for (const r of out) {
+    expect(r.drawn, `t=${r.t}`).toBe(true);
+    expect(r.right, `t=${r.t}`).toBe(true);
+    expect(r.hits, `t=${r.t}`).toBe(0);
+  }
+});
