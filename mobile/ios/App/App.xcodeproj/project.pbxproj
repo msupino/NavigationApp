@@ -571,6 +571,15 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.32;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					ActivityKit,
+					"-weak_framework",
+					SwiftUI,
+					"-weak_framework",
+					SwiftUICore,
+				);
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = org.supino.navaid;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -593,6 +602,15 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.32;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					ActivityKit,
+					"-weak_framework",
+					SwiftUI,
+					"-weak_framework",
+					SwiftUICore,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.supino.navaid;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
