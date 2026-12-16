@@ -599,6 +599,42 @@ test.describe('comm-change auto-note (#487)', () => {
     expect(after.afterDelete).toBe(0);
   });
 
+  // Asked, with a sketch: "add a pointy arrow the freq change, make a bit farther from the
+  // circle". The callout ends in a filled, pointed head at the circle; the line meets its base.
+  test('the frequency callout ends in a pointed arrowhead aimed at the circle', async ({ page }) => {
+    await installCommChangeFixture(page);
+    await boot(page);
+    const out = await page.evaluate(t => {
+      state.waypoints = [{ lat: t.lat, lng: t.lng, name: t.name }];
+      syncLegs();
+      seedCommChangeNotes();
+      const g = commCalloutGeom(state.notes[0]);
+      const c = proj(state.waypoints[0]);
+      const polys = [];
+      let cur = null, starts = [];
+      const om = octx.moveTo.bind(octx), ol = octx.lineTo.bind(octx), of = octx.fill.bind(octx), ob = octx.beginPath.bind(octx);
+      octx.beginPath = function () { cur = []; return ob(); };
+      octx.moveTo = function (x, y) { if (cur) cur.push({ x, y }); starts.push({ x, y }); return om(x, y); };
+      octx.lineTo = function (x, y) { if (cur) cur.push({ x, y }); return ol(x, y); };
+      octx.fill = function () { polys.push(cur.slice()); return of(); };
+      try { drawNotes(); } finally { octx.moveTo = om; octx.lineTo = ol; octx.fill = of; octx.beginPath = ob; }
+      const head = polys.find(p => p.length === 3) || null;
+      return { head, heads: polys.filter(p => p.length === 3).length, tip: g.target, c, r: g.targetRadius, starts };
+    }, TYONA);
+    expect(out.head).toBeTruthy();
+    // One corner is the tip, at the line's end by the circle...
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const tipCorner = out.head.reduce((best, p) => d(p, out.c) < d(best, out.c) ? p : best);
+    expect(d(tipCorner, out.tip)).toBeLessThan(1);
+    // ...pointing into the circle: the other two corners are further out, either side.
+    const others = out.head.filter(p => p !== tipCorner);
+    for (const p of others) expect(d(p, out.c)).toBeGreaterThan(d(tipCorner, out.c) + 4);
+    // Clear of the circle by the gap.
+    expect(d(out.tip, out.c)).toBeGreaterThanOrEqual(out.r + 10 - 0.5);
+    // The line itself starts at the head's base, not at its tip (a square cap would blunt it).
+    expect(out.starts.filter(p => d(p, out.tip) < 1).length).toBe(out.heads);   // only the heads' own paths
+  });
+
   test('renders a frequency callout with an arrow to the comm-change point', async ({ page }) => {
     await installCommChangeFixture(page);
     await boot(page);
@@ -700,7 +736,7 @@ test.describe('comm-change auto-note (#487)', () => {
     expect(out.tailDistancePx).toBeGreaterThan(60);
     expect(out.tailIsEast).toBe(true);
     expect(out.arrowStartClearPx).toBeCloseTo(out.expectedStartClearPx, 0);
-    expect(out.arrowStartGap).toBe(3);
+    expect(out.arrowStartGap).toBe(10);   // "a bit farther from the circle"
     expect(out.arrowWidth).toBe(4);
     expect(out.arrowColor).toBe('#000000');
     expect(out.arrowLineCap).toBe('square');
@@ -732,7 +768,7 @@ test.describe('comm-change auto-note (#487)', () => {
     expect(out.fillTexts).toContain('PLUTO');
     expect(out.fillTexts).toContain('118.40');
     expect(out.fillRects).toHaveLength(0);
-    expect(out.fillCount).toBe(0);
+    expect(out.fillCount).toBe(1);        // the pointed arrowhead
   });
 
   test('waypoint center, frequency arrow, and tail open the waypoint inspector', async ({ page }) => {

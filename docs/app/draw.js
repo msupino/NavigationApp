@@ -6171,7 +6171,8 @@ function vorFixLines() {
     if (!rd || Number(rd.dme) < tune('vorFixMinDmeNm')) return;   // on the station itself
     const freq = typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(v) : (v.freq || '');
     out.push({ ...key, ident: v.ident, freq: freq || '', radial: v.dmeOnly ? '' : rd.radial,
-      dme: 'D-' + Math.round(Number(rd.dme)), vor: { lat: v.lat, lng: v.lng },
+      // One decimal, as the inspector reads it (R-254° / 3.4 NM -> D-3.4): "why is the D-3 rounded?"
+      dme: 'D-' + Number(rd.dme).toFixed(1), vor: { lat: v.lat, lng: v.lng },
       tail: sanitizeVorTail(owner.vorTail) });
   };
   for (let i = 0; i < wps.length; i++) {
@@ -6198,19 +6199,19 @@ function vorFixFontPx(sc) {
 }
 // The labels' columns, ONE fixed size for every arrow ("a static size ... something to match all"),
 // measured from the widest labels there can be -- a three-letter ident over a 888.88 frequency, a
-// 888 radial and D-888 -- so every arrow on the chart lines up, whatever it says.
+// 888 radial and D-888.8 -- so every arrow on the chart lines up, whatever it says.
 function vorFixSlot(fontPx) {
   octx.save();
   octx.font = `bold ${fontPx}px sans-serif`;
   const w = (t) => octx.measureText(t).width;
-  const side = Math.max(w('MMM'), w('888.88'), w('D-888'));
+  const side = Math.max(w('MMM'), w('888.88'), w('D-888.8'));
   const rad = w('888');
   octx.restore();
   const gap = fontPx * 0.6;
   return { side, rad, gap, half: rad / 2 + gap + side + gap };
 }
 // Along the arrow from its far end (the CAAI drawing): the station column, a gap, the radial, a
-// gap, then the arrow itself. The arrow is ONE fixed length -- room for D-888 above it and its head
+// gap, then the arrow itself. The arrow is ONE fixed length -- room for D-888.8 above it and its head
 // ("the line below the distance ... should be a fixed size ... but the space between the elements
 // should grow") -- so a longer drag widens the two gaps, evenly, and nothing else.
 function vorFixArrowLen(slot, sc) { return slot.side + 2 * slot.gap + tune('vorFixArrowPx') * Math.max(1, sc); }
@@ -6985,8 +6986,20 @@ function commCalloutGeom(n) {
     textAngle = nearerWayRound(textAngle, Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2);
   } else if (n && n.ret ? Math.cos(textAngle) > 0 : Math.cos(textAngle) < 0) textAngle += Math.PI;
   const textGap = tune('commChangeTextGapPx');
+  // "add a pointy arrow": a filled head at the circle end, aimed along the first stretch of line
+  // (target <- bend1); the line starts at its base so the cap cannot blunt the point.
+  let head = null;
+  const headLen = Math.max(0, tune('commChangeArrowHeadLenPx')) * sc;
+  if (headLen > 0) {
+    const hx = tp.x - bend1.x, hy = tp.y - bend1.y, hl = Math.hypot(hx, hy);
+    if (hl > headLen + 2) {
+      const ax = hx / hl, ay = hy / hl, half = Math.max(1, tune('commChangeArrowHeadWidthPx')) * sc / 2;
+      const base = { x: tp.x - ax * headLen, y: tp.y - ay * headLen };
+      head = { tip: tp, base, l: { x: base.x - ay * half, y: base.y + ax * half }, r: { x: base.x + ay * half, y: base.y - ax * half } };
+    }
+  }
   return {
-    target: tp, targetCenter, targetRadius, startGap, tail: fp, bends, bend1, bend2,
+    target: tp, head, targetCenter, targetRadius, startGap, tail: fp, bends, bend1, bend2,
     ux, uy, nx, ny, len: pathLen, width, halo, textGap,
     textX: tx, textY: ty, textAngle, text, lines,
   };
@@ -7020,10 +7033,27 @@ function strokeCommCalloutShape(g, width, style, alpha) {
   octx.lineJoin = tune('commChangeArrowLineJoin');
   octx.miterLimit = tune('commChangeArrowMiterLimit');
   octx.beginPath();
-  octx.moveTo(g.target.x, g.target.y);
+  const start = g.head ? g.head.base : g.target;
+  octx.moveTo(start.x, start.y);
   for (const p of g.bends) octx.lineTo(p.x, p.y);
   octx.lineTo(g.tail.x, g.tail.y);
   octx.stroke();
+  if (g.head) {
+    // The head: filled on the main pass; the halo and selection passes also stroke round it by
+    // their extra width, so it carries the same outline as the line.
+    octx.beginPath();
+    octx.moveTo(g.head.tip.x, g.head.tip.y);
+    octx.lineTo(g.head.l.x, g.head.l.y);
+    octx.lineTo(g.head.r.x, g.head.r.y);
+    octx.closePath();
+    octx.fillStyle = style;
+    if (width > g.width) {
+      octx.lineWidth = width - g.width;
+      octx.lineJoin = 'round';
+      octx.stroke();
+    }
+    octx.fill();
+  }
   octx.globalAlpha = 1;
 }
 

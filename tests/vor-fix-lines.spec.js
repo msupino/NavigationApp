@@ -32,7 +32,7 @@ test('with VOR 1 set, every waypoint gets ident/freq, radial and D-', async ({ p
   await boot(page);
   const l = await setup(page, 'NAT');
   expect(l).toHaveLength(2);
-  expect(l[0]).toMatchObject({ i: 0, ident: 'NAT', freq: '112.40', radial: '042', dme: 'D-12' });
+  expect(l[0]).toMatchObject({ i: 0, ident: 'NAT', freq: '112.40', radial: '042', dme: 'D-12.0' });
   expect(l[1].ident).toBe('NAT');
 });
 
@@ -131,7 +131,7 @@ test('drawn: three labels and the arrow per waypoint', async ({ page }) => {
     try { draw(); } finally { octx.fillText = orig; }
     return seen;
   }, { a: WP, b: WP2 });
-  expect(texts).toContain('D-12');
+  expect(texts).toContain('D-12.0');
   expect(texts).toContain('042');
   expect(texts.filter(t => t === 'NAT').length).toBeGreaterThanOrEqual(2);
   expect(texts).toContain('112.40');
@@ -166,7 +166,7 @@ async function layout(page, stretch) {
     const onLine = segs.filter(([A, B]) => Math.abs(perp(A)) < 1 && Math.abs(perp(B)) < 1 && Math.hypot(B.x - A.x, B.y - A.y) > 2)
       .map(([A, B]) => [Math.min(along(A), along(B)), Math.max(along(A), along(B))]);
     const lab = (t) => pos[t] && { s: along(pos[t]), p: perp(pos[t]) };
-    return { L, onLine, ident: lab('NAT'), freq: lab('112.40'), radial: lab('042'), dme: lab('D-12'),
+    return { L, onLine, ident: lab('NAT'), freq: lab('112.40'), radial: lab('042'), dme: lab('D-12.0'),
       side: vorFixSlot(g.fontPx).side, fontPx: g.fontPx };
   }, stretch || 0);
 }
@@ -275,4 +275,22 @@ test('the inspector greys out the station the other slot holds', async ({ page }
       noneIn2: opt(s2, '').disabled, n: vorFixLines().length, v1: vorRef, v2: vorRef2 };
   });
   expect(r).toEqual({ natIn2: true, bgnIn1: true, natIn1: false, noneIn2: false, n: 2, v1: 'NAT', v2: 'BGN' });
+});
+
+// Asked: "why is the D-3 rounded? it should be R-254° / 3.4 NM in sharon from NAT". The arrow's
+// distance is the inspector's, to one decimal -- never rounded to a whole mile.
+test('D- reads the distance to one decimal, the same as the inspector', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    window.vorRef = 'NAT';
+    const nat = vorByIdent('NAT');
+    // A point 3.4 NM out on the 254 radial (259 true: 5 degrees east variation).
+    const brg = 259 * Math.PI / 180, d = 3.4 / 60;
+    const p = { name: 'SHARON', lat: nat.lat + d * Math.cos(brg), lng: nat.lng + d * Math.sin(brg) / Math.cos(nat.lat * Math.PI / 180) };
+    state.waypoints = [p, { name: 'X', lat: 32.1, lng: 34.85 }]; state.legs = []; syncLegs(); draw();
+    const rd = vorRadialDme(nat, p.lat, p.lng);
+    return { dme: vorFixLines()[0].dme, insp: rd.dme, radial: rd.radial };
+  });
+  expect(r.insp).toBe('3.4');
+  expect(r.dme).toBe('D-3.4');
 });
