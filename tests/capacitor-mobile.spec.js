@@ -250,3 +250,12 @@ test('iOS has the Android app\'s native plugins and their permissions', () => {
   }
   expect(plist).toMatch(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/);
 });
+
+// @capacitor/background-runner (NOTAM alerts) declares background location and exact alarms for
+// APIs the NOTAM runner never uses. Play asks for a declaration of each; the app removes them.
+test('the Android app asks for no background location and no exact alarms', () => {
+  const m = fs.readFileSync(path.join(__dirname, '..', 'mobile/android/app/src/main/AndroidManifest.xml'), 'utf8');
+  for (const perm of ['ACCESS_BACKGROUND_LOCATION', 'SCHEDULE_EXACT_ALARM']) {
+    expect(m).toMatch(new RegExp(`android\\.permission\\.${perm}"\\s+tools:node="remove"`));
+  }
+});
