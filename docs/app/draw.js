@@ -6141,6 +6141,21 @@ function vorFixAnchor(l) {
   }
   return Number.isFinite(o.lat) && Number.isFinite(o.lng) ? { lat: o.lat, lng: o.lng } : null;
 }
+// The direction of travel at the arrow's owner (deg true), as the frequency callout takes it: the
+// leg in, else the leg out; an identification point takes its own leg. null with no leg.
+function vorFixTrack(l) {
+  const wps = state.waypoints || [];
+  let a = null, b = null;
+  if (Number.isInteger(l.ni)) {
+    const n = (state.notes || [])[l.ni];
+    const k = n && n.rp ? n.rp.leg : null;
+    if (Number.isInteger(k)) { a = wps[k]; b = wps[k + 1]; }
+  } else if (wps[l.i - 1]) { a = wps[l.i - 1]; b = wps[l.i]; }
+  else { a = wps[l.i]; b = wps[l.i + 1]; }
+  if (!a || !b || typeof geo !== 'function') return null;
+  const t = geo(a, b).brg;
+  return Number.isFinite(t) ? t : null;
+}
 function vorFixStation(i, ni) {
   const isRp = Number.isInteger(ni);
   const wp = isRp ? (state.notes || [])[ni] : state.waypoints[i];
@@ -6254,15 +6269,16 @@ function vorFixGeom(l) {
       if (d < min) tail = { x: c.x + dx / d * min, y: c.y + dy / d * min };
     }
   } else {
-    // Undragged, the line runs out from the waypoint on vorFixDefaultHeadingDeg ("the vor line
-    // default heading should be 215, gistable" -- "215 is south west"); -1 lays it from the VOR.
+    // Undragged, the line runs out from the waypoint vorFixDefaultHeadingDeg clockwise from the
+    // direction of travel ("like the freq arrow, 215 from viewer direction": behind, on the left);
+    // with no leg, from north. -1 lays it from the VOR instead.
     const h = tune('vorFixDefaultHeadingDeg');
     let dx, dy;
     if (h >= 0) {
       const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
       const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
       const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
-      const b = (h % 360) * Math.PI / 180;
+      const b = (((vorFixTrack(l) || 0) + h) % 360) * Math.PI / 180;
       dx = nx * Math.cos(b) - ny * Math.sin(b);
       dy = ny * Math.cos(b) + nx * Math.sin(b);
     } else {

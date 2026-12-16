@@ -328,18 +328,56 @@ test('the arrow never gets shorter than its full text', async ({ page }) => {
   expect(r.len).toBeGreaterThanOrEqual(r.min);
 });
 
-// Asked: "the vor line default heading should be 215, gistable" -- "215 is south west". Undragged,
-// every line runs out from its waypoint on 215 (true, on a north-up map): the far end is south-west.
-test('by default the line lies on 215 from the waypoint: its far end is south-west', async ({ page }) => {
+// Asked: "the vor line default heading should be 215, gistable", then "i want the vor arrow to be
+// like the freq arrow, 215 from viewer direction" -- "and do it 230dg". Undragged, the line runs out
+// from its waypoint 230 degrees clockwise from the direction of travel (behind, on the left), the
+// frequency callout's own angle (commCalloutAngleDeg -230). Northbound, that is south-west.
+test('by default the line lies 230 from the track: behind, on the left', async ({ page }) => {
   await boot(page);
-  await setup(page, 'NAT');
-  const r = await page.evaluate(() => {
-    const g = vorFixGeom(vorFixLines()[0]);
-    const c = proj(state.waypoints[0]);
-    // Screen bearing of the far end from the waypoint: 0 = up (north), clockwise.
-    const brg = (Math.atan2(g.tail.x - c.x, -(g.tail.y - c.y)) * 180 / Math.PI + 360) % 360;
-    return { brg, h: tune('vorFixDefaultHeadingDeg') };
+  const r = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    const bearingOf = (from, to) => (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI + 360) % 360;
+    const out = {};
+    // P1 -> P2 northbound (track 000), then P2 -> P3 eastbound (track 090).
+    state.waypoints = [{ name: 'P1', lat: 32.0, lng: 34.9 }, { name: 'P2', lat: 32.3, lng: 34.9 }, { name: 'P3', lat: 32.3, lng: 35.3 }];
+    state.legs = []; syncLegs(); map.setView([32.2, 35.0], 9, { animate: false }); draw();
+    const L = vorFixLines();
+    for (const k of [0, 1, 2]) {
+      const g = vorFixGeom(L[k]);
+      out[k] = bearingOf(proj(state.waypoints[k]), g.tail);
+    }
+    out.h = tune('vorFixDefaultHeadingDeg');
+    return out;
   });
-  expect(r.h).toBe(215);
-  expect(r.brg).toBeCloseTo(215, 0);
+  expect(r.h).toBe(230);
+  // P1: no leg in, so the leg out (000): 230.
+  expect(r[0]).toBeCloseTo(230, 0);
+  // P2: the leg in (000): 230.
+  expect(r[1]).toBeCloseTo(230, 0);
+  // P3: the leg in heads east (090): 090 + 230 = 320.
+  expect(Math.abs(r[2] - 320)).toBeLessThan(1.5);
+});
+
+// Reported: "on existing waypoints, the checkbox for the vor arrow is checked, but its not shown, i
+// need to change VOR to make it appear". A waypoint with no VOR of its own showed the station last
+// picked in ANY inspector, while its arrow used its leg's or VOR 1. The dropdown now shows the
+// station the arrow is drawn from -- what you see is what is drawn.
+test('a waypoint\'s VOR dropdown shows the station its arrow is drawn from', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    await loadVors();
+    window.vorRef = null;                       // no VOR 1
+    state.waypoints = [{ name: 'P1', lat: 32.0, lng: 34.9 }, { name: 'P2', lat: 32.3, lng: 34.9 }];
+    state.legs = []; syncLegs(); draw();
+    // Pick NAT on P1.
+    state.selected = { type: 'wp', index: 0 }; showInspector();
+    const s1 = document.querySelector('#inspector .insp-vor-ref');
+    s1.value = 'NAT'; s1.dispatchEvent(new Event('change'));
+    // Open P2: it has no VOR of its own, and nothing for its arrow.
+    state.selected = { type: 'wp', index: 1 }; showInspector();
+    const s2 = document.querySelector('#inspector .insp-vor-ref');
+    const drawn = vorFixLines().find(x => x.i === 1);
+    return { shown: s2.value, drawn: drawn ? drawn.ident : '' };
+  });
+  expect(r.shown).toBe(r.drawn);
 });

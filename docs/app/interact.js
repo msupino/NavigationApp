@@ -1753,7 +1753,16 @@ function appendVorRadialRow(body, lat, lng) {
   // (draw.js vorFixLines) and readout use it from then on. Picking VOR 1 again follows VOR 1.
   const ownWp = vorRowWaypoint;
   const own = ownWp && typeof ownWp.vorRef === 'string';
-  populateInspectorVorSelect(sel, own ? ownWp.vorRef : inspectorVorIdent());
+  // With no VOR of its own, show the station its arrow is drawn from (its leg's, else VOR 1) --
+  // not the last one picked in any inspector, which left the box saying NAT over no arrow ("the
+  // checkbox for the vor arrow is checked, but its not shown, i need to change VOR").
+  let shown = own ? ownWp.vorRef : inspectorVorIdent();
+  if (ownWp && !own && typeof vorFixStation === 'function') {
+    const ni = (state.notes || []).indexOf(ownWp);
+    const st = ni >= 0 ? vorFixStation(null, ni) : vorFixStation(state.waypoints.indexOf(ownWp), null);
+    shown = st ? st.ident : '';
+  }
+  populateInspectorVorSelect(sel, shown);
   if (own) window.inspectorVorRef = ownWp.vorRef;
   sel.onchange = () => {
     if (ownWp) {

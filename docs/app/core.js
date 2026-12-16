@@ -1295,7 +1295,7 @@ NavAid.tuningDefaults = {
   vorFixLineWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.5, label: 'Radial/DME arrow line width (px)' },
   vorFixHaloColor: { value: 'rgba(255,255,255,0.85)', type: 'text', label: 'Radial/DME arrow label halo colour' },
   vorFixTipGapPx: { value: 12, min: 0, max: 40, step: 1, label: 'Radial/DME arrowhead: gap before the waypoint circle (px)' },
-  vorFixDefaultHeadingDeg: { value: 215, min: -1, max: 359, step: 1, label: 'Radial/DME arrow: default direction of its far end from the waypoint, before it is dragged (deg true; -1 = from the VOR)' },
+  vorFixDefaultHeadingDeg: { value: 230, min: -1, max: 359, step: 1, label: 'Radial/DME arrow: default direction of its far end, clockwise from the direction of travel, before it is dragged (°; -1 = from the VOR)' },
   vorFixArrowPadPx: { value: 3, min: 0, max: 30, step: 0.5, label: 'Radial/DME arrow: extra length past the D- label, each side (px)' },
   vorFixArrowPx: { value: 9, min: 3, max: 30, step: 1, label: 'Radial/DME arrowhead length (px)' },
   vorFixMinDmeNm: { value: 0.5, min: 0, max: 5, step: 0.1, label: 'No radial/DME arrow on a waypoint closer than this to its VOR (NM)' },
