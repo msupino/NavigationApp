@@ -46,11 +46,13 @@ test('by default the line comes from the station: its far end lies toward the VO
     const c = proj(state.waypoints[0]), v = proj(vorByIdent('NAT'));
     const ang = (x, y) => Math.atan2(y, x);
     return { tail: ang(g.tail.x - c.x, g.tail.y - c.y), vor: ang(v.x - c.x, v.y - c.y),
-      tipFromCentre: Math.hypot(g.tip.x - c.x, g.tip.y - c.y), r: waypointGeom(0).r };
+      tipFromCentre: Math.hypot(g.tip.x - c.x, g.tip.y - c.y),
+      r: waypointGeom(0).r + tune('waypointStrokeWidthPx') / 2, gap: tune('vorFixTipGapPx') };
   }, { a: WP, b: WP2 });
   expect(Math.abs(r.tail - r.vor)).toBeLessThan(0.02);
-  // The arrow stops at the disc, it does not run into it.
-  expect(r.tipFromCentre).toBeGreaterThanOrEqual(r.r);
+  // The arrowhead stops a little short of the disc ("a bit off"): the gist's vorFixTipGapPx.
+  expect(r.gap).toBe(6);
+  expect(r.tipFromCentre).toBeCloseTo(r.r + r.gap, 1);
 });
 
 test('the far end drags, and is kept with the route', async ({ page }) => {

@@ -6189,7 +6189,8 @@ function vorFixGeom(l) {
     tail = { x: c.x + (v.x - c.x) / d * L, y: c.y + (v.y - c.y) / d * L };
   }
   const len = Math.hypot(tail.x - c.x, tail.y - c.y);
-  const r = waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + 1;
+  // The arrowhead stops a little short of the disc (vorFixTipGapPx), not on its edge.
+  const r = waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + Math.max(0, tune('vorFixTipGapPx'));
   if (len < r + 8) return null;
   const ux = (tail.x - c.x) / len, uy = (tail.y - c.y) / len;
   const tip = { x: c.x + ux * r, y: c.y + uy * r };
