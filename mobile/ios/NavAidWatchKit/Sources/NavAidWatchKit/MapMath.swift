@@ -324,6 +324,12 @@ public struct MapProjection {
         min(max(rangeNm * pow(2, -scrollPx / crownPxPerDoubling), crownMinNm(for: layer)), crownMaxNm)
     }
 
+    // A double tap on the map zooms in one step: half the range, within the crown's limits.
+    // (watchOS has no pinch: one finger at a time.)
+    public static func doubleTapZoom(_ rangeNm: Double, layer: String = ChartLayer.defaultLayer) -> Double {
+        min(max(rangeNm / 2, crownMinNm(for: layer)), crownMaxNm)
+    }
+
     public static func pxPerNmForRange(_ rangeNm: Double, radiusPx: Double) -> Double { radiusPx * fit / rangeNm }
     public static func pxPerNmFor(distNm: Double?, radiusPx: Double) -> Double {
         pxPerNmForRange(autoRangeNm(distNm), radiusPx: radiusPx)

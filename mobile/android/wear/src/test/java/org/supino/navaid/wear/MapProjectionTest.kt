@@ -104,6 +104,14 @@ class CrownZoomTest {
         org.junit.Assert.assertEquals(80.0, MapProjection.crownZoom(60.0, -10_000f), 1e-9)
     }
 
+    // A double tap zooms in one step: half the range, never past the crown's own limits.
+    @Test fun doubleTapHalvesTheRange() {
+        org.junit.Assert.assertEquals(5.0, MapProjection.doubleTapZoom(10.0), 1e-9)
+        org.junit.Assert.assertEquals(1.0, MapProjection.doubleTapZoom(1.5), 1e-9)
+        org.junit.Assert.assertEquals(0.1, MapProjection.doubleTapZoom(0.15, ChartLayer.SATELLITE), 1e-9)
+        org.junit.Assert.assertEquals(80.0, MapProjection.doubleTapZoom(400.0), 1e-9)
+    }
+
     @Test fun rangeSetsTheScale() {
         org.junit.Assert.assertEquals(MapProjection.pxPerNmFor(5.0, 200f), MapProjection.pxPerNmForRange(5.0, 200f), 1e-6f)
     }
