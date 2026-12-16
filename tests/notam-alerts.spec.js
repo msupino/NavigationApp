@@ -205,3 +205,13 @@ test('app: the gist switch off removes it, and the runner is told to stay quiet'
   await setRoute(page);
   expect((await page.evaluate(() => window.__runner)).at(-1).details.on).toBe(false);
 });
+
+test('app: before the NOTAM list has loaded, the runner stays quiet (it would announce them all)', async ({ page }) => {
+  await boot(page, { native: true, on: true });
+  await page.evaluate(() => { window.notams = null; });
+  await setRoute(page);
+  expect((await page.evaluate(() => window.__runner)).at(-1).details.on).toBe(false);
+  await page.evaluate(() => { window.notams = [{ id: 'L1/26' }]; });
+  await page.evaluate(() => NavAid.notamAlerts.sync());
+  expect((await page.evaluate(() => window.__runner)).at(-1).details.on).toBe(true);
+});

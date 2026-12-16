@@ -38,10 +38,13 @@
         if (s && !ends.includes(s)) ends.push(s);
       }
     }
-    const list = (typeof notams !== 'undefined' && Array.isArray(notams)) ? notams : [];
+    // Not loaded yet: nothing is known, so every NOTAM on the route would look new. Quiet
+    // until the list is here (the next sync sends it).
+    const loaded = typeof notams !== 'undefined' && Array.isArray(notams);
+    const list = loaded ? notams : [];
     const known = list.map(n => n && n.id).filter(Boolean).map(String);
     return {
-      on: featureOn() && chosen() && route.length >= 2,
+      on: featureOn() && chosen() && loaded && route.length >= 2,
       route,
       ends,
       known,
