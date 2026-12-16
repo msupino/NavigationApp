@@ -540,7 +540,11 @@ test.describe('Hidden tuning panel', () => {
     const dy = Math.round(panelBox1.y - panelBox0.y);
     const viewportH = await page.evaluate(() => window.innerHeight);
     const maxDown = Math.max(0, Math.round(viewportH - panelBox0.height - panelBox0.y));
-    const expectedDy = Math.min(60, maxDown);
+    // ...except that the header never goes under the desktop menu bar: a panel taller than the
+    // room below the bar sits at the bar's foot (menuFloorY), even if its bottom runs off-screen.
+    const floor = await page.evaluate(() => (typeof menuFloorY === 'function' ? menuFloorY() : 0));
+    const toFloor = Math.max(0, Math.round(floor - panelBox0.y));
+    const expectedDy = Math.min(60, Math.max(maxDown, toFloor));
     expect(dy).toBeGreaterThan(0);
     expect(dy).toBeLessThanOrEqual(expectedDy);
   });
