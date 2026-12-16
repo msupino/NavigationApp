@@ -6254,12 +6254,25 @@ function vorFixGeom(l) {
       if (d < min) tail = { x: c.x + dx / d * min, y: c.y + dy / d * min };
     }
   } else {
-    const v = proj(l.vor);
-    const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
+    // Undragged, the line runs out from the waypoint on vorFixDefaultHeadingDeg ("the vor line
+    // default heading should be 215, gistable" -- "215 is south west"); -1 lays it from the VOR.
+    const h = tune('vorFixDefaultHeadingDeg');
+    let dx, dy;
+    if (h >= 0) {
+      const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
+      const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
+      const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
+      const b = (h % 360) * Math.PI / 180;
+      dx = nx * Math.cos(b) - ny * Math.sin(b);
+      dy = ny * Math.cos(b) + nx * Math.sin(b);
+    } else {
+      const v = proj(l.vor);
+      const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
+      dx = (v.x - c.x) / d; dy = (v.y - c.y) / d;
+    }
     // Long enough for its three labels side by side, never shorter than the tuned length.
-    const L = Math.max(tune('vorFixLineLenPx') * sc,
-      vorFixTextRun(l, sc) + vorFixStopPx(l, (v.x - c.x) / d, (v.y - c.y) / d) + 4);
-    tail = { x: c.x + (v.x - c.x) / d * L, y: c.y + (v.y - c.y) / d * L };
+    const L = Math.max(tune('vorFixLineLenPx') * sc, vorFixTextRun(l, sc) + vorFixStopPx(l, dx, dy) + 4);
+    tail = { x: c.x + dx * L, y: c.y + dy * L };
   }
   const len = Math.hypot(tail.x - c.x, tail.y - c.y);
   if (len < 1) return null;

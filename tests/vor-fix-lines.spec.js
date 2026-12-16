@@ -36,8 +36,8 @@ test('with VOR 1 set, every waypoint gets ident/freq, radial and D-', async ({ p
   expect(l[1].ident).toBe('NAT');
 });
 
-test('by default the line comes from the station: its far end lies toward the VOR', async ({ page }) => {
-  await boot(page);
+test('with the default heading off (-1), the line comes from the station: its far end lies toward the VOR', async ({ page }) => {
+  await boot(page, { vorFixDefaultHeadingDeg: -1 });
   const r = await page.evaluate(({ a, b }) => {
     window.vorRef = 'NAT';
     state.waypoints = [{ ...a }, { ...b }]; state.legs = []; syncLegs();
@@ -326,4 +326,20 @@ test('the arrow never gets shorter than its full text', async ({ page }) => {
     return { len: g.len, min };
   });
   expect(r.len).toBeGreaterThanOrEqual(r.min);
+});
+
+// Asked: "the vor line default heading should be 215, gistable" -- "215 is south west". Undragged,
+// every line runs out from its waypoint on 215 (true, on a north-up map): the far end is south-west.
+test('by default the line lies on 215 from the waypoint: its far end is south-west', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    const g = vorFixGeom(vorFixLines()[0]);
+    const c = proj(state.waypoints[0]);
+    // Screen bearing of the far end from the waypoint: 0 = up (north), clockwise.
+    const brg = (Math.atan2(g.tail.x - c.x, -(g.tail.y - c.y)) * 180 / Math.PI + 360) % 360;
+    return { brg, h: tune('vorFixDefaultHeadingDeg') };
+  });
+  expect(r.h).toBe(215);
+  expect(r.brg).toBeCloseTo(215, 0);
 });

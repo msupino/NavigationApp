@@ -1,0 +1,40 @@
+From 03318166ebfc28c8dcbceabec227a42294f35922 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 19:46:40 +0000
+Subject: [PATCH] VOR and Radial/DME: the arrow lies on 215 by default
+ (vorFixDefaultHeadingDeg)
+
+---
+ VOR-and-Radial-DME-he.md | 2 +-
+ VOR-and-Radial-DME.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index 04ae352..289773b 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -64,7 +64,7 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ ## חצי רדיאל/DME בנקודות הציון
+ 
+-כש-VOR מוגדר, כל נקודת ציון במסלול מקבלת חץ כפי שתקן התרשימים של רת"א מציג אותו. החץ מגיע מכיוון התחנה ונעצר מעט לפני העיגול של נקודת הציון. לאורכו, מהקצה הרחוק:
++כש-VOR מוגדר, כל נקודת ציון במסלול מקבלת חץ כפי שתקן התרשימים של רת"א מציג אותו. עד שגוררים אותו, החץ מונח על 215° מנקודת הציון (הקצה הרחוק שלו בדרום-מערב), זהה בכל נקודה; <span dir="ltr"><code>vorFixDefaultHeadingDeg</code></span> ב-gist קובע את הכיוון, ו-<span dir="ltr"><code>-1</code></span> מניח אותו מכיוון התחנה. הוא נעצר מעט לפני העיגול של נקודת הציון. לאורכו, מהקצה הרחוק:
+ 
+ - שם התחנה מעל התדר שלה, עם קו קצר ביניהם (<span dir="ltr"><code>NAT</code></span> מעל <span dir="ltr"><code>112.40</code></span>);
+ - הרדיאל, מגנטי (<span dir="ltr"><code>042</code></span>), לבדו;
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 9c356ce..e489d78 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -58,7 +58,7 @@ It is the **current** VOR: the chosen reference while the point is within 200 NM
+ 
+ ## Radial/DME arrows at the waypoints
+ 
+-With a reference VOR set, every route waypoint gets an arrow drawn the way the CAAI chart standard shows it. The arrow comes in from the station's direction and stops a little short of the waypoint's circle. Along it, from the far end:
++With a reference VOR set, every route waypoint gets an arrow drawn the way the CAAI chart standard shows it. Until you drag it, the arrow lies on 215° from the waypoint (its far end to the south-west), the same on every waypoint; the gist's `vorFixDefaultHeadingDeg` sets that direction, and -1 lays it from the station instead. It stops a little short of the waypoint's circle. Along it, from the far end:
+ 
+ - the station's ident over its frequency, with a short bar between them (`NAT` over `112.40`);
+ - the radial, magnetic (`042`), on its own;
+-- 
+2.43.0
+
