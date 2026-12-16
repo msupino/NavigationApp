@@ -6141,6 +6141,21 @@ function vorFixAnchor(l) {
   }
   return Number.isFinite(o.lat) && Number.isFinite(o.lng) ? { lat: o.lat, lng: o.lng } : null;
 }
+// The direction of travel at the arrow's owner (deg true), as the frequency callout takes it: the
+// leg in, else the leg out; an identification point takes its own leg. null with no leg.
+function vorFixTrack(l) {
+  const wps = state.waypoints || [];
+  let a = null, b = null;
+  if (Number.isInteger(l.ni)) {
+    const n = (state.notes || [])[l.ni];
+    const k = n && n.rp ? n.rp.leg : null;
+    if (Number.isInteger(k)) { a = wps[k]; b = wps[k + 1]; }
+  } else if (wps[l.i - 1]) { a = wps[l.i - 1]; b = wps[l.i]; }
+  else { a = wps[l.i]; b = wps[l.i + 1]; }
+  if (!a || !b || typeof geo !== 'function') return null;
+  const t = geo(a, b).brg;
+  return Number.isFinite(t) ? t : null;
+}
 function vorFixStation(i, ni) {
   const isRp = Number.isInteger(ni);
   const wp = isRp ? (state.notes || [])[ni] : state.waypoints[i];
@@ -6171,7 +6186,8 @@ function vorFixLines() {
     if (!rd || Number(rd.dme) < tune('vorFixMinDmeNm')) return;   // on the station itself
     const freq = typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(v) : (v.freq || '');
     out.push({ ...key, ident: v.ident, freq: freq || '', radial: v.dmeOnly ? '' : rd.radial,
-      dme: 'D-' + Math.round(Number(rd.dme)), vor: { lat: v.lat, lng: v.lng },
+      // One decimal, as the inspector reads it (R-254° / 3.4 NM -> D-3.4): "why is the D-3 rounded?"
+      dme: 'D-' + Number(rd.dme).toFixed(1), vor: { lat: v.lat, lng: v.lng },
       tail: sanitizeVorTail(owner.vorTail) });
   };
   for (let i = 0; i < wps.length; i++) {
@@ -6198,22 +6214,28 @@ function vorFixFontPx(sc) {
 }
 // The labels' columns, ONE fixed size for every arrow ("a static size ... something to match all"),
 // measured from the widest labels there can be -- a three-letter ident over a 888.88 frequency, a
-// 888 radial and D-888 -- so every arrow on the chart lines up, whatever it says.
+// 888 radial and D-88.8 -- so every arrow on the chart lines up, whatever it says.
 function vorFixSlot(fontPx) {
   octx.save();
   octx.font = `bold ${fontPx}px sans-serif`;
   const w = (t) => octx.measureText(t).width;
-  const side = Math.max(w('MMM'), w('888.88'), w('D-888'));
+  const side = Math.max(w('MMM'), w('888.88'), w('D-88.8'));
   const rad = w('888');
+  const dme = w('D-88.8');
   octx.restore();
   const gap = fontPx * 0.6;
-  return { side, rad, gap, half: rad / 2 + gap + side + gap };
+  return { side, rad, dme, gap, half: rad / 2 + gap + side + gap };
 }
 // Along the arrow from its far end (the CAAI drawing): the station column, a gap, the radial, a
-// gap, then the arrow itself. The arrow is ONE fixed length -- room for D-888 above it and its head
-// ("the line below the distance ... should be a fixed size ... but the space between the elements
-// should grow") -- so a longer drag widens the two gaps, evenly, and nothing else.
-function vorFixArrowLen(slot, sc) { return slot.side + 2 * slot.gap + tune('vorFixArrowPx') * Math.max(1, sc); }
+// gap, then the arrow itself. The arrow is ONE fixed length -- room for a D-88.8 label above it, a
+// small pad each side and its head ("the line below the distance ... should be a fixed size ... but
+// the space between the elements should grow"; then "the line below D-??? is too long") -- so a
+// longer drag widens the two gaps, evenly, and nothing else.
+// D-88.8 is the widest there is ("no VOR is more than two digits and one ."), so every label fits.
+function vorFixArrowLen(slot, sc) {
+  const k = Math.max(1, sc);
+  return slot.dme + 2 * Math.max(0, tune('vorFixArrowPadPx')) * k + tune('vorFixArrowPx') * k;
+}
 function vorFixTextRun(_l, sc) {
   const slot = vorFixSlot(vorFixFontPx(sc));
   return slot.side + 2 * slot.gap + slot.rad + vorFixArrowLen(slot, sc);
@@ -6240,13 +6262,33 @@ function vorFixGeom(l) {
   let tail;
   if (l.tail) {
     tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
+    // Dragged shorter than its labels need, it stops there: every label stays whole and apart.
+    const dx = tail.x - c.x, dy = tail.y - c.y, d = Math.hypot(dx, dy);
+    if (d >= 1) {
+      const min = vorFixTextRun(l, sc) + vorFixStopPx(l, dx / d, dy / d) + 4;
+      if (d < min) tail = { x: c.x + dx / d * min, y: c.y + dy / d * min };
+    }
   } else {
-    const v = proj(l.vor);
-    const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
+    // Undragged, the line runs out from the waypoint vorFixDefaultHeadingDeg clockwise from the
+    // direction of travel ("like the freq arrow, 215 from viewer direction": behind, on the left);
+    // with no leg, from north. -1 lays it from the VOR instead.
+    const h = tune('vorFixDefaultHeadingDeg');
+    let dx, dy;
+    if (h >= 0) {
+      const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
+      const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
+      const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
+      const b = (((vorFixTrack(l) || 0) + h) % 360) * Math.PI / 180;
+      dx = nx * Math.cos(b) - ny * Math.sin(b);
+      dy = ny * Math.cos(b) + nx * Math.sin(b);
+    } else {
+      const v = proj(l.vor);
+      const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
+      dx = (v.x - c.x) / d; dy = (v.y - c.y) / d;
+    }
     // Long enough for its three labels side by side, never shorter than the tuned length.
-    const L = Math.max(tune('vorFixLineLenPx') * sc,
-      vorFixTextRun(l, sc) + vorFixStopPx(l, (v.x - c.x) / d, (v.y - c.y) / d) + 4);
-    tail = { x: c.x + (v.x - c.x) / d * L, y: c.y + (v.y - c.y) / d * L };
+    const L = Math.max(tune('vorFixLineLenPx') * sc, vorFixTextRun(l, sc) + vorFixStopPx(l, dx, dy) + 4);
+    tail = { x: c.x + dx * L, y: c.y + dy * L };
   }
   const len = Math.hypot(tail.x - c.x, tail.y - c.y);
   if (len < 1) return null;
@@ -6985,8 +7027,20 @@ function commCalloutGeom(n) {
     textAngle = nearerWayRound(textAngle, Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2);
   } else if (n && n.ret ? Math.cos(textAngle) > 0 : Math.cos(textAngle) < 0) textAngle += Math.PI;
   const textGap = tune('commChangeTextGapPx');
+  // "add a pointy arrow": a filled head at the circle end, aimed along the first stretch of line
+  // (target <- bend1); the line starts at its base so the cap cannot blunt the point.
+  let head = null;
+  const headLen = Math.max(0, tune('commChangeArrowHeadLenPx')) * sc;
+  if (headLen > 0) {
+    const hx = tp.x - bend1.x, hy = tp.y - bend1.y, hl = Math.hypot(hx, hy);
+    if (hl > headLen + 2) {
+      const ax = hx / hl, ay = hy / hl, half = Math.max(1, tune('commChangeArrowHeadWidthPx')) * sc / 2;
+      const base = { x: tp.x - ax * headLen, y: tp.y - ay * headLen };
+      head = { tip: tp, base, l: { x: base.x - ay * half, y: base.y + ax * half }, r: { x: base.x + ay * half, y: base.y - ax * half } };
+    }
+  }
   return {
-    target: tp, targetCenter, targetRadius, startGap, tail: fp, bends, bend1, bend2,
+    target: tp, head, targetCenter, targetRadius, startGap, tail: fp, bends, bend1, bend2,
     ux, uy, nx, ny, len: pathLen, width, halo, textGap,
     textX: tx, textY: ty, textAngle, text, lines,
   };
@@ -7020,10 +7074,27 @@ function strokeCommCalloutShape(g, width, style, alpha) {
   octx.lineJoin = tune('commChangeArrowLineJoin');
   octx.miterLimit = tune('commChangeArrowMiterLimit');
   octx.beginPath();
-  octx.moveTo(g.target.x, g.target.y);
+  const start = g.head ? g.head.base : g.target;
+  octx.moveTo(start.x, start.y);
   for (const p of g.bends) octx.lineTo(p.x, p.y);
   octx.lineTo(g.tail.x, g.tail.y);
   octx.stroke();
+  if (g.head) {
+    // The head: filled on the main pass; the halo and selection passes also stroke round it by
+    // their extra width, so it carries the same outline as the line.
+    octx.beginPath();
+    octx.moveTo(g.head.tip.x, g.head.tip.y);
+    octx.lineTo(g.head.l.x, g.head.l.y);
+    octx.lineTo(g.head.r.x, g.head.r.y);
+    octx.closePath();
+    octx.fillStyle = style;
+    if (width > g.width) {
+      octx.lineWidth = width - g.width;
+      octx.lineJoin = 'round';
+      octx.stroke();
+    }
+    octx.fill();
+  }
   octx.globalAlpha = 1;
 }
 

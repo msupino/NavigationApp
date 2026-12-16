@@ -32,12 +32,12 @@ test('with VOR 1 set, every waypoint gets ident/freq, radial and D-', async ({ p
   await boot(page);
   const l = await setup(page, 'NAT');
   expect(l).toHaveLength(2);
-  expect(l[0]).toMatchObject({ i: 0, ident: 'NAT', freq: '112.40', radial: '042', dme: 'D-12' });
+  expect(l[0]).toMatchObject({ i: 0, ident: 'NAT', freq: '112.40', radial: '042', dme: 'D-12.0' });
   expect(l[1].ident).toBe('NAT');
 });
 
-test('by default the line comes from the station: its far end lies toward the VOR', async ({ page }) => {
-  await boot(page);
+test('with the default heading off (-1), the line comes from the station: its far end lies toward the VOR', async ({ page }) => {
+  await boot(page, { vorFixDefaultHeadingDeg: -1 });
   const r = await page.evaluate(({ a, b }) => {
     window.vorRef = 'NAT';
     state.waypoints = [{ ...a }, { ...b }]; state.legs = []; syncLegs();
@@ -131,7 +131,7 @@ test('drawn: three labels and the arrow per waypoint', async ({ page }) => {
     try { draw(); } finally { octx.fillText = orig; }
     return seen;
   }, { a: WP, b: WP2 });
-  expect(texts).toContain('D-12');
+  expect(texts).toContain('D-12.0');
   expect(texts).toContain('042');
   expect(texts.filter(t => t === 'NAT').length).toBeGreaterThanOrEqual(2);
   expect(texts).toContain('112.40');
@@ -166,7 +166,7 @@ async function layout(page, stretch) {
     const onLine = segs.filter(([A, B]) => Math.abs(perp(A)) < 1 && Math.abs(perp(B)) < 1 && Math.hypot(B.x - A.x, B.y - A.y) > 2)
       .map(([A, B]) => [Math.min(along(A), along(B)), Math.max(along(A), along(B))]);
     const lab = (t) => pos[t] && { s: along(pos[t]), p: perp(pos[t]) };
-    return { L, onLine, ident: lab('NAT'), freq: lab('112.40'), radial: lab('042'), dme: lab('D-12'),
+    return { L, onLine, ident: lab('NAT'), freq: lab('112.40'), radial: lab('042'), dme: lab('D-12.0'),
       side: vorFixSlot(g.fontPx).side, fontPx: g.fontPx };
   }, stretch || 0);
 }
@@ -275,4 +275,109 @@ test('the inspector greys out the station the other slot holds', async ({ page }
       noneIn2: opt(s2, '').disabled, n: vorFixLines().length, v1: vorRef, v2: vorRef2 };
   });
   expect(r).toEqual({ natIn2: true, bgnIn1: true, natIn1: false, noneIn2: false, n: 2, v1: 'NAT', v2: 'BGN' });
+});
+
+// Asked: "why is the D-3 rounded? it should be R-254° / 3.4 NM in sharon from NAT". The arrow's
+// distance is the inspector's, to one decimal -- never rounded to a whole mile.
+test('D- reads the distance to one decimal, the same as the inspector', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    window.vorRef = 'NAT';
+    const nat = vorByIdent('NAT');
+    // A point 3.4 NM out on the 254 radial (259 true: 5 degrees east variation).
+    const brg = 259 * Math.PI / 180, d = 3.4 / 60;
+    const p = { name: 'SHARON', lat: nat.lat + d * Math.cos(brg), lng: nat.lng + d * Math.sin(brg) / Math.cos(nat.lat * Math.PI / 180) };
+    state.waypoints = [p, { name: 'X', lat: 32.1, lng: 34.85 }]; state.legs = []; syncLegs(); draw();
+    const rd = vorRadialDme(nat, p.lat, p.lng);
+    return { dme: vorFixLines()[0].dme, insp: rd.dme, radial: rd.radial };
+  });
+  expect(r.insp).toBe('3.4');
+  expect(r.dme).toBe('D-3.4');
+});
+
+// Asked, with a screenshot of "NAT 112.40 310 —— D-4 →": "the line below D-??? is too long".
+// The arrow is sized to its D- label (room for D-88.8), plus a small pad each side and the head --
+// not to the widest label column.
+test('the arrow under D- is just long enough for its label', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const sc = 1, f = vorFixFontPx(sc);
+    const slot = vorFixSlot(f);
+    octx.save(); octx.font = `bold ${f}px sans-serif`;
+    const dme = octx.measureText('D-88.8').width; octx.restore();
+    return { len: vorFixArrowLen(slot, sc), want: dme + 2 * tune('vorFixArrowPadPx') + tune('vorFixArrowPx'), pad: tune('vorFixArrowPadPx') };
+  });
+  expect(r.pad).toBe(3);
+  expect(r.len).toBeCloseTo(r.want, 1);
+});
+
+// "and it should not be made smaller than full text visible": a drag toward the waypoint stops
+// where every label still fits.
+test('the arrow never gets shorter than its full text', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    // Drag the far end almost onto the waypoint.
+    const wp = state.waypoints[0], c = proj(wp);
+    const near = map.containerPointToLatLng([c.x + 6, c.y - 6]);
+    setVorFixTail(0, near.lat, near.lng); draw();
+    const g = vorFixGeom(vorFixLines()[0]);
+    const min = vorFixTextRun(vorFixLines()[0], g.sc);
+    return { len: g.len, min };
+  });
+  expect(r.len).toBeGreaterThanOrEqual(r.min);
+});
+
+// Asked: "the vor line default heading should be 215, gistable", then "i want the vor arrow to be
+// like the freq arrow, 215 from viewer direction" -- "and do it 230dg". Undragged, the line runs out
+// from its waypoint 230 degrees clockwise from the direction of travel (behind, on the left), the
+// frequency callout's own angle (commCalloutAngleDeg -230). Northbound, that is south-west.
+test('by default the line lies 230 from the track: behind, on the left', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    const bearingOf = (from, to) => (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI + 360) % 360;
+    const out = {};
+    // P1 -> P2 northbound (track 000), then P2 -> P3 eastbound (track 090).
+    state.waypoints = [{ name: 'P1', lat: 32.0, lng: 34.9 }, { name: 'P2', lat: 32.3, lng: 34.9 }, { name: 'P3', lat: 32.3, lng: 35.3 }];
+    state.legs = []; syncLegs(); map.setView([32.2, 35.0], 9, { animate: false }); draw();
+    const L = vorFixLines();
+    for (const k of [0, 1, 2]) {
+      const g = vorFixGeom(L[k]);
+      out[k] = bearingOf(proj(state.waypoints[k]), g.tail);
+    }
+    out.h = tune('vorFixDefaultHeadingDeg');
+    return out;
+  });
+  expect(r.h).toBe(230);
+  // P1: no leg in, so the leg out (000): 230.
+  expect(r[0]).toBeCloseTo(230, 0);
+  // P2: the leg in (000): 230.
+  expect(r[1]).toBeCloseTo(230, 0);
+  // P3: the leg in heads east (090): 090 + 230 = 320.
+  expect(Math.abs(r[2] - 320)).toBeLessThan(1.5);
+});
+
+// Reported: "on existing waypoints, the checkbox for the vor arrow is checked, but its not shown, i
+// need to change VOR to make it appear". A waypoint with no VOR of its own showed the station last
+// picked in ANY inspector, while its arrow used its leg's or VOR 1. The dropdown now shows the
+// station the arrow is drawn from -- what you see is what is drawn.
+test('a waypoint\'s VOR dropdown shows the station its arrow is drawn from', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    await loadVors();
+    window.vorRef = null;                       // no VOR 1
+    state.waypoints = [{ name: 'P1', lat: 32.0, lng: 34.9 }, { name: 'P2', lat: 32.3, lng: 34.9 }];
+    state.legs = []; syncLegs(); draw();
+    // Pick NAT on P1.
+    state.selected = { type: 'wp', index: 0 }; showInspector();
+    const s1 = document.querySelector('#inspector .insp-vor-ref');
+    s1.value = 'NAT'; s1.dispatchEvent(new Event('change'));
+    // Open P2: it has no VOR of its own, and nothing for its arrow.
+    state.selected = { type: 'wp', index: 1 }; showInspector();
+    const s2 = document.querySelector('#inspector .insp-vor-ref');
+    const drawn = vorFixLines().find(x => x.i === 1);
+    return { shown: s2.value, drawn: drawn ? drawn.ident : '' };
+  });
+  expect(r.shown).toBe(r.drawn);
 });
