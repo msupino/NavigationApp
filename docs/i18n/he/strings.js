@@ -28,7 +28,10 @@ window.S = {
   sliderStandardSuffix: '(תקני)',
   tbWpSize: 'גודל ציון דרך',                         // מחוון בקטע תצוגה
   tbWpSizeTitle: 'גודל ציון דרך ושמו',
-  tbVorTextSize: 'גודל טקסט רדיאל/DME',
+  inspVorFix: 'חץ רדיאל/DME על המפה',
+  inspVorFixTitle: 'הצג את חץ הרדיאל/DME של נקודה זו (תחנה, רדיאל, D-). נשמר עם המסלול.',
+  inspVorFixOffTitle: 'כל חצי הרדיאל/DME כבויים: הפעילו קודם את תרשים ← רדיאל/DME בנקודות הציון.',
+  tbVorTextSize: 'גודל טקסט VOR',
   tbVorTextSizeTitle: 'גודל התוויות של התחנה, הרדיאל ו-D- על חצי הרדיאל/DME בנקודות הציון',
   tbMapTextSize: 'גודל טקסט במפה',                   // מחוון בקטע תצוגה
   tbMapTextSizeTitle: 'גודל הטקסט שעל המפה: מזג אוויר ותקרת עננים, גבולות מרחבים, שמות שדות ו-VOR, תגיות NOTAM ו-SIGMET, רוח. במסך בלבד; בהדפסה נשמר הגודל הרגיל',

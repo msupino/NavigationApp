@@ -623,6 +623,9 @@ function validateRoute(d) {
           errs.push(p + '.vorTail: expected {dLat, dLng} numbers');
         }
       }
+      if (Object.prototype.hasOwnProperty.call(w, 'vorFixHide') && w.vorFixHide !== 1) {
+        errs.push(p + '.vorFixHide: expected 1, got ' + JSON.stringify(w.vorFixHide));
+      }
       if (Object.prototype.hasOwnProperty.call(w, 'vorRef') && (typeof w.vorRef !== 'string' || w.vorRef.length > 8)) {
         errs.push(p + '.vorRef: expected an ident of at most 8 characters');
       }
@@ -1213,6 +1216,7 @@ function serializeRoute() {
       ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
       ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
+    ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
     })),
     legs: state.legs.map(l => ({
@@ -3306,6 +3310,7 @@ function applyRouteData(d) {
     ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
+    ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
   }));
   // Use the blob's `legArrowSize` if present (forward-compat — current
@@ -8331,6 +8336,7 @@ function restoreRoute() {
     ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
+    ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
   }));
   // Normalise inLabel/outLabel offsets to a zoom-12 reference so they

@@ -1543,6 +1543,19 @@ function populateInspectorVorSelect(sel, selected) {
   sel.value = selected || '';
 }
 
+// One station per receiver in an inspector: the station tuned in VOR 1's dropdown is greyed out
+// in VOR 2's and the other way round ("should not be able to select twice the same VOR in
+// inspector"). Picking it there used to take it AWAY from the other slot -- VOR 1 emptied, and
+// every radial/DME arrow with it.
+function syncInspectorVorTaken() {
+  const s1 = document.querySelector('#inspector .insp-vor-ref');
+  const s2 = document.querySelector('#inspector .insp-vor-ref-2');
+  if (!s1 || !s2) return;
+  for (const [sel, other] of [[s1, s2], [s2, s1]]) {
+    for (const o of sel.options) o.disabled = !!o.value && o.value === other.value;
+  }
+}
+
 // Direct to from a position that is only a position: the same action the long-press sheet
 // offers, now that a held spot opens this inspector. Dimmed, never hidden, without a live fix
 // or under the deliberate edit lock, saying why.
@@ -1741,6 +1754,7 @@ function appendVorRadialRow(body, lat, lng) {
       else ownWp.vorRef = sel.value || '';
     }
     window.inspectorVorRef = sel.value || '';
+    syncInspectorVorTaken();
     render();
     // The published-coverage ring is canvas ink keyed on this override, so changing it
     // has to repaint. Without this the ring kept showing the previous station until
@@ -1752,6 +1766,34 @@ function appendVorRadialRow(body, lat, lng) {
   render();
   body.appendChild(row);
   body.appendChild(info);
+  if (ownWp) appendVorFixSwitch(body, ownWp);
+}
+
+// A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed, never
+// hidden, while the Chart menu has every arrow off -- with the reason on its title.
+function appendVorFixSwitch(body, wp) {
+  const row = document.createElement('div');
+  row.className = 'row vor-fix-row';
+  const label = document.createElement('label');
+  label.className = 'insp-check';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'insp-vor-fix-cb';
+  cb.checked = !wp.vorFixHide;
+  let globalOn = true;
+  try { globalOn = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
+  cb.disabled = !globalOn;
+  const span = document.createElement('span');
+  span.textContent = S.inspVorFix || 'Radial/DME arrow on the map';
+  label.title = globalOn ? (S.inspVorFixTitle || '') : (S.inspVorFixOffTitle || '');
+  if (!globalOn) label.classList.add('navtoggle-disabled');
+  cb.onchange = () => {
+    if (cb.checked) delete wp.vorFixHide; else wp.vorFixHide = 1;
+    draw();
+  };
+  label.append(cb, document.createTextNode(' '), span);
+  row.appendChild(label);
+  body.appendChild(row);
 }
 
 // VOR2's inspector row: the same radial/DME readout for this point, from the second reference.
@@ -1799,6 +1841,7 @@ function appendVorRadialRow2(body, lat, lng) {
   populateInspectorVorSelect(sel, (typeof vorRef2 === 'string' && vorRef2) || '');
   sel.onchange = () => {
     setReferenceVor2(sel.value || null);
+    syncInspectorVorTaken();
     render();
     if (typeof refreshFlightPlan === 'function' && refreshFlightPlan) refreshFlightPlan();
     if (typeof draw === 'function') draw();
@@ -1808,6 +1851,7 @@ function appendVorRadialRow2(body, lat, lng) {
   render();
   body.appendChild(row);
   body.appendChild(info);
+  syncInspectorVorTaken();
 }
 
 function airfieldAtisText(af) {

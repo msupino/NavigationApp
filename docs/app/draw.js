@@ -6145,6 +6145,7 @@ function vorFixLines() {
   for (let i = 0; i < wps.length; i++) {
     const wp = wps[i];
     if (!wp || !Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) continue;
+    if (wp.vorFixHide) continue;                    // switched off in its inspector
     const v = vorFixStation(i);
     if (!v) continue;
     const rd = vorRadialDme(v, wp.lat, wp.lng);
@@ -6164,18 +6165,26 @@ function vorFixFontPx(sc) {
   const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
   return Math.max(6, tune('vorFixFontPx') * sc * k);
 }
-function vorFixTextRun(l, sc) {
-  const fontPx = vorFixFontPx(sc);
+// The break in the line: ONE fixed width for every arrow ("the breaking line should be a static
+// size, to have space for the VOR name/freq and D-XXX, something to match all"), measured from
+// the widest labels there can be -- a three-letter ident over a 888.88 frequency, a 888 radial
+// and D-888 -- so every arrow on the chart has the same break, whatever it says. The radial sits
+// in its middle, the station on the tail side, D- on the arrowhead side.
+function vorFixSlot(fontPx) {
   octx.save();
   octx.font = `bold ${fontPx}px sans-serif`;
-  const w = (t) => t ? octx.measureText(t).width : 0;
-  const head = Math.max(w(l.ident), w(l.freq));
-  // The radial sits in a break at the middle of the line, so each half has to hold the
-  // longer of its end's labels (IDENT/FREQ at the tail, D- by the arrowhead).
-  const tipSide = w(l.dme) + tune('vorFixArrowPx') * Math.max(1, sc);
-  const run = 2 * (Math.max(head, tipSide) + fontPx * 0.8 * 2) + w(l.radial);
+  const w = (t) => octx.measureText(t).width;
+  const side = Math.max(w('MMM'), w('888.88'), w('D-888'));
+  const rad = w('888');
   octx.restore();
-  return run;
+  const gap = fontPx * 0.6;
+  return { side, rad, gap, half: rad / 2 + gap + side + gap };
+}
+function vorFixTextRun(_l, sc) {
+  const fontPx = vorFixFontPx(sc);
+  // The break, plus a visible stretch of line on each side of it and room for the arrowhead.
+  const stub = fontPx * 1.5;
+  return 2 * (vorFixSlot(fontPx).half + stub) + tune('vorFixArrowPx') * Math.max(1, sc);
 }
 function vorFixGeom(l) {
   const wp = state.waypoints[l.i];
@@ -6220,9 +6229,9 @@ function drawVorFixLines() {
     octx.fillStyle = sel ? tune('selectedColor') : ink;
     octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
     octx.lineCap = 'round';
-    // The line is broken at its middle for the radial (CAAI drawing).
-    octx.font = `bold ${g.fontPx}px sans-serif`;
-    const radHalf = l.radial ? octx.measureText(l.radial).width / 2 + g.fontPx * 0.35 : 0;
+    // The line is broken at its middle, one fixed width (vorFixSlot) holding all the labels.
+    const slot = vorFixSlot(g.fontPx);
+    const radHalf = slot.half;
     const mid = g.len / 2;
     const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
     octx.beginPath();
@@ -6247,10 +6256,12 @@ function drawVorFixLines() {
     octx.font = `bold ${g.fontPx}px sans-serif`;
     octx.textAlign = 'center';
     const tw = (t) => t ? octx.measureText(t).width : 0;
-    const gap = g.fontPx * 0.8;
     const headW = Math.max(tw(l.ident), tw(l.freq));
-    const sHead = gap * 0.5 + headW / 2;
-    const sDme = g.len - tune('vorFixArrowPx') * Math.max(1, g.sc) - gap * 0.5 - tw(l.dme) / 2;
+    // Inside the break, centred on the middle however long the line is drawn or dragged: the
+    // radial at the centre, the station and D- each centred in their own side of the slot.
+    const sideC = slot.rad / 2 + slot.gap + slot.side / 2;
+    const sHead = g.len / 2 - sideC;
+    const sDme = g.len / 2 + sideC;
     // above: over the line; below: under it; on: centred in the line's break.
     const put = (txt, s, where) => {
       if (!txt) return;
@@ -6266,8 +6277,15 @@ function drawVorFixLines() {
       octx.fillText(txt, 0, dy);
       octx.restore();
     };
-    put(l.ident, sHead, 'above');   // IDENT over the line...
-    put(l.freq, sHead, 'below');    // ...FREQ under it: the line is the fraction bar
+    put(l.ident, sHead, 'above');   // IDENT over its own short bar...
+    put(l.freq, sHead, 'below');    // ...FREQ under it
+    if (l.ident && l.freq) {
+      const b1 = at(sHead - headW / 2), b2 = at(sHead + headW / 2);
+      octx.beginPath();
+      octx.moveTo(b1.x, b1.y);
+      octx.lineTo(b2.x, b2.y);
+      octx.stroke();
+    }
     put(l.radial, g.len / 2, 'on');
     put(l.dme, sDme, 'above');
     octx.restore();

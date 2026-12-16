@@ -11571,3 +11571,13 @@ body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
   box-sizing: border-box;
   font: inherit;
 }
+
+/* A route waypoint's radial/DME arrow switch (interact.js appendVorFixSwitch): a full row of
+   its own under VOR 1, with a touch-sized target. */
+.row.vor-fix-row { min-height: 32px; margin-top: 2px; }
+.row.vor-fix-row label.insp-check {
+  display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer;
+  color: inherit; white-space: normal;
+}
+.row.vor-fix-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
+.row.vor-fix-row label.navtoggle-disabled { opacity: 0.5; cursor: not-allowed; }

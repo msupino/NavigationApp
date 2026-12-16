@@ -189,9 +189,10 @@ test('the Radial/DME text size slider scales the labels', async ({ page }) => {
   expect(r.reset).toBe(1);
 });
 
-// "dragging it should keep proportion": stretched by a drag, the labels keep their places on
-// the line -- IDENT/FREQ at the far end, the radial at the middle, D- by the arrowhead.
-test('a dragged (longer) arrow keeps its labels in proportion', async ({ page }) => {
+// "dragging it should keep proportion", then "keep the text of the VOR arrow in the middle, even
+// when resizing": however long the arrow is dragged, its labels stay one group centred on the
+// middle -- the station just before the radial, D- just after it.
+test('a dragged (longer) arrow keeps its labels grouped in the middle', async ({ page }) => {
   await boot(page);
   await setup(page, 'NAT');
   const r = await page.evaluate(() => {
@@ -209,10 +210,66 @@ test('a dragged (longer) arrow keeps its labels in proportion', async ({ page })
     try { draw(); } finally { octx.fillText = of; }
     const g = vorFixGeom(vorFixLines()[0]);
     const along = (p) => ((p.x - g.tail.x) * (g.tip.x - g.tail.x) + (p.y - g.tail.y) * (g.tip.y - g.tail.y)) / Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y) ** 2;
-    return { ident: along(pos.NAT), radial: along(pos['042']), dme: along(pos['D-12']), grew: g.len / g0.len, wp: !!wp };
+    const L = Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y);
+    const slot1 = vorFixSlot(g.fontPx).half, slot2 = vorFixSlot(vorFixGeom(vorFixLines()[1]).fontPx).half;
+    return { slot1, slot2, ident: along(pos.NAT), radial: along(pos['042']), dme: along(pos['D-12']), grew: g.len / g0.len, L, wp: !!wp };
   });
   expect(r.grew).toBeGreaterThan(2);
-  expect(r.ident).toBeLessThan(0.15);
   expect(Math.abs(r.radial - 0.5)).toBeLessThan(0.02);
-  expect(r.dme).toBeGreaterThan(0.85);
+  // Close on either side of the radial, not out at the ends.
+  expect(r.ident).toBeLessThan(0.5);
+  expect(r.dme).toBeGreaterThan(0.5);
+  // The break is one fixed width, the same on every arrow and at any length.
+  expect(r.slot1).toBeCloseTo(r.slot2, 5);
+  expect((0.5 - r.ident) * r.L).toBeLessThan(80);
+  expect((r.dme - 0.5) * r.L).toBeLessThan(80);
+});
+
+// "and per wp switch inside inspector": one waypoint's arrow off, kept with the route; dimmed
+// (not hidden) while the Chart switch has them all off.
+test('a waypoint inspector switch hides that waypoint\'s arrow only', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    state.selected = { type: 'wp', index: 0 }; showInspector();
+    const cb = document.querySelector('#inspector .insp-vor-fix-cb');
+    const was = cb.checked;
+    cb.checked = false; cb.dispatchEvent(new Event('change'));
+    const after = vorFixLines().map(x => x.i);
+    const saved = serializeRoute();
+    applyRouteData(JSON.parse(JSON.stringify(saved)));
+    const reloaded = vorFixLines().map(x => x.i);
+    const g = document.getElementById('vor-fix-cb');
+    g.checked = false; g.dispatchEvent(new Event('change'));
+    state.selected = { type: 'wp', index: 1 }; showInspector();
+    const cb2 = document.querySelector('#inspector .insp-vor-fix-cb');
+    return { was, after, reloaded, savedFlag: saved.waypoints[0].vorFixHide, dimmed: cb2.disabled, shown: !cb2.closest('.row').hidden,
+      bad: String(validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorFixHide: 'yes' }, saved.waypoints[1]] })) };
+  });
+  expect(r.was).toBe(true);
+  expect(r.after).toEqual([1]);
+  expect(r.reloaded).toEqual([1]);
+  expect(r.savedFlag).toBe(1);
+  expect(r.dimmed).toBe(true);
+  expect(r.shown).toBe(true);
+  expect(r.bad).toMatch(/vorFixHide/);
+});
+
+// "adding a second VOR in inspector removes all arrows", then "should not be able to select twice
+// the same VOR in inspector": VOR 1's station is greyed out in VOR 2's dropdown (and the other way
+// round), so picking it twice -- which emptied VOR 1 and every arrow -- cannot happen.
+test('the inspector greys out the station the other slot holds', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    state.selected = { type: 'wp', index: 0 }; showInspector();
+    const s1 = document.querySelector('#inspector .insp-vor-ref');
+    const s2 = document.querySelector('#inspector .insp-vor-ref-2');
+    const opt = (sel, v) => Array.from(sel.options).find(o => o.value === v);
+    const natIn2 = opt(s2, 'NAT').disabled;
+    s2.value = 'BGN'; s2.dispatchEvent(new Event('change'));
+    return { natIn2, bgnIn1: opt(s1, 'BGN').disabled, natIn1: opt(s1, 'NAT').disabled,
+      noneIn2: opt(s2, '').disabled, n: vorFixLines().length, v1: vorRef, v2: vorRef2 };
+  });
+  expect(r).toEqual({ natIn2: true, bgnIn1: true, natIn1: false, noneIn2: false, n: 2, v1: 'NAT', v2: 'BGN' });
 });
