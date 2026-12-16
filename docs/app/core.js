@@ -1292,7 +1292,7 @@ NavAid.tuningDefaults = {
   vorFixFontPx: { value: 12, min: 6, max: 30, step: 1, label: 'Radial/DME arrow text size (px)' },
   vorFixLineWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.5, label: 'Radial/DME arrow line width (px)' },
   vorFixHaloColor: { value: 'rgba(255,255,255,0.85)', type: 'text', label: 'Radial/DME arrow label halo colour' },
-  vorFixTipGapPx: { value: 6, min: 0, max: 40, step: 1, label: 'Radial/DME arrowhead: gap before the waypoint circle (px)' },
+  vorFixTipGapPx: { value: 12, min: 0, max: 40, step: 1, label: 'Radial/DME arrowhead: gap before the waypoint circle (px)' },
   vorFixArrowPx: { value: 9, min: 3, max: 30, step: 1, label: 'Radial/DME arrowhead length (px)' },
   vorFixMinDmeNm: { value: 0.5, min: 0, max: 5, step: 0.1, label: 'No radial/DME arrow on a waypoint closer than this to its VOR (NM)' },
   featureWaypointDiscClear: { value: true, type: 'bool', label: 'Feature: route lines stop at each waypoint disc instead of running through it' },

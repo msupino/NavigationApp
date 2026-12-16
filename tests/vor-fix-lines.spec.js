@@ -51,7 +51,7 @@ test('by default the line comes from the station: its far end lies toward the VO
   }, { a: WP, b: WP2 });
   expect(Math.abs(r.tail - r.vor)).toBeLessThan(0.02);
   // The arrowhead stops a little short of the disc ("a bit off"): the gist's vorFixTipGapPx.
-  expect(r.gap).toBe(6);
+  expect(r.gap).toBe(12);
   expect(r.tipFromCentre).toBeCloseTo(r.r + r.gap, 1);
 });
 
@@ -137,36 +137,75 @@ test('drawn: three labels and the arrow per waypoint', async ({ page }) => {
   expect(texts).toContain('112.40');
 });
 
-// "the radial should be in the middle, the line should be broken"
-test('the radial sits in a break at the middle of the line', async ({ page }) => {
-  await boot(page);
-  const r = await page.evaluate(({ a, b }) => {
+// The CAAI drawing, sent with the request (and again: "Distance should be above a line, the
+// extended line of the right is not like the standard"): from the far end, IDENT over FREQ on their
+// own short bar, then the radial on its own, then the arrow -- the only long line -- with D- written
+// above it. Nothing is drawn past the station. Dragged longer, only the arrow grows.
+async function layout(page, stretch) {
+  return page.evaluate((k) => {
     window.vorRef = 'NAT';
-    state.waypoints = [{ ...a }, { ...b }]; state.legs = []; syncLegs();
-    map.setView([32.2, 35.0], 10, { animate: false });
-    let radialAt = null;
-    const segs = [];
+    if (k) {
+      const g0 = vorFixGeom(vorFixLines()[0]);
+      const far = map.containerPointToLatLng([g0.tail.x + (g0.tail.x - g0.tip.x) * k, g0.tail.y + (g0.tail.y - g0.tip.y) * k]);
+      setVorFixTail(0, far.lat, far.lng);
+    }
+    const g = vorFixGeom(vorFixLines()[0]);
+    const L = Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y);
+    const ux = (g.tip.x - g.tail.x) / L, uy = (g.tip.y - g.tail.y) / L;
+    const along = (p) => (p.x - g.tail.x) * ux + (p.y - g.tail.y) * uy;
+    const perp = (p) => (p.x - g.tail.x) * -uy + (p.y - g.tail.y) * ux;
+    const pos = {}, segs = [];
     let cur = null;
     const of = octx.fillText, om = octx.moveTo, ol = octx.lineTo;
-    octx.fillText = function (t, x, y) {
-      if (String(t) === '042') { const m = octx.getTransform(), d = Math.hypot(m.a, m.b); radialAt = { x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d }; }
-      return of.apply(this, arguments);
-    };
-    octx.moveTo = function (x, y) { cur = { x, y }; return om.apply(this, arguments); };
-    octx.lineTo = function (x, y) { if (cur) segs.push([cur, { x, y }]); cur = { x, y }; return ol.apply(this, arguments); };
+    const scr = (x, y) => { const m = octx.getTransform(), d = Math.hypot(m.a, m.b); return { x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d }; };
+    octx.fillText = function (t, x, y) { if (!pos[String(t)]) pos[String(t)] = scr(x, y); return of.apply(this, arguments); };
+    octx.moveTo = function (x, y) { cur = scr(x, y); return om.apply(this, arguments); };
+    octx.lineTo = function (x, y) { const q = scr(x, y); if (cur) segs.push([cur, q]); cur = q; return ol.apply(this, arguments); };
     try { draw(); } finally { octx.fillText = of; octx.moveTo = om; octx.lineTo = ol; }
-    const g = vorFixGeom(vorFixLines()[0]);
-    const mid = { x: (g.tip.x + g.tail.x) / 2, y: (g.tip.y + g.tail.y) / 2 };
-    // Distance from the radial's centre to the nearest drawn segment of this line.
-    const dseg = (p, s) => { const [A, B] = s; const vx = B.x - A.x, vy = B.y - A.y; const t = Math.max(0, Math.min(1, ((p.x - A.x) * vx + (p.y - A.y) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(A.x + vx * t - p.x, A.y + vy * t - p.y); };
-    // Only this arrow's own strokes: both ends on the tail->tip line.
-    const off = (p) => Math.abs((g.tip.x - g.tail.x) * (p.y - g.tail.y) - (g.tip.y - g.tail.y) * (p.x - g.tail.x)) / (Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y) || 1);
-    const onLine = segs.filter(s => off(s[0]) < 1 && off(s[1]) < 1);
-    return { radialAt, mid, nearest: Math.min(...onLine.map(s => dseg(radialAt, s))) };
-  }, { a: WP, b: WP2 });
-  expect(Math.hypot(r.radialAt.x - r.mid.x, r.radialAt.y - r.mid.y)).toBeLessThan(2);
-  // No stroke passes through the radial: the line is broken there.
-  expect(r.nearest).toBeGreaterThan(5);
+    // This arrow's own strokes along its axis (the arrowhead's slanted sides excluded).
+    const onLine = segs.filter(([A, B]) => Math.abs(perp(A)) < 1 && Math.abs(perp(B)) < 1 && Math.hypot(B.x - A.x, B.y - A.y) > 2)
+      .map(([A, B]) => [Math.min(along(A), along(B)), Math.max(along(A), along(B))]);
+    const lab = (t) => pos[t] && { s: along(pos[t]), p: perp(pos[t]) };
+    return { L, onLine, ident: lab('NAT'), freq: lab('112.40'), radial: lab('042'), dme: lab('D-12'),
+      side: vorFixSlot(g.fontPx).side, fontPx: g.fontPx };
+  }, stretch || 0);
+}
+const covered = (segs, s) => segs.some(([a, b]) => a - 1 <= s && s <= b + 1);
+test('the standard layout: station at the far end, radial on its own, D- above the arrow', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const seen = [];
+  for (const k of [0, 2]) {
+    const r = await layout(page, k);
+    // Station and its frequency first, at the far end, with the bar between them.
+    expect(r.ident.s).toBeLessThan(r.side);
+    expect(Math.abs(r.ident.s - r.freq.s)).toBeLessThan(1);
+    expect(Math.sign(r.ident.p)).toBe(-Math.sign(r.freq.p));
+    // Nothing drawn past the station (toward the far end) but its own short bar.
+    const bar = r.onLine.filter(([a, b]) => b <= r.radial.s);
+    expect(bar.length).toBe(1);
+    expect(bar[0][1] - bar[0][0]).toBeLessThan(r.side + 1);
+    // The radial next, standing alone: no stroke through it.
+    expect(r.radial.s).toBeGreaterThan(r.ident.s);
+    expect(covered(r.onLine, r.radial.s)).toBe(false);
+    // Then the arrow, the long line, to the waypoint -- D- written ABOVE it, over its middle.
+    expect(r.dme.s).toBeGreaterThan(r.radial.s);
+    expect(covered(r.onLine, r.dme.s)).toBe(true);
+    expect(Math.abs(r.dme.p)).toBeGreaterThan(1);
+    const arrow = r.onLine.filter(([a]) => a > r.radial.s);
+    expect(arrow.length).toBe(1);
+    expect(r.L - arrow[0][1]).toBeLessThan(2);
+    expect(Math.abs(r.dme.s - (arrow[0][0] + arrow[0][1]) / 2)).toBeLessThan(2);
+    seen.push({ k, L: r.L, arrow: arrow[0][1] - arrow[0][0], start: arrow[0][0], radial: r.radial.s, side: r.side });
+  }
+  // "the line below the distance ... should be a fixed size, to have enough space to cover the top
+  // d-XXX, but the space between the elements should grow": dragged longer, the arrow keeps its
+  // length; the two gaps (station-radial, radial-arrow) take the extra, evenly.
+  const [a, b] = seen;
+  expect(b.L).toBeGreaterThan(a.L * 2);
+  expect(Math.abs(b.arrow - a.arrow)).toBeLessThan(1);
+  for (const x of seen) expect(Math.abs(x.radial - (x.side + x.start) / 2)).toBeLessThan(2);
+  expect(b.radial - a.radial).toBeGreaterThan(10);
 });
 
 // "add sliders for the VOR text size": a Display slider scales the arrow's labels (and the line
@@ -187,42 +226,6 @@ test('the Radial/DME text size slider scales the labels', async ({ page }) => {
   expect(r.ls).toBe('1.5');
   expect(r.val).toMatch(/1\.5/);
   expect(r.reset).toBe(1);
-});
-
-// "dragging it should keep proportion", then "keep the text of the VOR arrow in the middle, even
-// when resizing": however long the arrow is dragged, its labels stay one group centred on the
-// middle -- the station just before the radial, D- just after it.
-test('a dragged (longer) arrow keeps its labels grouped in the middle', async ({ page }) => {
-  await boot(page);
-  await setup(page, 'NAT');
-  const r = await page.evaluate(() => {
-    const wp = state.waypoints[0];
-    const g0 = vorFixGeom(vorFixLines()[0]);
-    const far = map.containerPointToLatLng([g0.tail.x + (g0.tail.x - g0.tip.x) * 2, g0.tail.y + (g0.tail.y - g0.tip.y) * 2]);
-    setVorFixTail(0, far.lat, far.lng);
-    const pos = {};
-    const of = octx.fillText;
-    octx.fillText = function (t, x, y) {
-      const m = octx.getTransform(), d = Math.hypot(m.a, m.b);
-      pos[String(t)] = pos[String(t)] || { x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d };
-      return of.apply(this, arguments);
-    };
-    try { draw(); } finally { octx.fillText = of; }
-    const g = vorFixGeom(vorFixLines()[0]);
-    const along = (p) => ((p.x - g.tail.x) * (g.tip.x - g.tail.x) + (p.y - g.tail.y) * (g.tip.y - g.tail.y)) / Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y) ** 2;
-    const L = Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y);
-    const slot1 = vorFixSlot(g.fontPx).half, slot2 = vorFixSlot(vorFixGeom(vorFixLines()[1]).fontPx).half;
-    return { slot1, slot2, ident: along(pos.NAT), radial: along(pos['042']), dme: along(pos['D-12']), grew: g.len / g0.len, L, wp: !!wp };
-  });
-  expect(r.grew).toBeGreaterThan(2);
-  expect(Math.abs(r.radial - 0.5)).toBeLessThan(0.02);
-  // Close on either side of the radial, not out at the ends.
-  expect(r.ident).toBeLessThan(0.5);
-  expect(r.dme).toBeGreaterThan(0.5);
-  // The break is one fixed width, the same on every arrow and at any length.
-  expect(r.slot1).toBeCloseTo(r.slot2, 5);
-  expect((0.5 - r.ident) * r.L).toBeLessThan(80);
-  expect((r.dme - 0.5) * r.L).toBeLessThan(80);
 });
 
 // "and per wp switch inside inspector": one waypoint's arrow off, kept with the route; dimmed
