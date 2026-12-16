@@ -173,6 +173,11 @@ fun NavAidWearApp(
                             layer = layer,
                             onLayers = { picking = true },
                             onRange = { manualRange = org.supino.navaid.wear.MapProjection.nextRange(manualRange) },
+                            onZoomIn = {
+                                val from = org.supino.navaid.wear.MapProjection.rangeFor(manualRange, layer)
+                                    ?: org.supino.navaid.wear.MapProjection.autoRangeNm((view as? View.Live)?.nav?.next?.distNm)
+                                manualRange = org.supino.navaid.wear.MapProjection.doubleTapZoom(from, layer)
+                            },
                         )
                     }
                 }

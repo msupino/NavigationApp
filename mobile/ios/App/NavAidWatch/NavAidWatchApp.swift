@@ -81,6 +81,10 @@ struct WatchRoot: View {
                        onCard: { withAnimation { page = 0 } },
                        onLayers: { picking = true },
                        onRange: { rangeNm = MapProjection.nextRange(rangeNm) },
+                       onZoomIn: {
+                           let base = MapProjection.rangeFor(rangeNm, layer: layer) ?? MapProjection.autoRangeNm(view.liveNav?.next?.distNm)
+                           rangeNm = MapProjection.doubleTapZoom(base, layer: layer)
+                       },
                        onToggleOrientation: { northUp.toggle() })
             // The crown zooms: up in, down out, from whatever range is showing.
             .focusable(page == 1)

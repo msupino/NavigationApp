@@ -187,6 +187,14 @@ final class MapProjectionTests: XCTestCase {
         }
     }
 
+    // A double tap zooms in one step: half the range, never past the crown's own limits.
+    func testDoubleTapZoom() {
+        XCTAssertEqual(MapProjection.doubleTapZoom(10), 5, accuracy: 1e-9)
+        XCTAssertEqual(MapProjection.doubleTapZoom(1.5), 1, accuracy: 1e-9)
+        XCTAssertEqual(MapProjection.doubleTapZoom(0.15, layer: ChartLayer.satellite), 0.1, accuracy: 1e-9)
+        XCTAssertEqual(MapProjection.doubleTapZoom(400), 80, accuracy: 1e-9)
+    }
+
     func testCrownZoom() {
         XCTAssertEqual(MapProjection.autoRangeNm(5.1), 5.1, accuracy: 1e-9)
         XCTAssertEqual(MapProjection.autoRangeNm(0.3), 2, accuracy: 1e-9)
