@@ -1931,7 +1931,7 @@ window.S = Object.assign({
   tbWpSize: 'Waypoint size',                        // Display slider label
   tbWpSizeTitle: 'Waypoint circle and name size',
   inspVorFix: 'Radial/DME arrow on the map',
-  inspVorFixTitle: 'Show this waypoint\'s radial/DME arrow (station, radial, D-). Saved with the route.',
+  inspVorFixTitle: 'Show this point\'s radial/DME arrow (station, radial, D-). Saved with the route.',
   inspVorFixOffTitle: 'Every radial/DME arrow is off: turn on Chart → Radial/DME at waypoints first.',
   tbVorTextSize: 'VOR text size',
   tbVorTextSizeTitle: 'Size of the station, radial and D- labels on the radial/DME arrows at the waypoints',

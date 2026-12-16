@@ -4685,6 +4685,16 @@ function showInspector() {
       body.appendChild(colorRow(S.color, note.color || NOTE_DEFAULT_COLOR, v => {
         note.color = v; draw();
       }, NOTE_DEFAULT_COLOR));
+      // "vor1 and vor2, like a waypoint": VOR 1 is the point's own station (note.vorRef) for its
+      // radial/DME arrow, with the arrow's switch; VOR 2 reads out as on any point.
+      if (note.rp) {
+        const at = typeof reportPointGeom === 'function' ? reportPointGeom(note) : null;
+        if (at) {
+          vorRowWaypoint = note;
+          try { appendVorRadialRow(body, at.lat, at.lng); appendVorRadialRow2(body, at.lat, at.lng); }
+          finally { vorRowWaypoint = null; }
+        }
+      }
       if (!note.rp) {
         // Turn the note on the chart. Independent of the map's own rotation and of the leg
         // it sits beside: a label that reads along a coastline or a runway has an angle of
@@ -6336,7 +6346,7 @@ map.on('mousedown', e => {
     downHit = true;
     const g0 = vorFixGeom(vfHit);
     const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
-    drag = { kind: 'vorfix', i: vfHit.i, offLat: ll0.lat - e.latlng.lat, offLng: ll0.lng - e.latlng.lng };
+    drag = { kind: 'vorfix', i: vfHit.i, ni: vfHit.ni, offLat: ll0.lat - e.latlng.lat, offLng: ll0.lng - e.latlng.lng };
     drag.heldMap = holdMapForDrag('vorfix');
     draw();
     return;
@@ -6531,7 +6541,7 @@ map.on('mousemove', e => {
   } else if (drag.kind === 'vorfix') {
     if (!drag.heldMap) return;   // locked route: the map pans instead
     drag.moved = true;
-    setVorFixTail(drag.i, e.latlng.lat + drag.offLat, e.latlng.lng + drag.offLng);
+    setVorFixTail(drag.i, e.latlng.lat + drag.offLat, e.latlng.lng + drag.offLng, drag.ni);
     scheduleDraw();
   } else if (drag.kind === 'note') {
     drag.moved = true;
@@ -7099,7 +7109,7 @@ mapEl.addEventListener('touchstart', e => {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     const g0 = vorFixGeom(vfHit);
     const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
-    touchDrag = { kind: 'vorfix', i: vfHit.i, offLat: ll0.lat - ll.lat, offLng: ll0.lng - ll.lng };
+    touchDrag = { kind: 'vorfix', i: vfHit.i, ni: vfHit.ni, offLat: ll0.lat - ll.lat, offLng: ll0.lng - ll.lng };
   } else if (note >= 0) {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     touchDrag = {
@@ -7260,7 +7270,7 @@ mapEl.addEventListener('touchmove', e => {
   } else if (touchDrag.kind === 'vorfix') {
     if (!touchDrag.heldMap) return;
     touchDrag.moved = true;
-    setVorFixTail(touchDrag.i, ll.lat + touchDrag.offLat, ll.lng + touchDrag.offLng);
+    setVorFixTail(touchDrag.i, ll.lat + touchDrag.offLat, ll.lng + touchDrag.offLng, touchDrag.ni);
     scheduleDraw();
   } else if (touchDrag.kind === 'note') {
     touchDrag.moved = true;
