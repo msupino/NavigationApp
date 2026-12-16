@@ -11583,3 +11583,7 @@ body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
 .row.vor-fix-row label.navtoggle-disabled { opacity: 0.5; cursor: not-allowed; }
 body.deck-on .row.vor-fix-row, body.deck-on .row.vor-fix-row label.insp-check { min-height: 44px; }
 @media (pointer: coarse) { .row.vor-fix-row, .row.vor-fix-row label.insp-check { min-height: 44px; } }
+
+/* Phone Menu sheet: an open section's rows never shrink to fit (a slider row is label + value on
+   one line and the slider on the next; squeezed, the slider ran under its label). */
+body.deck-on #deck-sheet .tb-section-body > * { flex-shrink: 0; }

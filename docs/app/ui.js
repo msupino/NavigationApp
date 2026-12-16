@@ -13455,19 +13455,18 @@ function refreshMapAfterToolbarModeChange() {
     body.style.transform = '';
     body.style.maxHeight = '';
     body.style.overflowY = '';
-    // Deck Menu: the open section's rows scroll inside the sheet rather than lengthening it, so one
-    // long section can't push the other sections far below. There are enough section heads to fill
-    // the sheet on their own, so the body is bounded to part of the sheet (not the leftover room) --
-    // past that short scroll the next heads are there. Sticky heads (style.css) keep it labelled.
+    // Deck Menu: an open section shows every row -- asked "expanding a menu should show all it's
+    // items, not scroll to see them". (A capped body with its own scroll also let the column flex
+    // shrink its rows, so a slider ran under its label.) The sheet scrolls instead, and opening a
+    // section brings its head to the top of the sheet; the head stays sticky (style.css).
     if (document.body.classList.contains('deck-on') && !toolbarUsesDesktopMenu()) {
       if (!open) return;
       const sheetBody = document.querySelector('#deck-sheet .deck-sheet-body');
-      if (!sheetBody) return;
-      const avail = Math.max(180, Math.round(sheetBody.clientHeight * 0.62));
-      if (body.scrollHeight > avail) {
-        body.style.maxHeight = avail + 'px';
-        body.style.overflowY = 'auto';
-      }
+      if (!sheetBody || !sheetBody.contains(sec)) return;
+      requestAnimationFrame(() => {
+        const dy = sec.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top;
+        if (Math.abs(dy) > 1) sheetBody.scrollTop += dy;
+      });
       return;
     }
     if (!open || !toolbarUsesDesktopMenu()) return;
