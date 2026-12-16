@@ -339,3 +339,22 @@ test('Wear app quality: a scrollbar on the scrolling chart list, and the icon on
   expect(w('src/main/java/org/supino/navaid/wear/MainActivity.kt')).toMatch(/installSplashScreen\(\)[\s\S]*super\.onCreate/);
   expect(w('build.gradle')).toMatch(/core-splashscreen/);
 });
+
+// Asked: the watch route in green, not pink -- the phone app's own route green (legKiteFillColor
+// #00ff00), on Wear OS and the Apple Watch alike.
+test('both watches draw the route in the app\'s green, not magenta', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  const wearUi = 'mobile/android/wear/src/main/java/org/supino/navaid/wear/ui/';
+  const kit = 'mobile/ios/NavAidWatchKit/Sources/NavAidWatchKit/';
+  const sources = [
+    ...fs.readdirSync(path.join(__dirname, '..', wearUi)).map(f => wearUi + f),
+    ...fs.readdirSync(path.join(__dirname, '..', kit)).map(f => kit + f),
+  ].map(p => [p, read(p)]);
+  for (const [p, src] of sources) {
+    expect(src, p).not.toMatch(/RouteMagenta|routeMagenta|E040FB/i);
+  }
+  expect(read(wearUi + 'NavAidWearApp.kt')).toMatch(/internal val RouteGreen = Color\(0xFF00FF00\)/);
+  expect(read(kit + 'CardView.swift')).toMatch(/static let routeGreen = Color\(red: 0, green: 1, blue: 0\)/);
+});

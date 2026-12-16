@@ -348,12 +348,12 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
             moveTo(pts[0].first, pts[0].second)
             for (i in 1 until pts.size) lineTo(pts[i].first, pts[i].second)
         }
-        drawPath(line, RouteMagenta, style = Stroke(width = 5f, cap = StrokeCap.Round))
+        drawPath(line, RouteGreen, style = Stroke(width = 5f, cap = StrokeCap.Round))
     }
     pts.forEachIndexed { i, (x, y) ->
         val isNext = i == nextIdx
-        drawCircle(if (isNext) Color.White else RouteMagenta, radius = if (isNext) 9f else 6f, center = Offset(x, y))
-        if (isNext) drawCircle(RouteMagenta, radius = 13f, center = Offset(x, y), style = Stroke(width = 3f))
+        drawCircle(if (isNext) Color.White else RouteGreen, radius = if (isNext) 9f else 6f, center = Offset(x, y))
+        if (isNext) drawCircle(RouteGreen, radius = 13f, center = Offset(x, y), style = Stroke(width = 3f))
     }
 
     // The aircraft: pointing up when the map turns with its track, along its track when north-up.

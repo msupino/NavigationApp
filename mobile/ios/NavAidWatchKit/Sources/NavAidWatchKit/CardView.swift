@@ -2,7 +2,8 @@ import SwiftUI
 
 // The Pixel Watch app's colours (mobile/android/wear ui/NavAidWearApp.kt).
 public enum WatchColors {
-    public static let routeMagenta = Color(red: 0xE0 / 255, green: 0x40 / 255, blue: 0xFB / 255)
+    // The phone app's route green (legKiteFillColor #00ff00) -- asked: green, not pink.
+    public static let routeGreen = Color(red: 0, green: 1, blue: 0)
     public static let dim = Color(red: 0xB0 / 255, green: 0xB8 / 255, blue: 0xC0 / 255)
     public static let warn = Color(red: 1, green: 0xB3 / 255, blue: 0)
 }
@@ -105,7 +106,7 @@ struct Arrow: View {
     var body: some View {
         if let r = rel {
             ArrowShape()
-                .fill(WatchColors.routeMagenta)
+                .fill(WatchColors.routeGreen)
                 .overlay(ArrowShape().stroke(Color.white, lineWidth: 1.5))
                 .rotationEffect(.degrees(Double(r)))
         } else {

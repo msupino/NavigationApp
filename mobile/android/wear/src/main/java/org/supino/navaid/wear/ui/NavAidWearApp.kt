@@ -31,11 +31,11 @@ import kotlinx.coroutines.flow.StateFlow
 import org.supino.navaid.wear.NavState
 import org.supino.navaid.wear.Snapshot
 
-// Shared colours. Ownship: the phone app's own (ownShipColor / ownShipHaloColor). Route: magenta,
-// the moving-map convention for the active route.
+// Shared colours. Ownship: the phone app's own (ownShipColor / ownShipHaloColor). Route: the phone
+// app's route green (legKiteFillColor #00ff00) -- asked: green, not pink.
 internal val OwnshipBlue = Color(0xFF0B62D6)
 internal val Halo = Color.White
-internal val RouteMagenta = Color(0xFFE040FB)
+internal val RouteGreen = Color(0xFF00FF00)
 internal val Dim = Color(0xFFB0B8C0)
 internal val Warn = Color(0xFFFFB300)
 // The phone app's selected-state blue (the toolbar's pressed button).
