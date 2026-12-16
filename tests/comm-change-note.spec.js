@@ -942,6 +942,8 @@ test.describe('comm-change auto-note (#487)', () => {
 
   test('comm-change arrow overlapping a comm-change ring opens the point chooser', async ({ page }) => {
     await installCommChangeFixture(page);
+    // The default gap now keeps the arrowhead clear of the ring; with none, the two overlap.
+    await page.addInitScript(() => { window.__navaidTune = Object.assign(window.__navaidTune || {}, { commChangeArrowStartGapPx: 0 }); });
     await boot(page);
     await hideToolbarMenus(page);   // clear the map so real-mouse clicks land
     const pts = await page.evaluate(t => {

@@ -551,8 +551,9 @@ function hitCommChangeMarkerCandidates(px, py) {
   const hits = [];
   if (!showCommChange || !commChangeMap || !navWP || !navWP.length || !layerShownAtZoom('commChangeMinZoom')) return hits;
   const r = tune('commChangeRingRadiusPx') * symbolZoomScale() +
-    tune('commChangeRingWidthPx') / 2 +
-    tune('commChangeArrowStartGapPx') + tune('hitWaypointExtraPx');
+    tune('commChangeRingWidthPx') / 2 + tune('hitWaypointExtraPx');
+  // Not the callout's start gap: that only places the arrowhead. Counting it here let a larger gap
+  // ("make a bit farther from the circle") swallow clicks meant for a VOR beside the point.
   for (let i = navWP.length - 1; i >= 0; i--) {
     const wp = navWP[i];
     if (!wp || !commChangeMap[wp.name] || !commChangeMap[wp.name].commChange) continue;

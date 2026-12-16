@@ -6199,22 +6199,28 @@ function vorFixFontPx(sc) {
 }
 // The labels' columns, ONE fixed size for every arrow ("a static size ... something to match all"),
 // measured from the widest labels there can be -- a three-letter ident over a 888.88 frequency, a
-// 888 radial and D-888.8 -- so every arrow on the chart lines up, whatever it says.
+// 888 radial and D-88.8 -- so every arrow on the chart lines up, whatever it says.
 function vorFixSlot(fontPx) {
   octx.save();
   octx.font = `bold ${fontPx}px sans-serif`;
   const w = (t) => octx.measureText(t).width;
-  const side = Math.max(w('MMM'), w('888.88'), w('D-888.8'));
+  const side = Math.max(w('MMM'), w('888.88'), w('D-88.8'));
   const rad = w('888');
+  const dme = w('D-88.8');
   octx.restore();
   const gap = fontPx * 0.6;
-  return { side, rad, gap, half: rad / 2 + gap + side + gap };
+  return { side, rad, dme, gap, half: rad / 2 + gap + side + gap };
 }
 // Along the arrow from its far end (the CAAI drawing): the station column, a gap, the radial, a
-// gap, then the arrow itself. The arrow is ONE fixed length -- room for D-888.8 above it and its head
-// ("the line below the distance ... should be a fixed size ... but the space between the elements
-// should grow") -- so a longer drag widens the two gaps, evenly, and nothing else.
-function vorFixArrowLen(slot, sc) { return slot.side + 2 * slot.gap + tune('vorFixArrowPx') * Math.max(1, sc); }
+// gap, then the arrow itself. The arrow is ONE fixed length -- room for a D-88.8 label above it, a
+// small pad each side and its head ("the line below the distance ... should be a fixed size ... but
+// the space between the elements should grow"; then "the line below D-??? is too long") -- so a
+// longer drag widens the two gaps, evenly, and nothing else.
+// D-88.8 is the widest there is ("no VOR is more than two digits and one ."), so every label fits.
+function vorFixArrowLen(slot, sc) {
+  const k = Math.max(1, sc);
+  return slot.dme + 2 * Math.max(0, tune('vorFixArrowPadPx')) * k + tune('vorFixArrowPx') * k;
+}
 function vorFixTextRun(_l, sc) {
   const slot = vorFixSlot(vorFixFontPx(sc));
   return slot.side + 2 * slot.gap + slot.rad + vorFixArrowLen(slot, sc);
@@ -6241,6 +6247,12 @@ function vorFixGeom(l) {
   let tail;
   if (l.tail) {
     tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
+    // Dragged shorter than its labels need, it stops there: every label stays whole and apart.
+    const dx = tail.x - c.x, dy = tail.y - c.y, d = Math.hypot(dx, dy);
+    if (d >= 1) {
+      const min = vorFixTextRun(l, sc) + vorFixStopPx(l, dx / d, dy / d) + 4;
+      if (d < min) tail = { x: c.x + dx / d * min, y: c.y + dy / d * min };
+    }
   } else {
     const v = proj(l.vor);
     const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;

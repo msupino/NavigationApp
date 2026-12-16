@@ -294,3 +294,36 @@ test('D- reads the distance to one decimal, the same as the inspector', async ({
   expect(r.insp).toBe('3.4');
   expect(r.dme).toBe('D-3.4');
 });
+
+// Asked, with a screenshot of "NAT 112.40 310 —— D-4 →": "the line below D-??? is too long".
+// The arrow is sized to its D- label (room for D-88.8), plus a small pad each side and the head --
+// not to the widest label column.
+test('the arrow under D- is just long enough for its label', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const sc = 1, f = vorFixFontPx(sc);
+    const slot = vorFixSlot(f);
+    octx.save(); octx.font = `bold ${f}px sans-serif`;
+    const dme = octx.measureText('D-88.8').width; octx.restore();
+    return { len: vorFixArrowLen(slot, sc), want: dme + 2 * tune('vorFixArrowPadPx') + tune('vorFixArrowPx'), pad: tune('vorFixArrowPadPx') };
+  });
+  expect(r.pad).toBe(3);
+  expect(r.len).toBeCloseTo(r.want, 1);
+});
+
+// "and it should not be made smaller than full text visible": a drag toward the waypoint stops
+// where every label still fits.
+test('the arrow never gets shorter than its full text', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    // Drag the far end almost onto the waypoint.
+    const wp = state.waypoints[0], c = proj(wp);
+    const near = map.containerPointToLatLng([c.x + 6, c.y - 6]);
+    setVorFixTail(0, near.lat, near.lng); draw();
+    const g = vorFixGeom(vorFixLines()[0]);
+    const min = vorFixTextRun(vorFixLines()[0], g.sc);
+    return { len: g.len, min };
+  });
+  expect(r.len).toBeGreaterThanOrEqual(r.min);
+});
