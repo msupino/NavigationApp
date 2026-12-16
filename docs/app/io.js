@@ -692,6 +692,14 @@ function validateRoute(d) {
       }
       // Written only as the literal 1, so anything else -- "false", 0, "" -- is a file
       // saying something the app cannot honestly interpret.
+      // Where the pilot dragged the AIP unit callout (draw.js sanitizeAipTail).
+      for (const k of ['aipTailDep', 'aipTailArr']) {
+        if (!Object.prototype.hasOwnProperty.call(l, k)) continue;
+        const t = l[k];
+        if (!t || typeof t !== 'object' || !Number.isFinite(t.dLat) || !Number.isFinite(t.dLng)) {
+          errs.push(p + '.' + k + ': expected {dLat, dLng} numbers');
+        }
+      }
       for (const k of ['hideKite', 'showKite', 'hideDrift', 'showDrift', 'speedAuto', 'retSpeedAuto']) {
         if (!Object.prototype.hasOwnProperty.call(l, k)) continue;
         if (l[k] !== 1) errs.push(p + '.' + k + ': expected 1, got ' + JSON.stringify(l[k]));
@@ -1229,6 +1237,8 @@ function serializeRoute() {
       ...(l.showKite ? { showKite: 1 } : {}),
       ...(l.hideDrift ? { hideDrift: 1 } : {}),
       ...(l.showDrift ? { showDrift: 1 } : {}),
+      ...(sanitizeAipTail(l.aipTailDep) ? { aipTailDep: sanitizeAipTail(l.aipTailDep) } : {}),
+      ...(sanitizeAipTail(l.aipTailArr) ? { aipTailArr: sanitizeAipTail(l.aipTailArr) } : {}),
       ...(encodeWind(l.wind) ? { wind: encodeWind(l.wind) } : {}),
     })),
     notes: state.notes.map(n => ({
@@ -3316,6 +3326,8 @@ function applyRouteData(d) {
       ...(l.showKite ? { showKite: 1 } : {}),
     ...(l.hideDrift ? { hideDrift: 1 } : {}),
       ...(l.showDrift ? { showDrift: 1 } : {}),
+    ...(sanitizeAipTail(l.aipTailDep) ? { aipTailDep: sanitizeAipTail(l.aipTailDep) } : {}),
+    ...(sanitizeAipTail(l.aipTailArr) ? { aipTailArr: sanitizeAipTail(l.aipTailArr) } : {}),
     // Absent = pinned, so a route written before these existed (or by hand) keeps
     // the explicit speeds it names instead of drifting with the local default.
     ...(l.speedAuto ? { _legSpeedAuto: 1 } : {}),
@@ -8346,6 +8358,8 @@ function restoreRoute() {
       ...(l.showKite ? { showKite: 1 } : {}),
     ...(l.hideDrift ? { hideDrift: 1 } : {}),
       ...(l.showDrift ? { showDrift: 1 } : {}),
+    ...(sanitizeAipTail(l.aipTailDep) ? { aipTailDep: sanitizeAipTail(l.aipTailDep) } : {}),
+    ...(sanitizeAipTail(l.aipTailArr) ? { aipTailArr: sanitizeAipTail(l.aipTailArr) } : {}),
     // Reloading the tab is not a speed edit, so a leg still tracking the default
     // keeps tracking it -- otherwise one refresh would freeze the whole route.
     ...(l._legSpeedAuto ? { _legSpeedAuto: 1 } : {}),

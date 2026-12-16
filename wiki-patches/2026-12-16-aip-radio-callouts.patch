@@ -1,4 +1,4 @@
-From 704d3d67678b0281cf43b1983265d97772cbb8ac Mon Sep 17 00:00:00 2001
+From bc09b8ef0000cf9f66d23206b1c001260404a21c Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Wed, 16 Dec 2026 12:21:51 +0000
 Subject: [PATCH] Frequency changes: the ATC unit the AIP names at fields
@@ -10,7 +10,7 @@ Subject: [PATCH] Frequency changes: the ATC unit the AIP names at fields
  2 files changed, 42 insertions(+)
 
 diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
-index 58129d0..f40bf74 100644
+index 58129d0..118fe4f 100644
 --- a/Frequency-Changes-he.md
 +++ b/Frequency-Changes-he.md
 @@ -64,6 +64,27 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
@@ -34,7 +34,7 @@ index 58129d0..f40bf74 100644
 +- כשהפמ"ת דורש לקרוא לפני ההמראה, הקריאה מצביעה על השדה ואומרת זאת. היא יושבת בצד השני מקריאת התדר של השדה עצמו.
 +- נקודת ציון במרחק עד 1.5 ק"מ מהשדה נחשבת לשדה, בכל שם.
 +- מגידו וראשון לציון אינם ברשימה, כי היחידה שם תלויה בכיוון היציאה.
-+- הקריאה עוקבת אחרי המסלול כשעורכים אותו. היא אינה פתק: אי אפשר לגרור או למחוק אותה.
++- הקריאה עוקבת אחרי המסלול כשעורכים אותו. אפשר לגרור את קצה הקריאה הצידה; המיקום נשמר עם המסלול, על הקטע שלה, וזז עם הקטע. אי אפשר למחוק אותה לבד: השתמשו במתג שלמטה.
 +- היא מוצגת עם **הצג/הוסף שינויי תדר**. כדי לכבות אותה: **תרשים ← יחידת בקרה ביציאה ובהגעה (פמ"ת)**. מסונכרנת עם שאר ההגדרות (<span dir="ltr"><code>navaid.aipRadio</code></span>). Gist: <span dir="ltr"><code>featureAipRadio</code></span>.
 +- הנתונים נמצאים ב-<span dir="ltr"><code>aipRadio</code></span> בקובץ <span dir="ltr"><code>cvfr-route-graph.json</code></span>, מתוך תרשים הפמ"ת של כל שדה.
 +
@@ -42,7 +42,7 @@ index 58129d0..f40bf74 100644
  
  בחרו קריאת תדר כדי לערוך אותה באינספקטור.
 diff --git a/Frequency-Changes.md b/Frequency-Changes.md
-index 321be32..f148d50 100644
+index 321be32..9ad6472 100644
 --- a/Frequency-Changes.md
 +++ b/Frequency-Changes.md
 @@ -68,6 +68,27 @@ A callout marks a radio call you actually make, so two cases stay silent:
@@ -66,7 +66,7 @@ index 321be32..f148d50 100644
 +- Where the AIP wants the call before takeoff, the callout points at the field and says so. It sits on the other side from the field's own frequency callout.
 +- A waypoint within 1.5 km of the field counts as the field, whatever it is called.
 +- Megiddo and Rishon LeZion are not listed, because their unit depends on the way out.
-+- The callout follows the route as you edit it. It is not a note: it cannot be dragged or deleted.
++- The callout follows the route as you edit it. Drag its end to move it out of the way; where you put it is saved with the route, on its leg, and moves with the leg. It cannot be deleted on its own: use the switch below.
 +- It shows with **Show/add freq changes**. To turn it off, use **Chart → Departure and arrival ATC unit (AIP)**. Synced with the other settings (`navaid.aipRadio`). Gist: `featureAipRadio`.
 +- The data lives in `aipRadio` in `cvfr-route-graph.json`, read from each field's AIP chart.
 +

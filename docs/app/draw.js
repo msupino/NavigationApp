@@ -5758,6 +5758,17 @@ function aipRadioStation(id, suffix) {
   const label = commCallSignLabel(id, row);
   return { freqName: suffix ? label + ' \u00b7 ' + suffix : label, freq: commCallSignEffectiveFreq(id, row) };
 }
+// Where the pilot dragged a callout's end: kept on the leg it marks (the first leg's
+// aipTailDep, the last leg's aipTailArr) as an offset from the point it marks, in degrees, so
+// it moves with the leg. Anything that is not two small finite numbers is no offset at all.
+function sanitizeAipTail(v) {
+  if (!v || typeof v !== 'object') return null;
+  const dLat = Number(v.dLat), dLng = Number(v.dLng);
+  if (!Number.isFinite(dLat) || !Number.isFinite(dLng) || Math.abs(dLat) > 1 || Math.abs(dLng) > 1) return null;
+  return { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+}
+window.sanitizeAipTail = sanitizeAipTail;
+function aipRadioTailProp(kind) { return kind === 'arr' ? 'aipTailArr' : 'aipTailDep'; }
 function aipRadioCallouts() {
   const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints.filter(Boolean) : [];
   if (wps.length < 2 || !aipRadioOn()) return [];
@@ -5781,7 +5792,9 @@ function aipRadioCallouts() {
         target = mid(wps[0], wps[1]);
         tail = commCalloutDefaultTail(target, 1, [wps[0], target]);
       }
-      out.push({ aip: true, field: first, kind: 'dep', when: before ? 'before' : 'after', target, lat: tail.lat, lng: tail.lng, ...st });
+      const own = sanitizeAipTail(state.legs && state.legs[0] && state.legs[0].aipTailDep);
+      if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
+      out.push({ aip: true, field: first, kind: 'dep', leg: 0, when: before ? 'before' : 'after', target, lat: tail.lat, lng: tail.lng, ...st });
     }
   }
   const last = aipRadioField(wps[wps.length - 1]);
@@ -5791,20 +5804,45 @@ function aipRadioCallouts() {
     if (st) {
       const a = wps[wps.length - 2], b = wps[wps.length - 1];
       const target = mid(a, b);
-      const tail = commCalloutDefaultTail(target, 1, [a, target]);
-      out.push({ aip: true, field: last, kind: 'arr', when: 'descent', target, lat: tail.lat, lng: tail.lng, ...st });
+      let tail = commCalloutDefaultTail(target, 1, [a, target]);
+      const li = wps.length - 2;
+      const own = sanitizeAipTail(state.legs && state.legs[li] && state.legs[li].aipTailArr);
+      if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
+      out.push({ aip: true, field: last, kind: 'arr', leg: li, when: 'descent', target, lat: tail.lat, lng: tail.lng, ...st });
     }
   }
   return out;
 }
 function drawAipRadioCallouts() {
   if (typeof layerShownAtZoom === 'function' && !layerShownAtZoom('commChangeMinZoom')) return;
+  const dragging = (typeof drag !== 'undefined' && drag && drag.kind === 'aip') ? drag
+    : (typeof touchDrag !== 'undefined' && touchDrag && touchDrag.kind === 'aip') ? touchDrag : null;
   for (const n of aipRadioCallouts()) {
-    drawCommCallout(n, false);
+    drawCommCallout(n, !!dragging && dragging.key === n.kind);
     if (typeof window.__aipDrawn === 'number') window.__aipDrawn++;
   }
 }
 window.aipRadioCallouts = aipRadioCallouts;
+// The callout under a press, for the drag (interact.js): same hit area as a stored callout's.
+function hitAipRadio(px, py) {
+  if (typeof hitCommCallout !== 'function') return null;
+  if (typeof layerShownAtZoom === 'function' && !layerShownAtZoom('commChangeMinZoom')) return null;
+  const all = aipRadioCallouts();
+  for (let i = all.length - 1; i >= 0; i--) if (hitCommCallout(px, py, all[i]) === true) return all[i];
+  return null;
+}
+// Moves a callout's end to a map point; stored on its leg (see sanitizeAipTail).
+function setAipRadioTail(kind, lat, lng) {
+  const c = aipRadioCallouts().find(x => x.kind === kind);
+  const leg = c && state.legs[c.leg];
+  if (!leg) return false;
+  const v = sanitizeAipTail({ dLat: lat - c.target.lat, dLng: lng - c.target.lng });
+  if (!v) return false;
+  leg[aipRadioTailProp(kind)] = v;
+  return true;
+}
+window.hitAipRadio = hitAipRadio;
+window.setAipRadioTail = setAipRadioTail;
 window.suppressCommChange = suppressCommChange;
 window.unsuppressCommChange = unsuppressCommChange;
 window.normalizeCommChangeSuppressions = normalizeCommChangeSuppressions;

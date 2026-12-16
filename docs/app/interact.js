@@ -4217,7 +4217,7 @@ function setInspectorDragHidden(on) {
 // alerts that are measuring against it, and on a kneeboard the nudge is usually accidental.
 // The waypoint has been locked for a while; the rest were not, which is the same hazard
 // with a smaller target. The page frame is print layout, not the route, so it stays free.
-const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret'];
+const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', 'aip'];
 // A press on any of these may become either a drag or a tap, and which it is is not known
 // until the release. So it opens nothing on the way down: the thing under the finger is
 // selected (that highlight is the feedback a press needs) and the panel waits. On release, a
@@ -6264,6 +6264,16 @@ map.on('mousedown', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
+  // The AIP unit callout (draw.js aipRadioCallouts): drawn from the route, not stored, so it is
+  // not a note -- but its end drags like one ("the mid leg arrow cant be selected or moved").
+  const aipHit = (state.mode !== 'add' && typeof hitAipRadio === 'function') ? hitAipRadio(p.x, p.y) : null;
+  if (aipHit) {
+    downHit = true;
+    drag = { kind: 'aip', key: aipHit.kind, offLat: aipHit.lat - e.latlng.lat, offLng: aipHit.lng - e.latlng.lng };
+    drag.heldMap = holdMapForDrag('aip');
+    draw();
+    return;
+  }
   const note = hitNote(p.x, p.y);
   if (note >= 0) {
     downHit = true;
@@ -6451,6 +6461,11 @@ map.on('mousemove', e => {
     }
     scheduleDraw();   // move silently — but keep an already-open inspector in sync
     if (!document.getElementById('inspector').classList.contains('hidden')) showInspector();
+  } else if (drag.kind === 'aip') {
+    if (!drag.heldMap) return;   // locked route: the map pans instead
+    drag.moved = true;
+    if (typeof setAipRadioTail === 'function') setAipRadioTail(drag.key, e.latlng.lat + drag.offLat, e.latlng.lng + drag.offLng);
+    scheduleDraw();
   } else if (drag.kind === 'note') {
     drag.moved = true;
     const n = state.notes[drag.i];
@@ -6996,8 +7011,9 @@ mapEl.addEventListener('touchstart', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
-  const note = hitNote(p.x, p.y);
-  const activeWpHits = note < 0 ? wpHits : [];
+  const aipHit = (state.mode !== 'add' && typeof hitAipRadio === 'function') ? hitAipRadio(p.x, p.y) : null;
+  const note = aipHit ? -1 : hitNote(p.x, p.y);
+  const activeWpHits = (note < 0 && !aipHit) ? wpHits : [];
   const activeOvHits = note < 0 ? ovAll : [];
   const wpAmbiguous = activeWpHits.length > 1;
   const wp = activeWpHits.length ? activeWpHits[0].index : -1;
@@ -7012,7 +7028,10 @@ mapEl.addEventListener('touchstart', e => {
   const onPage = (!wpAmbiguous && wp < 0 && note < 0 && !lab && !cum && !cumRet && leg < 0 && pageSize)
     ? hitPageFrameEdge(p.x, p.y) : false;
 
-  if (note >= 0) {
+  if (aipHit) {
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag = { kind: 'aip', key: aipHit.kind, offLat: aipHit.lat - ll.lat, offLng: aipHit.lng - ll.lng };
+  } else if (note >= 0) {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     touchDrag = {
       kind: 'note',
@@ -7168,6 +7187,11 @@ mapEl.addEventListener('touchmove', e => {
       const other = state.waypoints[j];
       if (other) { other.lat = wp.lat; other.lng = wp.lng; other.name = wp.name; }
     }
+    scheduleDraw();
+  } else if (touchDrag.kind === 'aip') {
+    if (!touchDrag.heldMap) return;
+    touchDrag.moved = true;
+    if (typeof setAipRadioTail === 'function') setAipRadioTail(touchDrag.key, ll.lat + touchDrag.offLat, ll.lng + touchDrag.offLng);
     scheduleDraw();
   } else if (touchDrag.kind === 'note') {
     touchDrag.moved = true;

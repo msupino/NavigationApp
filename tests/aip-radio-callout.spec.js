@@ -125,3 +125,53 @@ test('drawn: the callout paints on the map without throwing', async ({ page }) =
   const n = await page.evaluate(() => { window.__aipDrawn = 0; draw(); return window.__aipDrawn; });
   expect(n).toBe(1);
 });
+
+// Asked: "the mid leg arrow cant be selected or moved, from llbs for example". Its end (the text)
+// drags like any frequency callout's; where it was put is kept on the leg, in the saved route and
+// in an exported file, relative to the point it marks -- so it follows the leg when the route moves.
+async function dragTail(page, kind) {
+  const pts = await page.evaluate((k) => {
+    map.setView([31.37, 34.74], 11, { animate: false }); draw();
+    const c = aipRadioCallouts().find(x => x.kind === k);
+    const g = commCalloutGeom(c);
+    const box = document.getElementById('map').getBoundingClientRect();
+    return { x: box.left + g.textX, y: box.top + g.textY };
+  }, kind);
+  await page.mouse.move(pts.x, pts.y);
+  await page.mouse.down();
+  await page.mouse.move(pts.x + 30, pts.y + 10, { steps: 4 });
+  await page.mouse.move(pts.x + 60, pts.y + 20, { steps: 4 });
+  await page.mouse.up();
+}
+
+test('the Teyman arrow drags, and stays where it was put', async ({ page }) => {
+  await boot(page);
+  const before = await route(page, [LLBS, NASIH]);
+  await dragTail(page, 'dep');
+  const r = await page.evaluate(() => {
+    const c = aipRadioCallouts()[0];
+    const saved = serializeRoute();
+    const tail = JSON.parse(JSON.stringify(state.legs[0].aipTailDep || null));
+    applyRouteData(JSON.parse(JSON.stringify(saved)));
+    const c2 = aipRadioCallouts()[0];
+    return { lat: c.lat, lng: c.lng, tail, savedTail: saved.legs[0].aipTailDep, lat2: c2.lat, lng2: c2.lng };
+  });
+  expect(r.tail).toBeTruthy();
+  expect(Math.abs(r.lng - before[0].lng)).toBeGreaterThan(0.005);
+  expect(r.savedTail).toEqual(r.tail);
+  expect(r.lat2).toBeCloseTo(r.lat, 4);
+  expect(r.lng2).toBeCloseTo(r.lng, 4);
+});
+
+test('the arrival arrow drags on its own; a bad offset in a file is refused', async ({ page }) => {
+  await boot(page);
+  await route(page, [NASIH, LLBS]);
+  await dragTail(page, 'arr');
+  const r = await page.evaluate(() => ({
+    arr: !!state.legs[0].aipTailArr, dep: !!state.legs[0].aipTailDep,
+    bad: validateRoute({ ...serializeRoute(), legs: [{ ...serializeRoute().legs[0], aipTailArr: { dLat: 'x', dLng: 0 } }] }),
+  }));
+  expect(r.arr).toBe(true);
+  expect(r.dep).toBe(false);
+  expect(JSON.stringify(r.bad)).toMatch(/aipTailArr/);
+});
