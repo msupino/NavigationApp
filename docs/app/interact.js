@@ -1023,7 +1023,13 @@ function legLabelCenter(i, which) {
     const b = proj(state.waypoints[i + 1]);
     const legLen = Math.hypot(b.x - a.x, b.y - a.y);
     const sign = which === 'in' ? 1 : -1;
-    perp = sign * legDefaultLabelPerp(legLen);
+    const base = legDefaultLabelPerp(legLen);
+    // Stepped out of the way of an identification point's time, as drawn (draw.js legKiteRpPush).
+    const al = (o.a || 0) * sc;
+    const push = typeof legKiteRpPush === 'function'
+      ? legKiteRpPush(i, f.mx + f.dx * al + f.nx * sign * base, f.my + f.dy * al + f.ny * sign * base,
+        f.dx, f.dy, f.nx * sign, f.ny * sign) : 0;
+    perp = sign * (base + push);
   } else {
     perp = (o.p || 0) * sc;
   }

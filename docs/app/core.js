@@ -487,8 +487,8 @@ NavAid.tuningDefaults = {
   commChangeNameHaloWidthPx: { value: 0, min: 0, max: 12, step: 0.5, label: 'Comm-change name halo width (px)' },
   commChangeFreqHaloWidthPx: { value: 0, min: 0, max: 14, step: 0.5, label: 'Comm-change freq halo width (px)' },
 
-  reportTimeClearStepPx: { value: 3, min: 1, max: 20, step: 1, label: 'Identification-point time: step when pushed off a leg arrow (px)' },
-  reportTimeClearMaxPx: { value: 260, min: 0, max: 600, step: 10, label: 'Identification-point time: furthest push off a leg arrow (px)' },
+  reportTimeClearStepPx: { value: 3, min: 1, max: 20, step: 1, label: 'Leg arrow: step when pushed off an identification-point time (px)' },
+  reportTimeClearMaxPx: { value: 260, min: 0, max: 600, step: 10, label: 'Leg arrow: furthest push off an identification-point time (px; 0 = off)' },
   noteFontPx: { value: 12, min: 4, max: 40, step: 1, label: 'Note text size (px)' },
   notePadXPx: { value: 8, min: 0, max: 40, step: 1, label: 'Note horizontal padding (px)' },
   notePadYPx: { value: 6, min: 0, max: 40, step: 1, label: 'Note vertical padding (px)' },
