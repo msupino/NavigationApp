@@ -6284,7 +6284,6 @@ map.on('mousedown', e => {
   const vfHit = (state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
   if (vfHit) {
     downHit = true;
-    const wp0 = state.waypoints[vfHit.i];
     const g0 = vorFixGeom(vfHit);
     const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
     drag = { kind: 'vorfix', i: vfHit.i, offLat: ll0.lat - e.latlng.lat, offLng: ll0.lng - e.latlng.lng };
