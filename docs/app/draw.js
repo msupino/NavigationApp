@@ -6125,12 +6125,30 @@ function vorFixOn() {
   if (typeof tune === 'function' && tune('featureVorFixLines') === false) return false;
   try { return localStorage.getItem(VOR_FIX_KEY) !== '0'; } catch (e) { return true; }
 }
-function vorFixStation(i) {
-  const wp = state.waypoints[i];
+// An identification point (a leg's oval, note.rp) has the same arrow: "add vor option to leg
+// identification point, like a waypoint has". Its own station is note.vorRef, else its leg's.
+// An arrow entry names its owner: l.i (a route waypoint) or l.ni (state.notes index).
+function vorFixOwner(l) {
+  return l && Number.isInteger(l.ni) ? (state.notes || [])[l.ni] : state.waypoints[l.i];
+}
+// Where the arrow points: the waypoint, or the identification point's spot on its leg.
+function vorFixAnchor(l) {
+  const o = vorFixOwner(l);
+  if (!o) return null;
+  if (Number.isInteger(l.ni)) {
+    const g = typeof reportPointGeom === 'function' ? reportPointGeom(o) : null;
+    return g ? { lat: g.lat, lng: g.lng } : null;
+  }
+  return Number.isFinite(o.lat) && Number.isFinite(o.lng) ? { lat: o.lat, lng: o.lng } : null;
+}
+function vorFixStation(i, ni) {
+  const isRp = Number.isInteger(ni);
+  const wp = isRp ? (state.notes || [])[ni] : state.waypoints[i];
   if (!wp || typeof vorByIdent !== 'function') return null;
   if (typeof wp.vorRef === 'string') return wp.vorRef ? vorByIdent(wp.vorRef) : null;
   const legs = state.legs || [];
-  const legRef = (legs[i - 1] && legs[i - 1].vorRef) || (legs[i] && legs[i].vorRef);
+  const legRef = isRp ? (legs[wp.rp.leg] && legs[wp.rp.leg].vorRef)
+    : ((legs[i - 1] && legs[i - 1].vorRef) || (legs[i] && legs[i].vorRef));
   if (legRef) return vorByIdent(legRef);
   return typeof activeVor === 'function' ? activeVor() : null;
 }
@@ -6145,18 +6163,28 @@ function vorFixLines() {
   const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints : [];
   if (!wps.length || !vorFixOn() || typeof vorRadialDme !== 'function') return [];
   const out = [];
+  const add = (key, owner, at) => {
+    if (!owner || !at || owner.vorFixHide) return;     // switched off in its inspector
+    const v = vorFixStation(key.i, key.ni);
+    if (!v) return;
+    const rd = vorRadialDme(v, at.lat, at.lng);
+    if (!rd || Number(rd.dme) < tune('vorFixMinDmeNm')) return;   // on the station itself
+    const freq = typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(v) : (v.freq || '');
+    out.push({ ...key, ident: v.ident, freq: freq || '', radial: v.dmeOnly ? '' : rd.radial,
+      dme: 'D-' + Math.round(Number(rd.dme)), vor: { lat: v.lat, lng: v.lng },
+      tail: sanitizeVorTail(owner.vorTail) });
+  };
   for (let i = 0; i < wps.length; i++) {
     const wp = wps[i];
     if (!wp || !Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) continue;
-    if (wp.vorFixHide) continue;                    // switched off in its inspector
-    const v = vorFixStation(i);
-    if (!v) continue;
-    const rd = vorRadialDme(v, wp.lat, wp.lng);
-    if (!rd || Number(rd.dme) < tune('vorFixMinDmeNm')) continue;   // on the station itself
-    const freq = typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(v) : (v.freq || '');
-    out.push({ i, ident: v.ident, freq: freq || '', radial: v.dmeOnly ? '' : rd.radial,
-      dme: 'D-' + Math.round(Number(rd.dme)), vor: { lat: v.lat, lng: v.lng },
-      tail: sanitizeVorTail(wp.vorTail) });
+    add({ i }, wp, wp);
+  }
+  const notes = Array.isArray(state.notes) ? state.notes : [];
+  for (let ni = 0; ni < notes.length; ni++) {
+    const n = notes[ni];
+    if (!n || !n.rp) continue;
+    if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) continue;
+    add({ i: null, ni }, n, vorFixAnchor({ ni }));
   }
   return out;
 }
@@ -6190,8 +6218,22 @@ function vorFixTextRun(_l, sc) {
   const slot = vorFixSlot(vorFixFontPx(sc));
   return slot.side + 2 * slot.gap + slot.rad + vorFixArrowLen(slot, sc);
 }
+// How far from the owner's centre the arrowhead stops, along (ux, uy): past the waypoint's disc,
+// or past the identification point's oval -- an ellipse turned with the oval.
+function vorFixStopPx(l, ux, uy) {
+  const gap = Math.max(0, tune('vorFixTipGapPx'));
+  if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + gap;
+  const n = state.notes[l.ni];
+  const at = vorFixAnchor(l);
+  if (at) { n.lat = at.lat; n.lng = at.lng; }
+  const r = noteRect(l.ni);
+  const a = Math.max(1, r.w / 2), b = Math.max(1, r.h / 2);
+  const phi = Math.atan2(uy, ux) - (noteDrawAngle(n) || 0);
+  const re = 1 / Math.sqrt((Math.cos(phi) / a) ** 2 + (Math.sin(phi) / b) ** 2);
+  return re + tune('noteStrokeWidthPx') / 2 + gap;
+}
 function vorFixGeom(l) {
-  const wp = state.waypoints[l.i];
+  const wp = vorFixAnchor(l);
   if (!wp) return null;
   const c = proj(wp);
   const sc = typeof symbolZoomScale === 'function' ? symbolZoomScale() : 1;
@@ -6202,14 +6244,16 @@ function vorFixGeom(l) {
     const v = proj(l.vor);
     const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
     // Long enough for its three labels side by side, never shorter than the tuned length.
-    const L = Math.max(tune('vorFixLineLenPx') * sc, vorFixTextRun(l, sc) + waypointGeom(l.i).r + 4);
+    const L = Math.max(tune('vorFixLineLenPx') * sc,
+      vorFixTextRun(l, sc) + vorFixStopPx(l, (v.x - c.x) / d, (v.y - c.y) / d) + 4);
     tail = { x: c.x + (v.x - c.x) / d * L, y: c.y + (v.y - c.y) / d * L };
   }
   const len = Math.hypot(tail.x - c.x, tail.y - c.y);
-  // The arrowhead stops a little short of the disc (vorFixTipGapPx), not on its edge.
-  const r = waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + Math.max(0, tune('vorFixTipGapPx'));
-  if (len < r + 8) return null;
+  if (len < 1) return null;
   const ux = (tail.x - c.x) / len, uy = (tail.y - c.y) / len;
+  // The arrowhead stops a little short of the disc or oval (vorFixTipGapPx), not on its edge.
+  const r = vorFixStopPx(l, ux, uy);
+  if (len < r + 8) return null;
   const tip = { x: c.x + ux * r, y: c.y + uy * r };
   // Text runs tail -> tip when that reads left to right, else tip -> tail.
   let ang = Math.atan2(-uy, -ux);
@@ -6227,7 +6271,7 @@ function drawVorFixLines() {
   for (const l of lines) {
     const g = vorFixGeom(l);
     if (!g) continue;
-    const sel = !!dragging && dragging.i === l.i;
+    const sel = !!dragging && dragging.i === l.i && (dragging.ni ?? null) === (l.ni ?? null);
     octx.save();
     octx.strokeStyle = sel ? tune('selectedColor') : ink;
     octx.fillStyle = sel ? tune('selectedColor') : ink;
@@ -6303,12 +6347,14 @@ function hitVorFix(px, py) {
   }
   return null;
 }
-function setVorFixTail(i, lat, lng) {
-  const wp = state.waypoints[i];
-  if (!wp) return false;
-  const v = sanitizeVorTail({ dLat: lat - wp.lat, dLng: lng - wp.lng });
+// i: a route waypoint; ni (optional): an identification point's state.notes index instead.
+function setVorFixTail(i, lat, lng, ni) {
+  const key = Number.isInteger(ni) ? { ni } : { i };
+  const owner = vorFixOwner(key), at = vorFixAnchor(key);
+  if (!owner || !at) return false;
+  const v = sanitizeVorTail({ dLat: lat - at.lat, dLng: lng - at.lng });
   if (!v) return false;
-  wp.vorTail = v;
+  owner.vorTail = v;
   return true;
 }
 window.hitVorFix = hitVorFix;

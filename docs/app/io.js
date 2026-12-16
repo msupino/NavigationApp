@@ -741,6 +741,19 @@ function validateRoute(d) {
           typeof n.size !== 'number') {
         errs.push(p + '.size: expected number, got ' + _vKind(n.size));
       }
+      // An identification point's radial/DME arrow: as on a waypoint (see waypoints above).
+      if (Object.prototype.hasOwnProperty.call(n, 'vorTail')) {
+        const t = n.vorTail;
+        if (!t || typeof t !== 'object' || !Number.isFinite(t.dLat) || !Number.isFinite(t.dLng)) {
+          errs.push(p + '.vorTail: expected {dLat, dLng} numbers');
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(n, 'vorFixHide') && n.vorFixHide !== 1) {
+        errs.push(p + '.vorFixHide: expected 1, got ' + JSON.stringify(n.vorFixHide));
+      }
+      if (Object.prototype.hasOwnProperty.call(n, 'vorRef') && (typeof n.vorRef !== 'string' || n.vorRef.length > 8)) {
+        errs.push(p + '.vorRef: expected an ident of at most 8 characters');
+      }
     }
   }
   if (wpsOk && legsOk) {
@@ -1258,6 +1271,9 @@ function serializeRoute() {
       ...(Number.isFinite(n.size) && n.size !== 1 ? { size: n.size } : {}),
       ...(Number.isFinite(n.rot) && n.rot ? { rot: n.rot } : {}),   // the note's own angle; 0 is the default and is omitted
       ...(n.rp && Number.isInteger(n.rp.leg) ? { rp: { leg: n.rp.leg, t: r5(n.rp.t) } } : {}),
+      ...(n.rp && sanitizeVorTail(n.vorTail) ? { vorTail: sanitizeVorTail(n.vorTail) } : {}),
+      ...(n.rp && n.vorFixHide ? { vorFixHide: 1 } : {}),
+      ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
     })),
   };
   if (commChangeSuppressions.length) data.commChangeSuppressions = commChangeSuppressions;
@@ -3353,6 +3369,9 @@ function applyRouteData(d) {
     ...(Number.isFinite(n.rot) && n.rot ? { rot: n.rot } : {}),
     ...(n.rp && Number.isInteger(n.rp.leg)
       ? { rp: { leg: n.rp.leg, t: Number.isFinite(n.rp.t) ? n.rp.t : 0.5 } } : {}),
+    ...(n.rp && sanitizeVorTail(n.vorTail) ? { vorTail: sanitizeVorTail(n.vorTail) } : {}),
+    ...(n.rp && n.vorFixHide ? { vorFixHide: 1 } : {}),
+    ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);
   state.wind = storedWind(d);
@@ -8386,6 +8405,9 @@ function restoreRoute() {
     ...(Number.isFinite(n.rot) && n.rot ? { rot: n.rot } : {}),
     ...(n.rp && Number.isInteger(n.rp.leg)
       ? { rp: { leg: n.rp.leg, t: Number.isFinite(n.rp.t) ? n.rp.t : 0.5 } } : {}),
+    ...(n.rp && sanitizeVorTail(n.vorTail) ? { vorTail: sanitizeVorTail(n.vorTail) } : {}),
+    ...(n.rp && n.vorFixHide ? { vorFixHide: 1 } : {}),
+    ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);
   state.wind = storedWind(d);
