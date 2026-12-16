@@ -1,7 +1,6 @@
 // @ts-check
-// Reported from the phone: opening a long section in the Menu made the whole sheet scroll, so
-// reaching another section meant scrolling through all of the open one's rows. The open section's
-// body now scrolls inside the sheet instead, keeping every section head in place.
+// Phone Menu sheet: an open section shows every row; the sheet (not the section) scrolls, and
+// opening a section brings its head to the top of the sheet.
 const { test, expect } = require('./_setup');
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 900 } });
@@ -24,7 +23,10 @@ async function tallestSection(page) {
   });
 }
 
-test('an open section scrolls inside the sheet; the sheet itself does not', async ({ page }) => {
+test('an open section shows all its rows (no inner scroll); the sheet scrolls it to the top', async ({ page }) => {
+  // Asked: "expanding a menu should show all it's items, not scroll to see them". The earlier
+  // inner scroll area (a capped body) also let flex shrink its rows, so a slider ran under its
+  // label in the phone sheet ("check sliders in mobile mode").
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => typeof NavAid !== 'undefined' && NavAid.deckSheetOpen);
   await page.locator('.deck-btn-menu').click();
@@ -33,36 +35,40 @@ test('an open section scrolls inside the sheet; the sheet itself does not', asyn
   const sec = await tallestSection(page);
   expect(sec).toBeTruthy();
   await page.locator(`#deck-sheet .tb-section[data-sec="${sec}"] .tb-section-head`).click();
-  // The pilot pulls the sheet up to read a long section; cap engages once there is room for the
-  // heads plus the body. Raise it to the tall detent and let the clamp recompute.
   await page.evaluate(() => {
     const s = document.getElementById('deck-sheet');
     s.style.transition = 'none';
     s.style.height = Math.round(window.innerHeight * 0.92) + 'px';
     if (typeof window.reclampToolbarSections === 'function') window.reclampToolbarSections();
   });
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(400);
 
   const r = await page.evaluate((s) => {
     const body = document.querySelector(`#deck-sheet .tb-section[data-sec="${s}"] .tb-section-body`);
     const sheetBody = document.querySelector('#deck-sheet .deck-sheet-body');
     const head = document.querySelector(`#deck-sheet .tb-section[data-sec="${s}"] .tb-section-head`);
+    // No row overlaps the next one: each row's top is at or below the previous row's bottom.
+    const rows = [...body.children].filter(e => e.offsetParent && e.getBoundingClientRect().height > 0);
+    let overlaps = 0;
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i].getBoundingClientRect().top < rows[i - 1].getBoundingClientRect().bottom - 1) overlaps++;
+    }
     return {
-      overflowY: getComputedStyle(body).overflowY,
-      headSticky: getComputedStyle(head).position,
       capped: !!body.style.maxHeight,
-      clientH: body.clientHeight,
-      scrollH: body.scrollHeight,
-      sheetClient: sheetBody.clientHeight,
+      overflowY: getComputedStyle(body).overflowY,
+      clientH: body.clientHeight, scrollH: body.scrollHeight,
+      headTop: Math.round(head.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top),
+      sheetScrolled: sheetBody.scrollTop > 0 || head.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top < 4,
+      overlaps,
+      headSticky: getComputedStyle(head).position,
     };
   }, sec);
 
-  // The open body is a bounded scroll area of its own: capped, scrollable inside, and never longer
-  // than the sheet -- so it can't push the other sections far down. Its head is sticky.
-  expect(r.capped).toBe(true);
-  expect(r.overflowY).toBe('auto');
-  expect(r.scrollH).toBeGreaterThan(r.clientH + 1);           // more to scroll inside it
-  expect(r.clientH).toBeLessThan(r.sheetClient);              // bounded within the sheet
+  expect(r.capped).toBe(false);
+  expect(r.overflowY).not.toBe('auto');
+  expect(r.scrollH).toBeLessThanOrEqual(r.clientH + 1);       // every row shown, nothing to scroll inside
+  expect(r.overlaps).toBe(0);
+  expect(r.headTop).toBeLessThan(4);                           // the opened section starts at the top
   expect(r.headSticky).toBe('sticky');
 });
 

@@ -616,6 +616,19 @@ function validateRoute(d) {
       if (Object.prototype.hasOwnProperty.call(w, 'hotspot') && typeof w.hotspot !== 'boolean') {
         errs.push(p + '.hotspot: expected boolean, got ' + _vKind(w.hotspot));
       }
+      // The radial/DME arrow: where its end was dragged, and the waypoint's own station.
+      if (Object.prototype.hasOwnProperty.call(w, 'vorTail')) {
+        const t = w.vorTail;
+        if (!t || typeof t !== 'object' || !Number.isFinite(t.dLat) || !Number.isFinite(t.dLng)) {
+          errs.push(p + '.vorTail: expected {dLat, dLng} numbers');
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(w, 'vorFixHide') && w.vorFixHide !== 1) {
+        errs.push(p + '.vorFixHide: expected 1, got ' + JSON.stringify(w.vorFixHide));
+      }
+      if (Object.prototype.hasOwnProperty.call(w, 'vorRef') && (typeof w.vorRef !== 'string' || w.vorRef.length > 8)) {
+        errs.push(p + '.vorRef: expected an ident of at most 8 characters');
+      }
     }
   }
   if (legsOk) {
@@ -1202,6 +1215,9 @@ function serializeRoute() {
       // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
       ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
       ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
+    ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
+    ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
+    ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
     })),
     legs: state.legs.map(l => ({
       inboundAltitude: encodeRouteAltitude(l.inboundAltitude),
@@ -3293,6 +3309,9 @@ function applyRouteData(d) {
     // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
     ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
+    ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
+    ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
+    ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
   }));
   // Use the blob's `legArrowSize` if present (forward-compat — current
   // serializeRoute() doesn't emit it). Otherwise fall back to the current
@@ -8316,6 +8335,9 @@ function restoreRoute() {
     // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
     ...(w.timerReset === 1 || w.timerReset === 0 ? { timerReset: w.timerReset } : {}),
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
+    ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
+    ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
+    ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
   }));
   // Normalise inLabel/outLabel offsets to a zoom-12 reference so they
   // scale proportionally with zoom. Legacy blobs lack `_m` and hold raw
