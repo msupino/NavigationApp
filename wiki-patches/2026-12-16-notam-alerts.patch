@@ -1,0 +1,64 @@
+From e6adb26311eca77327ed45d948608e58a037fd73 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 10:00:07 +0000
+Subject: [PATCH] Toolbar: notify new NOTAMs on the route with the app closed
+ (Settings, app only)
+
+---
+ LocalStorage-Schema-he.md | 1 +
+ LocalStorage-Schema.md    | 1 +
+ Toolbar-he.md             | 1 +
+ Toolbar.md                | 1 +
+ 4 files changed, 4 insertions(+)
+
+diff --git a/LocalStorage-Schema-he.md b/LocalStorage-Schema-he.md
+index 4bef25b..da0618f 100644
+--- a/LocalStorage-Schema-he.md
++++ b/LocalStorage-Schema-he.md
+@@ -53,6 +53,7 @@
+ - <span dir="ltr"><code>navaid.showSigmet</code></span>, <span dir="ltr"><code>navaid.showAdc</code></span> — שכבת ה-SIGMET במפה וסוג התרשים "תרשים שדה". מסונכרנים עם
+   שאר מפתחות <span dir="ltr"><code>navaid.show*</code></span>.
+ - <span dir="ltr"><code>navaid.notamSeen</code></span> — מזהי NOTAM שכבר הוצגו במכשיר הזה, עם זמן ההצגה הראשונה, כדי שהרשימה תוכל לסמן מה **חדש**. מסומן בסגירת החלון; רשומות ישנות מ-<span dir="ltr"><code>notamSeenDays</code></span> (90 יום) נמחקות. מקומי למכשיר: מתעד מה הטייס הזה קרא.
++- <span dir="ltr"><code>navaid.notamAlerts</code></span> — <span dir="ltr"><code>'1'</code></span> כשההגדרה **הודעה על NOTAM חדש במסלול שלי** פעילה (באפליקציה המותקנת). מקומי למכשיר: דורש אישור הודעות בטלפון הזה.
+ - <span dir="ltr"><code>navaid.routeLibraryFilter</code></span> — איזה חלק מספריית המסלולים מוצג (<span dir="ltr"><code>all</code></span> / <span dir="ltr"><code>route</code></span> / <span dir="ltr"><code>gps</code></span>).
+   בחירת תצוגה שנעשתה במכשיר הזה תוך חיפוש, לא הגדרה ששווה להעביר למכשיר אחר.
+ - <span dir="ltr"><code>navaid.selected</code></span>, <span dir="ltr"><code>navaid.fpOpen</code></span>, <span dir="ltr"><code>navaid.openChartModal</code></span> — מצב session זמני. כך גם
+diff --git a/LocalStorage-Schema.md b/LocalStorage-Schema.md
+index f04b536..5bb2884 100644
+--- a/LocalStorage-Schema.md
++++ b/LocalStorage-Schema.md
+@@ -72,6 +72,7 @@ human-readable map; the complete enforceable registry is
+ - `navaid.showSigmet`, `navaid.showAdc` — the SIGMET map layer and the aerodrome-chart plate type.
+   Synced with the other `navaid.show*` keys.
+ - `navaid.notamSeen` — NOTAM ids this device has already been shown, with the time each was first seen, so the list can badge what is **new**. Marked on closing the sheet; entries older than `notamSeenDays` (90) are dropped. Device-local: it records what this pilot has read.
++- `navaid.notamAlerts` — `'1'` when **Settings → Notify me of new NOTAMs on my route** is on (installed app). Device-local: it needs this phone's permission to notify.
+ - `navaid.routeLibraryFilter` — which half of the saved-route library is on screen
+   (`all` / `route` / `gps`). A view choice made on this device while looking for something,
+   not a setting worth carrying to another.
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 1e28d29..9b6318b 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -131,6 +131,7 @@
+ | **יחידת לחץ** | **inHg** או **hPa**. הרצועה בטיסה מציגה בה את ה-QNH (<span dir="ltr">`29.91″` / `1013 hPa`</span>); שורות METAR ושדות שומרות את שתי הסקאלות, הנבחרת ראשונה; לחץ התא בפרטי ה-GPS הולך אחריה. מסונכרנת עם שאר הגדרות הטייס (<span dir="ltr"><code>navaid.pressureUnit</code></span>; ברירת מחדל ב-gist: <span dir="ltr"><code>defaultPressureUnit</code></span>, inHg). |
+ | **גובה לפי** | **GPS** (מתוקן למחוון, כמו קודם) או **ברומטר + QNH** — חיישן הלחץ של הטלפון עם ה-QNH שהאפליקציה כבר מביאה, החישוב של מד הגובה עצמו <span dir="ltr">`145366 × (1 − (p / QNH)^0.19)`</span> רגל. הגובה בטיסה והתראות הגובה הולכים אחריו. בלי קריאה עדכנית (5 שנ׳) או QNH — חוזר ל-GPS. לא לתא מופעל לחץ. מקומי למכשיר (<span dir="ltr"><code>navaid.altSource</code></span>; ב-gist: <span dir="ltr"><code>defaultAltSource</code></span>, gps). |
+ | **הקלטה אוטומטית עם מיקום** | מסומן כברירת מחדל: הצגת המיקום מקליטה גם את הטיסה, והקלטה קצרה מכדי להיות טיסה אינה נשמרת — ראו [הקלטת מסלול GPS](GPS-Track-Recording-he#הקלטה-אוטומטית-עם-מיקום). |
++| **הודעה על NOTAM חדש במסלול שלי** | *(אפליקציית iPhone ו-Android; כבוי כברירת מחדל)* גם כשהאפליקציה סגורה: הודעה כש-NOTAM חדש נוגע במסלול הטעון — חוצה אותו, או בשדה ההמראה או היעד. הטלפון בודק בערך כל 30 דקות, כשהוא מאפשר (לפעמים מאוחר יותר); כמה חדשים מגיעים בהודעה אחת, כל אחד פעם אחת בלבד, ו-NOTAM שהאפליקציה כבר הציגה לא מוכרז. ההפעלה מבקשת לאשר הודעות. בדפדפן — מעומעם, עם הסיבה. מקומי למכשיר (<span dir="ltr"><code>navaid.notamAlerts</code></span>). Gist: <span dir="ltr"><code>featureNotamAlerts</code></span>. |
+ | **חלונית בזמן הצגת מיקום** | כבוי כברירת מחדל: מאפשר לנגיעה לפתוח את החלונית בזמן שהמיקום מוצג — ראו [החלונית למידע נוסף](Inspector-he). |
+ | **פתיחת החלונית אחרי הוספת נקודה** | כבוי כברירת מחדל: הוספת נקודת ציון (נגיעה במצב הוספה, נקודה שהוכנסה בקטע, או **הוסף למסלול**) משאירה את החלונית סגורה ואת המפה פנויה; הנקודה החדשה מסומנת, ונגיעה בה פותחת את החלונית שלה. הפעילו כדי שהחלונית תיפתח מיד. נשמר במכשיר הזה בלבד. |
+ | **הצג את הסיור** | מנגן שוב את סיור המפה, ואחריו את סיור הטיסה (כשהמיקום כבוי, כפתוריו מוצגים לאורך הסיור). |
+diff --git a/Toolbar.md b/Toolbar.md
+index 1df4a9e..b6ca402 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -137,6 +137,7 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ | **Pressure unit** | **inHg** or **hPa**. The in-flight strip shows the QNH in it (`29.91″` / `1013 hPa`); METAR and airfield lines keep both scales with the chosen one first; the cabin pressure in the GPS details follows it. Syncs with the other pilot settings (`navaid.pressureUnit`; gist default `defaultPressureUnit`, `inHg`). |
+ | **Altitude from** | **GPS** (corrected to indicated, as before) or **Barometer + QNH** — the phone's pressure sensor with the QNH the app already fetches, the altimeter's own sum `145366 × (1 − (p / QNH)^0.19)` ft. The in-flight altitude and the altitude alerts follow it. Without a fresh reading (5 s) or a QNH it falls back to GPS. Not for a pressurised cabin. Device-local (`navaid.altSource`; gist `defaultAltSource`, `gps`). |
+ | **Record automatically with location** | On by default: showing your location also records the flight, and a recording too short to be a flight is not kept — see [GPS Track Recording](GPS-Track-Recording#recording-automatically-with-location). |
++| **Notify me of new NOTAMs on my route** | *(iPhone and Android app; off by default)* With the app closed, a notification when a new NOTAM touches the loaded route: crossing it, or at its departure or destination field. The phone checks about every 30 minutes, when it allows (it may wait longer); several new ones come as one notification, each only once, and NOTAMs the app already showed you are never announced. Turning it on asks to allow notifications. Dimmed, with its reason, in a browser. Device-local (`navaid.notamAlerts`). Gist: `featureNotamAlerts`. |
+ | **Panel while showing position** | Off by default: lets a tap open the inspector while your position is on the map — see [Inspector](Inspector). |
+ | **Open the panel after adding a point** | Off by default: adding a waypoint (a tap in add mode, a point inserted on a leg, or **Add to route**) leaves the panel closed and the chart clear; the new point is selected, so a tap on it opens its panel. Switch it on to have the panel open straight away. Remembered on this device only. |
+ | **Show the tour** | Plays the map tour again, then the in-flight tour (with Location off, its buttons are shown for the tour). |
+-- 
+2.43.0
+
