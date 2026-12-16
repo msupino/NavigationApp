@@ -965,7 +965,11 @@
   let lastPublicSharing = String(followMeSharing()) + followMePublicOn();
   setInterval(() => {
     const now = String(followMeSharing()) + followMePublicOn();
-    if (now !== lastPublicSharing) {
+    // A share started and ended between two ticks reads the same as before, so the state alone
+    // misses it: a pilots layer still running with nothing allowing it is a change too.
+    const P = window.NavAid && NavAid.publicPilots;
+    const orphan = !!(P && P.running() && !P.allowed());
+    if (now !== lastPublicSharing || orphan) {
       lastPublicSharing = now;
       if (typeof window.refreshPublicPilotsFeature === 'function') window.refreshPublicPilotsFeature();
     }
