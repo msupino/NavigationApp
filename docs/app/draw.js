@@ -6900,6 +6900,12 @@ function drawNotes() {
 
     let lineH = tune('noteLineHeightPx') * noteScale(n);
     let fontPx = tune('noteFontPx') * noteScale(n);
+    // Identification point (CAAI drawing): the underlined planned time sits BESIDE the oval, on
+    // its right -- not inside it ("time of leg indicator should be to the right of the ellipse").
+    // Only the pilot's own label, if any, is written in the oval.
+    const rpTime = n.rp ? (r.lines[0] || '') : '';
+    const rpTimePx = n.rp ? Math.min(fontPx, r.h * 0.6) : 0;
+    if (n.rp) r.lines = r.lines.slice(1);
     // Fixed-size ovals (identification points): shrink the text to fit the box
     // instead of growing the box. Fit the widest line into the ellipse's usable
     // width and all lines into its usable height.
@@ -6908,7 +6914,7 @@ function drawNotes() {
       let widest = 1;
       for (const l of r.lines) widest = Math.max(widest, octx.measureText(l || ' ').width);
       const fitW = (r.w * 0.72) / widest;                       // ellipse narrows → 0.72
-      const fitH = (r.h * 0.78) / (r.lines.length * lineH);
+      const fitH = (r.h * 0.78) / (Math.max(1, r.lines.length) * lineH);
       const k = Math.min(1, fitW, fitH);
       fontPx *= k; lineH *= k;
     }
@@ -6942,18 +6948,21 @@ function drawNotes() {
     for (let j = 0; j < r.lines.length; j++) {
       const ly = y0 + lineH / 2 + j * lineH;
       octx.fillText(r.lines[j], -(r.arrowHead || 0) / 2, ly);
-      // CAAI: the planned time on an identification point is underlined. It is
-      // the first line of a report-point oval.
-      if (n.rp && j === 0 && r.lines[j]) {
-        const tw = octx.measureText(r.lines[j]).width;
-        const uy = ly + lineH * 0.42;
-        octx.strokeStyle = tune('inkColor');
-        octx.lineWidth = Math.max(1, tune('noteStrokeWidthPx'));
-        octx.beginPath();
-        octx.moveTo(-tw / 2, uy);
-        octx.lineTo(tw / 2, uy);
-        octx.stroke();
-      }
+    }
+    // CAAI: the planned time on an identification point is underlined, to the right of the oval.
+    if (rpTime) {
+      octx.font = `bold ${rpTimePx}px sans-serif`;
+      octx.textAlign = 'left';
+      const tx = r.w / 2 + rpTimePx * 0.4;
+      octx.fillText(rpTime, tx, 0);
+      const tw = octx.measureText(rpTime).width;
+      const uy = rpTimePx * 0.6;
+      octx.strokeStyle = tune('inkColor');
+      octx.lineWidth = Math.max(1, tune('noteStrokeWidthPx'));
+      octx.beginPath();
+      octx.moveTo(tx, uy);
+      octx.lineTo(tx + tw, uy);
+      octx.stroke();
     }
     octx.restore();
     octx.textAlign = 'left';

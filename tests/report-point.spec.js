@@ -362,3 +362,35 @@ test('report point survives a save → load round-trip', async ({ page }) => {
   expect(r.t).toBeCloseTo(0.25, 2);
   expect(r.text).toBe('PT');
 });
+
+// Asked, with the CAAI drawing: "time of leg indicator should be to the right of the ellipse, not
+// inside". The oval stays empty (a label, if any, inside); the underlined time sits beside it,
+// on its right.
+test('the planned time is drawn to the right of the oval, not inside it', async ({ page }) => {
+  await boot(page);
+  await oneLeg(page);
+  const r = await page.evaluate(() => {
+    addReportPointToLeg(0);
+    const i = state.notes.findIndex(n => n && n.rp);
+    const t = reportPointTime(state.notes[i]);
+    const seen = [];
+    const orig = octx.fillText;
+    octx.fillText = function (txt, x, y) {
+      if (txt === t) {
+        const m = octx.getTransform(), dpr = m.a ? Math.hypot(m.a, m.b) : 1;
+        seen.push({ x: (m.a * x + m.c * y + m.e) / dpr, y: (m.b * x + m.d * y + m.f) / dpr, align: octx.textAlign });
+      }
+      return orig.apply(this, arguments);
+    };
+    try { draw(); } finally { octx.fillText = orig; }
+    const rect = noteRect(i);
+    return { seen, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2, halfW: rect.w / 2, ang: noteDrawAngle(state.notes[i]) };
+  });
+  expect(r.seen.length).toBe(1);
+  const s = r.seen[0];
+  // In the oval's own frame (turned across the track), the text starts past its right edge.
+  const dx = s.x - r.cx, dy = s.y - r.cy;
+  const along = dx * Math.cos(r.ang) + dy * Math.sin(r.ang);
+  expect(along).toBeGreaterThan(r.halfW);
+  expect(s.align).toBe('left');
+});
