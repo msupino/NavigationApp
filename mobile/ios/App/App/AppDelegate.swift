@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import CapacitorBackgroundRunner
 import Foundation
 import Darwin
 import CoreFoundation
@@ -851,6 +852,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Older iPads cannot use the web Screen Wake Lock API. Keep the chart visible
         // while NavAid is active; SceneDelegate gives the user's Auto-Lock back when it is not.
         application.isIdleTimerDisabled = true
+        // NOTAM alerts with the app closed (#3225): the runner's task is registered before
+        // launch ends, as BGTaskScheduler requires (mobile/shell/runners/notam-alerts.js).
+        BackgroundRunnerPlugin.registerBackgroundTask()
+        BackgroundRunnerPlugin.handleApplicationDidFinishLaunching(launchOptions: launchOptions)
         return true
     }
 }

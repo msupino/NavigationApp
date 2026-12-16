@@ -1125,6 +1125,11 @@
         <label class="navtoggle" data-i18n-title="tbAutoRecordTitle">
           <input type="checkbox" id="auto-record-cb" checked> <span data-i18n="tbAutoRecord"></span>
         </label>
+        <!-- A notification for new NOTAMs on the loaded route with the app closed (#3225,
+             app/notam-alerts.js). Installed app only: dimmed in a browser, with the reason. -->
+        <label class="navtoggle">
+          <input type="checkbox" id="notam-alerts-cb"> <span data-i18n="tbNotamAlerts"></span>
+        </label>
         <!-- What a tap does while the position shows: behaviour, not something the map draws. -->
         <label class="navtoggle" data-i18n-title="tbInspectorTrackingTitle">
           <input type="checkbox" id="insp-tracking-cb"> <span data-i18n="tbInspectorTracking"></span>
@@ -1585,6 +1590,8 @@
         'app/wear.js' + v,
         'app/speech-input.js' + v,
         'app/notam-badge.js' + v,
+        // New NOTAMs on the route as a notification with the app closed (a background runner).
+        'app/notam-alerts.js' + v,
         'app/geo-import.js' + v,
         'app/file-open.js' + v,
         'app/clipboard.js' + v,
