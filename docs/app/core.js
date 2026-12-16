@@ -1285,6 +1285,7 @@ NavAid.tuningDefaults = {
   defaultShowCumTime: { value: true, type: 'bool', label: 'Default: show cumulative time' },
   defaultShowDrift: { value: true, type: 'bool', label: 'Default: show drift lines' },
   defaultShowCommChange: { value: true, type: 'bool', label: 'Default: show comm-change rings' },
+  featureAipRadio: { value: true, type: 'bool', label: 'Feature: the ATC unit the AIP names for the climb-out at fields without a tower, as a callout (Map menu switch)' },
   // Speaking the alerts is opt-in per device (navaid.voiceAlerts is deliberately not
   // synced), but the shipped default belongs here like every other toggle's: without an
   // entry tune() returns 0, so applyDefaultVisibility could only ever push this OFF and
@@ -1516,7 +1517,7 @@ NavAid.tuningGroups = [
     'defaultViewZoom', 'defaultViewLat', 'defaultViewLng'] },
   { name: 'Export', keys: ['exportBgColor', 'fpTableBorderWidthPx', 'fpTableGridWidthPx'] },
   { name: 'Global palette', keys: ['inkColor', 'selectedColor', 'labelFillColor', 'kiteTextColor', 'legKiteHaloColor', 'kiteNoteAlpha'] },
-  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureSpeechInput', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
+  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureAipRadio', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureSpeechInput', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
 ];
 // Padding pair + maxZoom for a fitBounds call, from the tuning registry. Every "frame the
 // map on X" call goes through this instead of carrying its own literals.
@@ -3733,6 +3734,10 @@ window.S = Object.assign({
   tbForceSnapTitle: 'Always snap clicks to the nearest airfield or nav-waypoint (otherwise: 18 px radius)',
   tbShowCommChange: 'Show/add freq changes',
   tbShowCommChangeTitle: 'Mark CVFR reporting points where pilots must change ATC frequency',
+  tbAipRadio: 'Departure and arrival ATC unit (AIP)',
+  tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout on the first leg, or at the field where the call is made before takeoff. Shown with the freq changes.',
+  aipRadioBefore: 'before takeoff',
+  aipRadioDescent: 'descent',
   legendTitle: 'Legend',
   legendAirfield: 'Airfield',
   legendAirfieldMilitary: 'Military airfield',
@@ -4589,6 +4594,8 @@ var commChangeMap = null;   // null = not loaded yet (or last fetch failed —
                             // `{commChange, callSigns, from, to, note, ...}`.
 var commChangeCallSigns = {}; // Frequency catalog keyed by call-sign id
                               // (the route graph's `callSigns` dictionary).
+var commAipRadio = {};        // Fields without a tower whose AIP names the ATC unit for the
+                              // climb-out / descent (the graph's `aipRadio`; aipRadioCallouts).
 var legAltitudeMap = null; // null = not loaded yet (or last fetch failed —
                                 // retry on next call); {} or populated =
                                 // the route graph's segments keyed as

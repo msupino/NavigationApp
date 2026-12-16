@@ -1,0 +1,78 @@
+From 704d3d67678b0281cf43b1983265d97772cbb8ac Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 12:21:51 +0000
+Subject: [PATCH] Frequency changes: the ATC unit the AIP names at fields
+ without a tower
+
+---
+ Frequency-Changes-he.md | 21 +++++++++++++++++++++
+ Frequency-Changes.md    | 21 +++++++++++++++++++++
+ 2 files changed, 42 insertions(+)
+
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index 58129d0..f40bf74 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -64,6 +64,27 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+   כמה תחנות וללא רמז תואם הבחירה של האפליקציה היא ניחוש, והיא מוצגת ולא מוסתרת.
+ - **[נקודת החזרה](Route-and-Legs-he#נקודת-חזרה)** — ממשיכים בתדר שבו הגעתם, ולכן לא נזרעת שם קריאה וגם אי אפשר להוסיף אחת: **הוסף שינוי תדר** מעומעם עם ההסבר, ומקש <span dir="ltr"><code>Z</code></span> אינו עושה דבר.
+ 
++## יחידת בקרה בשדות ללא מגדל (פמ"ת)
++
++בשדה ללא מגדל, הפמ"ת קובע עם איזו יחידת בקרה מטפסים אחרי ההמראה, ואף אחת מהן אינה נקודת דיווח CVFR. מסלול **שמתחיל** באחד מהשדות האלה מקבל את אותה קריאת ברק, עם התחנה והתדר:
++
++| שדה | יחידה | איפה הקריאה |
++|---|---|---|
++| <span dir="ltr">LLBS</span> תימן | קדם 134.70 | אמצע הקטע הראשון (אחרי ההמראה). בהגעה: אמצע הקטע האחרון, **הנמכה** |
++| <span dir="ltr">LLMZ</span> מצדה | חגב דרומי 121.15 | בשדה, **לפני המראה** |
++| <span dir="ltr">LLEY</span> עין יהב | חגב דרומי 121.15 | אמצע הקטע הראשון (אחרי ההמראה) |
++| <span dir="ltr">LLKS</span> קרית שמונה | פלוטו מזרח 123.85 | בשדה, **לפני המראה** |
++| <span dir="ltr">LLFK</span> פיק | פלוטו מזרח 123.85 | בשדה, **לפני המראה** |
++| <span dir="ltr">LLES</span> עין שמר | פלוטו מערב 118.40 | בשדה, **לפני המראה** |
++| <span dir="ltr">LLBO</span> הבונים | פלוטו מערב 118.40 | אמצע הקטע הראשון (אחרי ההמראה) |
++
++- כשהפמ"ת דורש לקרוא לפני ההמראה, הקריאה מצביעה על השדה ואומרת זאת. היא יושבת בצד השני מקריאת התדר של השדה עצמו.
++- נקודת ציון במרחק עד 1.5 ק"מ מהשדה נחשבת לשדה, בכל שם.
++- מגידו וראשון לציון אינם ברשימה, כי היחידה שם תלויה בכיוון היציאה.
++- הקריאה עוקבת אחרי המסלול כשעורכים אותו. היא אינה פתק: אי אפשר לגרור או למחוק אותה.
++- היא מוצגת עם **הצג/הוסף שינויי תדר**. כדי לכבות אותה: **תרשים ← יחידת בקרה ביציאה ובהגעה (פמ"ת)**. מסונכרנת עם שאר ההגדרות (<span dir="ltr"><code>navaid.aipRadio</code></span>). Gist: <span dir="ltr"><code>featureAipRadio</code></span>.
++- הנתונים נמצאים ב-<span dir="ltr"><code>aipRadio</code></span> בקובץ <span dir="ltr"><code>cvfr-route-graph.json</code></span>, מתוך תרשים הפמ"ת של כל שדה.
++
+ ## אינספקטור
+ 
+ בחרו קריאת תדר כדי לערוך אותה באינספקטור.
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 321be32..f148d50 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -68,6 +68,27 @@ A callout marks a radio call you actually make, so two cases stay silent:
+   app's pick is a guess, and it is shown rather than hidden.
+ - **The [turning point](Route-and-Legs#turning-point)** — you leave on the frequency you arrived on, so none is seeded and none can be added there: **Add frequency change** is dimmed with that reason on it, and `Z` does nothing.
+ 
++## ATC unit at fields without a tower (AIP)
++
++At a field without a tower, the AIP names the ATC unit you climb out with, and none of them is a CVFR reporting point. A route that **starts** at one of these fields gets the same lightning callout, with the station and its frequency:
++
++| Field | Unit | Where the callout sits |
++|---|---|---|
++| LLBS Teyman | Kedem 134.70 | Middle of the first leg (after takeoff). Arriving: middle of the last leg, **descent** |
++| LLMZ Masada | Hagav South 121.15 | At the field, **before takeoff** |
++| LLEY Ein Yahav | Hagav South 121.15 | Middle of the first leg (after takeoff) |
++| LLKS Kiryat Shmona | Pluto East 123.85 | At the field, **before takeoff** |
++| LLFK Fiq | Pluto East 123.85 | At the field, **before takeoff** |
++| LLES Ein Shemer | Pluto West 118.40 | At the field, **before takeoff** |
++| LLBO Habonim | Pluto West 118.40 | Middle of the first leg (after takeoff) |
++
++- Where the AIP wants the call before takeoff, the callout points at the field and says so. It sits on the other side from the field's own frequency callout.
++- A waypoint within 1.5 km of the field counts as the field, whatever it is called.
++- Megiddo and Rishon LeZion are not listed, because their unit depends on the way out.
++- The callout follows the route as you edit it. It is not a note: it cannot be dragged or deleted.
++- It shows with **Show/add freq changes**. To turn it off, use **Chart → Departure and arrival ATC unit (AIP)**. Synced with the other settings (`navaid.aipRadio`). Gist: `featureAipRadio`.
++- The data lives in `aipRadio` in `cvfr-route-graph.json`, read from each field's AIP chart.
++
+ ## Inspector
+ 
+ Select a frequency callout to edit it in the inspector.
+-- 
+2.43.0
+

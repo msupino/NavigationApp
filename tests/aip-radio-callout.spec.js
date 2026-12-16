@@ -1,0 +1,127 @@
+// @ts-check
+// The radio unit the AIP names at fields without a tower: Teyman's climb-out is with "Kedem",
+// Masada's with "Hagav South" (called before takeoff), Kiryat Shmona's with "Pluto East"... A
+// route that STARTS at one of them gets a frequency callout -- the same lightning-bolt arrow as
+// the CVFR reporting points' -- on its first leg (or, where the AIP wants the call before
+// takeoff, at the field); one that ENDS at a field whose AIP names the unit for the descent gets
+// one on its last leg. Data: cvfr-route-graph.json `aipRadio`, read from each field's AIP chart.
+const { test, expect } = require('./_setup');
+const fs = require('fs');
+const path = require('path');
+
+const GRAPH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs/data/cvfr-route-graph.json'), 'utf8'));
+const LLBS = { name: 'LLBS', lat: 31.28694, lng: 34.72278 };
+const LLMZ = { name: 'LLMZ', lat: 31.32917, lng: 35.38833 };
+const LLHZ = { name: 'LLHZ', lat: 32.17944, lng: 34.83444 };
+const NASIH = { name: 'NASIH', lat: 31.45, lng: 34.75 };
+
+async function boot(page, opts = {}) {
+  await page.addInitScript((o) => {
+    try {
+      if (sessionStorage.getItem('__aip') !== '1') {
+        localStorage.removeItem('navaid.aipRadio');
+        if (o.off) localStorage.setItem('navaid.aipRadio', '0');
+        sessionStorage.setItem('__aip', '1');
+      }
+    } catch (e) { /* */ }
+    if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
+  }, opts);
+  await page.goto(`?lang=${opts.lang || 'en'}&nogist`);
+  await page.waitForFunction(() => typeof state !== 'undefined' && typeof window.aipRadioCallouts === 'function');
+  await page.evaluate(() => loadCommChange());
+  await page.waitForFunction(() => window.commChangeMap && Object.keys(window.commChangeMap).length > 0);
+  await page.evaluate(() => { window.showCommChange = true; });
+}
+const route = (page, wps) => page.evaluate((w) => {
+  state.waypoints = w.map(p => ({ ...p })); syncLegs();
+  return aipRadioCallouts();
+}, wps);
+
+test('the data: every field names a call sign the dictionary has, and says when', () => {
+  const t = GRAPH.aipRadio;
+  expect(Object.keys(t).sort()).toEqual(['LLBO', 'LLBS', 'LLES', 'LLEY', 'LLFK', 'LLKS', 'LLMZ']);
+  for (const [icao, f] of Object.entries(t)) {
+    expect(Number.isFinite(f.lat) && Number.isFinite(f.lng), icao).toBe(true);
+    expect(GRAPH.callSigns[f.departure.callSign], icao).toBeTruthy();
+    expect(['before', 'after'], icao).toContain(f.departure.when);
+    if (f.arrival) expect(GRAPH.callSigns[f.arrival.callSign], icao).toBeTruthy();
+    expect(f.source, icao).toMatch(/AIP/);
+  }
+  expect(t.LLBS.departure).toMatchObject({ callSign: 'KEDEM', when: 'after' });
+  expect(t.LLBS.arrival).toMatchObject({ callSign: 'KEDEM' });
+  expect(t.LLMZ.departure).toMatchObject({ callSign: 'HAGAV_SOUTH', when: 'before' });
+});
+
+test('leaving Teyman: Kedem 134.70 on the middle of the first leg', async ({ page }) => {
+  await boot(page);
+  const c = await route(page, [LLBS, NASIH, LLHZ]);
+  expect(c).toHaveLength(1);
+  expect(c[0]).toMatchObject({ field: 'LLBS', kind: 'dep', freq: '134.70' });
+  expect(c[0].freqName.toUpperCase()).toContain('KEDEM');
+  expect(c[0].target.lat).toBeCloseTo((LLBS.lat + NASIH.lat) / 2, 5);
+  expect(c[0].target.lng).toBeCloseTo((LLBS.lng + NASIH.lng) / 2, 5);
+});
+
+test('arriving at Teyman: Kedem on the middle of the last leg, for the descent', async ({ page }) => {
+  await boot(page);
+  const c = await route(page, [LLHZ, NASIH, LLBS]);
+  expect(c).toHaveLength(1);
+  expect(c[0]).toMatchObject({ field: 'LLBS', kind: 'arr', freq: '134.70' });
+  expect(c[0].target.lat).toBeCloseTo((NASIH.lat + LLBS.lat) / 2, 5);
+});
+
+test('Masada wants the call before takeoff: the arrow points at the field and says so', async ({ page }) => {
+  await boot(page);
+  const c = await route(page, [LLMZ, NASIH]);
+  expect(c).toHaveLength(1);
+  expect(c[0]).toMatchObject({ field: 'LLMZ', kind: 'dep', when: 'before', freq: '121.15' });
+  expect(c[0].target.lat).toBeCloseTo(LLMZ.lat, 5);
+  expect(c[0].freqName).toMatch(/before/i);
+});
+
+test('a field found by its position, whatever the waypoint is called', async ({ page }) => {
+  await boot(page);
+  const c = await route(page, [{ ...LLBS, name: 'Teyman' }, NASIH]);
+  expect(c.map(x => x.field)).toEqual(['LLBS']);
+});
+
+test('a towered field, a one-point route, the setting off, the gist off: nothing', async ({ page }) => {
+  await boot(page);
+  expect(await route(page, [LLHZ, NASIH])).toHaveLength(0);
+  expect(await route(page, [LLBS])).toHaveLength(0);
+  await page.evaluate(() => { window.showCommChange = false; });
+  expect(await route(page, [LLBS, NASIH])).toHaveLength(0);
+});
+
+test('the Map menu switch: on by default, remembered off', async ({ page }) => {
+  await boot(page);
+  const cb = page.locator('#aip-radio-cb');
+  await expect(cb).toHaveCount(1);
+  expect(await cb.evaluate(el => el.checked)).toBe(true);
+  await cb.evaluate(el => { el.checked = false; el.dispatchEvent(new Event('change')); });
+  expect(await page.evaluate(() => localStorage.getItem('navaid.aipRadio'))).toBe('0');
+  expect(await route(page, [LLBS, NASIH])).toHaveLength(0);
+  expect(await page.evaluate(() => [S.tbAipRadio, S.tbAipRadioTitle].every(Boolean))).toBe(true);
+});
+
+test('the gist removes the switch and the callouts', async ({ page }) => {
+  await boot(page, { tune: { featureAipRadio: false } });
+  await expect(page.locator('#aip-radio-cb').locator('xpath=ancestor::label[1]')).toBeHidden();
+  expect(await route(page, [LLBS, NASIH])).toHaveLength(0);
+});
+
+test('in Hebrew the station is named in Hebrew', async ({ page }) => {
+  await boot(page, { lang: 'he' });
+  const c = await route(page, [LLMZ, NASIH]);
+  expect(c[0].freqName).toMatch(/[֐-׿]/);
+});
+
+test('drawn: the callout paints on the map without throwing', async ({ page }) => {
+  await boot(page);
+  await page.evaluate((w) => {
+    state.waypoints = w.map(p => ({ ...p })); syncLegs();
+    map.setView([31.37, 34.74], 11);
+  }, [LLBS, NASIH]);
+  const n = await page.evaluate(() => { window.__aipDrawn = 0; draw(); return window.__aipDrawn; });
+  expect(n).toBe(1);
+});

@@ -902,6 +902,7 @@ function reloadLayerDatasets() {
   navWP = null;
   commChangeMap = null;
   commChangeCallSigns = {};
+  commAipRadio = {};
   legAltitudeMap = null;
   areas = null;
   // routeTemplates is a single shared list filtered per layer at render time —
@@ -12139,6 +12140,28 @@ try {
   if (stored !== null) window.showCommChange = stored === '1';
 } catch (e) { /* storage unavailable */ }
 document.getElementById('commchange-cb').checked = showCommChange;
+// The AIP's climb-out unit at fields without a tower (draw.js aipRadioCallouts): on unless the
+// pilot turned it off; drawn only with the freq changes, so dimmed (never hidden) while they are
+// off. The gist's featureAipRadio removes it.
+function refreshAipRadioControl() {
+  const cb = document.getElementById('aip-radio-cb');
+  if (!cb) return;
+  const label = cb.closest('label');
+  let on = true;
+  try { on = localStorage.getItem('navaid.aipRadio') !== '0'; } catch (e) { /* storage unavailable */ }
+  cb.checked = on;
+  cb.disabled = !showCommChange;
+  if (label) {
+    label.hidden = typeof tune === 'function' && tune('featureAipRadio') === false;
+    label.classList.toggle('navtoggle-disabled', !showCommChange);
+  }
+}
+window.refreshAipRadioControl = refreshAipRadioControl;
+refreshAipRadioControl();
+document.getElementById('aip-radio-cb').onchange = e => {
+  try { localStorage.setItem('navaid.aipRadio', e.target.checked ? '1' : '0'); } catch (err) { /* storage unavailable */ }
+  draw();
+};
 document.getElementById('commchange-cb').onchange = async e => {
   window.showCommChange = e.target.checked;
   try { localStorage.setItem(COMMCHANGE_KEY, showCommChange ? '1' : '0'); }
@@ -12157,6 +12180,7 @@ document.getElementById('commchange-cb').onchange = async e => {
       showInspector();
     }
   }
+  if (typeof refreshAipRadioControl === 'function') refreshAipRadioControl();
   draw();
   if (state.selected && (changed || state.selected.type === 'wp')) showInspector();
 };

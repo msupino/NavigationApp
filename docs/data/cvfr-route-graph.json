@@ -371,6 +371,83 @@
       "source": "radio-frequencies PDF 2026-06-06"
     }
   },
+  "_aipRadioNote": "Fields without a tower whose AIP chart names the ATC unit for the climb-out (and, at LLBS, the descent). departure.when: before = call before takeoff; after = after takeoff. Megiddo and Rishon LeZion depend on the way out and are not listed. App: draw.js aipRadioCallouts.",
+  "aipRadio": {
+    "LLBS": {
+      "lat": 31.28694,
+      "lng": 34.72278,
+      "departure": {
+        "callSign": "KEDEM",
+        "when": "after",
+        "note": "15 ד (1)-(3): no flight to/from the field without two-way radio with Kedem tower; every climb after takeoff and every descent before landing with \"Kedem\" and per its instructions. Rwy 14: crosswind at most 1000 ft, change to Kedem tower."
+      },
+      "arrival": {
+        "callSign": "KEDEM",
+        "note": "15 ד (3): every descent before landing with \"Kedem\"."
+      },
+      "source": "CAAI domestic AIP (פמ\"ת פנים ארצי), field chart, section 13 / 15-21"
+    },
+    "LLMZ": {
+      "lat": 31.32917,
+      "lng": 35.38833,
+      "departure": {
+        "callSign": "HAGAV_SOUTH",
+        "when": "before",
+        "note": "13 ד (1),(3): before takeoff contact \"Hagav South\" to coordinate leaving the field, joining the route, QNH and squawk; immediately after takeoff contact it again; no contact -> circuit and land."
+      },
+      "source": "CAAI domestic AIP (פמ\"ת פנים ארצי), field chart, section 13 / 15-21"
+    },
+    "LLEY": {
+      "lat": 30.62167,
+      "lng": 35.20306,
+      "departure": {
+        "callSign": "HAGAV_SOUTH",
+        "when": "after",
+        "note": "21 א: immediately after takeoff contact \"Hagav South\" to coordinate joining the route; no contact -> circuit and land. No climb above 3000 ft QNH without approval."
+      },
+      "source": "CAAI domestic AIP (פמ\"ת פנים ארצי), field chart, section 13 / 15-21"
+    },
+    "LLKS": {
+      "lat": 33.21417,
+      "lng": 35.59417,
+      "departure": {
+        "callSign": "PLUTO_EAST",
+        "when": "before",
+        "note": "18 א: before takeoff call \"Pluto East\" for initial altitude and approval in principle (no contact: via the field operator)."
+      },
+      "source": "CAAI domestic AIP (פמ\"ת פנים ארצי), field chart, section 13 / 15-21"
+    },
+    "LLFK": {
+      "lat": 32.78528,
+      "lng": 35.71722,
+      "departure": {
+        "callSign": "PLUTO_EAST",
+        "when": "before",
+        "note": "21 ב: leaving the circuit, contact \"Pluto East\" before takeoff for takeoff time and destination; climb within the field area to 3000 ft with it."
+      },
+      "source": "CAAI domestic AIP (פמ\"ת פנים ארצי), field chart, section 13 / 15-21"
+    },
+    "LLES": {
+      "lat": 32.44139,
+      "lng": 35.00333,
+      "departure": {
+        "callSign": "PLUTO_WEST",
+        "when": "before",
+        "note": "18: the pilot obtains \"Pluto West\" approval before takeoff."
+      },
+      "source": "CAAI domestic AIP (פמ\"ת פנים ארצי), field chart, section 13 / 15-21"
+    },
+    "LLBO": {
+      "lat": 32.65,
+      "lng": 34.93278,
+      "departure": {
+        "callSign": "PLUTO_WEST",
+        "when": "after",
+        "note": "21 א: after takeoff joining the route with \"Pluto West\" approval; no leaving the field area or climbing above 1500 ft QNH without it."
+      },
+      "source": "CAAI domestic AIP (פמ\"ת פנים ארצי), field chart, section 13 / 15-21"
+    }
+  },
   "nodes": {
     "AAKKO": {
       "code": "AAKKO",

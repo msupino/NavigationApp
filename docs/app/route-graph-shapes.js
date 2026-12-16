@@ -132,6 +132,8 @@
     // Always present, even empty: heli and lsa list no comm-change points at all, and their
     // loaders still read the dictionary.
     out.callSigns = graph.callSigns || {};
+    // The ATC unit each field's AIP names for the climb-out (draw.js aipRadioCallouts).
+    out.aipRadio = graph.aipRadio || {};
     out.points = points;
     return out;
   }
