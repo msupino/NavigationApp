@@ -6272,7 +6272,7 @@ function drawVorFixLines() {
       octx.rotate(g.ang);
       octx.textBaseline = where === 'above' ? 'bottom' : where === 'below' ? 'top' : 'middle';
       octx.lineWidth = Math.max(2, g.fontPx / 4);
-      octx.strokeStyle = 'rgba(255,255,255,0.85)';
+      octx.strokeStyle = tune('vorFixHaloColor');
       octx.strokeText(txt, 0, dy);
       octx.fillText(txt, 0, dy);
       octx.restore();
