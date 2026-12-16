@@ -6165,11 +6165,9 @@ function vorFixFontPx(sc) {
   const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
   return Math.max(6, tune('vorFixFontPx') * sc * k);
 }
-// The break in the line: ONE fixed width for every arrow ("the breaking line should be a static
-// size, to have space for the VOR name/freq and D-XXX, something to match all"), measured from
-// the widest labels there can be -- a three-letter ident over a 888.88 frequency, a 888 radial
-// and D-888 -- so every arrow on the chart has the same break, whatever it says. The radial sits
-// in its middle, the station on the tail side, D- on the arrowhead side.
+// The labels' columns, ONE fixed size for every arrow ("a static size ... something to match all"),
+// measured from the widest labels there can be -- a three-letter ident over a 888.88 frequency, a
+// 888 radial and D-888 -- so every arrow on the chart lines up, whatever it says.
 function vorFixSlot(fontPx) {
   octx.save();
   octx.font = `bold ${fontPx}px sans-serif`;
@@ -6180,11 +6178,14 @@ function vorFixSlot(fontPx) {
   const gap = fontPx * 0.6;
   return { side, rad, gap, half: rad / 2 + gap + side + gap };
 }
+// Along the arrow from its far end (the CAAI drawing): the station column, a gap, the radial, a
+// gap, then the arrow itself. vorFixArrowStart is where the arrow's line begins.
+function vorFixArrowStart(slot) { return slot.side + 2 * slot.gap + slot.rad; }
 function vorFixTextRun(_l, sc) {
   const fontPx = vorFixFontPx(sc);
-  // The break, plus a visible stretch of line on each side of it and room for the arrowhead.
-  const stub = fontPx * 1.5;
-  return 2 * (vorFixSlot(fontPx).half + stub) + tune('vorFixArrowPx') * Math.max(1, sc);
+  const slot = vorFixSlot(fontPx);
+  // The labels, then an arrow long enough to carry D-888 above it, with its head.
+  return vorFixArrowStart(slot) + slot.side + fontPx * 2 + tune('vorFixArrowPx') * Math.max(1, sc);
 }
 function vorFixGeom(l) {
   const wp = state.waypoints[l.i];
@@ -6229,16 +6230,15 @@ function drawVorFixLines() {
     octx.fillStyle = sel ? tune('selectedColor') : ink;
     octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
     octx.lineCap = 'round';
-    // The line is broken at its middle, one fixed width (vorFixSlot) holding all the labels.
+    // The CAAI drawing ("Distance should be above a line, the extended line of the right is not
+    // like the standard"): the only long line is the arrow, from past the radial to the disc.
+    // Nothing is drawn beyond the station at the far end; dragged longer, the arrow grows.
     const slot = vorFixSlot(g.fontPx);
-    const radHalf = slot.half;
-    const mid = g.len / 2;
+    const s0 = vorFixArrowStart(slot);
     const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
     octx.beginPath();
-    const a1 = pt(mid - radHalf), a2 = pt(mid + radHalf);
-    octx.moveTo(g.tail.x, g.tail.y);
-    octx.lineTo(a1.x, a1.y);
-    octx.moveTo(a2.x, a2.y);
+    const a1 = pt(Math.min(s0, g.len));
+    octx.moveTo(a1.x, a1.y);
     octx.lineTo(g.tip.x, g.tip.y);
     octx.stroke();
     // Arrowhead at the disc, pointing in.
@@ -6250,18 +6250,16 @@ function drawVorFixLines() {
     octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
     octx.closePath();
     octx.fill();
-    // Labels along the line, end to end from the tail: IDENT over FREQ (the line is the
-    // fraction bar), the radial, then D- nearest the arrow. `s` is px from the tail.
+    // Labels from the far end: IDENT over FREQ with their own short bar, the radial on its own,
+    // then D- above the arrow's middle. `s` is px from the far end.
     const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
     octx.font = `bold ${g.fontPx}px sans-serif`;
     octx.textAlign = 'center';
     const tw = (t) => t ? octx.measureText(t).width : 0;
     const headW = Math.max(tw(l.ident), tw(l.freq));
-    // Inside the break, centred on the middle however long the line is drawn or dragged: the
-    // radial at the centre, the station and D- each centred in their own side of the slot.
-    const sideC = slot.rad / 2 + slot.gap + slot.side / 2;
-    const sHead = g.len / 2 - sideC;
-    const sDme = g.len / 2 + sideC;
+    const sHead = slot.side / 2;
+    const sRad = slot.side + slot.gap + slot.rad / 2;
+    const sDme = (Math.min(s0, g.len) + g.len) / 2;
     // above: over the line; below: under it; on: centred in the line's break.
     const put = (txt, s, where) => {
       if (!txt) return;
@@ -6286,7 +6284,7 @@ function drawVorFixLines() {
       octx.lineTo(b2.x, b2.y);
       octx.stroke();
     }
-    put(l.radial, g.len / 2, 'on');
+    put(l.radial, sRad, 'on');
     put(l.dme, sDme, 'above');
     octx.restore();
   }

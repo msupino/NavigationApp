@@ -1,0 +1,72 @@
+From b6305c1b11590fbced8d3137f0333572cbf3bf66 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 17:02:39 +0000
+Subject: [PATCH] VOR and Radial/DME: arrow drawn to the CAAI standard (station
+ at the far end, D- above the arrow)
+
+---
+ VOR-and-Radial-DME-he.md | 10 +++++-----
+ VOR-and-Radial-DME.md    | 10 +++++-----
+ 2 files changed, 10 insertions(+), 10 deletions(-)
+
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index 32e4f94..88bb9ba 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -66,11 +66,11 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ כש-VOR מוגדר, כל נקודת ציון במסלול מקבלת חץ כפי שתקן התרשימים של רת"א מציג אותו. החץ מגיע מכיוון התחנה ונעצר מעט לפני העיגול של נקודת הציון. לאורכו, מהקצה הרחוק:
+ 
+-- שם התחנה מעל התדר שלה (<span dir="ltr"><code>NAT</code></span> מעל <span dir="ltr"><code>112.40</code></span>);
+-- הרדיאל, מגנטי (<span dir="ltr"><code>042</code></span>);
+-- <span dir="ltr"><code>D-</code></span> והמרחק במייל ימי, מעוגל (<span dir="ltr"><code>D-12</code></span>).
++- שם התחנה מעל התדר שלה, עם קו קצר ביניהם (<span dir="ltr"><code>NAT</code></span> מעל <span dir="ltr"><code>112.40</code></span>);
++- הרדיאל, מגנטי (<span dir="ltr"><code>042</code></span>), לבדו;
++- החץ עצמו, ומעליו <span dir="ltr"><code>D-</code></span> והמרחק במייל ימי, מעוגל (<span dir="ltr"><code>D-12</code></span>).
+ 
+-שלושתם יושבים יחד ברווח באמצע הקו, והרדיאל במרכזו. הרווח באותו רוחב בכל החצים, לפי התוויות הארוכות ביותר האפשריות, ונשאר באמצע בכל אורך של החץ.
++אחרי התחנה לא מצויר דבר. עמודות התחנה והרדיאל באותו רוחב בכל החצים, כך שהחצים מיושרים.
+ 
+ באיזו תחנה כל נקודה משתמשת:
+ 
+@@ -78,7 +78,7 @@ ROP R-118° / 46.2 NM  ⚠
+ - אחרת, VOR שנבחר לקטע שמגיע אליה או יוצא ממנה.
+ - אחרת, **VOR 1**.
+ 
+-גררו את הקצה הרחוק כדי להזיז את החץ הצידה; התוויות נשארות באמצע. המתג **חץ רדיאל/DME על המפה** באינספקטור של נקודה מכבה את החץ שלה בלבד (נשמר עם המסלול; מעומעם כשמתג התרשים מכבה את כולם). המיקום נשמר עם המסלול וזז עם הנקודה. **מראה ← גודל טקסט VOR** קובע את גודל התוויות. תחנת DME בלבד מציגה מרחק בלי רדיאל, ונקודה שיושבת על התחנה עצמה (פחות מ-0.5 מייל) לא מקבלת חץ.
++גררו את הקצה הרחוק כדי להזיז את החץ הצידה: התחנה והרדיאל זזים איתו, והחץ שמתחת ל-<span dir="ltr"><code>D-</code></span> מתארך. המתג **חץ רדיאל/DME על המפה** באינספקטור של נקודה מכבה את החץ שלה בלבד (נשמר עם המסלול; מעומעם כשמתג התרשים מכבה את כולם). המיקום נשמר עם המסלול וזז עם הנקודה. **מראה ← גודל טקסט VOR** קובע את גודל התוויות. תחנת DME בלבד מציגה מרחק בלי רדיאל, ונקודה שיושבת על התחנה עצמה (פחות מ-0.5 מייל) לא מקבלת חץ.
+ 
+ כדי לכבות: **תרשים ← רדיאל/DME בנקודות הציון** (פועל כברירת מחדל, מסונכרן עם שאר ההגדרות). Gist: <span dir="ltr"><code>featureVorFixLines</code></span>.
+ 
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 6103525..3afac19 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -60,11 +60,11 @@ It is the **current** VOR: the chosen reference while the point is within 200 NM
+ 
+ With a reference VOR set, every route waypoint gets an arrow drawn the way the CAAI chart standard shows it. The arrow comes in from the station's direction and stops a little short of the waypoint's circle. Along it, from the far end:
+ 
+-- the station's ident over its frequency (`NAT` over `112.40`);
+-- the radial, magnetic (`042`);
+-- `D-` and the distance in NM, rounded (`D-12`).
++- the station's ident over its frequency, with a short bar between them (`NAT` over `112.40`);
++- the radial, magnetic (`042`), on its own;
++- the arrow itself, with `D-` and the distance in NM, rounded (`D-12`), written above it.
+ 
+-All three sit together in a break at the middle of the line, the radial at its centre. The break is the same width on every arrow, sized for the longest labels there can be, and stays in the middle however long the arrow is drawn.
++Nothing is drawn past the station. The station and radial columns are the same width on every arrow, so the arrows line up.
+ 
+ Which station each waypoint uses:
+ 
+@@ -72,7 +72,7 @@ Which station each waypoint uses:
+ - Otherwise, a per-leg VOR on the leg arriving at it or leaving it.
+ - Otherwise, **VOR 1**.
+ 
+-Drag the far end to move the arrow out of the way; the labels stay in the middle. The waypoint inspector's **Radial/DME arrow on the map** switch turns one waypoint's arrow off (saved with the route; dimmed while the Chart switch has them all off). Where you put it is saved with the route and moves with the waypoint. **Display → VOR text size** sets the size of the labels. A DME-only station shows the distance without a radial, and a waypoint on the station itself (closer than 0.5 NM) gets no arrow.
++Drag the far end to move the arrow out of the way: the station and radial move with it, and the arrow under `D-` grows. The waypoint inspector's **Radial/DME arrow on the map** switch turns one waypoint's arrow off (saved with the route; dimmed while the Chart switch has them all off). Where you put it is saved with the route and moves with the waypoint. **Display → VOR text size** sets the size of the labels. A DME-only station shows the distance without a radial, and a waypoint on the station itself (closer than 0.5 NM) gets no arrow.
+ 
+ To turn the arrows off: **Chart → Radial/DME at waypoints** (on by default, synced with your other settings). Gist: `featureVorFixLines`, with the sizes under `vorFixLineLenPx`, `vorFixFontPx`, `vorFixLineWidthPx`, `vorFixArrowPx` and `vorFixTipGapPx` (the gap between the arrowhead and the circle, 6 px).
+ 
+-- 
+2.43.0
+
