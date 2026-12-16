@@ -119,6 +119,19 @@ final class ChartLayerTests: XCTestCase {
         XCTAssertNil(RouteState.parse(#"{"v":2,"pts":[]}"#))
         XCTAssertNil(RouteState.parse("garbage"))
     }
+
+    // The phone sends the map's look (the gist's watch* tunables); anything missing, unreadable or
+    // out of range keeps the watch's default.
+    func testRouteCarriesItsStyle() {
+        let st = RouteState.parse(##"{"v":1,"style":{"routeColor":"#ff8800","routeWidthPx":8,"waypointRadiusPx":10,"chartDim":0.5},"pts":[]}"##)?.style
+        XCTAssertEqual(st?.routeColor, 0xFF8800)
+        XCTAssertEqual(st?.routeWidthPx, 8)
+        XCTAssertEqual(st?.waypointRadiusPx, 10)
+        XCTAssertEqual(st?.chartDim, 0.5)
+        XCTAssertEqual(st?.waypointColor, RouteStyle().waypointColor)
+        XCTAssertEqual(RouteState.parse(#"{"v":1,"pts":[]}"#)?.style, RouteStyle())
+        XCTAssertEqual(RouteState.parse(#"{"v":1,"style":{"routeColor":"green","routeWidthPx":-3,"chartDim":4},"pts":[]}"#)?.style, RouteStyle())
+    }
 }
 
 final class MapProjectionTests: XCTestCase {

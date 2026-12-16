@@ -84,8 +84,33 @@
   }
 
   // layer: the chart the pilot picked (chartShown), for the watch's map.
+  // style: how the watch map draws (the gist's watch* tunables), so changing it needs no watch
+  // build. A value that is not a #rrggbb colour or a number in range goes as its default; a watch
+  // app keeps its own default for anything it cannot read. Sizes are watch screen pixels.
+  const STYLE = {
+    routeColor: ['watchRouteColor', '#00ff00'], routeWidthPx: ['watchRouteWidthPx', 5, 1, 16],
+    waypointColor: ['watchWaypointColor', '#00ff00'], waypointRadiusPx: ['watchWaypointRadiusPx', 6, 2, 20],
+    waypointOutlineColor: ['watchWaypointOutlineColor', '#000000'], waypointOutlinePx: ['watchWaypointOutlinePx', 3, 0, 10],
+    nextWaypointColor: ['watchNextWaypointColor', '#ffffff'], nextWaypointRadiusPx: ['watchNextWaypointRadiusPx', 9, 2, 24],
+    nextRingColor: ['watchNextRingColor', '#00ff00'], ownshipColor: ['watchOwnshipColor', '#0b62d6'],
+    chartDim: ['watchChartDim', 0.25, 0, 0.9],
+  };
+  function routeStyle() {
+    const out = {};
+    for (const k in STYLE) {
+      const [key, def, min, max] = STYLE[k];
+      let v = null;
+      try { v = typeof tune === 'function' ? tune(key) : null; } catch (e) { v = null; }
+      if (typeof def === 'string') {
+        out[k] = (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : def;
+      } else {
+        out[k] = (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max) ? v : def;
+      }
+    }
+    return out;
+  }
   function routeMessage(wps) {
-    return { v: 1, layer: chartShown(),
+    return { v: 1, layer: chartShown(), style: routeStyle(),
       pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) };
   }
 
@@ -163,7 +188,7 @@
     try {
       const wps = (typeof state !== 'undefined' && state.waypoints) || [];
       const route = routeMessage(wps);
-      const rKey = route.layer + JSON.stringify(route.pts);
+      const rKey = route.layer + JSON.stringify(route.style) + JSON.stringify(route.pts);
       if (rKey === lastRouteKey) return;
       if (!(await watchConnected(P, Date.now()))) return;
       if (rKey === lastRouteKey) return;            // sent while the check was out

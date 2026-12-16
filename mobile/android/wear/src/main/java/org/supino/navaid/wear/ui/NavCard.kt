@@ -163,7 +163,7 @@ private fun Arrow(rel: Int?, modifier: Modifier) {
             lineTo(w * 0.1f, h * 0.85f)
             close()
         }
-        drawPath(p, RouteMagenta)
+        drawPath(p, RouteGreen)
         drawPath(p, Halo, style = Stroke(width = 2f))
     }
 }
