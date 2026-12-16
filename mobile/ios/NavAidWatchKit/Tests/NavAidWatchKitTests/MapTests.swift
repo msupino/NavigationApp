@@ -123,7 +123,7 @@ final class ChartLayerTests: XCTestCase {
     // The phone sends the map's look (the gist's watch* tunables); anything missing, unreadable or
     // out of range keeps the watch's default.
     func testRouteCarriesItsStyle() {
-        let st = RouteState.parse(#"{"v":1,"style":{"routeColor":"#ff8800","routeWidthPx":8,"waypointRadiusPx":10,"chartDim":0.5},"pts":[]}"#)?.style
+        let st = RouteState.parse(##"{"v":1,"style":{"routeColor":"#ff8800","routeWidthPx":8,"waypointRadiusPx":10,"chartDim":0.5},"pts":[]}"##)?.style
         XCTAssertEqual(st?.routeColor, 0xFF8800)
         XCTAssertEqual(st?.routeWidthPx, 8)
         XCTAssertEqual(st?.waypointRadiusPx, 10)
