@@ -75,6 +75,8 @@ const expectedIosPlugins = [
   '@capacitor/haptics',
   // ATC-IL radio opens as a top-level page in a native WebView (atc-radio.js).
   '@capacitor/inappbrowser',
+  // NOTAM alerts with the app closed (#3225).
+  '@capacitor/background-runner',
 ];
 if (JSON.stringify(config.ios?.includePlugins) !== JSON.stringify(expectedIosPlugins)) {
   fail('iOS plugin allowlist must exclude Android-only background geolocation');
@@ -120,10 +122,19 @@ if (embedded && !(updater.responseTimeout >= 300)) {
   fail('embedded build needs a long CapacitorUpdater responseTimeout: on iOS it caps the whole update download');
 }
 const spm = fs.readFileSync(path.join(mobileRoot, 'ios/App/CapApp-SPM/Package.swift'), 'utf8');
-for (const plugin of ['CapgoCapacitorUpdater', 'CapacitorNetwork', 'CapacitorFilesystem', 'CapacitorShare']) {
+for (const plugin of ['CapgoCapacitorUpdater', 'CapacitorNetwork', 'CapacitorFilesystem', 'CapacitorShare', 'CapacitorBackgroundRunner']) {
   // An iOS plugin listed in includePlugins but absent from the Swift package is not
   // installed at all: the JavaScript sees no plugin and the feature is quietly dead.
   if (!spm.includes(plugin)) fail(`iOS plugin ${plugin} is not linked in Package.swift`);
+}
+// NOTAM alerts with the app closed (#3225): iOS runs the runner only under a task id it was
+// told about in Info.plist, and the runner file must ship inside the app.
+{
+  const br = config.plugins?.BackgroundRunner;
+  if (!br?.label || !br?.src) fail('BackgroundRunner needs a label and a src');
+  const plist = fs.readFileSync(path.join(mobileRoot, 'ios/App/App/Info.plist'), 'utf8');
+  if (!plist.includes(`<string>${br.label}</string>`)) fail(`Info.plist BGTaskSchedulerPermittedIdentifiers lacks ${br.label}`);
+  if (!fs.existsSync(path.join(mobileRoot, config.webDir, br.src))) fail(`BackgroundRunner src ${br.src} is not in ${config.webDir}/`);
 }
 if (!pkg.devDependencies?.['@capacitor/cli']) fail('missing @capacitor/cli');
 

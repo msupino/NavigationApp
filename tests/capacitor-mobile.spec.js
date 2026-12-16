@@ -93,6 +93,8 @@ test.describe('Capacitor mobile wrapper', () => {
       // The in-app browser: the ATC radio opens atc-il.live as a genuine top-level
       // navigation in the native WebView (not an iframe the site blocks).
       '@capacitor/inappbrowser',
+      // NOTAM alerts with the app closed (notam-alerts.js, shell/runners/notam-alerts.js).
+      '@capacitor/background-runner',
     ]);
     // Its Swift package pins Capacitor 7: iOS has its own plugin of the same name instead.
     expect(config.ios.includePlugins).not.toContain('@capacitor-community/background-geolocation');

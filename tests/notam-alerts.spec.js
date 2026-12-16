@@ -1,0 +1,207 @@
+// @ts-check
+// NOTAM alerts with the app closed (#3225, the local-only version): a background runner (the
+// installed app's @capacitor/background-runner, mobile/shell/runners/notam-alerts.js) wakes when
+// iOS / Android allow (at least every 30 min), downloads the NOTAM feed, and posts one
+// notification for NOTAMs in force that it has not seen before and that touch the pilot's route
+// (crossing it, or at its departure or destination field). The app hands it the route and the
+// NOTAMs already known whenever it runs; opt-in in Settings, off by default.
+const { test, expect } = require('./_setup');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const RUNNER = fs.readFileSync(path.join(__dirname, '..', 'mobile/shell/runners/notam-alerts.js'), 'utf8');
+
+// The runner's world: its event listeners, a key-value store, notifications, fetch.
+function runnerWorld(feed, kv = {}) {
+  const listeners = {};
+  const sent = [];
+  const ctx = {
+    console,
+    Date,
+    JSON, Math, Number, String, Array, Object, Set, Promise, isFinite,
+    addEventListener: (name, fn) => { listeners[name] = fn; },
+    CapacitorKV: {
+      get: (k) => (k in kv ? { value: kv[k] } : null),
+      set: (k, v) => { kv[k] = v; },
+      remove: (k) => { delete kv[k]; },
+    },
+    CapacitorNotifications: { schedule: (list) => { sent.push(...list); } },
+    fetch: async () => ({ ok: true, json: async () => feed, text: async () => JSON.stringify(feed) }),
+  };
+  vm.createContext(ctx);
+  vm.runInContext(RUNNER, ctx);
+  const fire = (name, args) => new Promise((resolve, reject) => listeners[name](resolve, reject, args));
+  return { listeners, sent, kv, fire };
+}
+
+const NOW = Date.now();
+const iso = (ms) => new Date(ms).toISOString();
+// A route LLHZ -> LLIB, roughly north-east.
+const ROUTE = [[32.18, 34.83], [32.98, 35.57]];
+const watch = (over = {}) => ({ on: true, lang: 'en', route: ROUTE, ends: ['LLHZ', 'LLIB'], known: [], ...over });
+const notam = (id, over = {}) => ({ id, icao: 'LLLL', text: 'TEXT ' + id, start: iso(NOW - 3600e3), end: iso(NOW + 3600e3), ...over });
+const onRoute = { type: 'circle', lat: 32.58, lng: 35.2, radiusNm: 2 };          // on the line
+const offRoute = { type: 'circle', lat: 31.0, lng: 34.8, radiusNm: 2 };          // far south
+
+test('a new NOTAM crossing the route is announced once', async () => {
+  const w = runnerWorld({ notams: [notam('A1/26', { geom: onRoute })] });
+  await w.fire('setWatch', watch());
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+  expect(w.sent[0].title).toMatch(/NOTAM/);
+  expect(w.sent[0].body).toContain('A1/26');
+  // iOS refuses a notification without a date, and a zero delay throws: a few seconds ahead.
+  expect(w.sent[0].scheduleAt.getTime()).toBeGreaterThan(Date.now());
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);                     // not again
+});
+
+test('one at the departure or destination field counts; one elsewhere does not', async () => {
+  const w = runnerWorld({ notams: [
+    notam('B1/26', { icao: 'LLIB' }),
+    notam('B2/26', { geom: offRoute }),
+    notam('B3/26', { icao: 'LLER' }),
+  ] });
+  await w.fire('setWatch', watch());
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+  expect(w.sent[0].body).toContain('B1/26');
+  expect(w.sent[0].body).not.toContain('B2/26');
+});
+
+test('NOTAMs the app already knew are not announced, nor ones not in force', async () => {
+  const w = runnerWorld({ notams: [
+    notam('C1/26', { geom: onRoute }),
+    notam('C2/26', { geom: onRoute, start: iso(NOW - 7200e3), end: iso(NOW - 3600e3) }),   // over
+    notam('C3/26', { geom: onRoute, start: iso(NOW + 30 * 3600e3), end: iso(NOW + 40 * 3600e3) }),   // not yet
+  ] });
+  await w.fire('setWatch', watch({ known: ['C1/26'] }));
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(0);
+});
+
+test('several new ones go as one notification with the count', async () => {
+  const w = runnerWorld({ notams: [notam('D1/26', { geom: onRoute }), notam('D2/26', { icao: 'LLHZ' })] });
+  await w.fire('setWatch', watch());
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+  expect(w.sent[0].title).toMatch(/2/);
+});
+
+test('switched off, or no route: nothing is fetched or sent', async () => {
+  const w = runnerWorld({ notams: [notam('E1/26', { geom: onRoute })] });
+  await w.fire('setWatch', watch({ on: false }));
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(0);
+  await w.fire('setWatch', watch({ route: [] }));
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(0);
+});
+
+test('in Hebrew the notification is in Hebrew', async () => {
+  const w = runnerWorld({ notams: [notam('F1/26', { geom: onRoute })] });
+  await w.fire('setWatch', watch({ lang: 'he' }));
+  await w.fire('checkNotams', {});
+  expect(w.sent[0].title).toMatch(/[֐-׿]/);
+});
+
+test('a polygon or a line crossing the route counts', async () => {
+  const poly = { type: 'polygon', coords: [[32.5, 35.1], [32.7, 35.1], [32.7, 35.3], [32.5, 35.3]] };
+  const line = { type: 'line', coords: [[32.6, 34.9], [32.5, 35.5]] };
+  const w = runnerWorld({ notams: [notam('G1/26', { geom: poly }), notam('G2/26', { geom: line })] });
+  await w.fire('setWatch', watch());
+  await w.fire('checkNotams', {});
+  expect(w.sent[0].body).toContain('G1/26');
+  expect(w.sent[0].body).toContain('G2/26');
+});
+
+test('a failed download sends nothing and keeps what it knew', async () => {
+  const w = runnerWorld(null);
+  w.listeners.__noop = null;
+  await w.fire('setWatch', watch({ known: ['X/26'] }));
+  await w.fire('checkNotams', {}).catch(() => {});
+  expect(w.sent).toHaveLength(0);
+  expect(JSON.parse(w.kv.watch).known).toContain('X/26');
+});
+
+// --- the app's side --------------------------------------------------------------------------
+
+async function boot(page, opts = {}) {
+  await page.addInitScript((o) => {
+    window.__runner = [];
+    window.__perm = [];
+    const R = {
+      dispatchEvent: async (a) => { window.__runner.push(a); return {}; },
+      checkPermissions: async () => ({ notifications: o.perm || 'granted' }),
+      requestPermissions: async (a) => { window.__perm.push(a); return { notifications: 'granted' }; },
+    };
+    window.Capacitor = { isNativePlatform: () => !!o.native, getPlatform: () => (o.native ? 'android' : 'web'),
+      Plugins: o.native ? { BackgroundRunner: R } : {} };
+    try {
+      if (sessionStorage.getItem('__na') !== '1') {
+        localStorage.removeItem('navaid.notamAlerts');
+        if (o.on) localStorage.setItem('navaid.notamAlerts', '1');
+        sessionStorage.setItem('__na', '1');
+      }
+    } catch (e) { /* */ }
+    if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
+  }, opts);
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.notamAlerts && typeof persist === 'function');
+}
+
+async function setRoute(page) {
+  await page.evaluate(() => {
+    state.waypoints = [{ name: 'LLHZ', lat: 32.18, lng: 34.83 }, { name: 'LLIB', lat: 32.98, lng: 35.57 }];
+    syncLegs(); persist();
+  });
+  await page.evaluate(() => NavAid.notamAlerts.sync());
+}
+
+test('app: switched on, the route and the known NOTAMs go to the runner', async ({ page }) => {
+  await boot(page, { native: true, on: true });
+  await page.evaluate(() => { window.notams = [{ id: 'K1/26', icao: 'LLLL' }]; });
+  await setRoute(page);
+  const last = (await page.evaluate(() => window.__runner)).at(-1);
+  expect(last.event).toBe('setWatch');
+  expect(last.label).toBe('org.supino.navaid.notamcheck');
+  expect(last.details.on).toBe(true);
+  expect(last.details.route).toEqual([[32.18, 34.83], [32.98, 35.57]]);
+  expect(last.details.ends).toEqual(expect.arrayContaining(['LLHZ', 'LLIB']));
+  expect(last.details.known).toContain('K1/26');
+  expect(last.details.lang).toBe('en');
+});
+
+test('app: off by default -- the runner is told to stay quiet', async ({ page }) => {
+  await boot(page, { native: true });
+  await setRoute(page);
+  const last = (await page.evaluate(() => window.__runner)).at(-1);
+  expect(last.details.on).toBe(false);
+});
+
+test('app: the Settings switch is off by default, asks for notifications when turned on, and is remembered', async ({ page }) => {
+  await boot(page, { native: true });
+  const cb = page.locator('#notam-alerts-cb');
+  await expect(cb).toHaveCount(1);
+  expect(await cb.evaluate(el => el.checked)).toBe(false);
+  await cb.evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change')); });
+  await page.waitForFunction(() => localStorage.getItem('navaid.notamAlerts') === '1');
+  expect((await page.evaluate(() => window.__perm)).length).toBeGreaterThan(0);
+  expect(await page.evaluate(() => S.tbNotamAlerts)).toBeTruthy();
+});
+
+test('app: in a browser the switch is dimmed with the reason, never hidden', async ({ page }) => {
+  await boot(page, { native: false });
+  const cb = page.locator('#notam-alerts-cb');
+  await expect(cb).toHaveCount(1);
+  await expect(cb).toBeDisabled();
+  expect(await page.evaluate(() => (document.getElementById('notam-alerts-cb').closest('label') || {}).title || '')).toMatch(/app/i);
+});
+
+test('app: the gist switch off removes it, and the runner is told to stay quiet', async ({ page }) => {
+  await boot(page, { native: true, on: true, tune: { featureNotamAlerts: false } });
+  await expect(page.locator('#notam-alerts-cb').locator('xpath=ancestor::label[1]')).toBeHidden();
+  await setRoute(page);
+  expect((await page.evaluate(() => window.__runner)).at(-1).details.on).toBe(false);
+});

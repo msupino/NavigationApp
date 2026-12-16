@@ -50,6 +50,12 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>org.supino.navaid.notamcheck</string>
 	</array>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>NavAid connects to a Bluetooth GPS receiver you choose, for a more accurate position in flight.</string>
