@@ -5,7 +5,6 @@
 // its disc, labelled D-<dme>, <radial> and IDENT over FREQ. draw.js vorFixLines.
 const { test, expect } = require('./_setup');
 
-const NAT = { lat: 32.33389, lng: 34.96889 };
 // ~12 NM out on the 042 magnetic radial (047 true: the variation is 5 degrees east).
 const WP = { name: 'P1', lat: 32.33389 + 12 / 60 * Math.cos(47 * Math.PI / 180),
   lng: 34.96889 + 12 / 60 * Math.sin(47 * Math.PI / 180) / Math.cos(32.4 * Math.PI / 180) };
