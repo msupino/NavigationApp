@@ -95,6 +95,20 @@ class ChartLayerTest {
         assertEquals("LSA-Low-Altitude", r.layer)
         assertEquals("CVFR", RouteState.parse("""{"v":1,"pts":[]}""")!!.layer)
     }
+
+    // The phone sends the map's look (the gist's watch* tunables); anything missing, unreadable or
+    // out of range keeps the watch's default.
+    @Test fun routeCarriesItsStyle() {
+        val s = RouteState.parse("""{"v":1,"style":{"routeColor":"#ff8800","routeWidthPx":8,"waypointRadiusPx":10,"chartDim":0.5},"pts":[]}""")!!.style
+        assertEquals(0xFFFF8800L, s.routeColor)
+        assertEquals(8f, s.routeWidthPx)
+        assertEquals(10f, s.waypointRadiusPx)
+        assertEquals(0.5f, s.chartDim)
+        assertEquals(RouteStyle().waypointColor, s.waypointColor)
+        assertEquals(RouteStyle(), RouteState.parse("""{"v":1,"pts":[]}""")!!.style)
+        val bad = RouteState.parse("""{"v":1,"style":{"routeColor":"green","routeWidthPx":-3,"chartDim":4},"pts":[]}""")!!.style
+        assertEquals(RouteStyle(), bad)
+    }
 }
 
 // A tile not here yet is drawn from a coarser one that is: the piece of it that covers the same

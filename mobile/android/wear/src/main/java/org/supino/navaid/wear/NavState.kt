@@ -92,7 +92,8 @@ data class NavState(
 
 // The route's points (docs/app/wear.js routeMessage), for the watch's little map.
 // layer: the mirror folder of the chart the phone shows (ChartLayer).
-data class RouteState(val points: List<Point>, val layer: String = ChartLayer.DEFAULT) {
+// style: how the map draws it, from the phone (the gist's watch* tunables).
+data class RouteState(val points: List<Point>, val layer: String = ChartLayer.DEFAULT, val style: RouteStyle = RouteStyle()) {
     data class Point(val lat: Double, val lng: Double, val name: String)
 
     companion object {
@@ -104,11 +105,59 @@ data class RouteState(val points: List<Point>, val layer: String = ChartLayer.DE
                 RouteState((0 until a.length()).map { i ->
                     val p = a.getJSONArray(i)
                     Point(p.getDouble(0), p.getDouble(1), p.optString(2, ""))
-                }, ChartLayer.fromPhone(if (o.has("layer")) o.optString("layer") else null))
+                }, ChartLayer.fromPhone(if (o.has("layer")) o.optString("layer") else null),
+                    RouteStyle.parse(o.optJSONObject("style")))
             }
         } catch (e: Exception) {
             null
         }
+
+    }
+}
+
+// The watch map's look, sent by the phone with the route (docs/app/wear.js routeStyle; the gist's
+// watch* tunables), so it changes with no watch build. Colours ARGB (opaque); sizes in screen
+// pixels. Anything missing or unreadable keeps these defaults -- the gist's own.
+data class RouteStyle(
+    val routeColor: Long = 0xFF00FF00L,
+    val routeWidthPx: Float = 5f,
+    val waypointColor: Long = 0xFF00FF00L,
+    val waypointRadiusPx: Float = 6f,
+    val waypointOutlineColor: Long = 0xFF000000L,
+    val waypointOutlinePx: Float = 3f,
+    val nextWaypointColor: Long = 0xFFFFFFFFL,
+    val nextWaypointRadiusPx: Float = 9f,
+    val nextRingColor: Long = 0xFF00FF00L,
+    val ownshipColor: Long = 0xFF0B62D6L,
+    val chartDim: Float = 0.25f,
+) {
+    companion object {
+        fun parse(o: JSONObject?): RouteStyle {
+            val d = RouteStyle()
+            if (o == null) return d
+            fun c(k: String, def: Long) = hexColor(o.optString(k, "")) ?: def
+            fun n(k: String, def: Float, min: Float, max: Float): Float {
+                val v = o.optDouble(k, Double.NaN)
+                return if (v.isFinite() && v >= min && v <= max) v.toFloat() else def
+            }
+            return RouteStyle(
+                routeColor = c("routeColor", d.routeColor),
+                routeWidthPx = n("routeWidthPx", d.routeWidthPx, 1f, 16f),
+                waypointColor = c("waypointColor", d.waypointColor),
+                waypointRadiusPx = n("waypointRadiusPx", d.waypointRadiusPx, 2f, 20f),
+                waypointOutlineColor = c("waypointOutlineColor", d.waypointOutlineColor),
+                waypointOutlinePx = n("waypointOutlinePx", d.waypointOutlinePx, 0f, 10f),
+                nextWaypointColor = c("nextWaypointColor", d.nextWaypointColor),
+                nextWaypointRadiusPx = n("nextWaypointRadiusPx", d.nextWaypointRadiusPx, 2f, 24f),
+                nextRingColor = c("nextRingColor", d.nextRingColor),
+                ownshipColor = c("ownshipColor", d.ownshipColor),
+                chartDim = n("chartDim", d.chartDim, 0f, 0.9f),
+            )
+        }
+
+        // "#rrggbb" -> 0xFFrrggbb; anything else -> null.
+        fun hexColor(s: String): Long? =
+            if (Regex("^#[0-9a-fA-F]{6}$").matches(s)) 0xFF000000L or s.substring(1).toLong(16) else null
     }
 }
 

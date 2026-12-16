@@ -20,6 +20,7 @@ import org.supino.navaid.wear.ChartLayer
 import org.supino.navaid.wear.MapSubject
 import org.supino.navaid.wear.OwnFix
 import org.supino.navaid.wear.mapSubject
+import org.supino.navaid.wear.RouteStyle
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -298,6 +299,8 @@ internal fun tilesInView(lat: Double, lng: Double, radiusPx: Float, tileScale: F
 private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
 private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: Int, tiles: TileSource?, inView: Set<TileKey>, rangeNm: Double, northUp: Boolean) {
+    // The look the phone sent (the gist's watch* tunables); its defaults with no route yet.
+    val st = route?.style ?: RouteStyle()
     val cx = size.width / 2
     val cy = size.height / 2
     val radius = min(cx, cy)
@@ -336,7 +339,7 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
             }
         }
         // Dimmed a little: the route and the aircraft must stand out from a busy chart.
-        drawRect(Color(0x40000000))
+        drawRect(Color.Black.copy(alpha = st.chartDim))
     }
 
     // Range ring at the zoom's fit distance: a sense of scale without numbers.
@@ -348,12 +351,20 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
             moveTo(pts[0].first, pts[0].second)
             for (i in 1 until pts.size) lineTo(pts[i].first, pts[i].second)
         }
-        drawPath(line, RouteMagenta, style = Stroke(width = 5f, cap = StrokeCap.Round))
+        drawPath(line, Color(st.routeColor), style = Stroke(width = st.routeWidthPx, cap = StrokeCap.Round))
     }
+    // Every waypoint: a dot inside a dark ring, wider than the line, so it shows on the line it
+    // sits on. The next one: its own colour, with a ring round it.
     pts.forEachIndexed { i, (x, y) ->
-        val isNext = i == nextIdx
-        drawCircle(if (isNext) Color.White else RouteMagenta, radius = if (isNext) 9f else 6f, center = Offset(x, y))
-        if (isNext) drawCircle(RouteMagenta, radius = 13f, center = Offset(x, y), style = Stroke(width = 3f))
+        if (i == nextIdx) {
+            drawCircle(Color(st.nextWaypointColor), radius = st.nextWaypointRadiusPx, center = Offset(x, y))
+            drawCircle(Color(st.nextRingColor), radius = st.nextWaypointRadiusPx + 4f, center = Offset(x, y), style = Stroke(width = 3f))
+        } else {
+            if (st.waypointOutlinePx > 0f) {
+                drawCircle(Color(st.waypointOutlineColor), radius = st.waypointRadiusPx + st.waypointOutlinePx, center = Offset(x, y))
+            }
+            drawCircle(Color(st.waypointColor), radius = st.waypointRadiusPx, center = Offset(x, y))
+        }
     }
 
     // The aircraft: pointing up when the map turns with its track, along its track when north-up.
@@ -371,7 +382,7 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
     }
     rotate(MapProjection.ownshipRotation(subject.trackTrue, northUp), pivot = Offset(ox, oy)) {
         drawPath(own, Halo, style = Stroke(width = 5f))
-        drawPath(own, OwnshipBlue)
+        drawPath(own, Color(st.ownshipColor))
     }
 }
 

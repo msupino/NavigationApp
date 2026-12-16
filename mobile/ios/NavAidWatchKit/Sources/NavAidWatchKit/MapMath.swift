@@ -21,9 +21,11 @@ public struct RouteState: Equatable {
     }
     public var points: [Point]
     public var layer: String
+    // How the map draws it, from the phone (the gist's watch* tunables).
+    public var style: RouteStyle
 
-    public init(points: [Point], layer: String = ChartLayer.defaultLayer) {
-        self.points = points; self.layer = layer
+    public init(points: [Point], layer: String = ChartLayer.defaultLayer, style: RouteStyle = RouteStyle()) {
+        self.points = points; self.layer = layer; self.style = style
     }
 
     // nil for anything this build cannot read (garbage, a newer message version).
@@ -38,7 +40,58 @@ public struct RouteState: Equatable {
                   let lat = NavState.dbl(a[0]), let lng = NavState.dbl(a[1]) else { return nil }
             out.append(Point(lat: lat, lng: lng, name: (a.count > 2 ? a[2] as? String : nil) ?? ""))
         }
-        return RouteState(points: out, layer: ChartLayer.fromPhone(o["layer"] as? String))
+        return RouteState(points: out, layer: ChartLayer.fromPhone(o["layer"] as? String),
+                          style: RouteStyle.parse(o["style"] as? [String: Any]))
+    }
+}
+
+// The watch map's look, sent by the phone with the route (docs/app/wear.js routeStyle; the gist's
+// watch* tunables), so it changes with no watch build. Colours 0xRRGGBB; sizes in screen pixels
+// (MapView halves them into points). Anything missing, unreadable or out of range keeps these
+// defaults -- the gist's own, and the Pixel Watch app's (NavState.kt RouteStyle).
+public struct RouteStyle: Equatable {
+    public var routeColor: UInt32 = 0x00FF00
+    public var routeWidthPx: Double = 5
+    public var waypointColor: UInt32 = 0x00FF00
+    public var waypointRadiusPx: Double = 6
+    public var waypointOutlineColor: UInt32 = 0x000000
+    public var waypointOutlinePx: Double = 3
+    public var nextWaypointColor: UInt32 = 0xFFFFFF
+    public var nextWaypointRadiusPx: Double = 9
+    public var nextRingColor: UInt32 = 0x00FF00
+    public var ownshipColor: UInt32 = 0x0B62D6
+    public var chartDim: Double = 0.25
+
+    public init() {}
+
+    public static func parse(_ o: [String: Any]?) -> RouteStyle {
+        var s = RouteStyle()
+        guard let o = o else { return s }
+        func c(_ k: String, _ def: UInt32) -> UInt32 { hexColor(o[k] as? String) ?? def }
+        func n(_ k: String, _ def: Double, _ lo: Double, _ hi: Double) -> Double {
+            guard let v = NavState.dbl(o[k]), v.isFinite, v >= lo, v <= hi else { return def }
+            return v
+        }
+        s.routeColor = c("routeColor", s.routeColor)
+        s.routeWidthPx = n("routeWidthPx", s.routeWidthPx, 1, 16)
+        s.waypointColor = c("waypointColor", s.waypointColor)
+        s.waypointRadiusPx = n("waypointRadiusPx", s.waypointRadiusPx, 2, 20)
+        s.waypointOutlineColor = c("waypointOutlineColor", s.waypointOutlineColor)
+        s.waypointOutlinePx = n("waypointOutlinePx", s.waypointOutlinePx, 0, 10)
+        s.nextWaypointColor = c("nextWaypointColor", s.nextWaypointColor)
+        s.nextWaypointRadiusPx = n("nextWaypointRadiusPx", s.nextWaypointRadiusPx, 2, 24)
+        s.nextRingColor = c("nextRingColor", s.nextRingColor)
+        s.ownshipColor = c("ownshipColor", s.ownshipColor)
+        s.chartDim = n("chartDim", s.chartDim, 0, 0.9)
+        return s
+    }
+
+    // "#rrggbb" -> 0xRRGGBB; anything else -> nil.
+    static func hexColor(_ s: String?) -> UInt32? {
+        guard let s = s, s.count == 7, s.first == "#" else { return nil }
+        let hex = s.dropFirst()
+        guard hex.allSatisfy({ $0.isHexDigit }) else { return nil }
+        return UInt32(hex, radix: 16)
     }
 }
 
