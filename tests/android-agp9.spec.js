@@ -12,7 +12,7 @@ test('two plugins naming proguard-android.txt are patched to the optimize file, 
   expect(out).toContain("getDefaultProguardFile('proguard-android-optimize.txt')");
   expect(out).not.toContain("'proguard-android.txt'");
   expect(m.patchSource(out)).toBe(out);
-  expect(m.PLUGINS).toEqual(['@capacitor-community/background-geolocation', '@capacitor-community/screen-brightness']);
+  expect(m.PLUGINS).toEqual(['@capacitor-community/background-geolocation', '@capacitor-community/screen-brightness', '@capacitor/background-runner']);
   // Runs on every install, so CI and the Release builds get it too.
   expect(JSON.parse(read('mobile/package.json')).scripts.postinstall).toBe('node scripts/patch-android-plugins.mjs');
 });

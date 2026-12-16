@@ -24,7 +24,8 @@
       "@capacitor/app",
       "@capacitor/device",
       "@capacitor/haptics",
-      "@capacitor/inappbrowser"
+      "@capacitor/inappbrowser",
+      "@capacitor/background-runner"
     ]
   },
   "plugins": {
@@ -44,6 +45,14 @@
     "Keyboard": {
       "resize": "none",
       "resizeOnFullScreen": true
+    },
+    "BackgroundRunner": {
+      "label": "org.supino.navaid.notamcheck",
+      "src": "runners/notam-alerts.js",
+      "event": "checkNotams",
+      "repeat": true,
+      "interval": 30,
+      "autoStart": true
     }
   },
   "server": {

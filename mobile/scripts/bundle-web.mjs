@@ -94,6 +94,8 @@ export function remoteConfig() {
         '@capacitor/device',
         '@capacitor/haptics',
         '@capacitor/inappbrowser',
+        // NOTAM alerts with the app closed (#3225): shell/runners/notam-alerts.js.
+        '@capacitor/background-runner',
       ],
     },
     // The updater is installed in both modes -- one plugin graph, one thing to get wrong --
@@ -108,6 +110,7 @@ export function remoteConfig() {
       CapacitorUpdater: { autoUpdate: false, resetWhenUpdate: true, statsUrl: '' },
       SocialLogin: SOCIAL_LOGIN,
       Keyboard: KEYBOARD,
+      BackgroundRunner: NOTAM_RUNNER,
     },
     server: { url: REMOTE_URL, androidScheme: 'https' },
   };
@@ -123,6 +126,19 @@ const SOCIAL_LOGIN = { providers: { google: true, facebook: false, apple: true, 
 // The keyboard slides over the page instead of shrinking it (the map would redraw on every
 // keystroke); docs/app/orientation-keyboard.js scrolls the field being typed in above it.
 const KEYBOARD = { resize: 'none', resizeOnFullScreen: true };
+
+// NOTAM alerts with the app closed (#3225, docs/app/notam-alerts.js). The runner is a file
+// INSIDE the app (copied into www/ for an embedded build), so a change to it needs a store
+// build. The label is the iOS task id: Info.plist's BGTaskSchedulerPermittedIdentifiers must
+// name it. Asked for every 30 min; iOS and Android decide when, and may wait longer.
+const NOTAM_RUNNER = {
+  label: 'org.supino.navaid.notamcheck',
+  src: 'runners/notam-alerts.js',
+  event: 'checkNotams',
+  repeat: true,
+  interval: 30,
+  autoStart: true,
+};
 
 export function embeddedConfig() {
   const config = remoteConfig();
@@ -150,6 +166,7 @@ export function embeddedConfig() {
       statsUrl: '',
     },
     Keyboard: KEYBOARD,
+    BackgroundRunner: NOTAM_RUNNER,
   };
   delete config.server.url;
   return config;
@@ -220,6 +237,7 @@ export function copyBundle(srcDir = docsDir) {
     throw new Error('bundle is missing files the app cannot start without: ' + missing.join(', '));
   }
   fs.cpSync(vendorDir, path.join(wwwDir, 'vendor'), { recursive: true });
+  fs.cpSync(path.join(mobileRoot, 'shell', 'runners'), path.join(wwwDir, 'runners'), { recursive: true });
   fs.writeFileSync(path.join(wwwDir, 'index.html'), embeddedIndex(srcIndex));
   // A local build (from docs/, not the deployed site) still says which commit it is, the way
   // the deploy stamps the site: 'v1.0' alone names nothing.
