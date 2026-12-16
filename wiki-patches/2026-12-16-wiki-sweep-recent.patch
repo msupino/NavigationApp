@@ -1,0 +1,351 @@
+From b6a6f84b4ca5638a7e7f3f9fa1ff1d10196b2232 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 19:24:47 +0000
+Subject: [PATCH] Wiki sweep: watch app page; lock-screen map, Live Activity,
+ NOTAM badge, speech search, orientation, native copy, waypoint discs,
+ identification-point time
+
+---
+ GPS-Track-Recording-he.md      |  5 ++-
+ GPS-Track-Recording.md         |  5 ++-
+ Route-and-Legs-he.md           |  2 ++
+ Route-and-Legs.md              |  2 ++
+ Settings-and-Persistence-he.md |  6 ++++
+ Settings-and-Persistence.md    |  7 ++++
+ Toolbar-he.md                  |  1 +
+ Toolbar.md                     |  1 +
+ Watch-App-he.md                | 58 ++++++++++++++++++++++++++++++++
+ Watch-App.md                   | 60 ++++++++++++++++++++++++++++++++++
+ Waypoints-and-Notes-he.md      |  2 ++
+ Waypoints-and-Notes.md         |  4 +--
+ _Sidebar.md                    |  2 ++
+ 13 files changed, 151 insertions(+), 4 deletions(-)
+ create mode 100644 Watch-App-he.md
+ create mode 100644 Watch-App.md
+
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index 1eeea7a..d935589 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -140,6 +140,9 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ | **ברומטר** (<span dir="ltr"><code>featureBarometer</code></span>) | פעיל | לחץ, גובה לחץ ומהירות אנכית ב[פרטי ה-GPS](#שורת-ה-gps). |
+ | **אזהרת סוללה** (<span dir="ltr"><code>featureBatteryWarn</code></span>) | כבוי | בטיסה ולא בטעינה: אזהרה ורטט ב-20% וב-10%. |
+ | **מסך מלא בטיסה** (<span dir="ltr"><code>featureFullscreenFlight</code></span>) | כבוי | מסתיר את שורת המצב כל עוד מיקום מוצג. |
++| **מפה חיה מעל מסך הנעילה** (<span dir="ltr"><code>featureLockScreenMap</code></span>) | דלוק | *(אפליקציית אנדרואיד)* כל עוד מיקום מוצג, השכמת הטלפון מציגה את המפה הנעה בלי לבטל את הנעילה. יציאה מ-NavAid עדיין דורשת ביטול נעילה. |
++| **Live Activity** (<span dir="ltr"><code>featureLiveActivity</code></span>) | דלוק | *(אפליקציית iPhone)* כל עוד מיקום מוצג, מסך הנעילה וה-Dynamic Island מציגים את נקודת הציון הבאה (n מתוך m), המרחק, הכיוון והזמן אליה, את היעד עם המרחק וה-ETA, GS, גובה ומסלול טיסה, ושרטוט קטן של המסלול בצפון-למעלה עם הקטע הבא מודגש. נגמר כשהמיקום נעלם. |
++| **מונה על סמל האפליקציה** (<span dir="ltr"><code>featureNotamBadge</code></span>) | דלוק | *(אפליקציה)* סמל האפליקציה מונה את ה-NOTAM בתוקף עכשיו על המסלול (חוצים אותו, או בשדה הראשון או האחרון) שרשימת ה-NOTAM עוד לא הציגה לכם. קריאת הרשימה מאפסת אותם. אין מסלול — אין מונה; ב-iPhone בלי אישור להודעות — גם אין (NavAid לא מבקש אותו). |
+ | **מקלט ADS-B** (<span dir="ltr"><code>featureGdl90</code></span>) | כבוי | תעבורה ממקלט בתא (Stratux, SkyEcho, Sentry) ב-Wi-Fi, GDL90 ב-UDP 4000. המטרות מצטרפות ל[שכבת התעבורה](#תעבורה-סביבכם-ads-b) וגוברות על הפיד מהאינטרנט לאותו מטוס; מטרה שלא נשמעה 20 שנ׳ נמחקת. חלון פרטי ה-GPS (הקשה על שורת מצב המיקום) מציג את שם המקלט (Stratux, Sentry, GDL 52...), אם יש לו קליטת GPS, כמה מטוסים הוא שומע ואת גובה ה-GPS שלו; מקלט עם AHRS מוסיף את מצב הטיסה -- הטיה, עלרוד, כיוון -- ומחוון מצב טיסה קטן, לבדיקה הצלבתית, לא מכשיר להטיס לפיו. |
+ | **GPS בבלוטות׳** (<span dir="ltr"><code>featureBleGps</code></span>) | כבוי | **הגדרות ← חיבור GPS בבלוטות׳** — ראו [סרגל הכלים](Toolbar-he#הגדרות). |
+ 
+@@ -154,7 +157,7 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ בזמן הקלטת מסלול, כשהאפשרות **מיקום** פעילה, או כששמסימולטור מחובר, NavAid
+ משווה את מיקומכם לתוכנית ומתריע. ההתראות מגיעות כהתראות רגילות של המכשיר, ולכן כל מה שכבר משקף את
+ הטלפון מציג אותן — שעון חכם או צמיד מחובר (לדוגמה Smart Notifications של Garmin, או Apple Watch),
+-מסך ברכב, או מסך הנעילה של הטלפון עצמו. אין אפליקציית NavAid לשעון, ואין בה צורך.
++מסך ברכב, או מסך הנעילה של הטלפון עצמו. ל-NavAid יש גם אפליקציית שעון משלו, עם נקודת הציון הבאה ומפה נעה: ראו [אפליקציית השעון](Watch-App-he).
+ 
+ **גם על המסך.** כשהאפליקציה מוצגת, כל התראה מופיעה גם כבועה בתחתית המסך, ובאפליקציית אנדרואיד הטלפון
+ רוטט (<span dir="ltr"><code>featureHaptics</code></span>). ההתראה של הטלפון עדיין נשלחת, כי היא מה שמסך הנעילה והשעון מציגים.
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index a6bd6b3..c1dcde2 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -152,6 +152,9 @@ Device extras, each with its own gist switch:
+ | **Barometer** (`featureBarometer`) | on | Pressure, pressure altitude and vertical speed in [the GPS details](#the-gps-line). |
+ | **Battery warning** (`featureBatteryWarn`) | off | In flight and not charging: a warning and a vibration at 20 % and 10 %. |
+ | **Full screen in flight** (`featureFullscreenFlight`) | off | Hides the status bar while a position shows. |
++| **Live map over the lock screen** (`featureLockScreenMap`) | on | *(Android app)* While a position shows, waking the phone shows the moving chart without unlocking it. Leaving NavAid still asks for the unlock. |
++| **Live Activity** (`featureLiveActivity`) | on | *(iPhone app)* While a position shows, the lock screen and the Dynamic Island show the next waypoint (n of m), its distance, bearing and time to go, the destination with its distance and ETA, GS, altitude and track, and a small north-up sketch of the route with the leg ahead highlighted. Ends when the position goes. |
++| **App icon badge** (`featureNotamBadge`) | on | *(App)* The app icon counts the NOTAMs in force now on the route (crossing it, or at its first or last field) that the NOTAM list has not shown you yet. Reading the list clears them. No route, no badge; on an iPhone without notifications allowed, no badge either (NavAid never asks for it). |
+ | **ADS-B receiver** (`featureGdl90`) | off | Traffic from a cockpit receiver (Stratux, SkyEcho, Sentry) over Wi-Fi, GDL90 on UDP 4000. Its targets join the [traffic layer](Features#live-traffic-app), and win over the internet feed for the same aircraft; a target unheard for 20 s is dropped. The GPS details window (tap the location status line) shows the receiver's name (Stratux, Sentry, GDL 52...), whether it has a GPS fix, how many aircraft it hears and its GPS altitude; a receiver with an AHRS adds the attitude -- bank, pitch, heading -- and a small attitude indicator, as a cross-check, not an instrument to fly by. |
+ | **Bluetooth GPS** (`featureBleGps`) | off | **Settings → Connect Bluetooth GPS** — see [Toolbar](Toolbar#settings). |
+ 
+@@ -169,7 +172,7 @@ While a track is recording, or **Location** is on, or a simulator is
+ connected, NavAid watches your position against the plan and raises alerts. They
+ arrive as ordinary device notifications, so anything already mirroring your phone shows them —
+ a paired smartwatch or fitness band (for example Garmin's Smart Notifications, or an Apple Watch),
+-a car head unit, or the phone's own lock screen. There is no NavAid watch app, and none is needed.
++a car head unit, or the phone's own lock screen. NavAid also has its own watch app, with the next waypoint and a moving map: see [Watch App](Watch-App).
+ 
+ **On the screen too.** While the app is in view, each alert also shows its text in a bubble at the
+ bottom — *Next leg: BAZRA 095° 2500 ft* — and in the Android app the phone vibrates
+diff --git a/Route-and-Legs-he.md b/Route-and-Legs-he.md
+index 531d229..b73f948 100644
+--- a/Route-and-Legs-he.md
++++ b/Route-and-Legs-he.md
+@@ -13,6 +13,8 @@
+ 
+ לדוגמה, מסלול עם 4 נקודות ציון יכיל 3 קטעי טיסה (Leg 1, Leg 2, Leg 3).
+ 
++**אמרו את המסלול.** המיקרופון שליד תיבת החיפוש מאזין (בשפת הדף) וכותב לתיבה את מה ששמע: האלפבית הפונטי הופך לקודים (<span dir="ltr"><code>lima lima hotel zulu</code></span> ← <span dir="ltr"><code>LLHZ</code></span>), שמות באותיות גדולות (<span dir="ltr"><code>bazra</code></span> ← <span dir="ltr"><code>BAZRA</code></span>), ומספרים לספרות (<span dir="ltr"><code>122.8</code></span>, גם מספרים בעברית). שום דבר לא מוחל בלי שראיתם: בדקו ואז הקישו Enter. הקשה נוספת על המיקרופון עוצרת את ההאזנה. במכשיר בלי קלט קולי המיקרופון מעומעם, עם הסיבה. ב-gist: <span dir="ltr"><code>featureSpeechInput</code></span>. באפליקציה השדה שמקלידים בו נגלל מעל המקלדת, והקשה על המפה סוגרת אותה (<span dir="ltr"><code>featureKeyboardScroll</code></span>).
++
+ **כל דרך להוסיף נקודה בונה אותו מסלול.** לחיצה במצב הוספה, תיבת החיפוש, **הוסף למסלול** בחלונית
+ (של נקודת מפה, שדה תעופה או נקודה שנלחצה לחיצה ארוכה), תפריט הלחיצה הימנית, **הוסף** בלחיצה ארוכה
+ בטלפון ו**ישר לשם** — כולן עוברות דרך אותה הוספה: נקודה בלי שם נצמדת לנקודה המפורסמת שמתחתיה,
+diff --git a/Route-and-Legs.md b/Route-and-Legs.md
+index a896394..56cb94c 100644
+--- a/Route-and-Legs.md
++++ b/Route-and-Legs.md
+@@ -11,6 +11,8 @@ A route is **waypoints** plus the **legs** between them. There is always exactly
+ - **First click on an empty map** starts the route and arms add-mode, but only while the "click a point on the map to start a route" hint is up. Once you have learned the app, a plain click inspects instead of dropping a point.
+ - **Add mode** (Edit menu, or **A**) keeps adding on each click. The mode chip shows what is happening and stops it.
+ - **Search** — type space-separated codes (`LLHZ BAZRA DEROR`) and press Enter to build a whole route at once.
++- **Speak it** — the mic beside the search box listens (in the page's language) and writes what it heard into the box: the phonetic alphabet becomes codes (`lima lima hotel zulu` → `LLHZ`), names go upper case (`bazra` → `BAZRA`), numbers become figures (`one two two decimal eight` → `122.8`, Hebrew numbers too). Nothing is applied unseen: check it, then press Enter. Tap the mic again to stop listening. Where the device has no speech input the mic is dimmed, with the reason. Gist: `featureSpeechInput`.
++- In the app, the field being typed in scrolls above the keyboard, and a tap on the map closes the keyboard (`featureKeyboardScroll`).
+   Codes come from the waypoints in use: the base chart's, or the set chosen in **Nav waypoints from**. A code that
+   belongs to another chart (an ATS point while the CVFR waypoints are in use) is named with its chart instead of
+   "Unknown waypoint", and searching it alone offers a row that switches **Nav waypoints from** to that chart.
+diff --git a/Settings-and-Persistence-he.md b/Settings-and-Persistence-he.md
+index e04eca4..bb418e9 100644
+--- a/Settings-and-Persistence-he.md
++++ b/Settings-and-Persistence-he.md
+@@ -11,6 +11,12 @@ NavAid שומר מצב דפדפן במפתחות <span dir="ltr"><code>navaid.*<
+ להיכלל ברשימת הסנכרון ל־Drive או לקבל סיבה מפורשת לכך שהוא מקומי למכשיר. ראו
+ [LocalStorage Schema](LocalStorage-Schema-he).
+ 
++**עותק שני באפליקציה.** iOS עשוי למחוק את האחסון של תצוגת הרשת כשחסר מקום בטלפון, ושם נמצאים כל
++המסלולים, הספרייה, כלי הטיס וההגדרות. לכן האפליקציה המותקנת (iPhone ואנדרואיד) שומרת עותק של כל מפתח
++<span dir="ltr"><code>navaid.*</code></span> בהעדפות האפליקציה של הטלפון עצמו, כל 15 שניות אחרי שינוי וביציאה לרקע. אם NavAid עולה עם אחסון
++מחוק, הוא כותב את העותק בחזרה וטוען מחדש פעם אחת. אחסון שלם לעולם אינו נדרס, ו-**נקה אחסון מקומי** מוחק
++גם את העותק, כך שמחיקה מכוונת נשארת. בגרסת הדפדפן אין עותק כזה.
++
+ ## Google Drive
+ 
+ הסנכרון הוא אופציונלי: שום דבר לא עולה ל‑Drive עד שלוחצים **סנכרן עם Google Drive** ב**מסלולים שמורים**. בכל סנכרון:
+diff --git a/Settings-and-Persistence.md b/Settings-and-Persistence.md
+index 457b558..9faee0e 100644
+--- a/Settings-and-Persistence.md
++++ b/Settings-and-Persistence.md
+@@ -11,6 +11,13 @@ every key literal must be in the Drive settings allowlist or have a documented
+ device-local reason. See [LocalStorage Schema](LocalStorage-Schema) for the
+ families and sync protocol.
+ 
++**A second copy in the app.** iOS may clear a web view's storage when the phone is short of space,
++and every route, the library, the aircraft and the settings live there. The installed app (iPhone and
++Android) therefore keeps a copy of every `navaid.*` key in the phone's own app preferences, saved
++every 15 s after a change and on going to the background. If NavAid starts with its storage wiped,
++it writes the copy back and reloads once. Storage that is intact is never overwritten, and **Clear local
++store** forgets the copy too, so a deliberate wipe stays wiped. The browser version has no such copy.
++
+ ## Google Drive
+ 
+ Drive is opt-in: nothing goes to Drive until you press **Sync with Google Drive** in
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 9b6318b..b3f35bc 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -136,6 +136,7 @@
+ | **פתיחת החלונית אחרי הוספת נקודה** | כבוי כברירת מחדל: הוספת נקודת ציון (נגיעה במצב הוספה, נקודה שהוכנסה בקטע, או **הוסף למסלול**) משאירה את החלונית סגורה ואת המפה פנויה; הנקודה החדשה מסומנת, ונגיעה בה פותחת את החלונית שלה. הפעילו כדי שהחלונית תיפתח מיד. נשמר במכשיר הזה בלבד. |
+ | **הצג את הסיור** | מנגן שוב את סיור המפה, ואחריו את סיור הטיסה (כשהמיקום כבוי, כפתוריו מוצגים לאורך הסיור). |
+ | **בהירות מסך** | *(אפליקציית אנדרואיד)* מחוון לתא הטייס בלילה, גם מתחת למינימום של הטלפון (מסך כהה משלים את השאר; בדפדפן יש רק אותו). **בהירות: חזרה להגדרת הטלפון** מחזירה לטלפון. מקומי למכשיר (<span dir="ltr"><code>navaid.brightness</code></span>). ב-gist: <span dir="ltr"><code>featureBrightness</code></span>. |
++| **כיוון המסך** | *(אפליקציה)* **אוטומטי**, **לאורך** או **לרוחב**: מונע מהמסך להסתובב במערבולות. נשמר במכשיר (<span dir="ltr"><code>navaid.orientationLock</code></span>) ומוחל בהפעלה. בדפדפן — מעומעם, כי דפדפן אינו יכול לנעול את המסך. ב-gist: <span dir="ltr"><code>featureOrientationLock</code></span>. |
+ | **חיבור GPS בבלוטות׳** | *(אפליקציית אנדרואיד, כבוי כברירת מחדל — <span dir="ltr"><code>featureBleGps</code></span>)* GPS חיצוני ב-Bluetooth LE (NMEA $..RMC/$..GGA). כשהוא מספק מיקום, המיקום של הטלפון זז הצידה ושורת ה-GPS מראה **BT**. מחוץ לאפליקציה הוא מעומעם, עם הסיבה. |
+ | **גרסת האפליקציה** | הגרסה המותקנת, וב-APK למה עדכון מחכה — ראו [לא מקוון ו-PWA](Offline-and-PWA-he#אפליקציית-מובייל-android). |
+ 
+diff --git a/Toolbar.md b/Toolbar.md
+index b6ca402..59d0029 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -142,6 +142,7 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ | **Open the panel after adding a point** | Off by default: adding a waypoint (a tap in add mode, a point inserted on a leg, or **Add to route**) leaves the panel closed and the chart clear; the new point is selected, so a tap on it opens its panel. Switch it on to have the panel open straight away. Remembered on this device only. |
+ | **Show the tour** | Plays the map tour again, then the in-flight tour (with Location off, its buttons are shown for the tour). |
+ | **Screen brightness** | *(Android app)* A slider for the cockpit at night, below the phone's own minimum if needed (a dark veil does the rest; in a browser the veil is all there is). **Brightness: back to the phone's setting** hands it back. Device-local (`navaid.brightness`). Gist: `featureBrightness`. |
++| **Screen orientation** | *(App)* **Auto**, **Portrait** or **Landscape**: keeps the screen from turning in turbulence. Kept on this device (`navaid.orientationLock`) and applied at start. Dimmed in a browser, which cannot lock the screen. Gist: `featureOrientationLock`. |
+ | **Connect Bluetooth GPS** | *(Android app, off by default — `featureBleGps`)* An external GPS over Bluetooth LE (NMEA $..RMC/$..GGA). While it delivers, the phone's own fixes step aside and the GPS line shows **BT**. Dimmed, with its reason, outside the app. |
+ | **App version** | The installed version, and in the APK what an update is waiting for — see [Offline and PWA](Offline-and-PWA#mobile-app-android). |
+ 
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+new file mode 100644
+index 0000000..6e04d95
+--- /dev/null
++++ b/Watch-App-he.md
+@@ -0,0 +1,58 @@
++<div dir="rtl">
++
++🇬🇧 [English](Watch-App)
++
++# אפליקציית השעון
++
++ל-NavAid יש אפליקציית שעון ל-**Wear OS** (למשל Pixel Watch, מותקנת מ-Google Play) ול-**Apple Watch**
++(מגיעה עם אפליקציית ה-iPhone). הטלפון מנווט; השעון מציג את זה על פרק היד.
++
++## מה הטלפון שולח
++
++- **המסלול** נשלח מיד כשהוא נוצר, משתנה או נמחק, בהפעלת האפליקציה וכשהמפה על המסך מתחלפת — גם
++  כש**מיקום** כבוי. מסלול ריק מנקה את השעון.
++- **המיקום החי**, נקודת הציון הבאה והזמנים נשלחים כל עוד מיקום מוצג: מיקום, הקלטה או הסימולטור.
++- **המפה** שנבחרה בטלפון, ומראה המסלול (להלן).
++
++## הכרטיס
++
++העמוד הראשון: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
++(סופר לאחור בעצמו) וה-ETA (Z), GS וגובה מול התוכנית, והיעד. נתונים בני יותר מ-20 שניות מעומעמים עם
++גילם; אחרי 60 שניות הכרטיס מציג **אין נתונים מהטלפון**. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
++
++## המפה
++
++החליקו מהכרטיס למפה: המפה מתחת למסלול, כלי הטיס ונקודת הציון הבאה בטבעת. למעלה: מסלול טיסה ושעון
++הקטע. למטה: נקודת הציון הבאה (הקשה עליה פותחת את הכרטיס).
++
++- **מסלול-למעלה או צפון-למעלה** (כפתור למעלה משמאל). בצפון-למעלה כלי הטיס מסתובב לפי מסלול הטיסה.
++- **טווח** (כפתור באמצע מימין): <span dir="ltr"><code>Auto</code></span> → <span dir="ltr"><code>5 NM</code></span> → <span dir="ltr"><code>10 NM</code></span> → <span dir="ltr"><code>20 NM</code></span> → <span dir="ltr"><code>Auto</code></span>. גם הכתר מגדיל, ו**הקשה כפולה** מגדילה
++  צעד אחד (חצי מהטווח). הקטנה — בכתר או בכפתור הטווח.
++- **מפות**: כמו בטלפון — CVFR, Navigation, Low Alt, Helicopters, Satellite או OpenStreetMap. המפות
++  מגיעות עד <span dir="ltr"><code>1 NM</code></span>; **Satellite** ממשיך עד <span dir="ltr"><code>0.1 NM</code></span>, מספיק קרוב למסלולי המראה ולמסלולי הסעה.
++- **אריחים**: מסדרון המסלול של המפות של NavAid נטען מראש כשהמסלול מגיע, ונשמר בשעון לטיסה בלי קליטה.
++  Satellite ו-OpenStreetMap טוענים רק מה שעל המסך, ולכן צריכים חיבור, ומציגים את הקרדיט שלהם.
++- **הכפתורים דועכים** 3 שניות אחרי הנגיעה האחרונה; הקשה מחזירה אותם. הם נשארים כש-TalkBack או
++  VoiceOver פעילים, וכפתור המרכוז (אחרי גרירת המפה) לעולם אינו דועך.
++- **ה-GPS של Apple Watch עצמו**: כשהטלפון לא שולח מיקום, ה-GPS של השעון ממרכז את המפה (רק כשהאפליקציה
++  על המסך; ההרשאה נדרשת בפעם הראשונה).
++
++## המראה, מה-gist
++
++מראה המסלול בשעון הוא קבוצת הגדרות ב-gist, כך ששינוי מגיע לשעון בלי גרסה חדשה בחנות:
++
++| הגדרה | ברירת מחדל |
++| --- | --- |
++| <span dir="ltr"><code>watchRouteColor</code></span>, <span dir="ltr"><code>watchRouteWidthPx</code></span> | <span dir="ltr"><code>#00ff00</code></span>, 5 |
++| <span dir="ltr"><code>watchWaypointColor</code></span>, <span dir="ltr"><code>watchWaypointRadiusPx</code></span> | <span dir="ltr"><code>#00ff00</code></span>, 6 |
++| <span dir="ltr"><code>watchWaypointOutlineColor</code></span>, <span dir="ltr"><code>watchWaypointOutlinePx</code></span> | <span dir="ltr"><code>#000000</code></span>, 3 (0 = בלי קו מתאר) |
++| <span dir="ltr"><code>watchNextWaypointColor</code></span>, <span dir="ltr"><code>watchNextWaypointRadiusPx</code></span>, <span dir="ltr"><code>watchNextRingColor</code></span> | <span dir="ltr"><code>#ffffff</code></span>, 9, <span dir="ltr"><code>#00ff00</code></span> |
++| <span dir="ltr"><code>watchOwnshipColor</code></span> | <span dir="ltr"><code>#0b62d6</code></span> |
++| <span dir="ltr"><code>watchChartDim</code></span> | 0.25 (0 = בלי) |
++
++<span dir="ltr"><code>featureWear</code></span> מכבה את השליחה מהטלפון לשעון.
++
++התראות בטיסה עדיין מגיעות לכל שעון מחובר כהתראות רגילות; ראו
++[הקלטת מסלול GPS](GPS-Track-Recording-he#התראות-בטיסה).
++
++</div>
+diff --git a/Watch-App.md b/Watch-App.md
+new file mode 100644
+index 0000000..c05a115
+--- /dev/null
++++ b/Watch-App.md
+@@ -0,0 +1,60 @@
++🇮🇱 [עברית](Watch-App-he)
++
++# Watch App
++
++NavAid has a watch app for **Wear OS** (for example a Pixel Watch, installed from Google Play) and
++for **Apple Watch** (it comes with the iPhone app). The phone does the navigation; the watch shows
++it on your wrist.
++
++## What the phone sends
++
++- **The route** is sent as soon as it is made, changed or deleted, when the app starts and when the
++  chart on the map changes, whether or not Location is on. An empty route clears the watch.
++- **The live position**, the next waypoint and the times go while a position shows: Location, a
++  recording or the simulator.
++- **The chart** picked on the phone, and the look of the route (below).
++
++## The card
++
++The first page: an arrow to the next waypoint relative to your track, its name and n of m, the
++distance and bearing, the time to go (it counts down by itself) and the ETA (Z), GS and altitude
++against the plan, and the destination. Data more than 20 s old is dimmed with its age; after 60 s
++the card says **No data from phone**. Off the route, it says so. English and Hebrew.
++
++## The map
++
++Swipe from the card to the map: the chart under the route, the aircraft, and the next waypoint
++ringed. Top: track and leg timer. Bottom: the next waypoint (tap it for the card).
++
++- **Track-up or north-up** (button top left). In north-up the aircraft turns to its track.
++- **Range** (button centre right): Auto → 5 → 10 → 20 NM → Auto. The crown zooms too, and a
++  **double tap** zooms in one step (half the range). Zoom out with the crown or the range button.
++- **Charts**: as on the phone, CVFR, Navigation, Low Alt, Helicopters, Satellite or OpenStreetMap.
++  The charts zoom down to 1 NM; **Satellite** goes on down to 0.1 NM, close enough for runways and
++  taxiways.
++- **Tiles**: the route corridor of NavAid's own charts is fetched ahead when the route arrives and
++  kept on the watch for flight without reception. Satellite and OpenStreetMap load only what is on
++  screen, so they need a connection, and show their credit.
++- **Buttons fade** 3 s after the last touch; a tap brings them back. They stay with TalkBack or
++  VoiceOver on, and the recenter button (after you drag the map) never fades.
++- **Apple Watch's own GPS**: while the phone sends no position, the watch's GPS centres the map
++  (only while the app is on screen; it asks for permission the first time).
++
++## The look, from the gist
++
++The route's look on the watch is a set of gist settings, so a change reaches the watch with no new
++store build:
++
++| Setting | Default |
++| --- | --- |
++| `watchRouteColor`, `watchRouteWidthPx` | `#00ff00`, 5 |
++| `watchWaypointColor`, `watchWaypointRadiusPx` | `#00ff00`, 6 |
++| `watchWaypointOutlineColor`, `watchWaypointOutlinePx` | `#000000`, 3 (0 = no outline) |
++| `watchNextWaypointColor`, `watchNextWaypointRadiusPx`, `watchNextRingColor` | `#ffffff`, 9, `#00ff00` |
++| `watchOwnshipColor` | `#0b62d6` |
++| `watchChartDim` | 0.25 (0 = none) |
++
++`featureWear` turns the phone's feed to the watch off.
++
++In-flight alerts still reach any paired watch as ordinary notifications; see
++[GPS Track Recording](GPS-Track-Recording#in-flight-alerts).
+diff --git a/Waypoints-and-Notes-he.md b/Waypoints-and-Notes-he.md
+index 50986ff..58091d2 100644
+--- a/Waypoints-and-Notes-he.md
++++ b/Waypoints-and-Notes-he.md
+@@ -34,6 +34,7 @@
+ 
+ - נקודת ציון שנבחרה מוקפת בעיגול כתום.
+ - נקודת ציון שמחוברת לקטע טיסה מוקפת בעיגול ירוק.
++- קווי המסלול (הקטע, קונוס הסחף, סימוני הדקות והדרך חזרה) נעצרים בשפת העיגול, כך ששום קו לא עובר בתוכו (<span dir="ltr"><code>featureWaypointDiscClear</code></span>).
+ - טווח: 1000 מ״י (נקודת ציון אדומה).
+ 
+ ### נקודות חמות (hotspots)
+@@ -84,6 +85,7 @@
+ 
+ - **מלבן** — ברירת מחדל
+ - **אליפסה**
++- **נקודת הזדהות** — **הוסף נקודת הזדהות** בחלונית הקטע מציבה אליפסה לרוחב הקטע, שזזה איתו. הזמן מתחילת הקטע כתוב, עם קו תחתון, מימין לאליפסה, כמו במפת רת"א; האליפסה עצמה ריקה אלא אם נתתם לה תווית. כשחץ הקטע היה יושב על הזמן, החץ זז לאורך הקטע כדי לפנות אותו. כמו נקודת ציון, אפשר להציג בה את חץ ה-radial/DME מ-VOR 1 ו-VOR 2 (ראו [VOR ו-Radial/DME](VOR-and-Radial-DME-he)).
+ - **חץ** — מסגרת מחודדת כמו סימון הזמן המצטבר. כוונו אותו באמצעות בקרת **סיבוב**; אפשר לערוך את הטקסט, הגודל והצבע כרגיל. הצורה והכיוון נשמרים עם המסלול ומופיעים גם בהדפסה ובייצוא.
+ 
+ ### עריכה
+diff --git a/Waypoints-and-Notes.md b/Waypoints-and-Notes.md
+index 8ac103e..6a564c1 100644
+--- a/Waypoints-and-Notes.md
++++ b/Waypoints-and-Notes.md
+@@ -10,7 +10,7 @@
+ 
+ **Deleting** — **D**, or the Delete button in the inspector. The legs re-sync.
+ 
+-**Drawing** — a pale-yellow disc (`waypointFillColor`), amber when selected (`selectedColor`), with the name alongside if **Show waypoint names** is on.
++**Drawing** — a pale-yellow disc (`waypointFillColor`), amber when selected (`selectedColor`), with the name alongside if **Show waypoint names** is on. Route lines (the leg, its drift cone, minute marks and the way back) stop at the disc's edge, so nothing is drawn inside it (`featureWaypointDiscClear`).
+ 
+ ### Hotspots
+ 
+@@ -74,7 +74,7 @@ by rule.
+ 
+ ### Identification points
+ 
+-A special note anchored to a **leg** rather than to the map: **＋ Add identification point** in the leg inspector drops an oval that shows the time from the leg's start, and it moves with the leg. Because it is anchored, replacing the whole route drops these (their leg no longer exists) while your free-standing notes survive.
++A special note anchored to a **leg** rather than to the map: **＋ Add identification point** in the leg inspector drops an oval across the leg, and it moves with the leg. The time from the leg's start is written, underlined, to the right of the oval, as on the CAAI chart; the oval itself stays empty unless you give it a label. When the leg's arrow would sit on that time, the arrow steps out along the leg to clear it. Like a waypoint, the point can carry the radial/DME arrow from VOR 1 and VOR 2 (see [VOR and Radial/DME](VOR-and-Radial-DME)). Because it is anchored, replacing the whole route drops these (their leg no longer exists) while your free-standing notes survive.
+ 
+ ### Frequency-change callouts
+ 
+diff --git a/_Sidebar.md b/_Sidebar.md
+index b792f84..58d5cb6 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -29,6 +29,7 @@
+ - [Simulator Connect](Simulator-Connect)
+ - [Google Earth](Google-Earth)
+ - [GPS Track Recording](GPS-Track-Recording)
++- [Watch App](Watch-App)
+ - [Comm failure](Comm-Failure)
+ - [Divert](Diversion)
+ - [Follow me](Follow-Me)
+@@ -79,6 +80,7 @@
+ - [חיבור סימולטור](Simulator-Connect-he)
+ - [Google Earth](Google-Earth-he)
+ - [הקלטת מסלול GPS](GPS-Track-Recording-he)
++- [אפליקציית השעון](Watch-App-he)
+ - [תקלת קשר](Comm-Failure-he)
+ - [הסטה](Diversion-he)
+ - [עקבו אחריי](Follow-Me-he)
+-- 
+2.43.0
+

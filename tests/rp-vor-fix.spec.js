@@ -31,7 +31,7 @@ test('an identification point gets the radial/DME arrow, from its own spot on th
     const l = vorFixLines().find(x => x.ni === ni);
     const g = reportPointGeom(state.notes[ni]);
     const rd = vorRadialDme(vorByIdent('NAT'), g.lat, g.lng);
-    return { l, want: { radial: rd.radial, dme: 'D-' + Math.round(Number(rd.dme)) } };
+    return { l, want: { radial: rd.radial, dme: 'D-' + rd.dme } };
   });
   expect(r.l).toBeTruthy();
   expect(r.l.ident).toBe('NAT');
