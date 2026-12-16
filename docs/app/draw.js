@@ -6179,13 +6179,13 @@ function vorFixSlot(fontPx) {
   return { side, rad, gap, half: rad / 2 + gap + side + gap };
 }
 // Along the arrow from its far end (the CAAI drawing): the station column, a gap, the radial, a
-// gap, then the arrow itself. vorFixArrowStart is where the arrow's line begins.
-function vorFixArrowStart(slot) { return slot.side + 2 * slot.gap + slot.rad; }
+// gap, then the arrow itself. The arrow is ONE fixed length -- room for D-888 above it and its head
+// ("the line below the distance ... should be a fixed size ... but the space between the elements
+// should grow") -- so a longer drag widens the two gaps, evenly, and nothing else.
+function vorFixArrowLen(slot, sc) { return slot.side + 2 * slot.gap + tune('vorFixArrowPx') * Math.max(1, sc); }
 function vorFixTextRun(_l, sc) {
-  const fontPx = vorFixFontPx(sc);
-  const slot = vorFixSlot(fontPx);
-  // The labels, then an arrow long enough to carry D-888 above it, with its head.
-  return vorFixArrowStart(slot) + slot.side + fontPx * 2 + tune('vorFixArrowPx') * Math.max(1, sc);
+  const slot = vorFixSlot(vorFixFontPx(sc));
+  return slot.side + 2 * slot.gap + slot.rad + vorFixArrowLen(slot, sc);
 }
 function vorFixGeom(l) {
   const wp = state.waypoints[l.i];
@@ -6234,7 +6234,7 @@ function drawVorFixLines() {
     // like the standard"): the only long line is the arrow, from past the radial to the disc.
     // Nothing is drawn beyond the station at the far end; dragged longer, the arrow grows.
     const slot = vorFixSlot(g.fontPx);
-    const s0 = vorFixArrowStart(slot);
+    const s0 = Math.max(0, g.len - vorFixArrowLen(slot, g.sc));
     const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
     octx.beginPath();
     const a1 = pt(Math.min(s0, g.len));
@@ -6258,7 +6258,7 @@ function drawVorFixLines() {
     const tw = (t) => t ? octx.measureText(t).width : 0;
     const headW = Math.max(tw(l.ident), tw(l.freq));
     const sHead = slot.side / 2;
-    const sRad = slot.side + slot.gap + slot.rad / 2;
+    const sRad = (slot.side + s0) / 2;           // midway: the two gaps grow together
     const sDme = (Math.min(s0, g.len) + g.len) / 2;
     // above: over the line; below: under it; on: centred in the line's break.
     const put = (txt, s, where) => {

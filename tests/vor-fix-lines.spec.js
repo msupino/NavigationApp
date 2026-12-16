@@ -51,7 +51,7 @@ test('by default the line comes from the station: its far end lies toward the VO
   }, { a: WP, b: WP2 });
   expect(Math.abs(r.tail - r.vor)).toBeLessThan(0.02);
   // The arrowhead stops a little short of the disc ("a bit off"): the gist's vorFixTipGapPx.
-  expect(r.gap).toBe(6);
+  expect(r.gap).toBe(12);
   expect(r.tipFromCentre).toBeCloseTo(r.r + r.gap, 1);
 });
 
@@ -174,6 +174,7 @@ const covered = (segs, s) => segs.some(([a, b]) => a - 1 <= s && s <= b + 1);
 test('the standard layout: station at the far end, radial on its own, D- above the arrow', async ({ page }) => {
   await boot(page);
   await setup(page, 'NAT');
+  const seen = [];
   for (const k of [0, 2]) {
     const r = await layout(page, k);
     // Station and its frequency first, at the far end, with the bar between them.
@@ -195,9 +196,16 @@ test('the standard layout: station at the far end, radial on its own, D- above t
     expect(arrow.length).toBe(1);
     expect(r.L - arrow[0][1]).toBeLessThan(2);
     expect(Math.abs(r.dme.s - (arrow[0][0] + arrow[0][1]) / 2)).toBeLessThan(2);
-    // Dragged longer, the station and radial keep their place at the far end; the arrow grows.
-    if (k) expect(r.ident.s).toBeLessThan(r.side);
+    seen.push({ k, L: r.L, arrow: arrow[0][1] - arrow[0][0], start: arrow[0][0], radial: r.radial.s, side: r.side });
   }
+  // "the line below the distance ... should be a fixed size, to have enough space to cover the top
+  // d-XXX, but the space between the elements should grow": dragged longer, the arrow keeps its
+  // length; the two gaps (station-radial, radial-arrow) take the extra, evenly.
+  const [a, b] = seen;
+  expect(b.L).toBeGreaterThan(a.L * 2);
+  expect(Math.abs(b.arrow - a.arrow)).toBeLessThan(1);
+  for (const x of seen) expect(Math.abs(x.radial - (x.side + x.start) / 2)).toBeLessThan(2);
+  expect(b.radial - a.radial).toBeGreaterThan(10);
 });
 
 // "add sliders for the VOR text size": a Display slider scales the arrow's labels (and the line
