@@ -5911,12 +5911,15 @@ function drawLegs() {
     // (no `_default` flag) keep the existing `p * legZoomScale()` path so
     // hand-positioned kites round-trip exactly according to the stored-offset design.
     const driftPerp = legDefaultLabelPerp(len);
-    const inPerp  = inP._default  ?  driftPerp : (inP.p  || 0) * zoomScale;
-    const outPerp = outP._default ? -driftPerp : (outP.p || 0) * zoomScale;
     // Repeated passes down the same track step along it so their kites do not pile up on one
     // point; a kite the pilot has dragged keeps exactly where it was put.
     const inAlong  = (inP.a  || 0) * zoomScale;
     const outAlong = (outP.a || 0) * zoomScale;
+    // A default kite also steps out of the way of an identification point's time (legKiteRpPush).
+    const rpPush = (along, sign) => legKiteRpPush(i, mid.x + dx * along + nx * sign * driftPerp,
+      mid.y + dy * along + ny * sign * driftPerp, dx, dy, nx * sign, ny * sign);
+    const inPerp  = inP._default  ?  (driftPerp + rpPush(inAlong, 1)) : (inP.p  || 0) * zoomScale;
+    const outPerp = outP._default ? -(driftPerp + rpPush(outAlong, -1)) : (outP.p || 0) * zoomScale;
     // Legs inside the departure field's CTR are flown on the field's procedure, not on the
     // route's stopwatch: the clock starts at the boundary reporting point (see
     // ctr-boundaries.json). Those legs add nothing and show no cumulative kite.
@@ -7109,6 +7112,59 @@ function commCalloutDragging(noteIndex) {
   return !!owner && owner === note.cc;
 }
 
+// The underlined time beside an identification point's oval: its start x and size in the oval's
+// frame, and the frame itself (centre, angle). One place, so the drawing (drawNotes) and the leg
+// arrow keeping clear of it (legKiteRpPush) agree.
+function reportTimeFrame(i) {
+  const n = state.notes[i];
+  if (!n || !n.rp) return null;
+  const g = reportPointGeom(n);
+  if (!g) return null;
+  n.lat = g.lat; n.lng = g.lng;
+  const r = noteRect(i);
+  const txt = r.lines[0] || '';
+  if (!txt) return null;
+  const h = Math.min(tune('noteFontPx') * noteScale(n), r.h * 0.6);
+  octx.save();
+  octx.font = `bold ${h}px sans-serif`;
+  const w = octx.measureText(txt).width;
+  octx.restore();
+  return { leg: g.i, cx: r.x + r.w / 2, cy: r.y + r.h / 2, ang: noteDrawAngle(n), x0: r.w / 2 + h * 0.4, w, h };
+}
+// "the nav arrow should be pushed to the right": a leg arrow at its default place steps further
+// out from the leg (its own side) while its footprint -- the same box hitLegLabel grabs -- would
+// cover the time beside an identification point's oval on that leg. Extra px to add to |perp|;
+// 0 when nothing is in the way. reportTimeClearMaxPx 0 turns it off.
+function legKiteRpPush(i, cx, cy, ux, uy, nx, ny) {
+  const max = tune('reportTimeClearMaxPx');
+  if (!(max > 0) || !Array.isArray(state.notes)) return 0;
+  const sc = (typeof kiteDrawScale === 'function') ? kiteDrawScale() : legZoomScale();
+  const m = tune('hitLegLabelMinPx') / 2;
+  const halfL = (tune('legKiteCellWidthPx') * 2 + tune('legKiteTriangleLenPx')) * sc / 2 + m;
+  const halfW = tune('legKiteHeightPx') * sc / 2 + m;
+  const pts = [];
+  for (let k = 0; k < state.notes.length; k++) {
+    const n = state.notes[k];
+    if (!n || !n.rp || n.rp.leg !== i) continue;
+    if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) continue;
+    const f = reportTimeFrame(k);
+    if (!f) continue;
+    const c = Math.cos(f.ang), s = Math.sin(f.ang);
+    for (const lx of [f.x0, f.x0 + f.w / 2, f.x0 + f.w]) {
+      for (const ly of [-f.h / 2, 0, f.h / 2]) pts.push([f.cx + lx * c - ly * s, f.cy + lx * s + ly * c]);
+    }
+  }
+  if (!pts.length) return 0;
+  const covers = (d) => pts.some(([px, py]) => {
+    const rx = px - (cx + nx * d), ry = py - (cy + ny * d);
+    return Math.abs(rx * ux + ry * uy) <= halfL && Math.abs(rx * nx + ry * ny) <= halfW;
+  });
+  const step = Math.max(1, tune('reportTimeClearStepPx'));
+  for (let d = 0; d <= max; d += step) if (!covers(d)) return d;
+  return 0;
+}
+window.legKiteRpPush = legKiteRpPush;
+
 function drawNotes() {
   for (let i = 0; i < state.notes.length; i++) {
     const n = state.notes[i];
@@ -7139,6 +7195,12 @@ function drawNotes() {
 
     let lineH = tune('noteLineHeightPx') * noteScale(n);
     let fontPx = tune('noteFontPx') * noteScale(n);
+    // Identification point (CAAI drawing): the underlined planned time sits BESIDE the oval, on
+    // its right -- not inside it ("time of leg indicator should be to the right of the ellipse").
+    // Only the pilot's own label, if any, is written in the oval.
+    const rpTime = n.rp ? (r.lines[0] || '') : '';
+    const rpTimePx = n.rp ? Math.min(fontPx, r.h * 0.6) : 0;
+    if (n.rp) r.lines = r.lines.slice(1);
     // Fixed-size ovals (identification points): shrink the text to fit the box
     // instead of growing the box. Fit the widest line into the ellipse's usable
     // width and all lines into its usable height.
@@ -7147,7 +7209,7 @@ function drawNotes() {
       let widest = 1;
       for (const l of r.lines) widest = Math.max(widest, octx.measureText(l || ' ').width);
       const fitW = (r.w * 0.72) / widest;                       // ellipse narrows → 0.72
-      const fitH = (r.h * 0.78) / (r.lines.length * lineH);
+      const fitH = (r.h * 0.78) / (Math.max(1, r.lines.length) * lineH);
       const k = Math.min(1, fitW, fitH);
       fontPx *= k; lineH *= k;
     }
@@ -7181,18 +7243,21 @@ function drawNotes() {
     for (let j = 0; j < r.lines.length; j++) {
       const ly = y0 + lineH / 2 + j * lineH;
       octx.fillText(r.lines[j], -(r.arrowHead || 0) / 2, ly);
-      // CAAI: the planned time on an identification point is underlined. It is
-      // the first line of a report-point oval.
-      if (n.rp && j === 0 && r.lines[j]) {
-        const tw = octx.measureText(r.lines[j]).width;
-        const uy = ly + lineH * 0.42;
-        octx.strokeStyle = tune('inkColor');
-        octx.lineWidth = Math.max(1, tune('noteStrokeWidthPx'));
-        octx.beginPath();
-        octx.moveTo(-tw / 2, uy);
-        octx.lineTo(tw / 2, uy);
-        octx.stroke();
-      }
+    }
+    // CAAI: the planned time on an identification point is underlined, to the right of the oval.
+    if (rpTime) {
+      octx.font = `bold ${rpTimePx}px sans-serif`;
+      octx.textAlign = 'left';
+      const tx = r.w / 2 + rpTimePx * 0.4;
+      octx.fillText(rpTime, tx, 0);
+      const tw = octx.measureText(rpTime).width;
+      const uy = rpTimePx * 0.6;
+      octx.strokeStyle = tune('inkColor');
+      octx.lineWidth = Math.max(1, tune('noteStrokeWidthPx'));
+      octx.beginPath();
+      octx.moveTo(tx, uy);
+      octx.lineTo(tx + tw, uy);
+      octx.stroke();
     }
     octx.restore();
     octx.textAlign = 'left';
