@@ -87,6 +87,8 @@ internal fun MapPage(
     layer: String = route?.layer ?: ChartLayer.DEFAULT,
     onLayers: (() -> Unit)? = null,
     onRange: (() -> Unit)? = null,
+    // A double tap on the map: zoom in one step.
+    onZoomIn: (() -> Unit)? = null,
     // Screenshots: start with the buttons faded (as a few seconds after the last touch).
     controlsAtStart: Boolean = true,
 ) {
@@ -129,11 +131,15 @@ internal fun MapPage(
     val firstRange = remember { mutableStateOf(true) }
     LaunchedEffect(rangeNm) { if (firstRange.value) firstRange.value = false else poke() }
     val shown = MapProjection.controlsShown(lastTouch, clock, talkBack)
+    val zoomIn = androidx.compose.runtime.rememberUpdatedState(onZoomIn)
     Box(Modifier.fillMaxSize()) {
         Canvas(
             Modifier.fillMaxSize()
                 .semantics { contentDescription = desc }
-                .pointerInput(Unit) { detectTapGestures { poke() } }
+                // A tap shows the buttons; a double tap also zooms in one step.
+                .pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { poke(); zoomIn.value?.invoke() }, onTap = { poke() })
+                }
                 .pointerInput(Unit) {
                     detectDragGestures { change, drag ->
                         change.consume()

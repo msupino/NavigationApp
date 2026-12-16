@@ -84,6 +84,10 @@ class MapProjection(
         fun crownZoom(rangeNm: Double, scrollPx: Float, layer: String = ChartLayer.DEFAULT): Double =
             (rangeNm * Math.pow(2.0, -scrollPx / CROWN_PX_PER_DOUBLING)).coerceIn(crownMinNm(layer), CROWN_MAX_NM)
 
+        // A double tap on the map zooms in one step: half the range, within the crown's limits.
+        fun doubleTapZoom(rangeNm: Double, layer: String = ChartLayer.DEFAULT): Double =
+            (rangeNm / 2).coerceIn(crownMinNm(layer), CROWN_MAX_NM)
+
         // The ring (at FIT of the radius) is rangeNm away.
         fun pxPerNmForRange(rangeNm: Double, radiusPx: Float): Float = (radiusPx * FIT / rangeNm).toFloat()
 

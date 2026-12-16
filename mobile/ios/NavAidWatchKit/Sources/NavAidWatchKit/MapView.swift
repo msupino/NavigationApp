@@ -36,6 +36,7 @@ public struct MapView: View {
     var onCard: () -> Void = {}
     var onLayers: (() -> Void)?
     var onRange: (() -> Void)?
+    var onZoomIn: (() -> Void)?
     var onToggleOrientation: (() -> Void)?
 
     @State private var lastDrag: CGSize = .zero
@@ -48,14 +49,14 @@ public struct MapView: View {
                 layer: String? = nil, controlsShown: Bool = true, l10n: L10n = .device, tileScale: Double = 0.8,
                 onTouch: @escaping () -> Void = {}, onPan: @escaping (LatLng) -> Void = { _ in },
                 onRecenter: @escaping () -> Void = {}, onCard: @escaping () -> Void = {},
-                onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil,
+                onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil, onZoomIn: (() -> Void)? = nil,
                 onToggleOrientation: (() -> Void)? = nil) {
         self.view = view; self.route = route; self.lastKnown = lastKnown; self.own = own; self.tiles = tiles
         self.tilesVersion = tilesVersion; self.rangeNm = rangeNm; self.pan = pan; self.northUp = northUp
         self.layer = layer ?? route?.layer ?? ChartLayer.defaultLayer
         self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale
         self.onTouch = onTouch; self.onPan = onPan; self.onRecenter = onRecenter; self.onCard = onCard
-        self.onLayers = onLayers; self.onRange = onRange; self.onToggleOrientation = onToggleOrientation
+        self.onLayers = onLayers; self.onRange = onRange; self.onZoomIn = onZoomIn; self.onToggleOrientation = onToggleOrientation
     }
 
     private var live: NavState? {
@@ -102,6 +103,9 @@ public struct MapView: View {
             }
             .accessibilityLabel(l.mapDesc)
             .contentShape(Rectangle())
+            // A double tap zooms in one step (the crown and the range button do the rest); first,
+            // so a single tap still shows the buttons.
+            .onTapGesture(count: 2) { onTouch(); onZoomIn?() }
             .onTapGesture { onTouch() }
             // Ahead of the page swipe: on the map a sideways drag moves the map (as on the Pixel
             // Watch); the bottom label goes back to the card.
