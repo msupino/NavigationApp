@@ -2385,9 +2385,10 @@ setInterval(refreshZuluClock, 1000);
     if (!zuluClockMovable()) return;
     const maxX = Math.max(0, window.innerWidth - box.offsetWidth);
     const maxY = Math.max(0, window.innerHeight - box.offsetHeight);
+    const floor = Math.min(maxY, typeof menuFloorY === 'function' ? menuFloorY() : 0);   // below the menus
     box.style.position = 'fixed';
     box.style.left = Math.max(0, Math.min(maxX, x)) + 'px';
-    box.style.top = Math.max(0, Math.min(maxY, y)) + 'px';
+    box.style.top = Math.max(floor, Math.min(maxY, y)) + 'px';
     box.style.right = 'auto';
     box.style.margin = '0';
     box.style.transform = 'none';   // cancel the desktop below-the-bar offset
@@ -6137,13 +6138,31 @@ refreshRouteFileRows();
   const header = document.getElementById('insp-header');
   if (!insp || !header) return;
   const INSP_POS_KEY = 'navaid.inspPos';
+  // Never above the menu bar's foot (menuFloorY): the header -- title, zoom, close -- stays
+  // clear of the menus (reported: the traffic panel's header under the menu bar).
+  const floorY = () => (typeof menuFloorY === 'function' ? menuFloorY() : 0);
   function applyInspPos(x, y) {
     const maxX = Math.max(0, window.innerWidth - 60);
     const maxY = Math.max(0, window.innerHeight - 40);
     insp.style.left = Math.max(0, Math.min(maxX, x)) + 'px';
-    insp.style.top = Math.max(0, Math.min(maxY, y)) + 'px';
+    insp.style.top = Math.max(Math.min(maxY, floorY()), Math.min(maxY, y)) + 'px';
     insp.style.right = 'auto';
   }
+  // A panel already placed (a saved spot from a smaller window, a position set by code) is
+  // brought below the menu bar whenever it opens and when the window changes size.
+  function keepClearOfMenus() {
+    if (isNarrow() || insp.classList.contains('hidden')) return;
+    // Only a panel with a position of its own: an undragged one is placed by the stylesheet,
+    // already below the bar (--navaid-toolbar-bottom), and an inline top would pin it there.
+    if (!insp.style.top) return;
+    const floor = floorY();
+    if (!floor) return;
+    const r = insp.getBoundingClientRect();
+    if (r.height > 0 && r.top < floor) insp.style.top = (parseFloat(getComputedStyle(insp).top) + (floor - r.top)) + 'px';
+  }
+  window.NavAid = window.NavAid || {};
+  NavAid.keepInspectorClearOfMenus = keepClearOfMenus;
+  window.addEventListener('resize', keepClearOfMenus);
   const isNarrow = () => !!(window.matchMedia && window.matchMedia('(max-width: 680px)').matches);
   try {
     // On phones the inspector is a fixed bottom sheet (see the mobile block in
@@ -6174,7 +6193,7 @@ refreshRouteFileRows();
         insp.style.right = 'auto';
       }
       const x = Math.max(0, Math.min(window.innerWidth - insp.offsetWidth, ev.clientX - off.x));
-      const y = Math.max(0, Math.min(window.innerHeight - insp.offsetHeight, ev.clientY - off.y));
+      const y = Math.max(floorY(), Math.min(window.innerHeight - insp.offsetHeight, ev.clientY - off.y));
       const printBox = document.querySelector('.modal-back.export-options .modal.export-floating');
       const p = (typeof floatingPanelPosition === 'function')
         ? floatingPanelPosition(insp, printBox, x, y) : { x, y };
@@ -7224,7 +7243,12 @@ document.getElementById('limit-kites-cb').onchange = e => {
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   };
+  // The click that ends a drag is not a click on the backdrop: pressed on the title and released
+  // off the panel (above it, now that it stops below the menu bar), the browser sends that click
+  // to the backdrop -- their common parent -- and it closed the panel.
+  let dragEndedAt = 0;
   const stopPanelDrag = () => {
+    if (panelDrag && panelDrag.moved) dragEndedAt = Date.now();
     panelDrag = null;
     document.removeEventListener('pointermove', movePanel);
     document.removeEventListener('pointerup', stopPanelDrag);
@@ -7232,10 +7256,12 @@ document.getElementById('limit-kites-cb').onchange = e => {
   };
   const movePanel = e => {
     if (!panelDrag || (e.pointerId != null && e.pointerId !== panelDrag.pointerId)) return;
+    panelDrag.moved = true;
     const maxX = Math.max(0, window.innerWidth - box.offsetWidth);
     const maxY = Math.max(0, window.innerHeight - box.offsetHeight);
+    const floor = Math.min(maxY, typeof menuFloorY === 'function' ? menuFloorY() : 0);   // below the menus
     box.style.left = Math.max(0, Math.min(maxX, e.clientX - panelDrag.ox)) + 'px';
-    box.style.top = Math.max(0, Math.min(maxY, e.clientY - panelDrag.oy)) + 'px';
+    box.style.top = Math.max(floor, Math.min(maxY, e.clientY - panelDrag.oy)) + 'px';
   };
   if (dragHandle) dragHandle.addEventListener('pointerdown', e => {
     if (e.button != null && e.button !== 0) return;
@@ -7278,7 +7304,11 @@ document.getElementById('limit-kites-cb').onchange = e => {
     open();
   });
   if (closeBtn) closeBtn.addEventListener('click', close);
-  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  modal.addEventListener('click', e => {
+    if (e.target !== modal) return;
+    if (Date.now() - dragEndedAt < 400) return;      // the end of a drag, not a tap outside
+    close();
+  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
   });
@@ -13665,7 +13695,7 @@ function createTuningPanel() {
       const w = panel.offsetWidth, h = panel.offsetHeight;
       return {
         x: Math.max(8, Math.min(window.innerWidth - w - 8, x)),
-        y: Math.max(8, Math.min(window.innerHeight - h - 8, y)),
+        y: Math.max(Math.max(8, typeof menuFloorY === 'function' ? menuFloorY() : 0), Math.min(window.innerHeight - h - 8, y)),
       };
     }
     function setPos(x, y) {

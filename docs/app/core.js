@@ -1627,6 +1627,22 @@ window.mapTextPx = mapTextPx;
 window.mapTextFactor = mapTextFactor;
 window.mapTextZoomFactor = mapTextZoomFactor;
 
+// The highest a floating panel may sit: just below the desktop menu bar (and its gap), so a
+// panel -- the inspector, a dialog, the simulator, the clock, the tuning panel -- never covers
+// the app's menus or slides its own title bar and close button under them (reported: the traffic
+// panel opened with its header under the menu bar). 0 without a menu bar (the phone deck), or
+// with one moved down off the top (featureMenubarDrag).
+function menuFloorY() {
+  const root = document.documentElement;
+  if (!root || !root.classList.contains('menubar')) return 0;
+  const tb = document.getElementById('toolbar');
+  if (!tb) return 0;
+  const r = tb.getBoundingClientRect();
+  if (!(r.height > 0) || r.top > window.innerHeight / 2) return 0;
+  return Math.ceil(r.bottom + Math.max(0, Number(tune('floatingPanelGapPx')) || 0));
+}
+window.menuFloorY = menuFloorY;
+
 // Keep two draggable panels readable. The caller supplies the moving panel's
 // desired top-left; this returns the nearest in-viewport position that does not
 // overlap the fixed panel. On a viewport too narrow to hold both, it preserves
@@ -1636,9 +1652,10 @@ function floatingPanelPosition(movingEl, fixedEl, desiredX, desiredY) {
   const height = movingEl ? movingEl.offsetHeight : 0;
   const maxX = Math.max(0, window.innerWidth - width);
   const maxY = Math.max(0, window.innerHeight - height);
+  const minY = Math.min(maxY, menuFloorY());
   const clamp = p => ({
     x: Math.max(0, Math.min(maxX, p.x)),
-    y: Math.max(0, Math.min(maxY, p.y)),
+    y: Math.max(minY, Math.min(maxY, p.y)),
   });
   const desired = clamp({ x: desiredX, y: desiredY });
   if (!movingEl || !fixedEl || fixedEl.classList.contains('hidden')) return desired;
