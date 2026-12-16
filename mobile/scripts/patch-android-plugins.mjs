@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Two Capacitor plugins still name `proguard-android.txt` in their own release block, which
+// Three Capacitor plugins still name `proguard-android.txt` in their own release block, which
 // Android Gradle Plugin 9 refuses at configuration time ("no longer supported since it includes
-// -dontoptimize"). Both have minifyEnabled false, so the file is never applied: naming the
+// -dontoptimize"). All have minifyEnabled false, so the file is never applied: naming the
 // optimize variant instead changes nothing in what gets built. Runs on every npm install
 // (postinstall) until the plugins ship the change; a plugin that already has it is left alone.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,6 +12,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PLUGINS = [
   '@capacitor-community/background-geolocation',
   '@capacitor-community/screen-brightness',
+  // NOTAM alerts with the app closed (#3225); 3.0.0 still names the old file.
+  '@capacitor/background-runner',
 ];
 const OLD = "getDefaultProguardFile('proguard-android.txt')";
 const NEW = "getDefaultProguardFile('proguard-android-optimize.txt')";

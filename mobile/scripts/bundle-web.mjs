@@ -166,6 +166,7 @@ export function embeddedConfig() {
       statsUrl: '',
     },
     Keyboard: KEYBOARD,
+    BackgroundRunner: NOTAM_RUNNER,
   };
   delete config.server.url;
   return config;

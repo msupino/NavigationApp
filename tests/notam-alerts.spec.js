@@ -215,3 +215,13 @@ test('app: before the NOTAM list has loaded, the runner stays quiet (it would an
   await page.evaluate(() => NavAid.notamAlerts.sync());
   expect((await page.evaluate(() => window.__runner)).at(-1).details.on).toBe(true);
 });
+
+test('the store builds carry the runner too: embedded config, and the AGP 9 gradle patch', async () => {
+  const b = await import(path.join(__dirname, '..', 'mobile/scripts/bundle-web.mjs'));
+  for (const c of [b.remoteConfig(), b.embeddedConfig()]) {
+    expect(c.ios.includePlugins).toContain('@capacitor/background-runner');
+    expect(c.plugins.BackgroundRunner).toMatchObject({ label: 'org.supino.navaid.notamcheck', src: 'runners/notam-alerts.js' });
+  }
+  const p = await import(path.join(__dirname, '..', 'mobile/scripts/patch-android-plugins.mjs'));
+  expect(p.PLUGINS).toContain('@capacitor/background-runner');
+});
