@@ -12624,6 +12624,26 @@ WP_EL.oninput = e => {
   draw();
 };
 
+// Radial/DME arrows' label size (draw.js vorFixFontPx), the waypoint slider's range.
+const VORTEXT_KEY = 'navaid.vorTextScale';
+const VORTEXT_MIN = 0.5, VORTEXT_MAX = 2, VORTEXT_STEP = 0.1;
+try {
+  const v = parseFloat(lsGet(VORTEXT_KEY));
+  if (!isNaN(v)) window.vorTextScale = Math.max(VORTEXT_MIN, Math.min(VORTEXT_MAX, v));
+} catch (e) { /* storage unavailable */ }
+const VORTEXT_EL = document.getElementById('vor-text-size');
+if (VORTEXT_EL) {
+  VORTEXT_EL.min = String(VORTEXT_MIN); VORTEXT_EL.max = String(VORTEXT_MAX); VORTEXT_EL.step = String(VORTEXT_STEP);
+  VORTEXT_EL.value = vorTextScale;
+  updateSliderVal(VORTEXT_EL, sizeSliderVal(vorTextScale));
+  VORTEXT_EL.oninput = e => {
+    window.vorTextScale = parseFloat(e.target.value);
+    updateSliderVal(e.target, sizeSliderVal(e.target.value));
+    try { localStorage.setItem(VORTEXT_KEY, String(vorTextScale)); } catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
+
 // Map text size: every chart label drawn on the map (mapTextPx), 1 in the middle-ish of
 // 0.6..2 -- small text was the complaint, so the travel leans towards larger.
 const MAPTEXT_KEY = 'navaid.mapTextScale';
@@ -12790,7 +12810,7 @@ if (KITEALPHA_EL) {
   };
   KITEALPHA_EL.parentElement.appendChild(btn);
 }
-['yellow-alpha', 'map-opacity', 'wp-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
+['yellow-alpha', 'map-opacity', 'wp-size', 'vor-text-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
  'mag-zoom', 'windfield-alt']
   .forEach(id => addSliderReset(document.getElementById(id)));
 // Magnetic variation has its own control under the default speed (magvar-mode).

@@ -6160,8 +6160,12 @@ window.vorFixLines = vorFixLines;
 // Screen geometry: tip at the disc's edge, tail out along the station's direction (or where it
 // was dragged), and the text frame -- along the line, turned to read upright.
 // The three labels laid end to end (IDENT/FREQ, radial, D-) with their gaps, plus the arrowhead.
+function vorFixFontPx(sc) {
+  const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
+  return Math.max(6, tune('vorFixFontPx') * sc * k);
+}
 function vorFixTextRun(l, sc) {
-  const fontPx = Math.max(6, tune('vorFixFontPx') * sc);
+  const fontPx = vorFixFontPx(sc);
   octx.save();
   octx.font = `bold ${fontPx}px sans-serif`;
   const w = (t) => t ? octx.measureText(t).width : 0;
@@ -6198,7 +6202,7 @@ function vorFixGeom(l) {
   let ang = Math.atan2(-uy, -ux);
   const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
   if (flip) ang += Math.PI;
-  return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: Math.max(6, tune('vorFixFontPx') * sc), sc };
+  return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
 }
 window.vorFixGeom = vorFixGeom;
 function drawVorFixLines() {

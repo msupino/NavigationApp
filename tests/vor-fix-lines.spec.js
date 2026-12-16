@@ -168,3 +168,51 @@ test('the radial sits in a break at the middle of the line', async ({ page }) =>
   // No stroke passes through the radial: the line is broken there.
   expect(r.nearest).toBeGreaterThan(5);
 });
+
+// "add sliders for the VOR text size": a Display slider scales the arrow's labels (and the line
+// grows with them); kept like the other size sliders and synced.
+test('the Radial/DME text size slider scales the labels', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    const el = document.getElementById('vor-text-size');
+    const at = (v) => { el.value = String(v); el.dispatchEvent(new Event('input')); return vorFixGeom(vorFixLines()[0]).fontPx; };
+    const one = at(1), big = at(1.5);
+    const ls = localStorage.getItem('navaid.vorTextScale');
+    const val = document.getElementById('vor-text-size-val').textContent;
+    el.parentElement.querySelector('.slider-reset').click();   // the ↻ beside it, like the others
+    return { one, big, ls, val, reset: vorTextScale };
+  });
+  expect(r.big / r.one).toBeCloseTo(1.5, 1);
+  expect(r.ls).toBe('1.5');
+  expect(r.val).toMatch(/1\.5/);
+  expect(r.reset).toBe(1);
+});
+
+// "dragging it should keep proportion": stretched by a drag, the labels keep their places on
+// the line -- IDENT/FREQ at the far end, the radial at the middle, D- by the arrowhead.
+test('a dragged (longer) arrow keeps its labels in proportion', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    const wp = state.waypoints[0];
+    const g0 = vorFixGeom(vorFixLines()[0]);
+    const far = map.containerPointToLatLng([g0.tail.x + (g0.tail.x - g0.tip.x) * 2, g0.tail.y + (g0.tail.y - g0.tip.y) * 2]);
+    setVorFixTail(0, far.lat, far.lng);
+    const pos = {};
+    const of = octx.fillText;
+    octx.fillText = function (t, x, y) {
+      const m = octx.getTransform(), d = Math.hypot(m.a, m.b);
+      pos[String(t)] = pos[String(t)] || { x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d };
+      return of.apply(this, arguments);
+    };
+    try { draw(); } finally { octx.fillText = of; }
+    const g = vorFixGeom(vorFixLines()[0]);
+    const along = (p) => ((p.x - g.tail.x) * (g.tip.x - g.tail.x) + (p.y - g.tail.y) * (g.tip.y - g.tail.y)) / Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y) ** 2;
+    return { ident: along(pos.NAT), radial: along(pos['042']), dme: along(pos['D-12']), grew: g.len / g0.len, wp: !!wp };
+  });
+  expect(r.grew).toBeGreaterThan(2);
+  expect(r.ident).toBeLessThan(0.15);
+  expect(Math.abs(r.radial - 0.5)).toBeLessThan(0.02);
+  expect(r.dme).toBeGreaterThan(0.85);
+});

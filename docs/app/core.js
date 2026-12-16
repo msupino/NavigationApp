@@ -1927,6 +1927,8 @@ window.S = Object.assign({
   sliderStandardSuffix: '(standard)',
   tbWpSize: 'Waypoint size',                        // Display slider label
   tbWpSizeTitle: 'Waypoint circle and name size',
+  tbVorTextSize: 'Radial/DME text size',
+  tbVorTextSizeTitle: 'Size of the station, radial and D- labels on the radial/DME arrows at the waypoints',
   tbMapTextSize: 'Map text size',                  // Display slider label
   tbMapTextSizeTitle: 'Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM and SIGMET tags, wind. Screen only; a print keeps the standard size',
   tbMapTextZoom: 'Text grows with zoom',            // Display checkbox under Map text size
@@ -4642,6 +4644,7 @@ var showHotspots = true;    // show hotspot styling without changing per-waypoin
 var yellowAlpha = 0.5;    // opacity of waypoint label backgrounds (Label-opacity slider, default 50%)
 // Kite + note fill opacity is not a Display slider — it's the gist-overridable
 // tune key `kiteNoteAlpha` (see tuningDefaults), read via tune() in draw.js.
+var vorTextScale = 1;      // the radial/DME arrows' label size (Display slider)
 var wpSize = 1;             // waypoint name / number text size scale
 var legArrowSize = 1;       // leg arrow (rectangle+triangle) size scale
 var mapTextScale = 1;       // chart label text scale (weather, airspace, airfields, VORs), Display -> Map text size
