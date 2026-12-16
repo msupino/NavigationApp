@@ -1629,8 +1629,12 @@ function draw() {
   // legs, waypoint discs, notes and the labels/kites those draws queue -- for a clean look at the
   // chart underneath. The chart, airspace and overlays above stay. A transient peek, not persisted.
   if (!window.routeHidden) {
-    drawLegs();
-    drawClosedLegs();   // over the route line, under the waypoint discs
+    // Clear of the discs: no line runs through a waypoint under its name (asked: "waypoint
+    // circle should not show any lines inside, any waypoint").
+    withWaypointDiscsClear(() => {
+      drawLegs();
+      drawClosedLegs();   // over the route line, under the waypoint discs
+    });
     drawWaypoints();
     // After the route and its discs, not before: drawn underneath, the line ran straight through
     // the marker and a route shorter than the lead time hid it completely under the departure
@@ -6074,6 +6078,33 @@ function drawWindArrow(x, y, latlng, wind, emphasis) {
 }
 
 // Drift reference lines, one from each end, defaulting to half the leg length.
+// Runs `fn` with the route's waypoint discs cut out of the canvas: the legs, their drift cones,
+// minute marks and the way back all stop at each disc's edge instead of running through it
+// under the name. An even-odd clip -- the whole view, then every disc -- so each line keeps its
+// own geometry (an out-and-back leg's offset, a dragged kite) and nothing has to be shortened by
+// hand. Kites are queued and drawn later, outside this. Gist: featureWaypointDiscClear.
+function withWaypointDiscsClear(fn) {
+  const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints : [];
+  if (!wps.length || (typeof tune === 'function' && tune('featureWaypointDiscClear') === false)) return fn();
+  octx.save();
+  try {
+    octx.beginPath();
+    octx.rect(0, 0, vw(), vh());
+    for (let i = 0; i < wps.length; i++) {
+      const wp = wps[i];
+      if (!wp || !Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) continue;
+      const p = proj(wp), r = waypointGeom(i).r;
+      if (!(r > 0)) continue;
+      octx.moveTo(p.x + r, p.y);
+      octx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    }
+    octx.clip('evenodd');
+    return fn();
+  } finally {
+    octx.restore();
+  }
+}
+
 function drawDriftLines(sa, sb) {
   const a = driftAngleRad();
   const c = Math.cos(a), s = Math.sin(a);
