@@ -131,8 +131,12 @@ test.describe('VOR overlay + radial/DME (#404)', () => {
       state.selected = { type: 'wp', index: 0 };
       showInspector();
     });
+    // On a ROUTE waypoint the choice now belongs to the waypoint (asked: "inspector can override
+    // the VOR, like today" -- it drives that waypoint's radial/DME arrow, vor-fix-lines.spec.js),
+    // so reopening shows it -- "none" here -- while the global reference stays NAT.
     await expect(page.locator('#insp-body .vor-radial-row select.insp-vor-ref'))
-      .toHaveValue('NAT');
+      .toHaveValue('');
+    expect(await page.evaluate(() => [vorRef, state.waypoints[0].vorRef])).toEqual(['NAT', '']);
   });
 
   test('Hebrew inspector VOR radial row keeps label separated from LTR readout', async ({ page }) => {

@@ -1636,6 +1636,7 @@ function draw() {
       drawClosedLegs();   // over the route line, under the waypoint discs
     });
     drawWaypoints();
+    drawVorFixLines();   // the CAAI radial/DME arrow at each waypoint, outside its disc
     // After the route and its discs, not before: drawn underneath, the line ran straight through
     // the marker and a route shorter than the lead time hid it completely under the departure
     // waypoint -- reported as "I still don't see the ATIS marker".
@@ -6104,6 +6105,213 @@ function withWaypointDiscsClear(fn) {
     octx.restore();
   }
 }
+
+// Radial/DME fix lines (CAAI drawing): with a reference VOR, each route waypoint gets an arrow
+// that comes in from the station's direction and stops at its disc, labelled -- from the arrow
+// back -- D-<DME>, the radial, and IDENT over FREQ at the far end. Asked: "if nav1 is defined,
+// each waypoint should have a line like this, with name/freq, radial and d- for distance",
+// "draggable", and "inspector can override the VOR, like today".
+//
+// The station for waypoint i: its own (wp.vorRef, set from its inspector's VOR 1 dropdown; ''
+// means none), else the leg arriving at it or leaving it (leg.vorRef), else VOR 1 (vorRef).
+// The far end can be dragged; where it was put is kept on the waypoint (wp.vorTail, an offset
+// in degrees), so it moves with the waypoint. Chart switch navaid.vorFixLines; gist
+// featureVorFixLines.
+const VOR_FIX_KEY = 'navaid.vorFixLines';
+function vorFixOn() {
+  if (typeof tune === 'function' && tune('featureVorFixLines') === false) return false;
+  try { return localStorage.getItem(VOR_FIX_KEY) !== '0'; } catch (e) { return true; }
+}
+function vorFixStation(i) {
+  const wp = state.waypoints[i];
+  if (!wp || typeof vorByIdent !== 'function') return null;
+  if (typeof wp.vorRef === 'string') return wp.vorRef ? vorByIdent(wp.vorRef) : null;
+  const legs = state.legs || [];
+  const legRef = (legs[i - 1] && legs[i - 1].vorRef) || (legs[i] && legs[i].vorRef);
+  if (legRef) return vorByIdent(legRef);
+  return typeof activeVor === 'function' ? activeVor() : null;
+}
+function sanitizeVorTail(v) {
+  if (!v || typeof v !== 'object') return null;
+  const dLat = Number(v.dLat), dLng = Number(v.dLng);
+  if (!Number.isFinite(dLat) || !Number.isFinite(dLng) || Math.abs(dLat) > 1 || Math.abs(dLng) > 1) return null;
+  return { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+}
+window.sanitizeVorTail = sanitizeVorTail;
+function vorFixLines() {
+  const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints : [];
+  if (!wps.length || !vorFixOn() || typeof vorRadialDme !== 'function') return [];
+  const out = [];
+  for (let i = 0; i < wps.length; i++) {
+    const wp = wps[i];
+    if (!wp || !Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) continue;
+    if (wp.vorFixHide) continue;                    // switched off in its inspector
+    const v = vorFixStation(i);
+    if (!v) continue;
+    const rd = vorRadialDme(v, wp.lat, wp.lng);
+    if (!rd || Number(rd.dme) < tune('vorFixMinDmeNm')) continue;   // on the station itself
+    const freq = typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(v) : (v.freq || '');
+    out.push({ i, ident: v.ident, freq: freq || '', radial: v.dmeOnly ? '' : rd.radial,
+      dme: 'D-' + Math.round(Number(rd.dme)), vor: { lat: v.lat, lng: v.lng },
+      tail: sanitizeVorTail(wp.vorTail) });
+  }
+  return out;
+}
+window.vorFixLines = vorFixLines;
+// Screen geometry: tip at the disc's edge, tail out along the station's direction (or where it
+// was dragged), and the text frame -- along the line, turned to read upright.
+// The three labels laid end to end (IDENT/FREQ, radial, D-) with their gaps, plus the arrowhead.
+function vorFixFontPx(sc) {
+  const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
+  return Math.max(6, tune('vorFixFontPx') * sc * k);
+}
+// The break in the line: ONE fixed width for every arrow ("the breaking line should be a static
+// size, to have space for the VOR name/freq and D-XXX, something to match all"), measured from
+// the widest labels there can be -- a three-letter ident over a 888.88 frequency, a 888 radial
+// and D-888 -- so every arrow on the chart has the same break, whatever it says. The radial sits
+// in its middle, the station on the tail side, D- on the arrowhead side.
+function vorFixSlot(fontPx) {
+  octx.save();
+  octx.font = `bold ${fontPx}px sans-serif`;
+  const w = (t) => octx.measureText(t).width;
+  const side = Math.max(w('MMM'), w('888.88'), w('D-888'));
+  const rad = w('888');
+  octx.restore();
+  const gap = fontPx * 0.6;
+  return { side, rad, gap, half: rad / 2 + gap + side + gap };
+}
+function vorFixTextRun(_l, sc) {
+  const fontPx = vorFixFontPx(sc);
+  // The break, plus a visible stretch of line on each side of it and room for the arrowhead.
+  const stub = fontPx * 1.5;
+  return 2 * (vorFixSlot(fontPx).half + stub) + tune('vorFixArrowPx') * Math.max(1, sc);
+}
+function vorFixGeom(l) {
+  const wp = state.waypoints[l.i];
+  if (!wp) return null;
+  const c = proj(wp);
+  const sc = typeof symbolZoomScale === 'function' ? symbolZoomScale() : 1;
+  let tail;
+  if (l.tail) {
+    tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
+  } else {
+    const v = proj(l.vor);
+    const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
+    // Long enough for its three labels side by side, never shorter than the tuned length.
+    const L = Math.max(tune('vorFixLineLenPx') * sc, vorFixTextRun(l, sc) + waypointGeom(l.i).r + 4);
+    tail = { x: c.x + (v.x - c.x) / d * L, y: c.y + (v.y - c.y) / d * L };
+  }
+  const len = Math.hypot(tail.x - c.x, tail.y - c.y);
+  // The arrowhead stops a little short of the disc (vorFixTipGapPx), not on its edge.
+  const r = waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + Math.max(0, tune('vorFixTipGapPx'));
+  if (len < r + 8) return null;
+  const ux = (tail.x - c.x) / len, uy = (tail.y - c.y) / len;
+  const tip = { x: c.x + ux * r, y: c.y + uy * r };
+  // Text runs tail -> tip when that reads left to right, else tip -> tail.
+  let ang = Math.atan2(-uy, -ux);
+  const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
+  if (flip) ang += Math.PI;
+  return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
+}
+window.vorFixGeom = vorFixGeom;
+function drawVorFixLines() {
+  const lines = vorFixLines();
+  if (!lines.length) return;
+  const dragging = (typeof drag !== 'undefined' && drag && drag.kind === 'vorfix') ? drag
+    : (typeof touchDrag !== 'undefined' && touchDrag && touchDrag.kind === 'vorfix') ? touchDrag : null;
+  const ink = tune('inkColor');
+  for (const l of lines) {
+    const g = vorFixGeom(l);
+    if (!g) continue;
+    const sel = !!dragging && dragging.i === l.i;
+    octx.save();
+    octx.strokeStyle = sel ? tune('selectedColor') : ink;
+    octx.fillStyle = sel ? tune('selectedColor') : ink;
+    octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
+    octx.lineCap = 'round';
+    // The line is broken at its middle, one fixed width (vorFixSlot) holding all the labels.
+    const slot = vorFixSlot(g.fontPx);
+    const radHalf = slot.half;
+    const mid = g.len / 2;
+    const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
+    octx.beginPath();
+    const a1 = pt(mid - radHalf), a2 = pt(mid + radHalf);
+    octx.moveTo(g.tail.x, g.tail.y);
+    octx.lineTo(a1.x, a1.y);
+    octx.moveTo(a2.x, a2.y);
+    octx.lineTo(g.tip.x, g.tip.y);
+    octx.stroke();
+    // Arrowhead at the disc, pointing in.
+    const ah = tune('vorFixArrowPx') * Math.max(1, g.sc);
+    const bx = -g.ux, by = -g.uy, nx = -by, ny = bx;
+    octx.beginPath();
+    octx.moveTo(g.tip.x, g.tip.y);
+    octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
+    octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
+    octx.closePath();
+    octx.fill();
+    // Labels along the line, end to end from the tail: IDENT over FREQ (the line is the
+    // fraction bar), the radial, then D- nearest the arrow. `s` is px from the tail.
+    const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
+    octx.font = `bold ${g.fontPx}px sans-serif`;
+    octx.textAlign = 'center';
+    const tw = (t) => t ? octx.measureText(t).width : 0;
+    const headW = Math.max(tw(l.ident), tw(l.freq));
+    // Inside the break, centred on the middle however long the line is drawn or dragged: the
+    // radial at the centre, the station and D- each centred in their own side of the slot.
+    const sideC = slot.rad / 2 + slot.gap + slot.side / 2;
+    const sHead = g.len / 2 - sideC;
+    const sDme = g.len / 2 + sideC;
+    // above: over the line; below: under it; on: centred in the line's break.
+    const put = (txt, s, where) => {
+      if (!txt) return;
+      const p = at(s);
+      const dy = where === 'above' ? -2 : where === 'below' ? 2 : 0;
+      octx.save();
+      octx.translate(p.x, p.y);
+      octx.rotate(g.ang);
+      octx.textBaseline = where === 'above' ? 'bottom' : where === 'below' ? 'top' : 'middle';
+      octx.lineWidth = Math.max(2, g.fontPx / 4);
+      octx.strokeStyle = tune('vorFixHaloColor');
+      octx.strokeText(txt, 0, dy);
+      octx.fillText(txt, 0, dy);
+      octx.restore();
+    };
+    put(l.ident, sHead, 'above');   // IDENT over its own short bar...
+    put(l.freq, sHead, 'below');    // ...FREQ under it
+    if (l.ident && l.freq) {
+      const b1 = at(sHead - headW / 2), b2 = at(sHead + headW / 2);
+      octx.beginPath();
+      octx.moveTo(b1.x, b1.y);
+      octx.lineTo(b2.x, b2.y);
+      octx.stroke();
+    }
+    put(l.radial, g.len / 2, 'on');
+    put(l.dme, sDme, 'above');
+    octx.restore();
+  }
+}
+// Press on a line or its labels, for the drag (interact.js).
+function hitVorFix(px, py) {
+  const lines = vorFixLines();
+  for (let k = lines.length - 1; k >= 0; k--) {
+    const g = vorFixGeom(lines[k]);
+    if (!g) continue;
+    const hit = Math.max(8, g.fontPx + (tune('hitWaypointExtraPx') || 0));
+    if (distToSegment(px, py, g.tip, g.tail) <= hit) return lines[k];
+  }
+  return null;
+}
+function setVorFixTail(i, lat, lng) {
+  const wp = state.waypoints[i];
+  if (!wp) return false;
+  const v = sanitizeVorTail({ dLat: lat - wp.lat, dLng: lng - wp.lng });
+  if (!v) return false;
+  wp.vorTail = v;
+  return true;
+}
+window.hitVorFix = hitVorFix;
+window.setVorFixTail = setVorFixTail;
 
 function drawDriftLines(sa, sb) {
   const a = driftAngleRad();

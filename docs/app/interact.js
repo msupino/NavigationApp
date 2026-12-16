@@ -1543,6 +1543,19 @@ function populateInspectorVorSelect(sel, selected) {
   sel.value = selected || '';
 }
 
+// One station per receiver in an inspector: the station tuned in VOR 1's dropdown is greyed out
+// in VOR 2's and the other way round ("should not be able to select twice the same VOR in
+// inspector"). Picking it there used to take it AWAY from the other slot -- VOR 1 emptied, and
+// every radial/DME arrow with it.
+function syncInspectorVorTaken() {
+  const s1 = document.querySelector('#inspector .insp-vor-ref');
+  const s2 = document.querySelector('#inspector .insp-vor-ref-2');
+  if (!s1 || !s2) return;
+  for (const [sel, other] of [[s1, s2], [s2, s1]]) {
+    for (const o of sel.options) o.disabled = !!o.value && o.value === other.value;
+  }
+}
+
 // Direct to from a position that is only a position: the same action the long-press sheet
 // offers, now that a held spot opens this inspector. Dimmed, never hidden, without a live fix
 // or under the deliberate edit lock, saying why.
@@ -1681,6 +1694,9 @@ function appendSurfaceWxRow(body, lat, lng) {
 // Shared inspector-only VOR selector + "From <VOR>  R-xxx° / yy.y NM" readout.
 // Changing this selector never writes `vorRef` or localStorage; it only changes
 // the active inspector readout.
+// The route waypoint whose inspector is being built, so its VOR 1 dropdown can keep a choice of
+// its own (set only around that call; every other inspector gets the view-only override).
+let vorRowWaypoint = null;
 function appendVorRadialRow(body, lat, lng) {
   if (typeof vorByIdent !== 'function' || typeof vorRadialDme !== 'function') return;
   if (vors === null && typeof loadVors === 'function') {
@@ -1726,9 +1742,19 @@ function appendVorRadialRow(body, lat, lng) {
     val.title = v && rd ? S.vorFrom(v.ident) : '';
     renderInfo(v);
   };
-  populateInspectorVorSelect(sel, inspectorVorIdent());
+  // On a route waypoint the choice belongs to that waypoint (wp.vorRef): its radial/DME arrow
+  // (draw.js vorFixLines) and readout use it from then on. Picking VOR 1 again follows VOR 1.
+  const ownWp = vorRowWaypoint;
+  const own = ownWp && typeof ownWp.vorRef === 'string';
+  populateInspectorVorSelect(sel, own ? ownWp.vorRef : inspectorVorIdent());
+  if (own) window.inspectorVorRef = ownWp.vorRef;
   sel.onchange = () => {
+    if (ownWp) {
+      if (sel.value === (vorRef || '')) delete ownWp.vorRef;
+      else ownWp.vorRef = sel.value || '';
+    }
     window.inspectorVorRef = sel.value || '';
+    syncInspectorVorTaken();
     render();
     // The published-coverage ring is canvas ink keyed on this override, so changing it
     // has to repaint. Without this the ring kept showing the previous station until
@@ -1740,6 +1766,34 @@ function appendVorRadialRow(body, lat, lng) {
   render();
   body.appendChild(row);
   body.appendChild(info);
+  if (ownWp) appendVorFixSwitch(body, ownWp);
+}
+
+// A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed, never
+// hidden, while the Chart menu has every arrow off -- with the reason on its title.
+function appendVorFixSwitch(body, wp) {
+  const row = document.createElement('div');
+  row.className = 'row vor-fix-row';
+  const label = document.createElement('label');
+  label.className = 'insp-check';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'insp-vor-fix-cb';
+  cb.checked = !wp.vorFixHide;
+  let globalOn = true;
+  try { globalOn = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
+  cb.disabled = !globalOn;
+  const span = document.createElement('span');
+  span.textContent = S.inspVorFix || 'Radial/DME arrow on the map';
+  label.title = globalOn ? (S.inspVorFixTitle || '') : (S.inspVorFixOffTitle || '');
+  if (!globalOn) label.classList.add('navtoggle-disabled');
+  cb.onchange = () => {
+    if (cb.checked) delete wp.vorFixHide; else wp.vorFixHide = 1;
+    draw();
+  };
+  label.append(cb, document.createTextNode(' '), span);
+  row.appendChild(label);
+  body.appendChild(row);
 }
 
 // VOR2's inspector row: the same radial/DME readout for this point, from the second reference.
@@ -1787,6 +1841,7 @@ function appendVorRadialRow2(body, lat, lng) {
   populateInspectorVorSelect(sel, (typeof vorRef2 === 'string' && vorRef2) || '');
   sel.onchange = () => {
     setReferenceVor2(sel.value || null);
+    syncInspectorVorTaken();
     render();
     if (typeof refreshFlightPlan === 'function' && refreshFlightPlan) refreshFlightPlan();
     if (typeof draw === 'function') draw();
@@ -1796,6 +1851,7 @@ function appendVorRadialRow2(body, lat, lng) {
   render();
   body.appendChild(row);
   body.appendChild(info);
+  syncInspectorVorTaken();
 }
 
 function airfieldAtisText(af) {
@@ -4217,7 +4273,7 @@ function setInspectorDragHidden(on) {
 // alerts that are measuring against it, and on a kneeboard the nudge is usually accidental.
 // The waypoint has been locked for a while; the rest were not, which is the same hazard
 // with a smaller target. The page frame is print layout, not the route, so it stays free.
-const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret'];
+const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', 'vorfix'];
 // A press on any of these may become either a drag or a tap, and which it is is not known
 // until the release. So it opens nothing on the way down: the thing under the finger is
 // selected (that highlight is the feedback a press needs) and the panel waits. On release, a
@@ -5057,13 +5113,16 @@ function showInspector() {
       draw();
     }));
     appendPointCoordinateRows(body, wp);
-    if (afInsp) {
-      appendAirfieldDetailRows(body, afInsp, title.value);
-    } else {
-      appendPlaceRows(body, wp);
-      appendSatelliteSnippet(body, wp, title.value);
-      appendVorRadialRow(body, wp.lat, wp.lng); appendVorRadialRow2(body, wp.lat, wp.lng); appendSurfaceWxRow(body, wp.lat, wp.lng);
-    }
+    vorRowWaypoint = wp;
+    try {
+      if (afInsp) {
+        appendAirfieldDetailRows(body, afInsp, title.value);
+      } else {
+        appendPlaceRows(body, wp);
+        appendSatelliteSnippet(body, wp, title.value);
+        appendVorRadialRow(body, wp.lat, wp.lng); appendVorRadialRow2(body, wp.lat, wp.lng); appendSurfaceWxRow(body, wp.lat, wp.lng);
+      }
+    } finally { vorRowWaypoint = null; }
     appendReportingRow(body, wp.name);
     // Comm-change badge/editor, including manual callouts. Known
     // comm-change points show the chart badge; any named waypoint without a
@@ -6264,6 +6323,18 @@ map.on('mousedown', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
+  // A waypoint's radial/DME arrow (draw.js vorFixLines): its far end drags. Not over the
+  // waypoint disc itself, which stays the waypoint's.
+  const vfHit = (state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
+  if (vfHit) {
+    downHit = true;
+    const g0 = vorFixGeom(vfHit);
+    const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
+    drag = { kind: 'vorfix', i: vfHit.i, offLat: ll0.lat - e.latlng.lat, offLng: ll0.lng - e.latlng.lng };
+    drag.heldMap = holdMapForDrag('vorfix');
+    draw();
+    return;
+  }
   const note = hitNote(p.x, p.y);
   if (note >= 0) {
     downHit = true;
@@ -6451,6 +6522,11 @@ map.on('mousemove', e => {
     }
     scheduleDraw();   // move silently — but keep an already-open inspector in sync
     if (!document.getElementById('inspector').classList.contains('hidden')) showInspector();
+  } else if (drag.kind === 'vorfix') {
+    if (!drag.heldMap) return;   // locked route: the map pans instead
+    drag.moved = true;
+    setVorFixTail(drag.i, e.latlng.lat + drag.offLat, e.latlng.lng + drag.offLng);
+    scheduleDraw();
   } else if (drag.kind === 'note') {
     drag.moved = true;
     const n = state.notes[drag.i];
@@ -6996,7 +7072,8 @@ mapEl.addEventListener('touchstart', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
-  const note = hitNote(p.x, p.y);
+  const vfHit = (state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
+  const note = vfHit ? -1 : hitNote(p.x, p.y);
   const activeWpHits = note < 0 ? wpHits : [];
   const activeOvHits = note < 0 ? ovAll : [];
   const wpAmbiguous = activeWpHits.length > 1;
@@ -7012,7 +7089,12 @@ mapEl.addEventListener('touchstart', e => {
   const onPage = (!wpAmbiguous && wp < 0 && note < 0 && !lab && !cum && !cumRet && leg < 0 && pageSize)
     ? hitPageFrameEdge(p.x, p.y) : false;
 
-  if (note >= 0) {
+  if (vfHit) {
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    const g0 = vorFixGeom(vfHit);
+    const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
+    touchDrag = { kind: 'vorfix', i: vfHit.i, offLat: ll0.lat - ll.lat, offLng: ll0.lng - ll.lng };
+  } else if (note >= 0) {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     touchDrag = {
       kind: 'note',
@@ -7168,6 +7250,11 @@ mapEl.addEventListener('touchmove', e => {
       const other = state.waypoints[j];
       if (other) { other.lat = wp.lat; other.lng = wp.lng; other.name = wp.name; }
     }
+    scheduleDraw();
+  } else if (touchDrag.kind === 'vorfix') {
+    if (!touchDrag.heldMap) return;
+    touchDrag.moved = true;
+    setVorFixTail(touchDrag.i, ll.lat + touchDrag.offLat, ll.lng + touchDrag.offLng);
     scheduleDraw();
   } else if (touchDrag.kind === 'note') {
     touchDrag.moved = true;
