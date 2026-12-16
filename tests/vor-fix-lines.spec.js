@@ -1,0 +1,137 @@
+// @ts-check
+// Asked, with the CAAI drawing: "if nav1 is defined, each waypoint should have a line like this,
+// with name/freq, radial and d- for distance" -- then "draggable", and "inspector can override the
+// VOR, like today". Each route waypoint gets an arrow from the direction of the reference VOR to
+// its disc, labelled D-<dme>, <radial> and IDENT over FREQ. draw.js vorFixLines.
+const { test, expect } = require('./_setup');
+
+const NAT = { lat: 32.33389, lng: 34.96889 };
+// ~12 NM out on the 042 magnetic radial (047 true: the variation is 5 degrees east).
+const WP = { name: 'P1', lat: 32.33389 + 12 / 60 * Math.cos(47 * Math.PI / 180),
+  lng: 34.96889 + 12 / 60 * Math.sin(47 * Math.PI / 180) / Math.cos(32.4 * Math.PI / 180) };
+const WP2 = { name: 'P2', lat: 32.1, lng: 34.85 };
+
+async function boot(page, tuneOver) {
+  await page.addInitScript((t) => { if (t) window.__navaidTune = Object.assign(window.__navaidTune || {}, t); }, tuneOver || null);
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof state !== 'undefined' && typeof window.vorFixLines === 'function' && typeof loadVors === 'function');
+  await page.evaluate(async () => { await loadVors(); });
+}
+const setup = (page, vor) => page.evaluate(({ a, b, v }) => {
+  window.vorRef = v;
+  state.waypoints = [{ ...a }, { ...b }]; state.legs = []; syncLegs();
+  map.setView([32.2, 35.0], 10, { animate: false }); draw();
+  return vorFixLines();
+}, { a: WP, b: WP2, v: vor });
+
+test('no VOR 1, no lines', async ({ page }) => {
+  await boot(page);
+  expect(await setup(page, null)).toEqual([]);
+});
+
+test('with VOR 1 set, every waypoint gets ident/freq, radial and D-', async ({ page }) => {
+  await boot(page);
+  const l = await setup(page, 'NAT');
+  expect(l).toHaveLength(2);
+  expect(l[0]).toMatchObject({ i: 0, ident: 'NAT', freq: '112.40', radial: '042', dme: 'D-12' });
+  expect(l[1].ident).toBe('NAT');
+});
+
+test('by default the line comes from the station: its far end lies toward the VOR', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(({ a, b }) => {
+    window.vorRef = 'NAT';
+    state.waypoints = [{ ...a }, { ...b }]; state.legs = []; syncLegs();
+    map.setView([32.2, 35.0], 10, { animate: false }); draw();
+    const g = vorFixGeom(vorFixLines()[0]);
+    const c = proj(state.waypoints[0]), v = proj(vorByIdent('NAT'));
+    const ang = (x, y) => Math.atan2(y, x);
+    return { tail: ang(g.tail.x - c.x, g.tail.y - c.y), vor: ang(v.x - c.x, v.y - c.y),
+      tipFromCentre: Math.hypot(g.tip.x - c.x, g.tip.y - c.y), r: waypointGeom(0).r };
+  }, { a: WP, b: WP2 });
+  expect(Math.abs(r.tail - r.vor)).toBeLessThan(0.02);
+  // The arrow stops at the disc, it does not run into it.
+  expect(r.tipFromCentre).toBeGreaterThanOrEqual(r.r);
+});
+
+test('the far end drags, and is kept with the route', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const p = await page.evaluate(() => {
+    const g = vorFixGeom(vorFixLines()[0]);
+    const box = document.getElementById('map').getBoundingClientRect();
+    return { x: box.left + g.tail.x, y: box.top + g.tail.y };
+  });
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(p.x + 30, p.y - 20, { steps: 4 });
+  await page.mouse.move(p.x + 60, p.y - 40, { steps: 4 });
+  await page.mouse.up();
+  const r = await page.evaluate(() => {
+    const tail = JSON.parse(JSON.stringify(state.waypoints[0].vorTail || null));
+    const saved = serializeRoute();
+    applyRouteData(JSON.parse(JSON.stringify(saved)));
+    return { tail, saved: saved.waypoints[0].vorTail, after: state.waypoints[0].vorTail,
+      bad: validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorTail: { dLat: 'x' } }, saved.waypoints[1]] }) };
+  });
+  expect(r.tail).toBeTruthy();
+  expect(r.saved).toEqual(r.tail);
+  expect(r.after).toEqual(r.tail);
+  expect(String(r.bad)).toMatch(/vorTail/);
+});
+
+test('the waypoint inspector picks the station for that waypoint, and it sticks', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    state.selected = { type: 'wp', index: 0 }; showInspector();
+    const sel = document.querySelector('#inspector .insp-vor-ref');
+    const other = Array.from(sel.options).map(o => o.value).find(v => v && v !== 'NAT');
+    sel.value = other; sel.dispatchEvent(new Event('change'));
+    const saved = serializeRoute();
+    applyRouteData(JSON.parse(JSON.stringify(saved)));
+    const l = vorFixLines();
+    // "none" for one waypoint drops only its line
+    state.selected = { type: 'wp', index: 1 }; showInspector();
+    const sel2 = document.querySelector('#inspector .insp-vor-ref');
+    sel2.value = ''; sel2.dispatchEvent(new Event('change'));
+    return { other, first: l[0].ident, second: l[1].ident, savedRef: saved.waypoints[0].vorRef, after: vorFixLines().map(x => x.i) };
+  });
+  expect(r.first).toBe(r.other);
+  expect(r.savedRef).toBe(r.other);
+  expect(r.second).toBe('NAT');
+  expect(r.after).toEqual([0]);
+});
+
+test('the Chart switch and the gist turn the lines off', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const off = await page.evaluate(() => {
+    const cb = document.getElementById('vor-fix-cb');
+    cb.checked = false; cb.dispatchEvent(new Event('change'));
+    return { n: vorFixLines().length, ls: localStorage.getItem('navaid.vorFixLines') };
+  });
+  expect(off).toEqual({ n: 0, ls: '0' });
+  const page2 = await page.context().newPage();
+  await boot(page2, { featureVorFixLines: false });
+  expect(await setup(page2, 'NAT')).toEqual([]);
+  expect(await page2.evaluate(() => document.getElementById('vor-fix-cb').closest('label').hidden)).toBe(true);
+});
+
+test('drawn: three labels and the arrow per waypoint', async ({ page }) => {
+  await boot(page);
+  const texts = await page.evaluate(({ a, b }) => {
+    window.vorRef = 'NAT';
+    state.waypoints = [{ ...a }, { ...b }]; state.legs = []; syncLegs();
+    map.setView([32.2, 35.0], 10, { animate: false });
+    const seen = [];
+    const orig = octx.fillText;
+    octx.fillText = function (t) { seen.push(String(t)); return orig.apply(this, arguments); };
+    try { draw(); } finally { octx.fillText = orig; }
+    return seen;
+  }, { a: WP, b: WP2 });
+  expect(texts).toContain('D-12');
+  expect(texts).toContain('042');
+  expect(texts.filter(t => t === 'NAT').length).toBeGreaterThanOrEqual(2);
+  expect(texts).toContain('112.40');
+});

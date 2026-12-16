@@ -1,0 +1,71 @@
+From 90a61ebc097eb490dd740e3095337854aafb9dbc Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 13:28:00 +0000
+Subject: [PATCH] VOR and Radial/DME: the radial/DME arrow at each waypoint
+
+---
+ VOR-and-Radial-DME-he.md | 18 ++++++++++++++++++
+ VOR-and-Radial-DME.md    | 18 ++++++++++++++++++
+ 2 files changed, 36 insertions(+)
+
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index 6d75bf8..399bbde 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -62,6 +62,24 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ זה ה-VOR **הנוכחי**: ה-VOR שנבחר כל עוד הנקודה בטווח 200 NM ממנו (<span dir="ltr"><code>vorReadoutMaxNm</code></span>), אחרת ה-VOR הקרוב ביותר בטווח הזה, ואחרת כלום. רדיאל מבן גוריון מעל מילאנו הוא מספר שאי אפשר לטוס. הקוד שבתיבה אומר איזו תחנה מדברת. בטלפון התיבה יושבת **מעל** הקואורדינטות.
+ 
++## חצי רדיאל/DME בנקודות הציון
++
++כש-VOR מוגדר, כל נקודת ציון במסלול מקבלת חץ כפי שתקן התרשימים של רת"א מציג אותו. החץ מגיע מכיוון התחנה ונעצר בעיגול של נקודת הציון. לאורכו, מהקצה הרחוק:
++
++- שם התחנה מעל התדר שלה, והקו עצמו הוא קו השבר (<span dir="ltr"><code>NAT</code></span> מעל <span dir="ltr"><code>112.40</code></span>);
++- הרדיאל, מגנטי (<span dir="ltr"><code>042</code></span>);
++- <span dir="ltr"><code>D-</code></span> והמרחק במייל ימי, מעוגל (<span dir="ltr"><code>D-12</code></span>), ליד ראש החץ.
++
++באיזו תחנה כל נקודה משתמשת:
++
++- **שלה**, שנבחרה ברשימה **VOR 1** באינספקטור של אותה נקודה. הבחירה נשארת עם הנקודה ונשמרת עם המסלול. **— ללא —** מסיר את החץ של הנקודה; בחירה חוזרת בתחנה של VOR 1 מחזירה אותה לעקוב אחרי VOR 1.
++- אחרת, VOR שנבחר לקטע שמגיע אליה או יוצא ממנה.
++- אחרת, **VOR 1**.
++
++גררו את הקצה הרחוק כדי להזיז את החץ הצידה. המיקום נשמר עם המסלול וזז עם הנקודה. תחנת DME בלבד מציגה מרחק בלי רדיאל, ונקודה שיושבת על התחנה עצמה (פחות מ-0.5 מייל) לא מקבלת חץ.
++
++כדי לכבות: **תרשים ← רדיאל/DME בנקודות הציון** (פועל כברירת מחדל, מסונכרן עם שאר ההגדרות). Gist: <span dir="ltr"><code>featureVorFixLines</code></span>.
++
+ ## שורות באינספקטור
+ 
+ בחירת נקודת מסלול, ציון ניווט או שדה תעופה מציגה שורת רדיאל/DME כאשר יש תחנת ייחוס:
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 5438941..b22bd8c 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -56,6 +56,24 @@ This is separate from the coordinate readout so coordinates remain readable. The
+ 
+ It is the **current** VOR: the chosen reference while the point is within 200 NM of it (`vorReadoutMaxNm`), otherwise the nearest VOR within that range, otherwise nothing. A radial from Ben Gurion over Milan is a number no one can fly; the ident in the box says which station is speaking. On a phone the box sits **above** the coordinates.
+ 
++## Radial/DME arrows at the waypoints
++
++With a reference VOR set, every route waypoint gets an arrow drawn the way the CAAI chart standard shows it. The arrow comes in from the station's direction and stops at the waypoint's circle. Along it, from the far end:
++
++- the station's ident over its frequency, with the line itself as the fraction bar (`NAT` over `112.40`);
++- the radial, magnetic (`042`);
++- `D-` and the distance in NM, rounded (`D-12`), next to the arrowhead.
++
++Which station each waypoint uses:
++
++- **Its own**, picked from the **VOR 1** dropdown in that waypoint's inspector. The choice stays with the waypoint and is saved with the route. **— none —** removes that waypoint's arrow; choosing VOR 1's station again makes it follow VOR 1.
++- Otherwise, a per-leg VOR on the leg arriving at it or leaving it.
++- Otherwise, **VOR 1**.
++
++Drag the far end to move the arrow out of the way. Where you put it is saved with the route and moves with the waypoint. A DME-only station shows the distance without a radial, and a waypoint on the station itself (closer than 0.5 NM) gets no arrow.
++
++To turn the arrows off: **Chart → Radial/DME at waypoints** (on by default, synced with your other settings). Gist: `featureVorFixLines`, with the sizes under `vorFixLineLenPx`, `vorFixFontPx`, `vorFixLineWidthPx` and `vorFixArrowPx`.
++
+ ## Inspector Rows
+ 
+ Selecting a route waypoint, navigation waypoint or airfield shows a radial/DME row when a reference VOR is active:
+-- 
+2.43.0
+

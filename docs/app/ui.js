@@ -12139,6 +12139,20 @@ try {
   if (stored !== null) window.showCommChange = stored === '1';
 } catch (e) { /* storage unavailable */ }
 document.getElementById('commchange-cb').checked = showCommChange;
+// The radial/DME arrows at the waypoints (draw.js vorFixLines): on unless the pilot turned
+// them off; the gist's featureVorFixLines removes the switch.
+{
+  const cb = document.getElementById('vor-fix-cb');
+  if (cb) {
+    try { cb.checked = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
+    const label = cb.closest('label');
+    if (label) label.hidden = typeof tune === 'function' && tune('featureVorFixLines') === false;
+    cb.onchange = () => {
+      try { localStorage.setItem('navaid.vorFixLines', cb.checked ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+      draw();
+    };
+  }
+}
 document.getElementById('commchange-cb').onchange = async e => {
   window.showCommChange = e.target.checked;
   try { localStorage.setItem(COMMCHANGE_KEY, showCommChange ? '1' : '0'); }

@@ -1681,6 +1681,9 @@ function appendSurfaceWxRow(body, lat, lng) {
 // Shared inspector-only VOR selector + "From <VOR>  R-xxx° / yy.y NM" readout.
 // Changing this selector never writes `vorRef` or localStorage; it only changes
 // the active inspector readout.
+// The route waypoint whose inspector is being built, so its VOR 1 dropdown can keep a choice of
+// its own (set only around that call; every other inspector gets the view-only override).
+let vorRowWaypoint = null;
 function appendVorRadialRow(body, lat, lng) {
   if (typeof vorByIdent !== 'function' || typeof vorRadialDme !== 'function') return;
   if (vors === null && typeof loadVors === 'function') {
@@ -1726,8 +1729,17 @@ function appendVorRadialRow(body, lat, lng) {
     val.title = v && rd ? S.vorFrom(v.ident) : '';
     renderInfo(v);
   };
-  populateInspectorVorSelect(sel, inspectorVorIdent());
+  // On a route waypoint the choice belongs to that waypoint (wp.vorRef): its radial/DME arrow
+  // (draw.js vorFixLines) and readout use it from then on. Picking VOR 1 again follows VOR 1.
+  const ownWp = vorRowWaypoint;
+  const own = ownWp && typeof ownWp.vorRef === 'string';
+  populateInspectorVorSelect(sel, own ? ownWp.vorRef : inspectorVorIdent());
+  if (own) window.inspectorVorRef = ownWp.vorRef;
   sel.onchange = () => {
+    if (ownWp) {
+      if (sel.value === (vorRef || '')) delete ownWp.vorRef;
+      else ownWp.vorRef = sel.value || '';
+    }
     window.inspectorVorRef = sel.value || '';
     render();
     // The published-coverage ring is canvas ink keyed on this override, so changing it
@@ -4217,7 +4229,7 @@ function setInspectorDragHidden(on) {
 // alerts that are measuring against it, and on a kneeboard the nudge is usually accidental.
 // The waypoint has been locked for a while; the rest were not, which is the same hazard
 // with a smaller target. The page frame is print layout, not the route, so it stays free.
-const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret'];
+const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', 'vorfix'];
 // A press on any of these may become either a drag or a tap, and which it is is not known
 // until the release. So it opens nothing on the way down: the thing under the finger is
 // selected (that highlight is the feedback a press needs) and the panel waits. On release, a
@@ -5057,13 +5069,16 @@ function showInspector() {
       draw();
     }));
     appendPointCoordinateRows(body, wp);
-    if (afInsp) {
-      appendAirfieldDetailRows(body, afInsp, title.value);
-    } else {
-      appendPlaceRows(body, wp);
-      appendSatelliteSnippet(body, wp, title.value);
-      appendVorRadialRow(body, wp.lat, wp.lng); appendVorRadialRow2(body, wp.lat, wp.lng); appendSurfaceWxRow(body, wp.lat, wp.lng);
-    }
+    vorRowWaypoint = wp;
+    try {
+      if (afInsp) {
+        appendAirfieldDetailRows(body, afInsp, title.value);
+      } else {
+        appendPlaceRows(body, wp);
+        appendSatelliteSnippet(body, wp, title.value);
+        appendVorRadialRow(body, wp.lat, wp.lng); appendVorRadialRow2(body, wp.lat, wp.lng); appendSurfaceWxRow(body, wp.lat, wp.lng);
+      }
+    } finally { vorRowWaypoint = null; }
     appendReportingRow(body, wp.name);
     // Comm-change badge/editor, including manual callouts. Known
     // comm-change points show the chart badge; any named waypoint without a
@@ -6264,6 +6279,19 @@ map.on('mousedown', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
+  // A waypoint's radial/DME arrow (draw.js vorFixLines): its far end drags. Not over the
+  // waypoint disc itself, which stays the waypoint's.
+  const vfHit = (state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
+  if (vfHit) {
+    downHit = true;
+    const wp0 = state.waypoints[vfHit.i];
+    const g0 = vorFixGeom(vfHit);
+    const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
+    drag = { kind: 'vorfix', i: vfHit.i, offLat: ll0.lat - e.latlng.lat, offLng: ll0.lng - e.latlng.lng };
+    drag.heldMap = holdMapForDrag('vorfix');
+    draw();
+    return;
+  }
   const note = hitNote(p.x, p.y);
   if (note >= 0) {
     downHit = true;
@@ -6451,6 +6479,11 @@ map.on('mousemove', e => {
     }
     scheduleDraw();   // move silently — but keep an already-open inspector in sync
     if (!document.getElementById('inspector').classList.contains('hidden')) showInspector();
+  } else if (drag.kind === 'vorfix') {
+    if (!drag.heldMap) return;   // locked route: the map pans instead
+    drag.moved = true;
+    setVorFixTail(drag.i, e.latlng.lat + drag.offLat, e.latlng.lng + drag.offLng);
+    scheduleDraw();
   } else if (drag.kind === 'note') {
     drag.moved = true;
     const n = state.notes[drag.i];
@@ -6996,7 +7029,8 @@ mapEl.addEventListener('touchstart', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
-  const note = hitNote(p.x, p.y);
+  const vfHit = (state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
+  const note = vfHit ? -1 : hitNote(p.x, p.y);
   const activeWpHits = note < 0 ? wpHits : [];
   const activeOvHits = note < 0 ? ovAll : [];
   const wpAmbiguous = activeWpHits.length > 1;
@@ -7012,7 +7046,12 @@ mapEl.addEventListener('touchstart', e => {
   const onPage = (!wpAmbiguous && wp < 0 && note < 0 && !lab && !cum && !cumRet && leg < 0 && pageSize)
     ? hitPageFrameEdge(p.x, p.y) : false;
 
-  if (note >= 0) {
+  if (vfHit) {
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    const g0 = vorFixGeom(vfHit);
+    const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
+    touchDrag = { kind: 'vorfix', i: vfHit.i, offLat: ll0.lat - ll.lat, offLng: ll0.lng - ll.lng };
+  } else if (note >= 0) {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     touchDrag = {
       kind: 'note',
@@ -7168,6 +7207,11 @@ mapEl.addEventListener('touchmove', e => {
       const other = state.waypoints[j];
       if (other) { other.lat = wp.lat; other.lng = wp.lng; other.name = wp.name; }
     }
+    scheduleDraw();
+  } else if (touchDrag.kind === 'vorfix') {
+    if (!touchDrag.heldMap) return;
+    touchDrag.moved = true;
+    setVorFixTail(touchDrag.i, ll.lat + touchDrag.offLat, ll.lng + touchDrag.offLng);
     scheduleDraw();
   } else if (touchDrag.kind === 'note') {
     touchDrag.moved = true;
