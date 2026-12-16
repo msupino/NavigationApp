@@ -1,4 +1,4 @@
-From 90a61ebc097eb490dd740e3095337854aafb9dbc Mon Sep 17 00:00:00 2001
+From bb97f642804d3f67204d636b5013cae0b363a3d7 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Wed, 16 Dec 2026 13:28:00 +0000
 Subject: [PATCH] VOR and Radial/DME: the radial/DME arrow at each waypoint
@@ -9,7 +9,7 @@ Subject: [PATCH] VOR and Radial/DME: the radial/DME arrow at each waypoint
  2 files changed, 36 insertions(+)
 
 diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
-index 6d75bf8..399bbde 100644
+index 6d75bf8..a8d693d 100644
 --- a/VOR-and-Radial-DME-he.md
 +++ b/VOR-and-Radial-DME-he.md
 @@ -62,6 +62,24 @@ ROP R-118° / 46.2 NM  ⚠
@@ -21,7 +21,7 @@ index 6d75bf8..399bbde 100644
 +כש-VOR מוגדר, כל נקודת ציון במסלול מקבלת חץ כפי שתקן התרשימים של רת"א מציג אותו. החץ מגיע מכיוון התחנה ונעצר בעיגול של נקודת הציון. לאורכו, מהקצה הרחוק:
 +
 +- שם התחנה מעל התדר שלה, והקו עצמו הוא קו השבר (<span dir="ltr"><code>NAT</code></span> מעל <span dir="ltr"><code>112.40</code></span>);
-+- הרדיאל, מגנטי (<span dir="ltr"><code>042</code></span>);
++- הרדיאל, מגנטי (<span dir="ltr"><code>042</code></span>), ברווח באמצע הקו;
 +- <span dir="ltr"><code>D-</code></span> והמרחק במייל ימי, מעוגל (<span dir="ltr"><code>D-12</code></span>), ליד ראש החץ.
 +
 +באיזו תחנה כל נקודה משתמשת:
@@ -38,7 +38,7 @@ index 6d75bf8..399bbde 100644
  
  בחירת נקודת מסלול, ציון ניווט או שדה תעופה מציגה שורת רדיאל/DME כאשר יש תחנת ייחוס:
 diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
-index 5438941..b22bd8c 100644
+index 5438941..611b45b 100644
 --- a/VOR-and-Radial-DME.md
 +++ b/VOR-and-Radial-DME.md
 @@ -56,6 +56,24 @@ This is separate from the coordinate readout so coordinates remain readable. The
@@ -50,7 +50,7 @@ index 5438941..b22bd8c 100644
 +With a reference VOR set, every route waypoint gets an arrow drawn the way the CAAI chart standard shows it. The arrow comes in from the station's direction and stops at the waypoint's circle. Along it, from the far end:
 +
 +- the station's ident over its frequency, with the line itself as the fraction bar (`NAT` over `112.40`);
-+- the radial, magnetic (`042`);
++- the radial, magnetic (`042`), in a break at the middle of the line;
 +- `D-` and the distance in NM, rounded (`D-12`), next to the arrowhead.
 +
 +Which station each waypoint uses:

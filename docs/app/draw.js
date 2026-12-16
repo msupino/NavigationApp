@@ -6166,7 +6166,10 @@ function vorFixTextRun(l, sc) {
   octx.font = `bold ${fontPx}px sans-serif`;
   const w = (t) => t ? octx.measureText(t).width : 0;
   const head = Math.max(w(l.ident), w(l.freq));
-  const run = head + w(l.radial) + w(l.dme) + fontPx * 0.8 * 3 + tune('vorFixArrowPx') * Math.max(1, sc);
+  // The radial sits in a break at the middle of the line, so each half has to hold the
+  // longer of its end's labels (IDENT/FREQ at the tail, D- by the arrowhead).
+  const tipSide = w(l.dme) + tune('vorFixArrowPx') * Math.max(1, sc);
+  const run = 2 * (Math.max(head, tipSide) + fontPx * 0.8 * 2) + w(l.radial);
   octx.restore();
   return run;
 }
@@ -6212,8 +6215,16 @@ function drawVorFixLines() {
     octx.fillStyle = sel ? tune('selectedColor') : ink;
     octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
     octx.lineCap = 'round';
+    // The line is broken at its middle for the radial (CAAI drawing).
+    octx.font = `bold ${g.fontPx}px sans-serif`;
+    const radHalf = l.radial ? octx.measureText(l.radial).width / 2 + g.fontPx * 0.35 : 0;
+    const mid = g.len / 2;
+    const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
     octx.beginPath();
+    const a1 = pt(mid - radHalf), a2 = pt(mid + radHalf);
     octx.moveTo(g.tail.x, g.tail.y);
+    octx.lineTo(a1.x, a1.y);
+    octx.moveTo(a2.x, a2.y);
     octx.lineTo(g.tip.x, g.tip.y);
     octx.stroke();
     // Arrowhead at the disc, pointing in.
@@ -6234,25 +6245,26 @@ function drawVorFixLines() {
     const gap = g.fontPx * 0.8;
     const headW = Math.max(tw(l.ident), tw(l.freq));
     const sHead = gap * 0.5 + headW / 2;
-    const sRad = gap * 0.5 + headW + gap + tw(l.radial) / 2;
-    const sDme = gap * 0.5 + headW + gap + tw(l.radial) + (l.radial ? gap : 0) + tw(l.dme) / 2;
-    const put = (txt, s, above) => {
+    const sDme = g.len - tune('vorFixArrowPx') * Math.max(1, g.sc) - gap * 0.5 - tw(l.dme) / 2;
+    // above: over the line; below: under it; on: centred in the line's break.
+    const put = (txt, s, where) => {
       if (!txt) return;
       const p = at(s);
+      const dy = where === 'above' ? -2 : where === 'below' ? 2 : 0;
       octx.save();
       octx.translate(p.x, p.y);
       octx.rotate(g.ang);
-      octx.textBaseline = above ? 'bottom' : 'top';
+      octx.textBaseline = where === 'above' ? 'bottom' : where === 'below' ? 'top' : 'middle';
       octx.lineWidth = Math.max(2, g.fontPx / 4);
       octx.strokeStyle = 'rgba(255,255,255,0.85)';
-      octx.strokeText(txt, 0, above ? -2 : 2);
-      octx.fillText(txt, 0, above ? -2 : 2);
+      octx.strokeText(txt, 0, dy);
+      octx.fillText(txt, 0, dy);
       octx.restore();
     };
-    put(l.ident, sHead, true);
-    put(l.freq, sHead, false);
-    put(l.radial, sRad, true);
-    put(l.dme, sDme, true);
+    put(l.ident, sHead, 'above');   // IDENT over the line...
+    put(l.freq, sHead, 'below');    // ...FREQ under it: the line is the fraction bar
+    put(l.radial, g.len / 2, 'on');
+    put(l.dme, sDme, 'above');
     octx.restore();
   }
 }

@@ -135,3 +135,35 @@ test('drawn: three labels and the arrow per waypoint', async ({ page }) => {
   expect(texts.filter(t => t === 'NAT').length).toBeGreaterThanOrEqual(2);
   expect(texts).toContain('112.40');
 });
+
+// "the radial should be in the middle, the line should be broken"
+test('the radial sits in a break at the middle of the line', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(({ a, b }) => {
+    window.vorRef = 'NAT';
+    state.waypoints = [{ ...a }, { ...b }]; state.legs = []; syncLegs();
+    map.setView([32.2, 35.0], 10, { animate: false });
+    let radialAt = null;
+    const segs = [];
+    let cur = null;
+    const of = octx.fillText, om = octx.moveTo, ol = octx.lineTo;
+    octx.fillText = function (t, x, y) {
+      if (String(t) === '042') { const m = octx.getTransform(), d = Math.hypot(m.a, m.b); radialAt = { x: (m.a * x + m.c * y + m.e) / d, y: (m.b * x + m.d * y + m.f) / d }; }
+      return of.apply(this, arguments);
+    };
+    octx.moveTo = function (x, y) { cur = { x, y }; return om.apply(this, arguments); };
+    octx.lineTo = function (x, y) { if (cur) segs.push([cur, { x, y }]); cur = { x, y }; return ol.apply(this, arguments); };
+    try { draw(); } finally { octx.fillText = of; octx.moveTo = om; octx.lineTo = ol; }
+    const g = vorFixGeom(vorFixLines()[0]);
+    const mid = { x: (g.tip.x + g.tail.x) / 2, y: (g.tip.y + g.tail.y) / 2 };
+    // Distance from the radial's centre to the nearest drawn segment of this line.
+    const dseg = (p, s) => { const [A, B] = s; const vx = B.x - A.x, vy = B.y - A.y; const t = Math.max(0, Math.min(1, ((p.x - A.x) * vx + (p.y - A.y) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(A.x + vx * t - p.x, A.y + vy * t - p.y); };
+    // Only this arrow's own strokes: both ends on the tail->tip line.
+    const off = (p) => Math.abs((g.tip.x - g.tail.x) * (p.y - g.tail.y) - (g.tip.y - g.tail.y) * (p.x - g.tail.x)) / (Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y) || 1);
+    const onLine = segs.filter(s => off(s[0]) < 1 && off(s[1]) < 1);
+    return { radialAt, mid, nearest: Math.min(...onLine.map(s => dseg(radialAt, s))) };
+  }, { a: WP, b: WP2 });
+  expect(Math.hypot(r.radialAt.x - r.mid.x, r.radialAt.y - r.mid.y)).toBeLessThan(2);
+  // No stroke passes through the radial: the line is broken there.
+  expect(r.nearest).toBeGreaterThan(5);
+});
