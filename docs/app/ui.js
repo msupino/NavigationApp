@@ -12861,6 +12861,10 @@ document.getElementById('tool-reset-all-markers').onclick = async () => {
     state.legs[i].cumLabel = d.cumLabel;
     state.legs[i].cumLabelRet = d.cumLabelRet;
   }
+  // Radial/DME arrows: a dragged far end is kept as vorTail on its waypoint or
+  // identification point; without one it lies at its default heading (draw.js vorFixGeom).
+  for (const wp of state.waypoints) if (wp) delete wp.vorTail;
+  for (const note of state.notes) if (note) delete note.vorTail;
   for (const note of state.notes) {
     if (!note || !note.cc) continue;
     const target = typeof commCalloutTarget === 'function' ? commCalloutTarget(note) : null;

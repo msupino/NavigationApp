@@ -2365,7 +2365,7 @@ window.S = Object.assign({
   showLegDrift: '◉ Show drift lines',
   hideLegDriftTitle: "Hide this leg's dashed drift lines. The leg, its kite and the flight plan are unchanged — click the leg line to bring them back.",
   showLegDriftTitle: "Draw this leg's dashed drift lines again",
-  resetAllConfirm: 'Reset all leg marker positions to default? This will clear any manual adjustments.',
+  resetAllConfirm: 'Reset all marker positions to default (leg markers, frequency callouts, radial/DME arrows)? This will clear any manual adjustments.',
   clearConfirm: 'Remove all waypoints and notes?',
   errBadCoords: 'file has invalid waypoint coordinates',
   // --- end English UI copy (waypoint-related keys above) --------------
@@ -4249,7 +4249,7 @@ window.S = Object.assign({
   magZoomTitle: 'Magnifier zoom factor',
   magLoading: 'Perfecting…',
   tbResetAllMarkers: '↻ Reset all marker positions',
-  tbResetAllMarkersTitle: 'Reset all leg marker offsets to default positions',
+  tbResetAllMarkersTitle: 'Put leg markers, frequency callouts and radial/DME arrows back in their default positions',
   inspCloseTitle: 'Close',
   inspCloseLabel: 'Close',
   tbSecEdit: 'Edit',
