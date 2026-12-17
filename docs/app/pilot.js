@@ -203,7 +203,7 @@ function openPilotSettings() {
   // The flight plan's contact fields too (asked: "phone number used in flight plan submit can
   // also come from pilot info, and email"): one value, shown and edited in both places.
   row(S.fplCell || 'Mobile #', text('pilot-cell', lsGetSafe(fplKey('cell')), saveFpl('cell'), { type: 'tel', inputMode: 'tel' }));
-  row(S.fplReplyTo || 'Your email (for the reply)', text('pilot-replyTo', lsGetSafe(fplKey('replyTo')), saveFpl('replyTo'), { type: 'email', inputMode: 'email' }));
+  row(S.pilotInfoEmail || 'Your email', text('pilot-replyTo', lsGetSafe(fplKey('replyTo')), saveFpl('replyTo'), { type: 'email', inputMode: 'email' }));
   // Home base: the pilot's usual departure. The route template chooser opens with this as its
   // From (asked: "pilot can set home base ... used as the default source in template"), so the
   // choices are only the airfields a template actually departs from -- not every field. Options
@@ -242,7 +242,8 @@ function openPilotSettings() {
   }
   row(S.pilotInfoRatings || 'Ratings', rat);
   row(S.pilotInfoRatingUntil || 'Rating valid until', date('ratingUntil'), 'rating');
-  row(S.pilotInfoMedicalClass || 'Medical class', select('pilot-medicalClass', 'medicalClass', [['', '—'], ['1', '1'], ['2', '2']]));
+  row(S.pilotInfoMedicalClass || 'Medical class', select('pilot-medicalClass', 'medicalClass', [['', '—'],
+    ['1', S.pilotInfoMedicalClass1 || '1 (commercial)'], ['2', S.pilotInfoMedicalClass2 || '2 (private)']]));
   row(S.pilotInfoMedicalUntil || 'Medical valid until', date('medicalUntil'), 'medical');
   row(S.pilotInfoElpLevel || 'English level', select('pilot-elpLevel', 'elpLevel', [['', '—'], ['4', '4'], ['5', '5'], ['6', '6']]));
   row(S.pilotInfoElpUntil || 'English level valid until', date('elpUntil'), 'elp');

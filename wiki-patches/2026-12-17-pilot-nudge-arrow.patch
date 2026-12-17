@@ -1,0 +1,45 @@
+From 1c50dcc25e3c93b7c92090a4a272468cfaaf5409 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 17 Dec 2026 11:29:39 +0000
+Subject: [PATCH] Flight plan: an arrow points at the Pilot button on app open
+ while the details are missing
+
+---
+ Flight-Plan-he.md | 2 +-
+ Flight-Plan.md    | 7 +++++--
+ 2 files changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index 9bfbacd..95eb213 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -68,7 +68,7 @@
+ ושם הוא מסומן ב-**★**. שם הטייס מקבל **אותיות לטיניות בלבד** ומספר הרישיון **ספרות בלבד** — הודעת
+ תכנית הטיסה אינה נושאת עברית ולא רישיון עם אותיות.
+ 
+-כשפותחים את היישום בלי שם ובלי מספר רישיון, כפתור **טייס** שבעמודת העריכה של המפה מהבהב כמה פעמים כדי להפנות אותך לכאן.
++כשפותחים את היישום בלי שם או בלי מספר רישיון, כפתור **טייס** שבעמודת העריכה של המפה מהבהב כמה פעמים, ולצדו בועה כחולה, **הוסף את פרטי הטייס שלך**, שחץ בה מצביע עליו. בפתיחה הראשונה שניהם ממתינים עד שהסיור נסגר. הקשה על הבועה פותחת את החלון הזה. היא נעלמת בכל הקשה אחרת או אחרי 5 שניות (gist: <span dir="ltr"><code>pilotNudgeMs</code></span>, 0 מכבה אותה).
+ 
+ אותם תאריכים נבדקים גם בפתיחת האפליקציה (הודעה פעם ביום; הקשה עליה פותחת את פרטי הטייס),
+ ב[בדיקת מסלול](Route-Check-he), ב[הגשת תוכנית טיסה](Submit-Flight-Plan-he#לפני-השליחה) ובתחילת הקלטה.
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index 5b92119..252b9aa 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -67,8 +67,11 @@ Your **home base** (any Israeli airfield) sets the default **From** in the [rout
+ chooser, where it is marked with a **★**. The pilot name takes **Latin letters only** and the
+ licence number **digits only** — the flight-plan message carries neither Hebrew nor a lettered licence.
+ 
+-When you open the app with neither a name nor a licence number set, the **Pilot** button on the
+-map's edit column blinks a few times to point you here.
++When you open the app without a name or without a licence number, the **Pilot** button on the
++map's edit column blinks a few times, and a blue callout beside it, **Add your pilot details**,
++points at it with an arrow. On a first launch both wait until the tour is closed. Tap the callout
++to open this window. It goes away on any other tap or after 5 seconds (gist: `pilotNudgeMs`, 0
++turns it off).
+ 
+ A **Pilot** button sits beside **Fuel check**. It judges the documents against the plan's
+ **departure date** (today when none is set): **Pilot ✓** when all are valid, an amber **⚠ Pilot**
+-- 
+2.43.0
+
