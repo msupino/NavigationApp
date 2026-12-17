@@ -1,0 +1,83 @@
+From bb16f1d4793c23fca0619c6f5ccb96e6abbef471 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 17 Dec 2026 08:56:15 +0000
+Subject: [PATCH] Offline and PWA: the iOS app has no web updater (App Review
+ 2.5.2), Android keeps it
+
+---
+ Offline-and-PWA-he.md | 15 ++++++++++-----
+ Offline-and-PWA.md    | 17 +++++++++++------
+ 2 files changed, 21 insertions(+), 11 deletions(-)
+
+diff --git a/Offline-and-PWA-he.md b/Offline-and-PWA-he.md
+index 364f64a..416e133 100644
+--- a/Offline-and-PWA-he.md
++++ b/Offline-and-PWA-he.md
+@@ -186,16 +186,21 @@ Analytics; אפליקציות נייטיב, staging, תצוגות מקדימות
+ ## גרסת ה-App Store נושאת את האפליקציה בתוכה
+ 
+ מעטפת הפיתוח טוענת את האתר החי. ה־APK (למעלה) וגרסת ה־App Store ל־iOS אורזים את האפליקציה
+-במכשיר ומושכים מהרשת נתונים וחבילות עדכון מאומתות.
++במכשיר ומושכים מהרשת נתונים. אפליקציית Android מושכת גם חבילות עדכון מאומתות; אפליקציית iOS לא
++(למטה).
+ 
+ שתי השלכות שכדאי להכיר:
+ 
+ - **תרשימים לא מקוונים נשמרים שם אחרת.** ה-Cache API אינו זמין במקור של האפליקציה עצמה, ולכן
+   אריחי ה-CVFR שהורדו נשמרים בתיקיית האפליקציה דרך תוסף הקבצים, והמפה והזכוכית המגדלת קוראות
+   משם. אותו תרשים, אותה הורדה, בלי service worker.
+-- **עדכוני ווב.** הגרסה הארוזה בודקת אם יש חבילת ווב חדשה, מאמתת אותה,
+-  ומכינה אותה **להפעלה הקרה הבאה** — לא
+-  באמצע טיסה ולא ברשת סלולרית. חבילה שלא עולה מוחזרת לזו שכן עלתה, ובסוף לזו ש-Apple בדקה.
+-  שינויים נייטיביים — תוספים, הרשאות, שדרוג SDK — עדיין דורשים שחרור.
++- **עדכוני ווב (Android בלבד).** אפליקציית Android הארוזה בודקת אם יש חבילת ווב חדשה, מאמתת
++  אותה, ומכינה אותה **להפעלה הקרה הבאה** — לא באמצע טיסה ולא ברשת סלולרית. חבילה שלא עולה
++  מוחזרת לזו שכן עלתה, ובסוף לזו שהאפליקציה הותקנה איתה. שינויים נייטיביים — תוספים, הרשאות,
++  שדרוג SDK — עדיין דורשים שחרור.
++- **לאפליקציית iOS אין עדכוני ווב.** Apple אינה מתירה לאפליקציה מה-App Store להוריד קוד
++  (הנחיית App Review 2.5.2), ולכן אפליקציית האייפון והאייפד מריצה בדיוק את הקוד ש-Apple בדקה, וכל
++  שינוי מגיע אליה בגרסה חדשה ב-App Store. היא עדיין מורידה נתונים: תרשימים, מזג אוויר, NOTAM
++  וההגדרות מה-gist.
+ 
+ </div>
+diff --git a/Offline-and-PWA.md b/Offline-and-PWA.md
+index 1f1fbd1..867ac99 100644
+--- a/Offline-and-PWA.md
++++ b/Offline-and-PWA.md
+@@ -208,7 +208,8 @@ public files served from the stable root `docs/byop/` Pages URL space.
+ ## The App Store build carries the app inside it
+ 
+ The remote development shell loads the live site. The Android APK (above) and the iOS App Store
+-build bundle the app locally and fetch data and verified web updates over the network.
++build bundle the app locally and fetch data over the network. The Android app also fetches
++verified web updates; the iOS app does not (below).
+ 
+ Two consequences worth knowing:
+ 
+@@ -216,14 +217,18 @@ Two consequences worth knowing:
+   own origin, so the downloaded CVFR tiles live in the app's container through the Filesystem
+   plugin, and the map and the magnifier read them from there. Same chart, same download, no
+   service worker involved.
+-- **Web updates.** The bundled app checks for a newer web bundle, verifies
+-  it, and arms it for the **next cold start** — never mid-flight, never on a metered
++- **Web updates (Android only).** The bundled Android app checks for a newer web bundle,
++  verifies it, and arms it for the **next cold start** — never mid-flight, never on a metered
+   connection. A bundle that does not come up is rolled back to the one that did, ultimately to
+-  the bundle Apple reviewed. Native changes — plugins, permissions, an SDK bump — still need a
+-  release.
++  the bundle the app shipped with. Native changes — plugins, permissions, an SDK bump — still
++  need a release.
++- **The iOS app has no web updater.** Apple does not allow an App Store app to download code
++  (App Review guideline 2.5.2), so the iPhone and iPad app runs exactly the code Apple reviewed,
++  and every change reaches it through an App Store release. It still downloads data: charts,
++  weather, NOTAMs and the gist's settings.
+ 
+ `featureOtaUpdates` (default `true`) is the gist switch for that check: turn it off and the
+-embedded build stays on the bundle it shipped with until the next release. For maintainers:
++Android app stays on the bundle it shipped with until the next release. For maintainers:
+ `docs/app/ota.js` holds the client, `mobile/scripts/build-ota.mjs` packs a bundle,
+ `mobile/scripts/bundle-web.mjs` builds the embedded web root, and `tests/ota-updates.spec.js`
+ and `tests/ota-bundle.spec.js` cover both ends. The one storage key involved is
+-- 
+2.43.0
+
