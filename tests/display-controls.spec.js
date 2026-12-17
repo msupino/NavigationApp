@@ -397,3 +397,31 @@ test('every Display control persists across a reload', async ({ page }) => {
   expect(r.driftLineWidth).toBeCloseTo(1.6, 5);
   expect(r.sliders).toEqual(['55', '35', '1.3', '1.4', '0.7', '1.6']);
 });
+
+// Asked: "seperate nav arrow opacity and identification point opacity". The leg arrows (and the
+// plain notes) keep the Leg arrow opacity slider; an identification point (a leg's oval, n.rp)
+// has its own, under it.
+test('identification points have their own opacity, apart from the leg arrows', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    state.waypoints = [{ lat: 32, lng: 34.8, name: 'A' }, { lat: 32.3, lng: 34.9, name: 'B' }]; syncLegs();
+    addReportPointToLeg(0);
+    const fills = [];
+    const keep = window.tintFill;
+    window.tintFill = (hex, a) => { fills.push(a); return keep(hex, a); };
+    const set = (id, v) => { const el = document.getElementById(id); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('kite-alpha', 20);
+    set('rp-alpha', 90);
+    fills.length = 0; draw();
+    window.tintFill = keep;
+    return { kite: tune('kiteNoteAlpha'), rp: tune('rpNoteAlpha'), fills,
+      shown: document.getElementById('rp-alpha-val').textContent,
+      stored: localStorage.getItem('navaid.rpAlpha') };
+  });
+  expect(r.kite).toBeCloseTo(0.2, 5);
+  expect(r.rp).toBeCloseTo(0.9, 5);
+  expect(r.fills).toContain(0.9);        // the identification point
+  expect(r.fills).toContain(0.2);        // the leg arrow
+  expect(r.shown).toBe('90%');
+  expect(parseFloat(r.stored)).toBeCloseTo(0.9, 5);
+});

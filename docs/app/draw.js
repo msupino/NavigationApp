@@ -7310,7 +7310,8 @@ function drawNotes() {
       if (!commCalloutDragging(i)) drawCommCallout(n, selected, n.ret ? tune('commChangeReturnArrowColor') : undefined);
       continue;
     }
-    octx.fillStyle = tintFill(color, tune('kiteNoteAlpha'));   // notes share the gist-tuned kite opacity
+    // Notes share the leg arrows' opacity; an identification point has its own (rpNoteAlpha).
+    octx.fillStyle = tintFill(color, tune(n.rp ? 'rpNoteAlpha' : 'kiteNoteAlpha'));
     octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('noteStrokeWidthPx');
     octx.strokeStyle = selected ? tune('selectedColor') : tune('inkColor');
 
