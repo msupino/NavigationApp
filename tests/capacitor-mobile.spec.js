@@ -67,9 +67,9 @@ test.describe('Capacitor mobile wrapper', () => {
       '@capacitor/share',
       '@capacitor/local-notifications',
       '@capgo/capacitor-social-login',
-      // Web updates for the embedded App Store build, and the connection type they refuse
-      // to spend a pilot's data plan on -- navigator.connection does not exist in WKWebView.
-      '@capgo/capacitor-updater',
+      // No @capgo/capacitor-updater: the App Store build runs only the code Apple reviewed
+      // (App Review 2.5.2). Over-the-air web updates are Android's alone.
+      // The connection type, which navigator.connection does not give in WKWebView.
       '@capacitor/network',
       // The installed app's native copy of the pilot's data (native-store.js).
       '@capacitor/preferences',
