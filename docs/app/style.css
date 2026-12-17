@@ -11610,3 +11610,53 @@ body.deck-on #deck-sheet .tb-section-body > * { flex-shrink: 0; }
 }
 /* The deck (a touch screen) keeps the 44px touch minimum. */
 body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
+
+/* The arrow at the Pilot button on app open, while the pilot's name or licence is unset (ui.js
+   showPilotNudge). In the selected blue the button blinks to, so the two read as one signal; the
+   arrow nudges toward the button, and stands still for reduced motion. */
+.pilot-nudge {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(260px, 60vw);
+  min-height: 44px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #1d6fe0;
+  color: #fff;
+  font: 600 14px/1.25 system-ui, sans-serif;
+  text-align: start;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pilot-nudge:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pilot-nudge-rev { flex-direction: row-reverse; }
+.pilot-nudge-arrow {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+}
+.pilot-nudge-right .pilot-nudge-arrow { border-right: 12px solid #fff; animation: pilot-nudge-left 0.8s ease-in-out infinite; }
+.pilot-nudge-left .pilot-nudge-arrow { border-left: 12px solid #fff; animation: pilot-nudge-right 0.8s ease-in-out infinite; }
+/* The bubble's own tail, on the button's side. */
+.pilot-nudge::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  margin-top: -8px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+.pilot-nudge-right::before { left: -8px; border-right: 8px solid #1d6fe0; }
+.pilot-nudge-left::before { right: -8px; border-left: 8px solid #1d6fe0; }
+@keyframes pilot-nudge-left { 50% { transform: translateX(-5px); } }
+@keyframes pilot-nudge-right { 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .pilot-nudge-arrow { animation: none !important; }
+}

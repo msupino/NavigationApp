@@ -365,3 +365,70 @@ test('month-first and ISO formats too', async ({ page }) => {
   await page.evaluate(() => { localStorage.setItem('navaid.dateFormat', 'ymd'); document.querySelector('.pilot-settings-modal .modal-close, .pilot-settings-modal [aria-label]')?.click(); openPilotSettings(); });
   await expect(page.locator('#pilot-medicalUntil').locator('xpath=..').locator('.date-field-shown')).toHaveText('2027-03-14');
 });
+
+// Asked: "if pilot info is not updated, it blinks the icon, not visible enough, add some arrow
+// that points to it on boot". A callout beside the button, its arrow at the button.
+test('app open: an arrow points at the pilot button and opens Pilot when tapped', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.license': '48213' } });
+  const nudge = page.locator('#pilot-nudge');
+  await expect(nudge).toBeVisible();
+  await expect(nudge).toContainText('pilot details');
+  // Beside the button, at its height, on the side away from the screen's edge.
+  const [n, b] = await Promise.all([nudge.boundingBox(), page.locator('#edit-col-pilot').boundingBox()]);
+  const bMid = b.y + b.height / 2;
+  expect(n.y).toBeLessThan(bMid);
+  expect(n.y + n.height).toBeGreaterThan(bMid);
+  expect(n.x >= b.x + b.width - 1 || n.x + n.width <= b.x + 1).toBe(true);
+  await nudge.click();
+  await expect(page.locator('.pilot-settings-modal')).toBeVisible();
+  await expect(nudge).toHaveCount(0);
+});
+
+test('app open: the pilot arrow goes away on its own, and is not there when the details are set', async ({ page }) => {
+  await page.addInitScript(() => { window.__navaidTune = Object.assign(window.__navaidTune || {}, { pilotNudgeMs: 1200 }); });
+  await boot(page, { pilot: { 'navaid.fpl.pic': 'DANA COHEN' } });
+  await expect(page.locator('#pilot-nudge')).toBeVisible();
+  await expect(page.locator('#pilot-nudge')).toHaveCount(0, { timeout: 4000 });
+});
+
+test('app open: no pilot arrow when name and licence are set', async ({ page }) => {
+  await boot(page, { pilot: { 'navaid.fpl.pic': 'DANA COHEN', 'navaid.fpl.license': '48213' } });
+  await page.waitForFunction(() => window.__pilotBlinkChecked === true);
+  await expect(page.locator('#pilot-nudge')).toHaveCount(0);
+});
+
+test('app open: in Hebrew too, the arrow is on the side facing the button', async ({ page }) => {
+  await boot(page, { lang: 'he', pilot: { 'navaid.fpl.license': '48213' } });
+  await expect(page.locator('#pilot-nudge')).toBeVisible();
+  const r = await page.evaluate(() => {
+    const b = document.getElementById('edit-col-pilot').getBoundingClientRect();
+    const a = document.querySelector('#pilot-nudge .pilot-nudge-arrow').getBoundingClientRect();
+    const t = document.querySelector('#pilot-nudge .pilot-nudge-text').getBoundingClientRect();
+    return { arrowToButton: Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2),
+      textToButton: Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2) };
+  });
+  expect(r.arrowToButton).toBeLessThan(r.textToButton);
+});
+
+// Asked: "in the medical class, add 1 (commercial) and 2 (private)" -- the ICAO classes the CAAI
+// issues: class 1 for commercial pilots, class 2 for private ones.
+test('the medical class says which is which', async ({ page }) => {
+  for (const [lang, one, two] of [['en', /commercial/i, /private/i], ['he', /מסחרי/, /פרטי/]]) {
+    await boot(page, { lang });
+    await page.evaluate(() => window.openPilotSettings());
+    const opts = await page.locator('#pilot-medicalClass option').allTextContents();
+    expect(opts[1]).toMatch(/1/); expect(opts[1]).toMatch(one);
+    expect(opts[2]).toMatch(/2/); expect(opts[2]).toMatch(two);
+  }
+});
+
+// Asked: "remove the לקבלת תשובה from pilot info window". The filing form keeps it: there the
+// address is where the reply goes.
+test('the pilot window calls the email just that', async ({ page }) => {
+  await boot(page, { lang: 'he' });
+  await page.evaluate(() => window.openPilotSettings());
+  const label = await page.locator('.pilot-settings-modal').textContent();
+  expect(label).toContain('הדואל שלך');
+  expect(label).not.toContain('לקבלת');
+  expect(await page.evaluate(() => S.fplReplyTo)).toContain('לקבלת');
+});
