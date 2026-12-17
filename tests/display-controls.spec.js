@@ -397,3 +397,66 @@ test('every Display control persists across a reload', async ({ page }) => {
   expect(r.driftLineWidth).toBeCloseTo(1.6, 5);
   expect(r.sliders).toEqual(['55', '35', '1.3', '1.4', '0.7', '1.6']);
 });
+
+// Asked: "seperate nav arrow opacity and identification point opacity". The leg arrows (and the
+// plain notes) keep the Leg arrow opacity slider; an identification point (a leg's oval, n.rp)
+// has its own, under it.
+test('identification points have their own opacity, apart from the leg arrows', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    state.waypoints = [{ lat: 32, lng: 34.8, name: 'A' }, { lat: 32.3, lng: 34.9, name: 'B' }]; syncLegs();
+    addReportPointToLeg(0);
+    const fills = [];
+    const keep = window.tintFill;
+    window.tintFill = (hex, a) => { fills.push(a); return keep(hex, a); };
+    const set = (id, v) => { const el = document.getElementById(id); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('kite-alpha', 20);
+    set('rp-alpha', 90);
+    fills.length = 0; draw();
+    window.tintFill = keep;
+    return { kite: tune('kiteNoteAlpha'), rp: tune('rpNoteAlpha'), fills,
+      shown: document.getElementById('rp-alpha-val').textContent,
+      stored: localStorage.getItem('navaid.rpAlpha') };
+  });
+  expect(r.kite).toBeCloseTo(0.2, 5);
+  expect(r.rp).toBeCloseTo(0.9, 5);
+  expect(r.fills).toContain(0.9);        // the identification point
+  expect(r.fills).toContain(0.2);        // the leg arrow
+  expect(r.shown).toBe('90%');
+  expect(parseFloat(r.stored)).toBeCloseTo(0.9, 5);
+});
+
+// Asked: "move the color from the inspector of leg identification to the same menu". One colour
+// for every identification point, under its opacity; the point's panel no longer has one.
+test('identification points take their colour from the menu, not their panel', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    state.waypoints = [{ lat: 32, lng: 34.8, name: 'A' }, { lat: 32.3, lng: 34.9, name: 'B' }]; syncLegs();
+    addReportPointToLeg(0);
+    const ni = state.notes.findIndex(n => n && n.rp);
+    state.selected = { type: 'note', index: ni }; showInspector();
+    const panelColor = !!document.querySelector('#insp-body input[type="color"]');
+    const el = document.getElementById('rp-color');
+    el.value = '#33aa55'; el.dispatchEvent(new Event('input', { bubbles: true }));
+    const fills = [];
+    const keep = window.tintFill;
+    window.tintFill = (hex, a) => { fills.push(hex); return keep(hex, a); };
+    draw();
+    window.tintFill = keep;
+    return { panelColor, fills, tuned: tune('rpNoteFillColor'), stored: localStorage.getItem('navaid.rpColor') };
+  });
+  expect(r.panelColor).toBe(false);
+  expect(r.tuned).toBe('#33aa55');
+  expect(r.fills).toContain('#33aa55');
+  expect(r.stored).toBe('#33aa55');
+});
+
+test('a plain note keeps its own colour in its panel', async ({ page }) => {
+  await boot(page);
+  const has = await page.evaluate(() => {
+    state.notes.push({ lat: 32, lng: 34.8, text: 'x', color: '#fff6aa', shape: 'rect' });
+    state.selected = { type: 'note', index: state.notes.length - 1 }; showInspector();
+    return !!document.querySelector('#insp-body input[type="color"]');
+  });
+  expect(has).toBe(true);
+});

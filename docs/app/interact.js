@@ -4691,16 +4691,19 @@ function showInspector() {
       }));
       // Identification-point ovals are always leg-anchored ovals at a fixed
       // size, so the shape + size controls (which have no effect for them) are
-      // omitted; only the label + colour apply.
+      // omitted, and their colour is the Display menu's: only the label applies.
       if (!note.rp) {
         body.appendChild(selectRow(S.shape, note.shape || 'rect',
           [['rect', S.shapeRect], ['oval', S.shapeOval], ['arrow', S.shapeArrow]], v => {
             note.shape = v; draw();
           }));
       }
-      body.appendChild(colorRow(S.color, note.color || NOTE_DEFAULT_COLOR, v => {
-        note.color = v; draw();
-      }, NOTE_DEFAULT_COLOR));
+      // An identification point's colour is the Display menu's, for all of them (rpNoteFillColor).
+      if (!note.rp) {
+        body.appendChild(colorRow(S.color, note.color || NOTE_DEFAULT_COLOR, v => {
+          note.color = v; draw();
+        }, NOTE_DEFAULT_COLOR));
+      }
       // "vor1 and vor2, like a waypoint": VOR 1 is the point's own station (note.vorRef) for its
       // radial/DME arrow, with the arrow's switch; VOR 2 reads out as on any point.
       if (note.rp) {

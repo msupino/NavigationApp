@@ -11661,3 +11661,7 @@ body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
   .pilot-nudge-arrow { animation: none !important; }
 }
 @media print { .pilot-nudge { display: none !important; } }
+
+/* A slider row whose label is longer than the others ("Identification point opacity"): the
+   label breaks onto two lines beside the slider instead of running under it. */
+#toolbar .navtoggle-2line > span:first-child { white-space: normal; flex: 1 1 0; min-width: 0; line-height: 1.15; }
