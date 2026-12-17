@@ -1,0 +1,40 @@
+From 861bdf6c003e53ae814da57c81fd06d70a5af7bf Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 17 Dec 2026 06:03:27 +0000
+Subject: [PATCH] VOR and Radial/DME: a tap on the arrow selects its waypoint,
+ like a frequency callout
+
+---
+ VOR-and-Radial-DME-he.md | 2 +-
+ VOR-and-Radial-DME.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index cd45714..f72d98e 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -78,7 +78,7 @@ ROP R-118° / 46.2 NM  ⚠
+ - אחרת, VOR שנבחר לקטע שמגיע אליה או יוצא ממנה.
+ - אחרת, **VOR 1**.
+ 
+-גררו את הקצה הרחוק כדי להזיז את החץ הצידה: החץ שמתחת ל-<span dir="ltr"><code>D-</code></span> שומר על אורכו, והרווחים בין התחנה, הרדיאל והחץ גדלים באופן שווה. המתג **חץ רדיאל/DME על המפה** באינספקטור של נקודה מכבה את החץ שלה בלבד (נשמר עם המסלול; מעומעם כשמתג התרשים מכבה את כולם). המיקום נשמר עם המסלול וזז עם הנקודה. **מראה ← גודל טקסט VOR** קובע את גודל התוויות. תחנת DME בלבד מציגה מרחק בלי רדיאל, ונקודה שיושבת על התחנה עצמה (פחות מ-0.5 מייל) לא מקבלת חץ.
++הקשה על החץ בוחרת את נקודת הציון שלו (או את נקודת ההזדהות) ופותחת את החלונית שלה, כמו הקשה על קריאת שינוי תדר; כל עוד הנקודה בחורה, החץ שלה מצויר בצבע הבחירה. גררו את הקצה הרחוק כדי להזיז את החץ הצידה: החץ שמתחת ל-<span dir="ltr"><code>D-</code></span> שומר על אורכו, והרווחים בין התחנה, הרדיאל והחץ גדלים באופן שווה. המתג **חץ רדיאל/DME על המפה** באינספקטור של נקודה מכבה את החץ שלה בלבד (נשמר עם המסלול; מעומעם כשמתג התרשים מכבה את כולם). המיקום נשמר עם המסלול וזז עם הנקודה. **מראה ← גודל טקסט VOR** קובע את גודל התוויות. תחנת DME בלבד מציגה מרחק בלי רדיאל, ונקודה שיושבת על התחנה עצמה (פחות מ-0.5 מייל) לא מקבלת חץ.
+ 
+ **נקודת הזדהות** (האליפסה על קטע) מקבלת אותו חץ, מהמקום שלה על הקטע, ונעצר מעט לפני האליפסה. באינספקטור שלה יש **VOR 1** ו-**VOR 2** כמו בנקודת ציון: VOR 1 בוחר את התחנה של הנקודה עצמה עבור החץ (אחרת התחנה של הקטע שלה, ואחריה VOR 1), ואותו מתג **חץ רדיאל/DME על המפה** מכבה את החץ שלה. הכול נשמר עם המסלול.
+ 
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index d571187..788283d 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -72,7 +72,7 @@ Which station each waypoint uses:
+ - Otherwise, a per-leg VOR on the leg arriving at it or leaving it.
+ - Otherwise, **VOR 1**.
+ 
+-Drag the far end to move the arrow out of the way: the arrow under `D-` keeps its length, and the gaps between the station, the radial and the arrow grow evenly. The waypoint inspector's **Radial/DME arrow on the map** switch turns one waypoint's arrow off (saved with the route; dimmed while the Chart switch has them all off). Where you put it is saved with the route and moves with the waypoint. **Display → VOR text size** sets the size of the labels. A DME-only station shows the distance without a radial, and a waypoint on the station itself (closer than 0.5 NM) gets no arrow.
++Tap the arrow to select its waypoint (or identification point) and open its inspector, as a tap on a frequency callout does; while that point is selected its arrow is drawn in the selection colour. Drag the far end to move the arrow out of the way: the arrow under `D-` keeps its length, and the gaps between the station, the radial and the arrow grow evenly. The waypoint inspector's **Radial/DME arrow on the map** switch turns one waypoint's arrow off (saved with the route; dimmed while the Chart switch has them all off). Where you put it is saved with the route and moves with the waypoint. **Display → VOR text size** sets the size of the labels. A DME-only station shows the distance without a radial, and a waypoint on the station itself (closer than 0.5 NM) gets no arrow.
+ 
+ An **identification point** (the oval on a leg) gets the same arrow, from its spot on the leg, stopping short of the oval. Its inspector has **VOR 1** and **VOR 2** like a waypoint's: VOR 1 picks the point's own station for the arrow (otherwise its leg's station, then VOR 1), and the same **Radial/DME arrow on the map** switch turns its arrow off. All of it is saved with the route.
+ 
+-- 
+2.43.0
+

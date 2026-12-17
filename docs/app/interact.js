@@ -99,6 +99,12 @@ function selectionForNoteHit(noteIndex) {
   }
   return { type: 'note', index: noteIndex };
 }
+// A radial/DME arrow belongs to its waypoint, or to an identification point (ni): pressing it
+// selects that owner, as a press on a frequency callout selects its waypoint.
+function selectionForVorFix(vf) {
+  return Number.isInteger(vf.ni) ? { type: 'note', index: vf.ni } : { type: 'wp', index: vf.i };
+}
+window.selectionForVorFix = selectionForVorFix;
 function selectedFreqNoteIndex() {
   const sel = state.selected;
   if (!sel || sel.type !== 'wp') return -1;
@@ -4297,7 +4303,7 @@ const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', '
 // the first movement -- what the touch path used to do for waypoints, and what an earlier
 // pass here did for kites -- flashes the panel across the chart on every drag.
 const KITE_DRAG_KINDS = ['label', 'cumlabel', 'cumlabelret'];
-const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap'].concat(KITE_DRAG_KINDS);
+const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap', 'vorfix'].concat(KITE_DRAG_KINDS);
 // A press on something draggable normally takes the map's drag away, so the gesture moves
 // the thing and not the chart under it. When the route is LOCKED, nothing is going to move
 // -- and taking the pan away anyway left the map stuck under every waypoint, kite, callout
@@ -6358,7 +6364,8 @@ map.on('mousedown', e => {
     const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
     drag = { kind: 'vorfix', i: vfHit.i, ni: vfHit.ni, offLat: ll0.lat - e.latlng.lat, offLng: ll0.lng - e.latlng.lng };
     drag.heldMap = holdMapForDrag('vorfix');
-    draw();
+    state.selected = selectionForVorFix(vfHit);
+    draw();                       // panel waits for the release: see TAP_OPENS_INSPECTOR_KINDS
     return;
   }
   const note = hitNote(p.x, p.y);
@@ -7120,6 +7127,7 @@ mapEl.addEventListener('touchstart', e => {
     const g0 = vorFixGeom(vfHit);
     const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
     touchDrag = { kind: 'vorfix', i: vfHit.i, ni: vfHit.ni, offLat: ll0.lat - ll.lat, offLng: ll0.lng - ll.lng };
+    state.selected = selectionForVorFix(vfHit);
   } else if (note >= 0) {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     touchDrag = {
