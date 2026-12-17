@@ -198,3 +198,68 @@ test('the arrival arrow drags on its own; a bad offset in a file is refused', as
   expect(r.dep).toBe(false);
   expect(JSON.stringify(r.bad)).toMatch(/aipTailArr/);
 });
+
+// Asked: "change of freq not reflected in flight plan, and not llbs to llhz, not reflected on
+// waypoint". A direct LLBS -> LLHZ put Kedem on LLHZ -- the destination, where nobody calls
+// Kedem -- and the AIP's unit appeared only on the map: not in the flight plan's frequencies,
+// not on the leg's frequency, not in the waypoint's panel.
+test('direct Teyman -> Herzliya: Kedem on the leg, not on the destination', async ({ page }) => {
+  await boot(page);
+  const c = await route(page, [LLBS, LLHZ]);
+  const dep = c.find(x => x.kind === 'dep');
+  expect(dep.freq).toBe('134.70');
+  expect(dep.atWp).toBe(-1);
+  expect(Math.abs(dep.target.lat - (LLBS.lat + LLHZ.lat) / 2)).toBeLessThan(1e-6);
+});
+
+test('the AIP unit is the leg frequency and is in the flight plan list', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(([a, b, c]) => {
+    state.waypoints = [{ ...a }, { ...b }, { ...c }]; syncLegs();
+    const src = routeFreqSources();
+    return { leg0: legActiveFreq(0, src), leg1: legActiveFreq(1, src), list: aipRadioRouteFreqs() };
+  }, [LLBS, NASIH, LLHZ]);
+  // Kedem from NASIH (the next waypoint) on.
+  expect(r.leg1).toBe('134.70');
+  expect(r.list.map(x => x.freq)).toContain('134.70');
+  expect(r.list.find(x => x.freq === '134.70').where).toBe('NASIH');
+});
+
+test('the waypoint panel shows the AIP frequency it marks', async ({ page }) => {
+  await boot(page);
+  const text = await page.evaluate(([a, b, c]) => {
+    state.waypoints = [{ ...a }, { ...b }, { ...c }]; syncLegs();
+    state.selected = { type: 'wp', index: 1 }; showInspector();
+    const row = document.querySelector('#insp-body .aip-radio-row');
+    return row ? row.textContent : '';
+  }, [LLBS, NASIH, LLHZ]);
+  expect(text).toContain('Kedem');
+  expect(text).toContain('134.70');
+});
+
+test('a mid-leg AIP frequency shows in that leg\'s panel', async ({ page }) => {
+  await boot(page);
+  const text = await page.evaluate(([a, b]) => {
+    state.waypoints = [{ ...a }, { ...b }]; syncLegs();
+    state.selected = { type: 'leg', index: 0 }; showInspector();
+    const row = document.querySelector('#insp-body .aip-radio-row');
+    return row ? row.textContent : '';
+  }, [LLBS, LLHZ]);
+  expect(text).toContain('Kedem');
+});
+
+test('the printed nav log lists the AIP frequency at its place on the route', async ({ page }) => {
+  await boot(page);
+  const html = await page.evaluate(([a, b, c]) => {
+    state.waypoints = [{ ...a }, { ...b }, { ...c }]; syncLegs();
+    let out = '';
+    const keep = window.printHtmlPage;
+    window.printHtmlPage = h => { out = h; };
+    try { exportNavLog(document.createElement('div')); } finally { window.printHtmlPage = keep; }
+    return out;
+  }, [LLBS, NASIH, LLHZ]);
+  const list = html.slice(html.indexOf('<ul>'));
+  expect(list).toContain('NASIH');
+  expect(list).toContain('Kedem');
+  expect(list).toContain('134.70 MHz');
+});

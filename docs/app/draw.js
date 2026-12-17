@@ -5786,30 +5786,36 @@ function aipRadioCallouts() {
     const before = dep.when === 'before';
     const st = aipRadioStation(dep.callSign, before ? (T.aipRadioBefore || 'before takeoff') : '');
     if (st) {
-      let target, tail;
+      let target, tail, atWp = -1;
       if (before) {
         // At the field -- where the call is made. Its own comm-change callout (the field's
         // frequency) takes the default side; this one goes on the other.
         target = { lat: wps[0].lat, lng: wps[0].lng };
+        atWp = 0;
         const t = commCalloutDefaultTail(wps[0], 0, wps);
         tail = { lat: 2 * target.lat - t.lat, lng: 2 * target.lng - t.lng };
       } else {
         // A call made after takeoff marks the next waypoint, not the field (whose own frequency
         // may already have a callout there) -- unless that waypoint has its own frequency change,
-        // in which case it stays on the first leg: never two callouts on one point.
+        // in which case it stays on the first leg: never two callouts on one point. Nor when the
+        // next point is the destination: a direct LLBS -> LLHZ put Kedem on Herzliya, where
+        // nobody calls Kedem (reported). Then it is the leg's.
         const nextHasOwn = Array.isArray(state.notes) && typeof commCalloutWaypointIndex === 'function'
           && state.notes.some(n => n && n.cc && commCalloutWaypointIndex(n) === 1);
-        if (nextHasOwn) {
+        if (nextHasOwn || wps.length < 3) {
           target = mid(wps[0], wps[1]);
           tail = commCalloutDefaultTail(target, 1, [wps[0], target]);
         } else {
           target = { lat: wps[1].lat, lng: wps[1].lng };
+          atWp = 1;
           tail = commCalloutDefaultTail(wps[1], 1, wps);
         }
       }
       const own = sanitizeAipTail(state.legs && state.legs[0] && state.legs[0].aipTailDep);
       if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
-      out.push({ aip: true, field: first, kind: 'dep', leg: 0, when: before ? 'before' : 'after', target, lat: tail.lat, lng: tail.lng, ...st });
+      // atWp: the waypoint it marks (-1: the middle of its leg). wpi: from which waypoint on it is
+      // the frequency, for the legs' frequency (routeFreqSources): a mid-leg change is its leg's.
+      out.push({ aip: true, field: first, kind: 'dep', leg: 0, atWp, wpi: atWp > 0 ? atWp : 0, when: before ? 'before' : 'after', target, lat: tail.lat, lng: tail.lng, ...st });
     }
   }
   const last = aipRadioField(wps[wps.length - 1]);
@@ -5823,11 +5829,25 @@ function aipRadioCallouts() {
       const li = wps.length - 2;
       const own = sanitizeAipTail(state.legs && state.legs[li] && state.legs[li].aipTailArr);
       if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
-      out.push({ aip: true, field: last, kind: 'arr', leg: li, when: 'descent', target, lat: tail.lat, lng: tail.lng, ...st });
+      out.push({ aip: true, field: last, kind: 'arr', leg: li, atWp: -1, wpi: li, when: 'descent', target, lat: tail.lat, lng: tail.lng, ...st });
     }
   }
   return out;
 }
+// The AIP callouts as frequencies of the route, for the flight plan's list and the panels
+// (asked: "change of freq not reflected in flight plan ... not reflected on waypoint"): where
+// (the waypoint it marks, or "A → B" for its leg), the unit and the frequency.
+function aipRadioRouteFreqs() {
+  const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints.filter(Boolean) : [];
+  const label = (w, i) => (w && (w.name || w.icao)) || ('WP' + (i + 1));
+  return aipRadioCallouts().map(c => ({
+    kind: c.kind, wpi: c.wpi, atWp: c.atWp, leg: c.leg,
+    where: c.atWp >= 0 ? label(wps[c.atWp], c.atWp)
+      : label(wps[c.leg], c.leg) + ' → ' + label(wps[c.leg + 1], c.leg + 1),
+    freqName: c.freqName, freq: c.freq,
+  }));
+}
+window.aipRadioRouteFreqs = aipRadioRouteFreqs;
 function drawAipRadioCallouts() {
   if (typeof layerShownAtZoom === 'function' && !layerShownAtZoom('commChangeMinZoom')) return;
   const dragging = (typeof drag !== 'undefined' && drag && drag.kind === 'aip') ? drag

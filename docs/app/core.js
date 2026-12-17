@@ -3758,6 +3758,7 @@ window.S = Object.assign({
   tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout at the next waypoint (on the first leg where that waypoint has its own freq change), or at the field where the call is made before takeoff. Shown with the freq changes.',
   aipRadioBefore: 'before takeoff',
   aipRadioDescent: 'descent',
+  aipRadioRowLabel: 'AIP frequency',
   tbVorFix: 'Radial/DME at waypoints',
   tbVorFixTitle: 'With VOR 1 set, an arrow at each waypoint from the station: its ident and frequency, the radial, and D- the distance. A waypoint\'s own station is picked in its inspector. Drag the far end to move it.',
   legendTitle: 'Legend',
@@ -6549,12 +6550,21 @@ function routeFreqSources() {
     const f = af && typeof airfieldPrimaryText === 'function' ? freqClean(airfieldPrimaryText(af)) : '';
     if (f) out.push({ wpi: legCount - 1, freq: f });
   }
+  // The AIP's unit at a field without a tower (draw.js aipRadioCallouts): the descent's is
+  // pushed before the stored callouts, so a point's own change on the last leg still wins it;
+  // the departure's after them, so it is the frequency from where it marks on.
+  const aip = typeof aipRadioCallouts === 'function' ? aipRadioCallouts() : [];
+  const pushAip = kind => {
+    for (const c of aip) if (c.kind === kind && c.freq) out.push({ wpi: c.wpi, freq: freqClean(c.freq) });
+  };
+  pushAip('arr');
   for (const n of (state.notes || [])) {
     if (!n || !n.cc || n.ret) continue;   // the way back's callouts are not this route's
     const wpi = typeof commCalloutWaypointIndex === 'function' ? commCalloutWaypointIndex(n) : -1;
     const f = typeof commNoteFreq === 'function' ? commNoteFreq(n) : (n.freq || '');
     if (wpi >= 0 && f) out.push({ wpi, freq: freqClean(f) });
   }
+  pushAip('dep');
   // Sort by waypoint; comm-change notes are pushed after airfields so a note at
   // the same waypoint sorts last and wins the carry-forward.
   out.sort((a, b) => a.wpi - b.wpi);

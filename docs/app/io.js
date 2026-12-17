@@ -4074,7 +4074,7 @@ function exportNavLog(scrollArea) {
       ? item.wpi : Number.MAX_SAFE_INTEGER;
     return wpi;
   };
-  const freqs = (state.notes || [])
+  const noteFreqs = (state.notes || [])
     .map((n, idx) => ({
       n,
       idx,
@@ -4082,14 +4082,24 @@ function exportNavLog(scrollArea) {
         ? commCalloutWaypointIndex(n) : -1,
     }))
     .filter(item => item.n && item.n.cc && !item.n.ret)
+    .map(item => {
+      const n = item.n;
+      const wp = (typeof navName === 'function' ? navName(n.cc) : n.cc) || n.cc;
+      const name = typeof commNoteName === 'function' ? commNoteName(n) : (n.freqName || '');
+      const fq = typeof commNoteFreq === 'function' ? commNoteFreq(n) : (n.freq || '');
+      return { wpi: item.wpi, idx: item.idx, html: '<li>' + esc(wp) + (name ? ' \u2014 ' + esc(name) : '') +
+        (fq ? ' \u2014 ' + ltr(fq + ' MHz') : '') + '</li>' };
+    });
+  // The AIP's unit at a field without a tower (draw.js aipRadioRouteFreqs) is drawn, not
+  // stored, so it is not among the notes (asked: "change of freq not reflected in flight
+  // plan"). It goes in at its place on the route; a stored callout at the same point first.
+  const aipFreqs = (typeof aipRadioRouteFreqs === 'function' ? aipRadioRouteFreqs() : [])
+    .map((c, k) => ({ wpi: c.wpi, idx: Number.MAX_SAFE_INTEGER - 10 + k,
+      html: '<li>' + ltr(c.where) + ' \u2014 ' + esc(c.freqName) +
+        (c.freq ? ' \u2014 ' + ltr(c.freq + ' MHz') : '') + '</li>' }));
+  const freqs = noteFreqs.concat(aipFreqs)
     .sort((a, b) => routeNoteOrder(a) - routeNoteOrder(b) || a.idx - b.idx)
-    .map(({ n }) => {
-    const wp = (typeof navName === 'function' ? navName(n.cc) : n.cc) || n.cc;
-    const name = typeof commNoteName === 'function' ? commNoteName(n) : (n.freqName || '');
-    const fq = typeof commNoteFreq === 'function' ? commNoteFreq(n) : (n.freq || '');
-    return '<li>' + esc(wp) + (name ? ' \u2014 ' + esc(name) : '') +
-      (fq ? ' \u2014 ' + ltr(fq + ' MHz') : '') + '</li>';
-  }).join('');
+    .map(x => x.html).join('');
 
   // Airport frequency block (tower/primary + clearance + ATIS) for the
   // departure and arrival airfields.

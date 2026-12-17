@@ -1,19 +1,19 @@
-From e8f74bbce2afbfb3cebd3356725b1b61a9ec8c9e Mon Sep 17 00:00:00 2001
+From b20ded00badcb3f16f4e8b11f18a726759cf8293 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Wed, 16 Dec 2026 12:21:51 +0000
 Subject: [PATCH] Frequency changes: the ATC unit the AIP names at fields
  without a tower
 
 ---
- Frequency-Changes-he.md | 22 ++++++++++++++++++++++
- Frequency-Changes.md    | 22 ++++++++++++++++++++++
- 2 files changed, 44 insertions(+)
+ Frequency-Changes-he.md | 23 +++++++++++++++++++++++
+ Frequency-Changes.md    | 23 +++++++++++++++++++++++
+ 2 files changed, 46 insertions(+)
 
 diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
-index e165609..194b813 100644
+index e165609..d7c046c 100644
 --- a/Frequency-Changes-he.md
 +++ b/Frequency-Changes-he.md
-@@ -64,6 +64,28 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+@@ -64,6 +64,29 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
    כמה תחנות וללא רמז תואם הבחירה של האפליקציה היא ניחוש, והיא מוצגת ולא מוסתרת.
  - **[נקודת החזרה](Route-and-Legs-he#נקודת-חזרה)** — ממשיכים בתדר שבו הגעתם, ולכן לא נזרעת שם קריאה וגם אי אפשר להוסיף אחת: **הוסף שינוי תדר** מעומעם עם ההסבר, ומקש <span dir="ltr"><code>Z</code></span> אינו עושה דבר.
  
@@ -32,7 +32,8 @@ index e165609..194b813 100644
 +| <span dir="ltr">LLBO</span> הבונים | פלוטו מערב 118.40 | נקודת הציון הבאה (אחרי ההמראה) |
 +
 +- כשהפמ"ת דורש לקרוא לפני ההמראה, הקריאה מצביעה על השדה ואומרת זאת. היא יושבת בצד השני מקריאת התדר של השדה עצמו. במצדה שתיהן נשארות בשדה: הפמ"ת שלה קובע את שתי הקריאות על הקרקע, חגב דרומי לפני ההמראה ושידור עיוור בתדר המנחת 122.55.
-+- קריאה שנעשית אחרי ההמראה מסמנת את נקודת הציון הבאה, לא את השדה. אם לנקודה הזו יש שינוי תדר משלה, הקריאה נשארת באמצע הקטע הראשון: אף פעם לא שתי קריאות על אותה נקודה.
++- קריאה שנעשית אחרי ההמראה מסמנת את נקודת הציון הבאה, לא את השדה. אם לנקודה הזו יש שינוי תדר משלה, או שהיא היעד, הקריאה נשארת באמצע הקטע הראשון: אף פעם לא שתי קריאות על נקודה אחת, ולא על היעד.
++- היחידה היא חלק מתדרי המסלול, כמו כל שינוי תדר אחר: בתדר הקטע בתכנית הטיסה, ברשימת ה**תדרים** ביומן הניווט המודפס, ובשורה **תדר לפי AIP** בחלונית של נקודת הציון או הקטע שהיא מסמנת.
 +- נקודת ציון במרחק עד 1.5 ק"מ מהשדה נחשבת לשדה, בכל שם.
 +- מגידו וראשון לציון אינם ברשימה, כי היחידה שם תלויה בכיוון היציאה.
 +- הקריאה עוקבת אחרי המסלול כשעורכים אותו. אפשר לגרור את קצה הקריאה הצידה; המיקום נשמר עם המסלול, על הקטע שלה, וזז עם הקטע. אי אפשר למחוק אותה לבד: השתמשו במתג שלמטה.
@@ -43,10 +44,10 @@ index e165609..194b813 100644
  
  בחרו קריאת תדר כדי לערוך אותה באינספקטור.
 diff --git a/Frequency-Changes.md b/Frequency-Changes.md
-index 716cdf5..58948f7 100644
+index 716cdf5..b13eaaa 100644
 --- a/Frequency-Changes.md
 +++ b/Frequency-Changes.md
-@@ -68,6 +68,28 @@ A callout marks a radio call you actually make, so two cases stay silent:
+@@ -68,6 +68,29 @@ A callout marks a radio call you actually make, so two cases stay silent:
    app's pick is a guess, and it is shown rather than hidden.
  - **The [turning point](Route-and-Legs#turning-point)** — you leave on the frequency you arrived on, so none is seeded and none can be added there: **Add frequency change** is dimmed with that reason on it, and `Z` does nothing.
  
@@ -65,7 +66,8 @@ index 716cdf5..58948f7 100644
 +| LLBO Habonim | Pluto West 118.40 | The next waypoint (after takeoff) |
 +
 +- Where the AIP wants the call before takeoff, the callout points at the field and says so. It sits on the other side from the field's own frequency callout. At Masada both stay at the field: its AIP has both calls on the ground, Hagav South before takeoff and a blind call on the field's own 122.55.
-+- A call made after takeoff marks the next waypoint, not the field. If that waypoint has its own frequency change, it stays on the middle of the first leg instead: never two callouts on one point.
++- A call made after takeoff marks the next waypoint, not the field. If that waypoint has its own frequency change, or is the destination, it stays on the middle of the first leg instead: never two callouts on one point, and never the destination's.
++- The unit is part of the route's frequencies, like any other change: in the flight plan's leg frequency, in the printed nav log's **Frequencies** list, and as an **AIP frequency** row in the panel of the waypoint or leg it marks.
 +- A waypoint within 1.5 km of the field counts as the field, whatever it is called.
 +- Megiddo and Rishon LeZion are not listed, because their unit depends on the way out.
 +- The callout follows the route as you edit it. Drag its end to move it out of the way; where you put it is saved with the route, on its leg, and moves with the leg. It cannot be deleted on its own: use the switch below.

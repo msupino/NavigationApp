@@ -3676,6 +3676,18 @@ function coordRow(lat, lng) {
 // mandatory (חובה) vs on request (דרישה). Shown for a route waypoint that matches a known
 // reporting point and for the chart point itself -- tapped on the map, ZYAAR said nothing about
 // being a mandatory report until it was put on the route (reported).
+// The AIP's unit this waypoint (atWp) or leg marks, read-only (asked: "not reflected on waypoint").
+// The callout itself is drawn, not stored: what can be changed is the Map menu switch.
+function appendAipRadioRows(body, pick) {
+  if (!showCommChange || typeof aipRadioRouteFreqs !== 'function') return;
+  for (const c of aipRadioRouteFreqs().filter(pick)) {
+    const row = textRow(S.aipRadioRowLabel || 'AIP frequency', c.freqName + ' · ' + c.freq);
+    row.classList.add('aip-radio-row');
+    const val = row.querySelector('.val');
+    if (val) { val.dir = 'auto'; val.style.unicodeBidi = 'isolate'; }
+    body.appendChild(row);
+  }
+}
 function appendReportingRow(body, name) {
   // The row is labelled "Reporting"; the pin glyph the string carries is dropped, not drawn.
   const plainLabel = (s) => (typeof window.navPlainLabel === 'function' ? window.navPlainLabel(s) : s);
@@ -4467,6 +4479,7 @@ function showInspector() {
       body.appendChild(textRow(S.legDirection || 'Magnetic track', pad3(toMagnetic(_g.brg)) + '°M'));
       body.appendChild(textRow(S.legTrueTrack || 'True track', pad3(((Math.round(_g.brg) % 360) + 360) % 360) + '°T'));
       body.appendChild(textRow(S.legDistance || 'Leg length', _g.dist.toFixed(1) + ' NM'));
+      appendAipRadioRows(body, c => c.atWp < 0 && c.leg === idx);
       // Time and fuel for this leg, worked out exactly as the flight plan's Time and Fuel columns
       // are (the climb/descent profile, a leg inside the departure CTR off the clock, the taxi
       // allowance on the first leg, marked *), so the two never disagree.
@@ -5156,6 +5169,7 @@ function showInspector() {
       }
     } finally { vorRowWaypoint = null; }
     appendReportingRow(body, wp.name);
+    appendAipRadioRows(body, c => c.atWp === state.selected.index);
     // Comm-change badge/editor, including manual callouts. Known
     // comm-change points show the chart badge; any named waypoint without a
     // linked callout can still add a manual frequency-change arrow.
