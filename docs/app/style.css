@@ -11587,3 +11587,26 @@ body.deck-on .row.vor-fix-row, body.deck-on .row.vor-fix-row label.insp-check { 
 /* Phone Menu sheet: an open section's rows never shrink to fit (a slider row is label + value on
    one line and the slider on the next; squeezed, the slider ran under its label). */
 body.deck-on #deck-sheet .tb-section-body > * { flex-shrink: 0; }
+
+/* The desktop panel's actions: three across, like the phone's (asked, pointing at the phone grid:
+   "this"). One full-width button per row stacked eight high and covered most of the panel's
+   details. Two short lines per label; Delete keeps its gap and red outline, and the last row's
+   buttons share its width. Keyed off html.menubar, the desktop layout, not the width: a wide
+   screen is not a desktop (touch-toolbar-not-desktop.spec.js). */
+:where(html.menubar) #insp-body .insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:where(html.menubar) #insp-body .insp-actions > .insp-btn {
+  flex: 1 1 30%;
+  min-width: 30%;
+  width: auto;
+  margin-top: 0;
+  font-size: 12px;
+  padding: 4px;
+  min-height: 34px;
+  line-height: 1.15;
+}
+/* The deck (a touch screen) keeps the 44px touch minimum. */
+body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
