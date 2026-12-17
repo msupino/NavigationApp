@@ -12645,6 +12645,7 @@ wireColorPicker('leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor'], 'na
 wireColorPicker('return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor'], 'navaid.returnArrowColor');
 wireColorPicker('minute-to-color', ['minuteMarkerToColor'], 'navaid.minuteToColor');
 wireColorPicker('minute-from-color', ['minuteMarkerFromColor'], 'navaid.minuteFromColor');
+wireColorPicker('rp-color', ['rpNoteFillColor'], 'navaid.rpColor');
 // The way-back colours act only while the return path shows: dimmed otherwise, saying so
 // (dim, never hide -- the pilot still finds them where they belong).
 function refreshReturnColorRows() {
@@ -14817,7 +14818,8 @@ if (typeof loadRemoteConfig === "function") {
     for (const [id, keys] of [['waypoint-color', ['waypointFillColor']],
       ['leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor']],
       ['return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor']],
-      ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']]]) {
+      ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']],
+      ['rp-color', ['rpNoteFillColor']]]) {
       const el = document.getElementById(id);
       if (el) el.value = tune(keys[0]);
     }

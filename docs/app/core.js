@@ -503,6 +503,9 @@ NavAid.tuningDefaults = {
   noteStrokeWidthPx: { value: 1.5, min: 0.25, max: 8, step: 0.25, label: 'Note stroke width (px)' },
   noteSelectedStrokeWidthPx: { value: 2.5, min: 0.25, max: 10, step: 0.25, label: 'Selected note stroke width (px)' },
   noteDefaultFillColor: { value: '#fff6aa', type: 'color', label: 'Default note fill color' },
+  // Every identification point's oval, from the Display menu (asked: "move the color from the
+  // inspector of leg identification to the same menu"). A point's own colour is not used.
+  rpNoteFillColor: { value: '#fff6aa', type: 'color', label: 'Identification point fill color' },
 
   pageFrameLineWidthPx: { value: 2, min: 0.25, max: 10, step: 0.25, label: 'Page frame line width (px)' },
   pageFrameDashOnPx: { value: 8, min: 1, max: 60, step: 1, label: 'Page frame dash on (px)' },
@@ -1536,7 +1539,7 @@ NavAid.tuningGroups = [
     'a3FitZoomOffset', 'a4FitZoomOffset',
     'defaultViewZoom', 'defaultViewLat', 'defaultViewLng'] },
   { name: 'Export', keys: ['exportBgColor', 'fpTableBorderWidthPx', 'fpTableGridWidthPx'] },
-  { name: 'Global palette', keys: ['inkColor', 'selectedColor', 'labelFillColor', 'kiteTextColor', 'legKiteHaloColor', 'kiteNoteAlpha', 'rpNoteAlpha'] },
+  { name: 'Global palette', keys: ['inkColor', 'selectedColor', 'labelFillColor', 'kiteTextColor', 'legKiteHaloColor', 'kiteNoteAlpha', 'rpNoteAlpha', 'rpNoteFillColor'] },
   { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureSpeechInput', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'pilotNudgeMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
 ];
 // Padding pair + maxZoom for a fitBounds call, from the tuning registry. Every "frame the
@@ -1585,7 +1588,7 @@ const PRINT_BW_TUNES = {
   returnKiteFillColor: '#dcdcdc', returnCumKiteFillColor: '#dcdcdc',
   distanceBadgeFillColor: '#ffffff', waypointFillColor: '#ffffff', labelFillColor: '#ffffff',
   waypointHotspotFillColor: '#b4b4b4', waypointHotspotRingColor: '#000000',
-  noteDefaultFillColor: '#ffffff', kiteNoteAlpha: 1, rpNoteAlpha: 1,
+  noteDefaultFillColor: '#ffffff', rpNoteFillColor: '#ffffff', kiteNoteAlpha: 1, rpNoteAlpha: 1,
   commChangeRingColor: '#000000', commChangeDotColor: '#000000', commChangeArrowColor: '#000000',
   commChangeReturnArrowColor: '#000000',
   commChangeArrowHaloColor: '#ffffff', commChangeArrowHaloAlpha: 1, commChangeSelectedColor: '#000000',
@@ -4020,6 +4023,8 @@ window.S = Object.assign({
   tbLegArrowAlphaTitle: 'Fill opacity of the leg / cumulative arrows and notes — on screen and in print/export alike',
   tbRpAlpha: 'Identification point opacity',
   tbRpAlphaTitle: 'Fill opacity of the identification-point ovals on the legs — on screen and in print/export alike',
+  tbRpColor: 'Identification point color',
+  tbRpColorTitle: 'Fill colour of every identification-point oval on the legs',
   tbReturnArrowColor: 'Return arrow color',
   tbReturnArrowColorTitle: 'Fill color of the return path\u2019s leg arrows (Show return path)',
   whyReturnColorOff: 'Shown with Show return path (B)',
