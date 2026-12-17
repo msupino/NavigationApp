@@ -12568,6 +12568,38 @@ if (KITEALPHA_EL) {
   };
 }
 
+// The identification points' opacity, apart from the leg arrows' (asked: "seperate nav arrow
+// opacity and identification point opacity"): the same slider, its own key and tune value.
+const RPALPHA_KEY = 'navaid.rpAlpha';
+let gistRpAlpha = tune('rpNoteAlpha');
+const RPALPHA_EL = document.getElementById('rp-alpha');
+function syncRpAlphaSlider(fromGist) {
+  if (!RPALPHA_EL) return;
+  if (fromGist) {
+    gistRpAlpha = tune('rpNoteAlpha');
+    let stored = null;
+    try { stored = lsGet(RPALPHA_KEY); } catch (e) { /* */ }
+    if (stored !== null) return;
+  }
+  RPALPHA_EL.value = String(Math.round(tune('rpNoteAlpha') * 100));
+  updateSliderVal(RPALPHA_EL, RPALPHA_EL.value + '%');
+}
+if (RPALPHA_EL) {
+  RPALPHA_EL.min = '0'; RPALPHA_EL.max = '100'; RPALPHA_EL.step = '5';
+  registerTuneOverride(RPALPHA_KEY, ['rpNoteAlpha'], v => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  });
+  syncRpAlphaSlider();
+  RPALPHA_EL.oninput = e => {
+    setTune('rpNoteAlpha', parseFloat(e.target.value) / 100);
+    updateSliderVal(e.target, e.target.value + '%');
+    try { localStorage.setItem(RPALPHA_KEY, String(tune('rpNoteAlpha'))); }
+    catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
+
 // Colour pickers for the two fills a pilot actually tweaks: waypoint labels and the leg
 // arrows. Both write the tune key the drawing code reads, so screen, PNG export and print
 // stay one value -- and both remember the gist/shipped colour so their reset returns to it
@@ -12613,6 +12645,7 @@ wireColorPicker('leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor'], 'na
 wireColorPicker('return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor'], 'navaid.returnArrowColor');
 wireColorPicker('minute-to-color', ['minuteMarkerToColor'], 'navaid.minuteToColor');
 wireColorPicker('minute-from-color', ['minuteMarkerFromColor'], 'navaid.minuteFromColor');
+wireColorPicker('rp-color', ['rpNoteFillColor'], 'navaid.rpColor');
 // The way-back colours act only while the return path shows: dimmed otherwise, saying so
 // (dim, never hide -- the pilot still finds them where they belong).
 function refreshReturnColorRows() {
@@ -12873,6 +12906,22 @@ if (KITEALPHA_EL) {
     draw();
   };
   KITEALPHA_EL.parentElement.appendChild(btn);
+}
+if (RPALPHA_EL) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'slider-reset';
+  btn.textContent = '↻';
+  btn.title = S.resetToDefault || 'Reset to default';
+  btn.setAttribute('aria-label', btn.title);
+  btn.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    try { localStorage.removeItem(RPALPHA_KEY); } catch (err) { /* */ }
+    setTune('rpNoteAlpha', gistRpAlpha);
+    syncRpAlphaSlider();
+    draw();
+  };
+  RPALPHA_EL.parentElement.appendChild(btn);
 }
 ['yellow-alpha', 'map-opacity', 'wp-size', 'vor-text-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
  'mag-zoom', 'windfield-alt']
@@ -14755,6 +14804,7 @@ if (typeof loadRemoteConfig === "function") {
     // on top of it, then let the controls re-read.
     if (typeof reapplyStoredTuneOverrides === 'function') reapplyStoredTuneOverrides();
     if (typeof syncKiteAlphaSlider === 'function') syncKiteAlphaSlider(true);
+    if (typeof syncRpAlphaSlider === 'function') syncRpAlphaSlider(true);
     // Show whatever is in force now — the gist's value, or the pilot's saved one
     // that reapplyStoredTuneOverrides() just put back on top of it.
     if (typeof syncDefaultSpeedInput === 'function') syncDefaultSpeedInput();
@@ -14768,7 +14818,8 @@ if (typeof loadRemoteConfig === "function") {
     for (const [id, keys] of [['waypoint-color', ['waypointFillColor']],
       ['leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor']],
       ['return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor']],
-      ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']]]) {
+      ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']],
+      ['rp-color', ['rpNoteFillColor']]]) {
       const el = document.getElementById(id);
       if (el) el.value = tune(keys[0]);
     }
