@@ -407,3 +407,61 @@ test('"Reset all marker positions" puts every dragged radial/DME arrow back, ide
   expect(r.rpTail).toBeNull();
   expect(r.after).toEqual(r.before);
 });
+
+// Asked: "selecting a vor arrow should 'select' its waypoint, like freq arrow does". A tap on the
+// arrow selects the waypoint it belongs to and opens that waypoint's panel; while the waypoint
+// is selected its arrow is drawn in the selection colour.
+test('a tap on the radial/DME arrow selects its waypoint and opens its panel', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  await page.evaluate(() => { state.selected = null; showInspector(); });
+  const p = await page.evaluate(() => {
+    const g = vorFixGeom(vorFixLines().find(l => l.i === 1 && l.ni == null));
+    const box = document.getElementById('map').getBoundingClientRect();
+    const t = 0.7;   // along the shaft, clear of the disc
+    return { x: box.left + g.tip.x + (g.tail.x - g.tip.x) * t, y: box.top + g.tip.y + (g.tail.y - g.tip.y) * t };
+  });
+  await page.mouse.click(p.x, p.y);
+  const r = await page.evaluate(() => ({
+    sel: state.selected && { type: state.selected.type, index: state.selected.index },
+    open: !document.getElementById('inspector').classList.contains('hidden'),
+    tail: state.waypoints[1].vorTail || null,
+  }));
+  expect(r.sel).toEqual({ type: 'wp', index: 1 });
+  expect(r.open).toBe(true);
+  expect(r.tail).toBeNull();          // a tap moves nothing
+});
+
+test("an identification point's arrow selects the identification point", async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const p = await page.evaluate(() => {
+    const ni = addReportPointToLeg(0);
+    state.selected = null; showInspector(); draw();
+    const g = vorFixGeom(vorFixLines().find(l => l.ni === ni));
+    const box = document.getElementById('map').getBoundingClientRect();
+    return { ni, x: box.left + g.tip.x + (g.tail.x - g.tip.x) * 0.7, y: box.top + g.tip.y + (g.tail.y - g.tip.y) * 0.7 };
+  });
+  await page.mouse.click(p.x, p.y);
+  const sel = await page.evaluate(() => state.selected && { type: state.selected.type, index: state.selected.index });
+  expect(sel).toEqual({ type: 'note', index: p.ni });
+});
+
+test('a selected waypoint draws its radial/DME arrow in the selection colour', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    const seen = [];
+    const orig = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (txt, ...rest) {
+      if (/^D-/.test(String(txt))) seen.push(this.fillStyle);
+      return orig.call(this, txt, ...rest);
+    };
+    state.selected = { type: 'wp', index: 1 }; draw();
+    CanvasRenderingContext2D.prototype.fillText = orig;
+    const hex = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; return x.fillStyle; };
+    return { seen, sel: hex(tune('selectedColor')), ink: hex(tune('inkColor')) };
+  });
+  expect(r.seen).toContain(r.sel);
+  expect(r.seen).toContain(r.ink);    // the other waypoint's arrow stays in ink
+});

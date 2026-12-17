@@ -6313,7 +6313,13 @@ function drawVorFixLines() {
   for (const l of lines) {
     const g = vorFixGeom(l);
     if (!g) continue;
-    const sel = !!dragging && dragging.i === l.i && (dragging.ni ?? null) === (l.ni ?? null);
+    // Highlighted while dragged, and while its owner is selected -- as a frequency callout is
+    // while its waypoint is.
+    const s = state.selected;
+    const ownerSel = !!s && (Number.isInteger(l.ni)
+      ? (s.type === 'note' && s.index === l.ni)
+      : (s.type === 'wp' && s.index === l.i));
+    const sel = ownerSel || (!!dragging && dragging.i === l.i && (dragging.ni ?? null) === (l.ni ?? null));
     octx.save();
     octx.strokeStyle = sel ? tune('selectedColor') : ink;
     octx.fillStyle = sel ? tune('selectedColor') : ink;
