@@ -50,6 +50,11 @@ async function boot(page, lang = 'en') {
   { timeout: bootDataTimeout });
 }
 
+// boot() opens every toolbar section, so on a desktop their dropdowns cover part of the panel
+// (the Settings one sits over its first column of buttons). What is tested here is what the
+// button DOES, not whether it can be reached through seven open menus: dispatch the click.
+const clickReset = (page) => page.locator('#insp-body .insp-btn[title*="nearest reference"]').dispatchEvent('click');
+
 test.describe('#418 — waypoint-name reset button', () => {
   test.describe.configure(
     onDeployedPreview ? { timeout: 180_000 } : { timeout: 90_000 },
@@ -61,7 +66,7 @@ test.describe('#418 — waypoint-name reset button', () => {
       state.selected = { type: 'wp', index: 0 };
       syncLegs(); draw(); showInspector();
     });
-    await page.locator('#insp-body .insp-btn[title*="nearest reference"]').click();
+    await clickReset(page);
     const name = await page.evaluate(() => state.waypoints[0].name);
     expect(name).toBe('TYONA');
   });
@@ -73,7 +78,7 @@ test.describe('#418 — waypoint-name reset button', () => {
       state.selected = { type: 'wp', index: 0 };
       syncLegs(); draw(); showInspector();
     }, LLBG);
-    await page.locator('#insp-body .insp-btn[title*="nearest reference"]').click();
+    await clickReset(page);
     const name = await page.evaluate(() => state.waypoints[0].name);
     expect(name).toBe('LLBG');
   });
@@ -85,7 +90,7 @@ test.describe('#418 — waypoint-name reset button', () => {
       state.selected = { type: 'wp', index: 0 };
       syncLegs(); draw(); showInspector();
     });
-    await page.locator('#insp-body .insp-btn[title*="nearest reference"]').click();
+    await clickReset(page);
     const { stored, titleVal, ph } = await page.evaluate(() => ({
       stored: state.waypoints[0].name,
       titleVal: document.getElementById('insp-title').value,
@@ -108,7 +113,7 @@ test.describe('#418 — waypoint-name reset button', () => {
       state.selected = { type: 'wp', index: 2 };
       syncLegs(); draw(); showInspector();
     }, [LLHZ, LLHA]);
-    await page.locator('#insp-body .insp-btn[title*="nearest reference"]').click();
+    await clickReset(page);
     const names = await page.evaluate(() => state.waypoints.map(w => w.name));
     expect(names[0]).toBe('LLHZ');
     expect(names[1]).toBe('LLHA');
@@ -124,7 +129,7 @@ test.describe('#418 — waypoint-name reset button', () => {
       state.selected = { type: 'wp', index: 0 };
       syncLegs(); draw(); showInspector();
     });
-    await page.locator('#insp-body .insp-btn[title*="nearest reference"]').click();
+    await clickReset(page);
     await page.waitForFunction(() => {
       try {
         const blob = JSON.parse(localStorage.getItem('navaid.route') || '{}');
