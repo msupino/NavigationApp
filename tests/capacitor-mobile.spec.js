@@ -245,7 +245,11 @@ test('iOS has the Android app\'s native plugins and their permissions', () => {
     expect(swift, cls + ' registered').toContain(`registerPluginInstance(${cls}())`);
   }
   for (const key of ['NSMotionUsageDescription', 'NSBluetoothAlwaysUsageDescription',
-    'NSLocationWhenInUseUsageDescription', 'NSLocalNetworkUsageDescription']) {
+    'NSLocationWhenInUseUsageDescription', 'NSLocalNetworkUsageDescription',
+    // ITMS-90683 on the upload: @capacitor/background-runner (NOTAM alerts) links a geolocation
+    // API that can ask for "Always", so Apple wants its purpose string too -- though the app
+    // only ever asks for "While Using".
+    'NSLocationAlwaysAndWhenInUseUsageDescription']) {
     expect(plist, key).toMatch(new RegExp(`<key>${key}</key>\\s*<string>[^<]+</string>`));
   }
   expect(plist).toMatch(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/);
