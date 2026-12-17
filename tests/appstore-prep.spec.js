@@ -52,6 +52,29 @@ test('the updater neither updates on its own nor reports to anyone', async () =>
   expect(bundle.remoteConfig().ios.includePlugins).toContain('@capacitor/network');
 });
 
+// App Review 2.5.2: an app may not download code that changes what it does. The iOS app carries
+// no updater at all -- not in the plugin list, not linked into the Swift package, not in the
+// synced native config -- so nothing on an iPhone can install a web bundle Apple did not see.
+// Android keeps it: Play allows it, and docs/app/ota.js does nothing where the plugin is absent.
+test('the iOS app has no over-the-air updater; Android keeps it', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const root = path.join(__dirname, '..');
+  const bundle = await import(path.join(root, 'mobile/scripts/bundle-web.mjs'));
+  for (const cfg of [bundle.remoteConfig(), bundle.embeddedConfig()]) {
+    expect(cfg.ios.includePlugins).not.toContain('@capgo/capacitor-updater');
+  }
+  const spm = fs.readFileSync(path.join(root, 'mobile/ios/App/CapApp-SPM/Package.swift'), 'utf8');
+  expect(spm).not.toContain('CapgoCapacitorUpdater');
+  const synced = JSON.parse(fs.readFileSync(path.join(root, 'mobile/ios/App/App/capacitor.config.json'), 'utf8'));
+  expect(synced.includePlugins || []).not.toContain('@capgo/capacitor-updater');
+  expect(synced.packageClassList || []).not.toContain('CapacitorUpdaterPlugin');
+  // Android: still installed and still configured.
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'mobile/package.json'), 'utf8'));
+  expect(pkg.dependencies['@capgo/capacitor-updater']).toBeTruthy();
+  expect(bundle.embeddedConfig().plugins.CapacitorUpdater.autoUpdate).toBe(false);
+});
+
 test('the bundle carries every file the app cannot start without', async () => {
   const bundle = await import('../mobile/scripts/bundle-web.mjs');
   for (const rel of bundle.MUST_BUNDLE) {

@@ -10,7 +10,6 @@
       "@capacitor/share",
       "@capacitor/local-notifications",
       "@capgo/capacitor-social-login",
-      "@capgo/capacitor-updater",
       "@capacitor/network",
       "@capacitor/preferences",
       "@capawesome/capacitor-badge",
