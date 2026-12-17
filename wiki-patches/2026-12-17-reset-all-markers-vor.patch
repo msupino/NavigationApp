@@ -1,0 +1,68 @@
+From e5a5adf45b626d632b659c03d07f63f48e7c6977 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 17 Dec 2026 04:57:40 +0000
+Subject: [PATCH] Reset all marker positions: also puts radial/DME arrows and
+ frequency callouts back
+
+---
+ Features-he.md | 2 +-
+ Features.md    | 2 +-
+ Toolbar-he.md  | 2 +-
+ Toolbar.md     | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index adbfc32..0c24790 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -39,7 +39,7 @@
+ - **התאמה** — מסגור כל המסלול באזור הנראה.
+ - **ניקוי מפה** — הסרת כל הנקודות וההערות (עם אישור), וגם תחנות ייחוס ה-VOR ‏(<span dir="ltr">VOR 1</span> ו-<span dir="ltr">VOR 2</span>) שנבחרו לאותו מסלול.
+ - **↶ ביטול (Undo)** (**Ctrl-Z**) — חזרה אחורה על העריכה, ההזזה או המחיקה האחרונה.
+-- **↺ איפוס כל מיקומי הסמנים** — החזרת היסט סמן המידע של כל רגל (כיוון / גובה / זמן) למקומו המוגדר.
++- **↻ אפס מיקום כל הסמנים** — החזרת כל סמן שנגרר למקומו המוגדר: סמן המידע של כל רגל (כיוון / גובה / זמן), כל תווית שינוי תדר, וכל חץ רדיאל/DME, בנקודות הציון ובנקודות הזיהוי כאחד.
+ - **↺ איפוס כל שמות הנקודות** — קביעת כל שם לנקודת הייחוס הקרובה, או ניקוי כשמחוץ לרשת.
+ - **🔍 זכוכית מגדלת** (**M**) — ראו [זכוכית מגדלת](#זכוכית-מגדלת) למטה.
+ - **מעבר לקואורדינטות** — לוחצים על קריאת הקואורדינטות בפינה הימנית-תחתונה ומקלידים או מדביקים קואורדינטה (למשל <span dir="ltr"><code>32°00'17"N 34°43'38"E</code></span>, או עשרוני פשוט) כדי למרכז את המפה שם.
+diff --git a/Features.md b/Features.md
+index a82ab72..0d541ff 100644
+--- a/Features.md
++++ b/Features.md
+@@ -38,7 +38,7 @@ Below the sections you'll see live totals — **Waypoints**, **Legs**, **Distanc
+ - **Fit** — frame the entire route in the visible area.
+ - **Clear map** — remove all waypoints and notes (with a confirmation prompt), and the reference VORs (VOR 1 and VOR 2) chosen for that route.
+ - **↶ Undo** (**Ctrl-Z**) — step back the last edit, move, or delete.
+-- **↺ Reset all marker positions** — return every leg's info-marker offset (heading / altitude / time kite) to its default spot.
++- **↻ Reset all marker positions** — return every dragged marker to its default spot: each leg's info marker (heading / altitude / time kite), each frequency-change callout, and each radial/DME arrow, on waypoints and identification points alike.
+ - **↺ Reset all waypoint names** — set each name to its nearest reference point, or clear it when off-grid.
+ - **🔍 Magnifier** (**M**) — see [Magnifier](#magnifier) below.
+ - **Go to coordinates** — click the bottom-right coordinate readout and type or paste a coordinate (e.g. `32°00'17"N 34°43'38"E`, or plain decimals) to recentre the map there.
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index b3f35bc..e9a8678 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -57,7 +57,7 @@
+ | **ניתוב אוטומטי דרך נקודות דיווח** | כבוי כברירת מחדל. הוספת נקודה ממלאת את נקודות הדיווח המפורסמות בינה לבין הקודמת (CVFR); נתיבים סגורים נעקפים. |
+ | **הצמדה לנקודה הקרובה** (Force snap) | כל לחיצה נצמדת לשדה או לציון הניווט הקרוב ביותר ללא תלות במרחק (אחרת רדיוס 18 פיקסל). |
+ | **⌖ התאם למסך** (F) | מצמצם את המפה כך שכל ציוני הדרך נראים. |
+-| **↺ איפוס כל מיקומי הסמנים** | מחזיר את היסט סמן המידע של כל קטע (כיוון / גובה / זמן) למקומו המוגדר. |
++| **↻ אפס מיקום כל הסמנים** | מחזיר כל סמן שנגרר למקומו המוגדר: סמן המידע של כל קטע (כיוון / גובה / זמן), כל תווית שינוי תדר, וכל חץ רדיאל/DME, בנקודות הציון ובנקודות הזיהוי כאחד. |
+ | **↺ איפוס כל שמות הנקודות** | קובע כל שם לנקודת הייחוס הקרובה, או מנקה כשמחוץ לרשת. |
+ 
+ ## מפה
+diff --git a/Toolbar.md b/Toolbar.md
+index 59d0029..e993d84 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -59,7 +59,7 @@ compact — icon, dot and count, with words from 1440 px wide.
+ | **Auto-route through waypoints** | Off by default. Adding a point fills in the published reporting points between it and the previous one (CVFR); closed routes are avoided. |
+ | **Snap to nearest point** (Force snap) | Every click snaps to the nearest airfield or nav-waypoint regardless of distance (otherwise an 18 px radius). |
+ | **⌖ Fit to screen** (F) | Zooms the map so all waypoints are visible (capped so two close waypoints don't snap to a tight view). |
+-| **↺ Reset all marker positions** | Returns every leg's info-marker offset (heading / altitude / time kite) to its default spot. |
++| **↻ Reset all marker positions** | Returns every dragged marker to its default spot: each leg's info marker (heading / altitude / time kite), each frequency-change callout, and each radial/DME arrow, on waypoints and identification points alike. |
+ | **↺ Reset all waypoint names** | Sets each name to its nearest reference point, or clears it when off-grid. |
+ | **🗑 Clear local store** (danger) | Wipes all NavAid data on this device — saved routes, the current route, and settings — after confirmation, then reloads clean. |
+ 
+-- 
+2.43.0
+
