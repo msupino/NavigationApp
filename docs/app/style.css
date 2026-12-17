@@ -11591,26 +11591,22 @@ body.deck-on #deck-sheet .tb-section-body > * { flex-shrink: 0; }
 /* The desktop panel's actions: three across, like the phone's (asked, pointing at the phone grid:
    "this"). One full-width button per row stacked eight high and covered most of the panel's
    details. Two short lines per label; Delete keeps its gap and red outline, and the last row's
-   buttons share its width. */
-@media (min-width: 681px) {
-  #insp-body .insp-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  #insp-body .insp-actions > .insp-btn {
-    flex: 1 1 30%;
-    min-width: 30%;
-    width: auto;
-    margin-top: 0;
-    font-size: 12px;
-    padding: 4px;
-    min-height: 34px;
-    line-height: 1.15;
-  }
+   buttons share its width. Keyed off html.menubar, the desktop layout, not the width: a wide
+   screen is not a desktop (touch-toolbar-not-desktop.spec.js). */
+:where(html.menubar) #insp-body .insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-/* A wide touch screen (a tablet) keeps the 44px touch minimum. */
-@media (min-width: 681px) and (pointer: coarse) {
-  #insp-body .insp-actions > .insp-btn { min-height: 44px; }
+:where(html.menubar) #insp-body .insp-actions > .insp-btn {
+  flex: 1 1 30%;
+  min-width: 30%;
+  width: auto;
+  margin-top: 0;
+  font-size: 12px;
+  padding: 4px;
+  min-height: 34px;
+  line-height: 1.15;
 }
+/* The deck (a touch screen) keeps the 44px touch minimum. */
 body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
