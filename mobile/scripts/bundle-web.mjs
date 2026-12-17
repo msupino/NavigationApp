@@ -79,7 +79,9 @@ export function remoteConfig() {
         '@capacitor/share',
         '@capacitor/local-notifications',
         '@capgo/capacitor-social-login',
-        '@capgo/capacitor-updater',
+        // No @capgo/capacitor-updater on iOS: the App Store build runs only the code Apple
+        // reviewed (App Review 2.5.2, rejection of 1.36). docs/app/ota.js finds no plugin
+        // there and does nothing; Android keeps over-the-air updates.
         '@capacitor/network',
         '@capacitor/preferences',
         '@capawesome/capacitor-badge',
