@@ -180,6 +180,10 @@ exports.test = base.test.extend({
     });
     // The first-launch map tour would cover every spec's screen; tests/map-tour.spec.js opts in.
     await context.addInitScript(() => { window.__navaidNoTour = true; });
+    // The app-open arrow at the Pilot button (ui.js showPilotNudge) sits over the map for 5 s and
+    // takes the pointer there, while almost every spec boots with no pilot details. Off for the
+    // suite; tests/pilot-info.spec.js opts back in.
+    await context.addInitScript(() => { window.__navaidNoPilotNudge = true; });
     // The in-flight last-light and destination-hours alerts (gps.js) read the real clock: run in
     // the evening, every alert spec counting notifications got one more. They are off for the
     // suite; tests/eta-last-light.spec.js, which sets its own times, opts back in.

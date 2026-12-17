@@ -1749,6 +1749,7 @@ function pilotNudgeOutside(e) {
   if (n && !n.contains(e.target)) closePilotNudge();
 }
 function showPilotNudge(btn) {
+  if (window.__navaidNoPilotNudge) return;                 // the test suite (tests/_setup.js)
   const ms = typeof tune === 'function' ? Number(tune('pilotNudgeMs')) : 5000;
   if (!(ms > 0)) return;
   closePilotNudge();

@@ -11660,3 +11660,4 @@ body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) {
   .pilot-nudge-arrow { animation: none !important; }
 }
+@media print { .pilot-nudge { display: none !important; } }

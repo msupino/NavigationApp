@@ -22,6 +22,7 @@ async function boot(page, { lang = 'en', pilot = {}, keep = false } = {}) {
       }
     } catch (e) {}
     window.__navaidNoDisclaimer = true;
+    window.__navaidNoPilotNudge = false;   // off for the suite (tests/_setup.js); this file is about it
   }, { pilot, keep });
   await page.goto('?lang=' + lang + '&nogist');
   await page.waitForFunction(() => typeof draw === 'function' && typeof window.pilotDocStatus === 'function');
@@ -445,6 +446,7 @@ test('app open: with the tour on, the pilot arrow waits for it to close', async 
     } catch (e) {}
     window.__navaidNoDisclaimer = true;
     window.__navaidNoTour = false;
+    window.__navaidNoPilotNudge = false;
   });
   await page.goto('?lang=en&nogist');
   await expect(page.locator('#map-tour')).toBeVisible({ timeout: 15000 });
