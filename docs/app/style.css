@@ -11665,3 +11665,9 @@ body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
 /* A slider row whose label is longer than the others ("Identification point opacity"): the
    label breaks onto two lines beside the slider instead of running under it. */
 #toolbar .navtoggle-2line > span:first-child { white-space: normal; flex: 1 1 0; min-width: 0; line-height: 1.15; }
+
+/* A swipe up or down that starts on a slider is the page's scroll, not the slider's (asked: "When
+   scrolling in mobile, a slider moves with finger on a roll up down"): the browser keeps vertical
+   pans for scrolling and hands only sideways drags to the slider. ui.js has the guard for the
+   browsers that move the thumb as the finger lands, before they know it is a scroll. */
+input[type="range"] { touch-action: pan-y; }
