@@ -3,7 +3,7 @@
 // with name/freq, radial and d- for distance" -- then "draggable", and "inspector can override the
 // VOR, like today". Each route waypoint gets an arrow from the direction of the reference VOR to
 // its disc, labelled D-<dme>, <radial> and IDENT over FREQ. draw.js vorFixLines.
-const { test, expect } = require('./_setup');
+const { test, expect, answerAppDialogs } = require('./_setup');
 
 // ~12 NM out on the 042 magnetic radial (047 true: the variation is 5 degrees east).
 const WP = { name: 'P1', lat: 32.33389 + 12 / 60 * Math.cos(47 * Math.PI / 180),
@@ -380,4 +380,30 @@ test('a waypoint\'s VOR dropdown shows the station its arrow is drawn from', asy
     return { shown: s2.value, drawn: drawn ? drawn.ident : '' };
   });
   expect(r.shown).toBe(r.drawn);
+});
+
+// Asked: "reset all markers position should reset all markers position, vor included". The
+// toolbar button cleared the leg kites and the frequency callouts but left every dragged
+// radial/DME arrow -- on a waypoint and on an identification point -- where it had been put.
+test('"Reset all marker positions" puts every dragged radial/DME arrow back, identification points too', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  await answerAppDialogs(page, true);
+  const r = await page.evaluate(async () => {
+    const ni = addReportPointToLeg(0);
+    const def = (key) => { const g = vorFixGeom(vorFixLines().find(l => (key.ni != null ? l.ni === key.ni : l.i === key.i && l.ni == null))); return { x: Math.round(g.tail.x), y: Math.round(g.tail.y) }; };
+    const before = { wp: def({ i: 0 }), rp: def({ ni }) };
+    setVorFixTail(0, state.waypoints[0].lat + 0.05, state.waypoints[0].lng + 0.05);
+    setVorFixTail(0, state.notes[ni].lat - 0.05, state.notes[ni].lng + 0.05, ni);
+    draw();
+    const dragged = !!state.waypoints[0].vorTail && !!state.notes[ni].vorTail;
+    document.getElementById('tool-reset-all-markers').click();
+    await new Promise(res => setTimeout(res, 300));
+    return { dragged, before, wpTail: state.waypoints[0].vorTail || null, rpTail: state.notes[ni].vorTail || null,
+      after: { wp: def({ i: 0 }), rp: def({ ni }) } };
+  });
+  expect(r.dragged).toBe(true);
+  expect(r.wpTail).toBeNull();
+  expect(r.rpTail).toBeNull();
+  expect(r.after).toEqual(r.before);
 });
