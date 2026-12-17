@@ -1270,7 +1270,7 @@ NavAid.tuningDefaults = {
   toastMaxMs: { value: 20000, min: 2000, max: 60000, step: 500, label: 'Toast: maximum (ms)' },
   // The arrow at the Pilot button on app open, while the name or licence is unset (ui.js): how
   // long it stays. 0 turns it off; the button still blinks.
-  pilotNudgeMs: { value: 10000, min: 0, max: 60000, step: 500, label: 'Pilot details pointer (ms, 0 = off)' },
+  pilotNudgeMs: { value: 5000, min: 0, max: 60000, step: 500, label: 'Pilot details pointer (ms, 0 = off)' },
   // Reversing the route turns the chart the other way round too: what was ahead of the
   // aircraft is now behind it, and a map left facing the old direction reads as the flight
   // it is no longer. Off puts the old behaviour back (the bearing is left alone).

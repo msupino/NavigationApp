@@ -432,3 +432,26 @@ test('the pilot window calls the email just that', async ({ page }) => {
   expect(label).not.toContain('לקבלת');
   expect(await page.evaluate(() => S.fplReplyTo)).toContain('לקבלת');
 });
+
+// Asked: "it should show up only after tutorial.. if shown". On a first launch the tour runs
+// first; the blink and the arrow wait for it to close.
+test('app open: with the tour on, the pilot arrow waits for it to close', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      if (!sessionStorage.getItem('booted')) {
+        localStorage.clear(); localStorage.setItem('navaid.fpl.license', '48213');
+        sessionStorage.setItem('booted', '1');
+      }
+    } catch (e) {}
+    window.__navaidNoDisclaimer = true;
+    window.__navaidNoTour = false;
+  });
+  await page.goto('?lang=en&nogist');
+  await expect(page.locator('#map-tour')).toBeVisible({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#pilot-nudge')).toHaveCount(0);
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(0);
+  await page.locator('#map-tour .tour-skip').click();
+  await expect(page.locator('#pilot-nudge')).toBeVisible();
+  await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
+});

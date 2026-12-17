@@ -1749,7 +1749,7 @@ function pilotNudgeOutside(e) {
   if (n && !n.contains(e.target)) closePilotNudge();
 }
 function showPilotNudge(btn) {
-  const ms = typeof tune === 'function' ? Number(tune('pilotNudgeMs')) : 10000;
+  const ms = typeof tune === 'function' ? Number(tune('pilotNudgeMs')) : 5000;
   if (!(ms > 0)) return;
   closePilotNudge();
   const r = btn.getBoundingClientRect();
@@ -1787,8 +1787,19 @@ window.closePilotNudge = closePilotNudge;
 // Wait for the safety notice (EULA) to be gone before nudging: it is a modal over the map, and a
 // button blinking behind it is both invisible and wrong. NavAid.disclaimerDone is true once the
 // notice is accepted, or at once when it is not shown this launch (same gate the tour/hint use).
+// And after the first-launch tour, if there is one (asked: "it should show up only after
+// tutorial.. if shown"): tour.js sets NavAid.tourPending before it starts and sends
+// navaid-tour-done when it closes.
 function blinkPilotWhenReady() {
-  const go = () => setTimeout(maybeBlinkPilotOnBoot, 300);
+  const afterTour = () => {
+    const N = window.NavAid || {};
+    if (N.tourPending || (N.tour && typeof N.tour.active === 'function' && N.tour.active())) {
+      window.addEventListener('navaid-tour-done', () => setTimeout(maybeBlinkPilotOnBoot, 300), { once: true });
+      return;
+    }
+    maybeBlinkPilotOnBoot();
+  };
+  const go = () => setTimeout(afterTour, 300);
   if (window.NavAid && window.NavAid.disclaimerDone) { go(); return; }
   window.addEventListener('navaid-disclaimer-done', go, { once: true });
 }
