@@ -1731,12 +1731,76 @@ function maybeBlinkPilotOnBoot() {
   b.classList.remove('edit-col-blink'); void b.offsetWidth; // restart if already present
   b.classList.add('edit-col-blink');
   b.addEventListener('animationend', () => b.classList.remove('edit-col-blink'), { once: true });
+  showPilotNudge(b);
 }
+// The blink alone was missed (asked: "not visible enough, add some arrow that points to it on
+// boot"): a callout beside the button, its arrow at the button, on whichever side has the room
+// (the column moves to the other edge in Hebrew). A tap on it opens Pilot. It goes on any other
+// tap, a resize, or after pilotNudgeMs (gist; 0 = never shown).
+function closePilotNudge() {
+  const n = document.getElementById('pilot-nudge');
+  if (n) n.remove();
+  document.removeEventListener('pointerdown', pilotNudgeOutside, true);
+  window.removeEventListener('resize', closePilotNudge);
+  clearTimeout(closePilotNudge._t);
+}
+function pilotNudgeOutside(e) {
+  const n = document.getElementById('pilot-nudge');
+  if (n && !n.contains(e.target)) closePilotNudge();
+}
+function showPilotNudge(btn) {
+  if (window.__navaidNoPilotNudge) return;                 // the test suite (tests/_setup.js)
+  const ms = typeof tune === 'function' ? Number(tune('pilotNudgeMs')) : 5000;
+  if (!(ms > 0)) return;
+  closePilotNudge();
+  const r = btn.getBoundingClientRect();
+  if (!r.width || !r.height) return;                       // the column is hidden: nothing to point at
+  const toRight = r.left + r.width / 2 < window.innerWidth / 2;
+  const n = document.createElement('button');
+  n.type = 'button';
+  n.id = 'pilot-nudge';
+  // The arrow goes on the side facing the button. A flex row starts at the right in Hebrew, so
+  // which end that is depends on the writing direction as well as the side.
+  const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+  n.className = 'pilot-nudge ' + (toRight ? 'pilot-nudge-right' : 'pilot-nudge-left')
+    + (toRight === rtl ? ' pilot-nudge-rev' : '');
+  const arrow = document.createElement('span');
+  arrow.className = 'pilot-nudge-arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  text.className = 'pilot-nudge-text';
+  text.textContent = S.pilotNudge || 'Add your pilot details';
+  n.append(arrow, text);
+  n.addEventListener('click', () => {
+    closePilotNudge();
+    if (typeof window.openPilotSettings === 'function') window.openPilotSettings();
+  });
+  document.body.appendChild(n);
+  const gap = 10;
+  n.style.top = Math.round(r.top + r.height / 2 - n.offsetHeight / 2) + 'px';
+  if (toRight) n.style.left = Math.round(r.right + gap) + 'px';
+  else n.style.left = Math.round(r.left - gap - n.offsetWidth) + 'px';
+  document.addEventListener('pointerdown', pilotNudgeOutside, true);
+  window.addEventListener('resize', closePilotNudge);
+  closePilotNudge._t = setTimeout(closePilotNudge, ms);
+}
+window.closePilotNudge = closePilotNudge;
 // Wait for the safety notice (EULA) to be gone before nudging: it is a modal over the map, and a
 // button blinking behind it is both invisible and wrong. NavAid.disclaimerDone is true once the
 // notice is accepted, or at once when it is not shown this launch (same gate the tour/hint use).
+// And after the first-launch tour, if there is one (asked: "it should show up only after
+// tutorial.. if shown"): tour.js sets NavAid.tourPending before it starts and sends
+// navaid-tour-done when it closes.
 function blinkPilotWhenReady() {
-  const go = () => setTimeout(maybeBlinkPilotOnBoot, 300);
+  const afterTour = () => {
+    const N = window.NavAid || {};
+    if (N.tourPending || (N.tour && typeof N.tour.active === 'function' && N.tour.active())) {
+      window.addEventListener('navaid-tour-done', () => setTimeout(maybeBlinkPilotOnBoot, 300), { once: true });
+      return;
+    }
+    maybeBlinkPilotOnBoot();
+  };
+  const go = () => setTimeout(afterTour, 300);
   if (window.NavAid && window.NavAid.disclaimerDone) { go(); return; }
   window.addEventListener('navaid-disclaimer-done', go, { once: true });
 }

@@ -136,10 +136,17 @@
     if (window.__tourDemoOwn) { window.__tourDemoOwn = null; if (typeof draw === 'function') draw(); }
   }
 
+  // The first-launch tour is over (closed, or never managed to start): say so once.
+  function tourDone() {
+    if (!NavAid.tourPending) return;
+    NavAid.tourPending = false;
+    window.dispatchEvent(new Event('navaid-tour-done'));
+  }
   function close(seen) {
     if (!root) return;
     root.remove();
     root = null;
+    tourDone();
     document.body.classList.remove(PREVIEW);
     clearLineSpot();
     window.removeEventListener('keydown', onKey, true);
@@ -334,9 +341,11 @@
     if (window.__navaidFromSharedLink) return;
     if (typeof tune === 'function' && tune('featureTour') === false) return;
     try { if (localStorage.getItem(SEEN_KEY) === '1') return; } catch (e) { return; }
+    // Things that wait for the tour (the Pilot nudge, ui.js) read this, and the event close() sends.
+    NavAid.tourPending = true;
     let tries = 0;
     const t = setInterval(() => {
-      if (++tries > 240) { clearInterval(t); return; }
+      if (++tries > 240) { clearInterval(t); tourDone(); return; }
       if (document.getElementById('boot-loading') || document.querySelector('.modal-back')) return;
       // After the safety notice (disclaimer.js), never under it.
       if (!(window.NavAid && NavAid.disclaimerDone) || document.querySelector('.disclaimer-back')) return;
@@ -366,7 +375,7 @@
   }
 
   window.NavAid = window.NavAid || {};
-  NavAid.tour = { start, close: () => close(false), steps, liveSteps: () => stepsOf(LIVE_STEPS) };
+  NavAid.tour = { start, close: () => close(false), active: () => !!root, steps, liveSteps: () => stepsOf(LIVE_STEPS) };
   const replay = document.getElementById('tour-replay');
   if (replay) replay.addEventListener('click', () => {
     if (typeof window.closeToolbarMenus === 'function') window.closeToolbarMenus();

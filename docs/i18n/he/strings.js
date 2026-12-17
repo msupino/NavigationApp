@@ -812,6 +812,7 @@ window.S = {
   tbAircraftSettingsTitle: 'כלי הטיס שלך: אות קריאה, סוג מטוס, נתוני דלק וטיפוס. אין צורך במסלול',
   // הגדרות ← טייס (app/pilot.js): מסמכי הטייס ותאריך התוקף של כל אחד.
   pilotInfoBtn: 'פרטי טייס',
+  pilotNudge: 'הוסף את פרטי הטייס שלך',
   pilotInfoBtnTitle: 'הרישיון, ההגדרים, התעודה הרפואית ורמת האנגלית שלך, עם תאריכי התוקף. מסומנים לפני שפג תוקפם',
   pilotInfoTitle: 'פרטי טייס',
   pilotHomeBase: 'שדה בית',
@@ -825,6 +826,9 @@ window.S = {
   pilotInfoMe: 'רב־מנועי',
   pilotInfoRatingUntil: 'הגדר בתוקף עד',
   pilotInfoMedicalClass: 'סוג תעודה רפואית',
+  pilotInfoMedicalClass1: '1 (מסחרי)',
+  pilotInfoMedicalClass2: '2 (פרטי)',
+  pilotInfoEmail: 'הדואל שלך',
   pilotInfoMedicalUntil: 'תעודה רפואית בתוקף עד',
   pilotInfoElpLevel: 'רמת אנגלית (ELP)',
   pilotInfoElpUntil: 'רמת אנגלית בתוקף עד',
