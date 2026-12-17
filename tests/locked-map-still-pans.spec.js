@@ -61,7 +61,7 @@ test('unlocked, the same press takes the drag so the waypoint moves, not the cha
 test('every lockable kind frees the map while locked, and holds it while unlocked', async ({ page }) => {
   await boot(page);
   const kinds = await page.evaluate(() => LOCKABLE_DRAG_KINDS.slice());
-  expect(kinds).toEqual(['wp', 'note', 'label', 'cumlabel', 'cumlabelret', 'aip']);
+  expect(kinds).toEqual(['wp', 'note', 'label', 'cumlabel', 'cumlabelret', 'aip', 'vorfix']);
   for (const on of [true, false]) {
     await setLock(page, on);
     const held = await page.evaluate((ks) => ks.map((k) => {

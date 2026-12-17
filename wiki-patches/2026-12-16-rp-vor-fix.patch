@@ -1,0 +1,40 @@
+From 44842816db53f0ddad51679a4bc4591b93816510 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 18:15:50 +0000
+Subject: [PATCH] VOR and Radial/DME: identification points get the radial/DME
+ arrow and VOR 1/VOR 2
+
+---
+ VOR-and-Radial-DME-he.md | 2 ++
+ VOR-and-Radial-DME.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index afa05e6..1a3ad85 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -80,6 +80,8 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ גררו את הקצה הרחוק כדי להזיז את החץ הצידה: החץ שמתחת ל-<span dir="ltr"><code>D-</code></span> שומר על אורכו, והרווחים בין התחנה, הרדיאל והחץ גדלים באופן שווה. המתג **חץ רדיאל/DME על המפה** באינספקטור של נקודה מכבה את החץ שלה בלבד (נשמר עם המסלול; מעומעם כשמתג התרשים מכבה את כולם). המיקום נשמר עם המסלול וזז עם הנקודה. **מראה ← גודל טקסט VOR** קובע את גודל התוויות. תחנת DME בלבד מציגה מרחק בלי רדיאל, ונקודה שיושבת על התחנה עצמה (פחות מ-0.5 מייל) לא מקבלת חץ.
+ 
++**נקודת הזדהות** (האליפסה על קטע) מקבלת אותו חץ, מהמקום שלה על הקטע, ונעצר מעט לפני האליפסה. באינספקטור שלה יש **VOR 1** ו-**VOR 2** כמו בנקודת ציון: VOR 1 בוחר את התחנה של הנקודה עצמה עבור החץ (אחרת התחנה של הקטע שלה, ואחריה VOR 1), ואותו מתג **חץ רדיאל/DME על המפה** מכבה את החץ שלה. הכול נשמר עם המסלול.
++
+ כדי לכבות: **תרשים ← רדיאל/DME בנקודות הציון** (פועל כברירת מחדל, מסונכרן עם שאר ההגדרות). Gist: <span dir="ltr"><code>featureVorFixLines</code></span>.
+ 
+ ## שורות באינספקטור
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 377c4ac..3a6eb67 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -74,6 +74,8 @@ Which station each waypoint uses:
+ 
+ Drag the far end to move the arrow out of the way: the arrow under `D-` keeps its length, and the gaps between the station, the radial and the arrow grow evenly. The waypoint inspector's **Radial/DME arrow on the map** switch turns one waypoint's arrow off (saved with the route; dimmed while the Chart switch has them all off). Where you put it is saved with the route and moves with the waypoint. **Display → VOR text size** sets the size of the labels. A DME-only station shows the distance without a radial, and a waypoint on the station itself (closer than 0.5 NM) gets no arrow.
+ 
++An **identification point** (the oval on a leg) gets the same arrow, from its spot on the leg, stopping short of the oval. Its inspector has **VOR 1** and **VOR 2** like a waypoint's: VOR 1 picks the point's own station for the arrow (otherwise its leg's station, then VOR 1), and the same **Radial/DME arrow on the map** switch turns its arrow off. All of it is saved with the route.
++
+ To turn the arrows off: **Chart → Radial/DME at waypoints** (on by default, synced with your other settings). Gist: `featureVorFixLines`, with the sizes under `vorFixLineLenPx`, `vorFixFontPx`, `vorFixLineWidthPx`, `vorFixArrowPx` and `vorFixTipGapPx` (the gap between the arrowhead and the circle, 6 px).
+ 
+ ## Inspector Rows
+-- 
+2.43.0
+

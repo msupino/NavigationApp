@@ -1629,9 +1629,14 @@ function draw() {
   // legs, waypoint discs, notes and the labels/kites those draws queue -- for a clean look at the
   // chart underneath. The chart, airspace and overlays above stay. A transient peek, not persisted.
   if (!window.routeHidden) {
-    drawLegs();
-    drawClosedLegs();   // over the route line, under the waypoint discs
+    // Clear of the discs: no line runs through a waypoint under its name (asked: "waypoint
+    // circle should not show any lines inside, any waypoint").
+    withWaypointDiscsClear(() => {
+      drawLegs();
+      drawClosedLegs();   // over the route line, under the waypoint discs
+    });
     drawWaypoints();
+    drawVorFixLines();   // the CAAI radial/DME arrow at each waypoint, outside its disc
     // After the route and its discs, not before: drawn underneath, the line ran straight through
     // the marker and a route shorter than the lead time hid it completely under the departure
     // waypoint -- reported as "I still don't see the ATIS marker".
@@ -6034,12 +6039,15 @@ function drawLegs() {
     // (no `_default` flag) keep the existing `p * legZoomScale()` path so
     // hand-positioned kites round-trip exactly according to the stored-offset design.
     const driftPerp = legDefaultLabelPerp(len);
-    const inPerp  = inP._default  ?  driftPerp : (inP.p  || 0) * zoomScale;
-    const outPerp = outP._default ? -driftPerp : (outP.p || 0) * zoomScale;
     // Repeated passes down the same track step along it so their kites do not pile up on one
     // point; a kite the pilot has dragged keeps exactly where it was put.
     const inAlong  = (inP.a  || 0) * zoomScale;
     const outAlong = (outP.a || 0) * zoomScale;
+    // A default kite also steps out of the way of an identification point's time (legKiteRpPush).
+    const rpPush = (along, sign) => legKiteRpPush(i, mid.x + dx * along + nx * sign * driftPerp,
+      mid.y + dy * along + ny * sign * driftPerp, dx, dy, nx * sign, ny * sign);
+    const inPerp  = inP._default  ?  (driftPerp + rpPush(inAlong, 1)) : (inP.p  || 0) * zoomScale;
+    const outPerp = outP._default ? -(driftPerp + rpPush(outAlong, -1)) : (outP.p || 0) * zoomScale;
     // Legs inside the departure field's CTR are flown on the field's procedure, not on the
     // route's stopwatch: the clock starts at the boundary reporting point (see
     // ctr-boundaries.json). Those legs add nothing and show no cumulative kite.
@@ -6202,6 +6210,332 @@ function drawWindArrow(x, y, latlng, wind, emphasis) {
 }
 
 // Drift reference lines, one from each end, defaulting to half the leg length.
+// Runs `fn` with the route's waypoint discs cut out of the canvas: the legs, their drift cones,
+// minute marks and the way back all stop at each disc's edge instead of running through it
+// under the name. An even-odd clip -- the whole view, then every disc -- so each line keeps its
+// own geometry (an out-and-back leg's offset, a dragged kite) and nothing has to be shortened by
+// hand. Kites are queued and drawn later, outside this. Gist: featureWaypointDiscClear.
+function withWaypointDiscsClear(fn) {
+  const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints : [];
+  if (!wps.length || (typeof tune === 'function' && tune('featureWaypointDiscClear') === false)) return fn();
+  octx.save();
+  try {
+    octx.beginPath();
+    octx.rect(0, 0, vw(), vh());
+    for (let i = 0; i < wps.length; i++) {
+      const wp = wps[i];
+      if (!wp || !Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) continue;
+      const p = proj(wp), r = waypointGeom(i).r;
+      if (!(r > 0)) continue;
+      octx.moveTo(p.x + r, p.y);
+      octx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    }
+    octx.clip('evenodd');
+    return fn();
+  } finally {
+    octx.restore();
+  }
+}
+
+// Radial/DME fix lines (CAAI drawing): with a reference VOR, each route waypoint gets an arrow
+// that comes in from the station's direction and stops at its disc, labelled -- from the arrow
+// back -- D-<DME>, the radial, and IDENT over FREQ at the far end. Asked: "if nav1 is defined,
+// each waypoint should have a line like this, with name/freq, radial and d- for distance",
+// "draggable", and "inspector can override the VOR, like today".
+//
+// The station for waypoint i: its own (wp.vorRef, set from its inspector's VOR 1 dropdown; ''
+// means none), else the leg arriving at it or leaving it (leg.vorRef), else VOR 1 (vorRef).
+// The far end can be dragged; where it was put is kept on the waypoint (wp.vorTail, an offset
+// in degrees), so it moves with the waypoint. Chart switch navaid.vorFixLines; gist
+// featureVorFixLines.
+const VOR_FIX_KEY = 'navaid.vorFixLines';
+function vorFixOn() {
+  if (typeof tune === 'function' && tune('featureVorFixLines') === false) return false;
+  try { return localStorage.getItem(VOR_FIX_KEY) !== '0'; } catch (e) { return true; }
+}
+// An identification point (a leg's oval, note.rp) has the same arrow: "add vor option to leg
+// identification point, like a waypoint has". Its own station is note.vorRef, else its leg's.
+// An arrow entry names its owner: l.i (a route waypoint) or l.ni (state.notes index).
+function vorFixOwner(l) {
+  return l && Number.isInteger(l.ni) ? (state.notes || [])[l.ni] : state.waypoints[l.i];
+}
+// Where the arrow points: the waypoint, or the identification point's spot on its leg.
+function vorFixAnchor(l) {
+  const o = vorFixOwner(l);
+  if (!o) return null;
+  if (Number.isInteger(l.ni)) {
+    const g = typeof reportPointGeom === 'function' ? reportPointGeom(o) : null;
+    return g ? { lat: g.lat, lng: g.lng } : null;
+  }
+  return Number.isFinite(o.lat) && Number.isFinite(o.lng) ? { lat: o.lat, lng: o.lng } : null;
+}
+// The direction of travel at the arrow's owner (deg true), as the frequency callout takes it: the
+// leg in, else the leg out; an identification point takes its own leg. null with no leg.
+function vorFixTrack(l) {
+  const wps = state.waypoints || [];
+  let a = null, b = null;
+  if (Number.isInteger(l.ni)) {
+    const n = (state.notes || [])[l.ni];
+    const k = n && n.rp ? n.rp.leg : null;
+    if (Number.isInteger(k)) { a = wps[k]; b = wps[k + 1]; }
+  } else if (wps[l.i - 1]) { a = wps[l.i - 1]; b = wps[l.i]; }
+  else { a = wps[l.i]; b = wps[l.i + 1]; }
+  if (!a || !b || typeof geo !== 'function') return null;
+  const t = geo(a, b).brg;
+  return Number.isFinite(t) ? t : null;
+}
+function vorFixStation(i, ni) {
+  const isRp = Number.isInteger(ni);
+  const wp = isRp ? (state.notes || [])[ni] : state.waypoints[i];
+  if (!wp || typeof vorByIdent !== 'function') return null;
+  if (typeof wp.vorRef === 'string') return wp.vorRef ? vorByIdent(wp.vorRef) : null;
+  const legs = state.legs || [];
+  const legRef = isRp ? (legs[wp.rp.leg] && legs[wp.rp.leg].vorRef)
+    : ((legs[i - 1] && legs[i - 1].vorRef) || (legs[i] && legs[i].vorRef));
+  if (legRef) return vorByIdent(legRef);
+  return typeof activeVor === 'function' ? activeVor() : null;
+}
+function sanitizeVorTail(v) {
+  if (!v || typeof v !== 'object') return null;
+  const dLat = Number(v.dLat), dLng = Number(v.dLng);
+  if (!Number.isFinite(dLat) || !Number.isFinite(dLng) || Math.abs(dLat) > 1 || Math.abs(dLng) > 1) return null;
+  return { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+}
+window.sanitizeVorTail = sanitizeVorTail;
+function vorFixLines() {
+  const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints : [];
+  if (!wps.length || !vorFixOn() || typeof vorRadialDme !== 'function') return [];
+  const out = [];
+  const add = (key, owner, at) => {
+    if (!owner || !at || owner.vorFixHide) return;     // switched off in its inspector
+    const v = vorFixStation(key.i, key.ni);
+    if (!v) return;
+    const rd = vorRadialDme(v, at.lat, at.lng);
+    if (!rd || Number(rd.dme) < tune('vorFixMinDmeNm')) return;   // on the station itself
+    const freq = typeof vorEffectiveFreq === 'function' ? vorEffectiveFreq(v) : (v.freq || '');
+    out.push({ ...key, ident: v.ident, freq: freq || '', radial: v.dmeOnly ? '' : rd.radial,
+      // One decimal, as the inspector reads it (R-254° / 3.4 NM -> D-3.4): "why is the D-3 rounded?"
+      dme: 'D-' + Number(rd.dme).toFixed(1), vor: { lat: v.lat, lng: v.lng },
+      tail: sanitizeVorTail(owner.vorTail) });
+  };
+  for (let i = 0; i < wps.length; i++) {
+    const wp = wps[i];
+    if (!wp || !Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) continue;
+    add({ i }, wp, wp);
+  }
+  const notes = Array.isArray(state.notes) ? state.notes : [];
+  for (let ni = 0; ni < notes.length; ni++) {
+    const n = notes[ni];
+    if (!n || !n.rp) continue;
+    if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) continue;
+    add({ i: null, ni }, n, vorFixAnchor({ ni }));
+  }
+  return out;
+}
+window.vorFixLines = vorFixLines;
+// Screen geometry: tip at the disc's edge, tail out along the station's direction (or where it
+// was dragged), and the text frame -- along the line, turned to read upright.
+// The three labels laid end to end (IDENT/FREQ, radial, D-) with their gaps, plus the arrowhead.
+function vorFixFontPx(sc) {
+  const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
+  return Math.max(6, tune('vorFixFontPx') * sc * k);
+}
+// The labels' columns, ONE fixed size for every arrow ("a static size ... something to match all"),
+// measured from the widest labels there can be -- a three-letter ident over a 888.88 frequency, a
+// 888 radial and D-88.8 -- so every arrow on the chart lines up, whatever it says.
+function vorFixSlot(fontPx) {
+  octx.save();
+  octx.font = `bold ${fontPx}px sans-serif`;
+  const w = (t) => octx.measureText(t).width;
+  const side = Math.max(w('MMM'), w('888.88'), w('D-88.8'));
+  const rad = w('888');
+  const dme = w('D-88.8');
+  octx.restore();
+  const gap = fontPx * 0.6;
+  return { side, rad, dme, gap, half: rad / 2 + gap + side + gap };
+}
+// Along the arrow from its far end (the CAAI drawing): the station column, a gap, the radial, a
+// gap, then the arrow itself. The arrow is ONE fixed length -- room for a D-88.8 label above it, a
+// small pad each side and its head ("the line below the distance ... should be a fixed size ... but
+// the space between the elements should grow"; then "the line below D-??? is too long") -- so a
+// longer drag widens the two gaps, evenly, and nothing else.
+// D-88.8 is the widest there is ("no VOR is more than two digits and one ."), so every label fits.
+function vorFixArrowLen(slot, sc) {
+  const k = Math.max(1, sc);
+  return slot.dme + 2 * Math.max(0, tune('vorFixArrowPadPx')) * k + tune('vorFixArrowPx') * k;
+}
+function vorFixTextRun(_l, sc) {
+  const slot = vorFixSlot(vorFixFontPx(sc));
+  return slot.side + 2 * slot.gap + slot.rad + vorFixArrowLen(slot, sc);
+}
+// How far from the owner's centre the arrowhead stops, along (ux, uy): past the waypoint's disc,
+// or past the identification point's oval -- an ellipse turned with the oval.
+function vorFixStopPx(l, ux, uy) {
+  const gap = Math.max(0, tune('vorFixTipGapPx'));
+  if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + gap;
+  const n = state.notes[l.ni];
+  const at = vorFixAnchor(l);
+  if (at) { n.lat = at.lat; n.lng = at.lng; }
+  const r = noteRect(l.ni);
+  const a = Math.max(1, r.w / 2), b = Math.max(1, r.h / 2);
+  const phi = Math.atan2(uy, ux) - (noteDrawAngle(n) || 0);
+  const re = 1 / Math.sqrt((Math.cos(phi) / a) ** 2 + (Math.sin(phi) / b) ** 2);
+  return re + tune('noteStrokeWidthPx') / 2 + gap;
+}
+function vorFixGeom(l) {
+  const wp = vorFixAnchor(l);
+  if (!wp) return null;
+  const c = proj(wp);
+  const sc = typeof symbolZoomScale === 'function' ? symbolZoomScale() : 1;
+  let tail;
+  if (l.tail) {
+    tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
+    // Dragged shorter than its labels need, it stops there: every label stays whole and apart.
+    const dx = tail.x - c.x, dy = tail.y - c.y, d = Math.hypot(dx, dy);
+    if (d >= 1) {
+      const min = vorFixTextRun(l, sc) + vorFixStopPx(l, dx / d, dy / d) + 4;
+      if (d < min) tail = { x: c.x + dx / d * min, y: c.y + dy / d * min };
+    }
+  } else {
+    // Undragged, the line runs out from the waypoint vorFixDefaultHeadingDeg clockwise from the
+    // direction of travel ("like the freq arrow, 215 from viewer direction": behind, on the left);
+    // with no leg, from north. -1 lays it from the VOR instead.
+    const h = tune('vorFixDefaultHeadingDeg');
+    let dx, dy;
+    if (h >= 0) {
+      const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
+      const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
+      const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
+      const b = (((vorFixTrack(l) || 0) + h) % 360) * Math.PI / 180;
+      dx = nx * Math.cos(b) - ny * Math.sin(b);
+      dy = ny * Math.cos(b) + nx * Math.sin(b);
+    } else {
+      const v = proj(l.vor);
+      const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
+      dx = (v.x - c.x) / d; dy = (v.y - c.y) / d;
+    }
+    // Long enough for its three labels side by side, never shorter than the tuned length.
+    const L = Math.max(tune('vorFixLineLenPx') * sc, vorFixTextRun(l, sc) + vorFixStopPx(l, dx, dy) + 4);
+    tail = { x: c.x + dx * L, y: c.y + dy * L };
+  }
+  const len = Math.hypot(tail.x - c.x, tail.y - c.y);
+  if (len < 1) return null;
+  const ux = (tail.x - c.x) / len, uy = (tail.y - c.y) / len;
+  // The arrowhead stops a little short of the disc or oval (vorFixTipGapPx), not on its edge.
+  const r = vorFixStopPx(l, ux, uy);
+  if (len < r + 8) return null;
+  const tip = { x: c.x + ux * r, y: c.y + uy * r };
+  // Text runs tail -> tip when that reads left to right, else tip -> tail.
+  let ang = Math.atan2(-uy, -ux);
+  const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
+  if (flip) ang += Math.PI;
+  return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
+}
+window.vorFixGeom = vorFixGeom;
+function drawVorFixLines() {
+  const lines = vorFixLines();
+  if (!lines.length) return;
+  const dragging = (typeof drag !== 'undefined' && drag && drag.kind === 'vorfix') ? drag
+    : (typeof touchDrag !== 'undefined' && touchDrag && touchDrag.kind === 'vorfix') ? touchDrag : null;
+  const ink = tune('inkColor');
+  for (const l of lines) {
+    const g = vorFixGeom(l);
+    if (!g) continue;
+    // Highlighted while dragged, and while its owner is selected -- as a frequency callout is
+    // while its waypoint is.
+    const s = state.selected;
+    const ownerSel = !!s && (Number.isInteger(l.ni)
+      ? (s.type === 'note' && s.index === l.ni)
+      : (s.type === 'wp' && s.index === l.i));
+    const sel = ownerSel || (!!dragging && dragging.i === l.i && (dragging.ni ?? null) === (l.ni ?? null));
+    octx.save();
+    octx.strokeStyle = sel ? tune('selectedColor') : ink;
+    octx.fillStyle = sel ? tune('selectedColor') : ink;
+    octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
+    octx.lineCap = 'round';
+    // The CAAI drawing ("Distance should be above a line, the extended line of the right is not
+    // like the standard"): the only long line is the arrow, from past the radial to the disc.
+    // Nothing is drawn beyond the station at the far end; dragged longer, the arrow grows.
+    const slot = vorFixSlot(g.fontPx);
+    const s0 = Math.max(0, g.len - vorFixArrowLen(slot, g.sc));
+    const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
+    octx.beginPath();
+    const a1 = pt(Math.min(s0, g.len));
+    octx.moveTo(a1.x, a1.y);
+    octx.lineTo(g.tip.x, g.tip.y);
+    octx.stroke();
+    // Arrowhead at the disc, pointing in.
+    const ah = tune('vorFixArrowPx') * Math.max(1, g.sc);
+    const bx = -g.ux, by = -g.uy, nx = -by, ny = bx;
+    octx.beginPath();
+    octx.moveTo(g.tip.x, g.tip.y);
+    octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
+    octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
+    octx.closePath();
+    octx.fill();
+    // Labels from the far end: IDENT over FREQ with their own short bar, the radial on its own,
+    // then D- above the arrow's middle. `s` is px from the far end.
+    const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
+    octx.font = `bold ${g.fontPx}px sans-serif`;
+    octx.textAlign = 'center';
+    const tw = (t) => t ? octx.measureText(t).width : 0;
+    const headW = Math.max(tw(l.ident), tw(l.freq));
+    const sHead = slot.side / 2;
+    const sRad = (slot.side + s0) / 2;           // midway: the two gaps grow together
+    const sDme = (Math.min(s0, g.len) + g.len) / 2;
+    // above: over the line; below: under it; on: centred in the line's break.
+    const put = (txt, s, where) => {
+      if (!txt) return;
+      const p = at(s);
+      const dy = where === 'above' ? -2 : where === 'below' ? 2 : 0;
+      octx.save();
+      octx.translate(p.x, p.y);
+      octx.rotate(g.ang);
+      octx.textBaseline = where === 'above' ? 'bottom' : where === 'below' ? 'top' : 'middle';
+      octx.lineWidth = Math.max(2, g.fontPx / 4);
+      octx.strokeStyle = tune('vorFixHaloColor');
+      octx.strokeText(txt, 0, dy);
+      octx.fillText(txt, 0, dy);
+      octx.restore();
+    };
+    put(l.ident, sHead, 'above');   // IDENT over its own short bar...
+    put(l.freq, sHead, 'below');    // ...FREQ under it
+    if (l.ident && l.freq) {
+      const b1 = at(sHead - headW / 2), b2 = at(sHead + headW / 2);
+      octx.beginPath();
+      octx.moveTo(b1.x, b1.y);
+      octx.lineTo(b2.x, b2.y);
+      octx.stroke();
+    }
+    put(l.radial, sRad, 'on');
+    put(l.dme, sDme, 'above');
+    octx.restore();
+  }
+}
+// Press on a line or its labels, for the drag (interact.js).
+function hitVorFix(px, py) {
+  const lines = vorFixLines();
+  for (let k = lines.length - 1; k >= 0; k--) {
+    const g = vorFixGeom(lines[k]);
+    if (!g) continue;
+    const hit = Math.max(8, g.fontPx + (tune('hitWaypointExtraPx') || 0));
+    if (distToSegment(px, py, g.tip, g.tail) <= hit) return lines[k];
+  }
+  return null;
+}
+// i: a route waypoint; ni (optional): an identification point's state.notes index instead.
+function setVorFixTail(i, lat, lng, ni) {
+  const key = Number.isInteger(ni) ? { ni } : { i };
+  const owner = vorFixOwner(key), at = vorFixAnchor(key);
+  if (!owner || !at) return false;
+  const v = sanitizeVorTail({ dLat: lat - at.lat, dLng: lng - at.lng });
+  if (!v) return false;
+  owner.vorTail = v;
+  return true;
+}
+window.hitVorFix = hitVorFix;
+window.setVorFixTail = setVorFixTail;
+
 function drawDriftLines(sa, sb) {
   const a = driftAngleRad();
   const c = Math.cos(a), s = Math.sin(a);
@@ -6827,8 +7161,20 @@ function commCalloutGeom(n) {
     textAngle = nearerWayRound(textAngle, Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2);
   } else if (n && n.ret ? Math.cos(textAngle) > 0 : Math.cos(textAngle) < 0) textAngle += Math.PI;
   const textGap = tune('commChangeTextGapPx');
+  // "add a pointy arrow": a filled head at the circle end, aimed along the first stretch of line
+  // (target <- bend1); the line starts at its base so the cap cannot blunt the point.
+  let head = null;
+  const headLen = Math.max(0, tune('commChangeArrowHeadLenPx')) * sc;
+  if (headLen > 0) {
+    const hx = tp.x - bend1.x, hy = tp.y - bend1.y, hl = Math.hypot(hx, hy);
+    if (hl > headLen + 2) {
+      const ax = hx / hl, ay = hy / hl, half = Math.max(1, tune('commChangeArrowHeadWidthPx')) * sc / 2;
+      const base = { x: tp.x - ax * headLen, y: tp.y - ay * headLen };
+      head = { tip: tp, base, l: { x: base.x - ay * half, y: base.y + ax * half }, r: { x: base.x + ay * half, y: base.y - ax * half } };
+    }
+  }
   return {
-    target: tp, targetCenter, targetRadius, startGap, tail: fp, bends, bend1, bend2,
+    target: tp, head, targetCenter, targetRadius, startGap, tail: fp, bends, bend1, bend2,
     ux, uy, nx, ny, len: pathLen, width, halo, textGap,
     textX: tx, textY: ty, textAngle, text, lines,
   };
@@ -6862,10 +7208,27 @@ function strokeCommCalloutShape(g, width, style, alpha) {
   octx.lineJoin = tune('commChangeArrowLineJoin');
   octx.miterLimit = tune('commChangeArrowMiterLimit');
   octx.beginPath();
-  octx.moveTo(g.target.x, g.target.y);
+  const start = g.head ? g.head.base : g.target;
+  octx.moveTo(start.x, start.y);
   for (const p of g.bends) octx.lineTo(p.x, p.y);
   octx.lineTo(g.tail.x, g.tail.y);
   octx.stroke();
+  if (g.head) {
+    // The head: filled on the main pass; the halo and selection passes also stroke round it by
+    // their extra width, so it carries the same outline as the line.
+    octx.beginPath();
+    octx.moveTo(g.head.tip.x, g.head.tip.y);
+    octx.lineTo(g.head.l.x, g.head.l.y);
+    octx.lineTo(g.head.r.x, g.head.r.y);
+    octx.closePath();
+    octx.fillStyle = style;
+    if (width > g.width) {
+      octx.lineWidth = width - g.width;
+      octx.lineJoin = 'round';
+      octx.stroke();
+    }
+    octx.fill();
+  }
   octx.globalAlpha = 1;
 }
 
@@ -6998,6 +7361,59 @@ function commCalloutDragging(noteIndex) {
   return !!owner && owner === note.cc;
 }
 
+// The underlined time beside an identification point's oval: its start x and size in the oval's
+// frame, and the frame itself (centre, angle). One place, so the drawing (drawNotes) and the leg
+// arrow keeping clear of it (legKiteRpPush) agree.
+function reportTimeFrame(i) {
+  const n = state.notes[i];
+  if (!n || !n.rp) return null;
+  const g = reportPointGeom(n);
+  if (!g) return null;
+  n.lat = g.lat; n.lng = g.lng;
+  const r = noteRect(i);
+  const txt = r.lines[0] || '';
+  if (!txt) return null;
+  const h = Math.min(tune('noteFontPx') * noteScale(n), r.h * 0.6);
+  octx.save();
+  octx.font = `bold ${h}px sans-serif`;
+  const w = octx.measureText(txt).width;
+  octx.restore();
+  return { leg: g.i, cx: r.x + r.w / 2, cy: r.y + r.h / 2, ang: noteDrawAngle(n), x0: r.w / 2 + h * 0.4, w, h };
+}
+// "the nav arrow should be pushed to the right": a leg arrow at its default place steps further
+// out from the leg (its own side) while its footprint -- the same box hitLegLabel grabs -- would
+// cover the time beside an identification point's oval on that leg. Extra px to add to |perp|;
+// 0 when nothing is in the way. reportTimeClearMaxPx 0 turns it off.
+function legKiteRpPush(i, cx, cy, ux, uy, nx, ny) {
+  const max = tune('reportTimeClearMaxPx');
+  if (!(max > 0) || !Array.isArray(state.notes)) return 0;
+  const sc = (typeof kiteDrawScale === 'function') ? kiteDrawScale() : legZoomScale();
+  const m = tune('hitLegLabelMinPx') / 2;
+  const halfL = (tune('legKiteCellWidthPx') * 2 + tune('legKiteTriangleLenPx')) * sc / 2 + m;
+  const halfW = tune('legKiteHeightPx') * sc / 2 + m;
+  const pts = [];
+  for (let k = 0; k < state.notes.length; k++) {
+    const n = state.notes[k];
+    if (!n || !n.rp || n.rp.leg !== i) continue;
+    if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) continue;
+    const f = reportTimeFrame(k);
+    if (!f) continue;
+    const c = Math.cos(f.ang), s = Math.sin(f.ang);
+    for (const lx of [f.x0, f.x0 + f.w / 2, f.x0 + f.w]) {
+      for (const ly of [-f.h / 2, 0, f.h / 2]) pts.push([f.cx + lx * c - ly * s, f.cy + lx * s + ly * c]);
+    }
+  }
+  if (!pts.length) return 0;
+  const covers = (d) => pts.some(([px, py]) => {
+    const rx = px - (cx + nx * d), ry = py - (cy + ny * d);
+    return Math.abs(rx * ux + ry * uy) <= halfL && Math.abs(rx * nx + ry * ny) <= halfW;
+  });
+  const step = Math.max(1, tune('reportTimeClearStepPx'));
+  for (let d = 0; d <= max; d += step) if (!covers(d)) return d;
+  return 0;
+}
+window.legKiteRpPush = legKiteRpPush;
+
 function drawNotes() {
   for (let i = 0; i < state.notes.length; i++) {
     const n = state.notes[i];
@@ -7028,6 +7444,12 @@ function drawNotes() {
 
     let lineH = tune('noteLineHeightPx') * noteScale(n);
     let fontPx = tune('noteFontPx') * noteScale(n);
+    // Identification point (CAAI drawing): the underlined planned time sits BESIDE the oval, on
+    // its right -- not inside it ("time of leg indicator should be to the right of the ellipse").
+    // Only the pilot's own label, if any, is written in the oval.
+    const rpTime = n.rp ? (r.lines[0] || '') : '';
+    const rpTimePx = n.rp ? Math.min(fontPx, r.h * 0.6) : 0;
+    if (n.rp) r.lines = r.lines.slice(1);
     // Fixed-size ovals (identification points): shrink the text to fit the box
     // instead of growing the box. Fit the widest line into the ellipse's usable
     // width and all lines into its usable height.
@@ -7036,7 +7458,7 @@ function drawNotes() {
       let widest = 1;
       for (const l of r.lines) widest = Math.max(widest, octx.measureText(l || ' ').width);
       const fitW = (r.w * 0.72) / widest;                       // ellipse narrows → 0.72
-      const fitH = (r.h * 0.78) / (r.lines.length * lineH);
+      const fitH = (r.h * 0.78) / (Math.max(1, r.lines.length) * lineH);
       const k = Math.min(1, fitW, fitH);
       fontPx *= k; lineH *= k;
     }
@@ -7070,18 +7492,21 @@ function drawNotes() {
     for (let j = 0; j < r.lines.length; j++) {
       const ly = y0 + lineH / 2 + j * lineH;
       octx.fillText(r.lines[j], -(r.arrowHead || 0) / 2, ly);
-      // CAAI: the planned time on an identification point is underlined. It is
-      // the first line of a report-point oval.
-      if (n.rp && j === 0 && r.lines[j]) {
-        const tw = octx.measureText(r.lines[j]).width;
-        const uy = ly + lineH * 0.42;
-        octx.strokeStyle = tune('inkColor');
-        octx.lineWidth = Math.max(1, tune('noteStrokeWidthPx'));
-        octx.beginPath();
-        octx.moveTo(-tw / 2, uy);
-        octx.lineTo(tw / 2, uy);
-        octx.stroke();
-      }
+    }
+    // CAAI: the planned time on an identification point is underlined, to the right of the oval.
+    if (rpTime) {
+      octx.font = `bold ${rpTimePx}px sans-serif`;
+      octx.textAlign = 'left';
+      const tx = r.w / 2 + rpTimePx * 0.4;
+      octx.fillText(rpTime, tx, 0);
+      const tw = octx.measureText(rpTime).width;
+      const uy = rpTimePx * 0.6;
+      octx.strokeStyle = tune('inkColor');
+      octx.lineWidth = Math.max(1, tune('noteStrokeWidthPx'));
+      octx.beginPath();
+      octx.moveTo(tx, uy);
+      octx.lineTo(tx + tw, uy);
+      octx.stroke();
     }
     octx.restore();
     octx.textAlign = 'left';

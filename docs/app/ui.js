@@ -12162,6 +12162,20 @@ document.getElementById('aip-radio-cb').onchange = e => {
   try { localStorage.setItem('navaid.aipRadio', e.target.checked ? '1' : '0'); } catch (err) { /* storage unavailable */ }
   draw();
 };
+// The radial/DME arrows at the waypoints (draw.js vorFixLines): on unless the pilot turned
+// them off; the gist's featureVorFixLines removes the switch.
+{
+  const cb = document.getElementById('vor-fix-cb');
+  if (cb) {
+    try { cb.checked = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
+    const label = cb.closest('label');
+    if (label) label.hidden = typeof tune === 'function' && tune('featureVorFixLines') === false;
+    cb.onchange = () => {
+      try { localStorage.setItem('navaid.vorFixLines', cb.checked ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+      draw();
+    };
+  }
+}
 document.getElementById('commchange-cb').onchange = async e => {
   window.showCommChange = e.target.checked;
   try { localStorage.setItem(COMMCHANGE_KEY, showCommChange ? '1' : '0'); }
@@ -12634,6 +12648,26 @@ WP_EL.oninput = e => {
   draw();
 };
 
+// Radial/DME arrows' label size (draw.js vorFixFontPx), the waypoint slider's range.
+const VORTEXT_KEY = 'navaid.vorTextScale';
+const VORTEXT_MIN = 0.5, VORTEXT_MAX = 2, VORTEXT_STEP = 0.1;
+try {
+  const v = parseFloat(lsGet(VORTEXT_KEY));
+  if (!isNaN(v)) window.vorTextScale = Math.max(VORTEXT_MIN, Math.min(VORTEXT_MAX, v));
+} catch (e) { /* storage unavailable */ }
+const VORTEXT_EL = document.getElementById('vor-text-size');
+if (VORTEXT_EL) {
+  VORTEXT_EL.min = String(VORTEXT_MIN); VORTEXT_EL.max = String(VORTEXT_MAX); VORTEXT_EL.step = String(VORTEXT_STEP);
+  VORTEXT_EL.value = vorTextScale;
+  updateSliderVal(VORTEXT_EL, sizeSliderVal(vorTextScale));
+  VORTEXT_EL.oninput = e => {
+    window.vorTextScale = parseFloat(e.target.value);
+    updateSliderVal(e.target, sizeSliderVal(e.target.value));
+    try { localStorage.setItem(VORTEXT_KEY, String(vorTextScale)); } catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
+
 // Map text size: every chart label drawn on the map (mapTextPx), 1 in the middle-ish of
 // 0.6..2 -- small text was the complaint, so the travel leans towards larger.
 const MAPTEXT_KEY = 'navaid.mapTextScale';
@@ -12800,7 +12834,7 @@ if (KITEALPHA_EL) {
   };
   KITEALPHA_EL.parentElement.appendChild(btn);
 }
-['yellow-alpha', 'map-opacity', 'wp-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
+['yellow-alpha', 'map-opacity', 'wp-size', 'vor-text-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
  'mag-zoom', 'windfield-alt']
   .forEach(id => addSliderReset(document.getElementById(id)));
 // Magnetic variation has its own control under the default speed (magvar-mode).
@@ -12851,6 +12885,10 @@ document.getElementById('tool-reset-all-markers').onclick = async () => {
     state.legs[i].cumLabel = d.cumLabel;
     state.legs[i].cumLabelRet = d.cumLabelRet;
   }
+  // Radial/DME arrows: a dragged far end is kept as vorTail on its waypoint or
+  // identification point; without one it lies at its default heading (draw.js vorFixGeom).
+  for (const wp of state.waypoints) if (wp) delete wp.vorTail;
+  for (const note of state.notes) if (note) delete note.vorTail;
   for (const note of state.notes) {
     if (!note || !note.cc) continue;
     const target = typeof commCalloutTarget === 'function' ? commCalloutTarget(note) : null;
@@ -13445,19 +13483,18 @@ function refreshMapAfterToolbarModeChange() {
     body.style.transform = '';
     body.style.maxHeight = '';
     body.style.overflowY = '';
-    // Deck Menu: the open section's rows scroll inside the sheet rather than lengthening it, so one
-    // long section can't push the other sections far below. There are enough section heads to fill
-    // the sheet on their own, so the body is bounded to part of the sheet (not the leftover room) --
-    // past that short scroll the next heads are there. Sticky heads (style.css) keep it labelled.
+    // Deck Menu: an open section shows every row -- asked "expanding a menu should show all it's
+    // items, not scroll to see them". (A capped body with its own scroll also let the column flex
+    // shrink its rows, so a slider ran under its label.) The sheet scrolls instead, and opening a
+    // section brings its head to the top of the sheet; the head stays sticky (style.css).
     if (document.body.classList.contains('deck-on') && !toolbarUsesDesktopMenu()) {
       if (!open) return;
       const sheetBody = document.querySelector('#deck-sheet .deck-sheet-body');
-      if (!sheetBody) return;
-      const avail = Math.max(180, Math.round(sheetBody.clientHeight * 0.62));
-      if (body.scrollHeight > avail) {
-        body.style.maxHeight = avail + 'px';
-        body.style.overflowY = 'auto';
-      }
+      if (!sheetBody || !sheetBody.contains(sec)) return;
+      requestAnimationFrame(() => {
+        const dy = sec.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top;
+        if (Math.abs(dy) > 1) sheetBody.scrollTop += dy;
+      });
       return;
     }
     if (!open || !toolbarUsesDesktopMenu()) return;

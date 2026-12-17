@@ -460,7 +460,9 @@ NavAid.tuningDefaults = {
   commChangeDotColor: { value: '#b9308c', type: 'color', label: 'Frequency-change dot color' },
   commChangeNoteLatOffset: { value: 0, min: -0.15, max: 0.15, step: 0.001, label: 'Comm-change arrow tail lat offset' },
   commChangeNoteLngOffset: { value: 0.09, min: -0.25, max: 0.25, step: 0.001, label: 'Comm-change arrow tail lng offset' },
-  commChangeArrowStartGapPx: { value: 3, min: 0, max: 50, step: 0.5, label: 'Comm-change arrow start gap (px)' },
+  commChangeArrowStartGapPx: { value: 10, min: 0, max: 50, step: 0.5, label: 'Comm-change arrow start gap (px)' },
+  commChangeArrowHeadLenPx: { value: 12, min: 0, max: 40, step: 0.5, label: 'Comm-change arrowhead length (px; 0 = no head)' },
+  commChangeArrowHeadWidthPx: { value: 10, min: 2, max: 40, step: 0.5, label: 'Comm-change arrowhead width (px)' },
   commChangeArrowWidthPx: { value: 4, min: 1, max: 28, step: 0.5, label: 'Comm-change arrow width (px)' },
   commChangeArrowColor: { value: '#000000', type: 'color', label: 'Comm-change arrow color' },
   commChangeReturnArrowColor: { value: '#000000', type: 'color', label: 'Frequency-change callout colour on the way back (Show return path)' },
@@ -487,6 +489,8 @@ NavAid.tuningDefaults = {
   commChangeNameHaloWidthPx: { value: 0, min: 0, max: 12, step: 0.5, label: 'Comm-change name halo width (px)' },
   commChangeFreqHaloWidthPx: { value: 0, min: 0, max: 14, step: 0.5, label: 'Comm-change freq halo width (px)' },
 
+  reportTimeClearStepPx: { value: 3, min: 1, max: 20, step: 1, label: 'Leg arrow: step when pushed off an identification-point time (px)' },
+  reportTimeClearMaxPx: { value: 260, min: 0, max: 600, step: 10, label: 'Leg arrow: furthest push off an identification-point time (px; 0 = off)' },
   noteFontPx: { value: 12, min: 4, max: 40, step: 1, label: 'Note text size (px)' },
   notePadXPx: { value: 8, min: 0, max: 40, step: 1, label: 'Note horizontal padding (px)' },
   notePadYPx: { value: 6, min: 0, max: 40, step: 1, label: 'Note vertical padding (px)' },
@@ -1286,6 +1290,17 @@ NavAid.tuningDefaults = {
   defaultShowDrift: { value: true, type: 'bool', label: 'Default: show drift lines' },
   defaultShowCommChange: { value: true, type: 'bool', label: 'Default: show comm-change rings' },
   featureAipRadio: { value: true, type: 'bool', label: 'Feature: the ATC unit the AIP names for the climb-out at fields without a tower, as a callout (Map menu switch)' },
+  featureVorFixLines: { value: true, type: 'bool', label: 'Feature: radial/DME arrow at each waypoint when a VOR is set (Chart menu switch)' },
+  vorFixLineLenPx: { value: 110, min: 30, max: 300, step: 5, label: 'Radial/DME arrow length (px)' },
+  vorFixFontPx: { value: 12, min: 6, max: 30, step: 1, label: 'Radial/DME arrow text size (px)' },
+  vorFixLineWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.5, label: 'Radial/DME arrow line width (px)' },
+  vorFixHaloColor: { value: 'rgba(255,255,255,0.85)', type: 'text', label: 'Radial/DME arrow label halo colour' },
+  vorFixTipGapPx: { value: 12, min: 0, max: 40, step: 1, label: 'Radial/DME arrowhead: gap before the waypoint circle (px)' },
+  vorFixDefaultHeadingDeg: { value: 230, min: -1, max: 359, step: 1, label: 'Radial/DME arrow: default direction of its far end, clockwise from the direction of travel, before it is dragged (°; -1 = from the VOR)' },
+  vorFixArrowPadPx: { value: 3, min: 0, max: 30, step: 0.5, label: 'Radial/DME arrow: extra length past the D- label, each side (px)' },
+  vorFixArrowPx: { value: 9, min: 3, max: 30, step: 1, label: 'Radial/DME arrowhead length (px)' },
+  vorFixMinDmeNm: { value: 0.5, min: 0, max: 5, step: 0.1, label: 'No radial/DME arrow on a waypoint closer than this to its VOR (NM)' },
+  featureWaypointDiscClear: { value: true, type: 'bool', label: 'Feature: route lines stop at each waypoint disc instead of running through it' },
   // Speaking the alerts is opt-in per device (navaid.voiceAlerts is deliberately not
   // synced), but the shipped default belongs here like every other toggle's: without an
   // entry tune() returns 0, so applyDefaultVisibility could only ever push this OFF and
@@ -1470,8 +1485,8 @@ NavAid.tuningGroups = [
   { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldRunwayMinPx', 'airfieldRunwayMinZoom', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
   { name: 'Nav waypoints', keys: ['reportingPointRadiusPx', 'navWaypointStrokeWidthPx', 'navWaypointLabelFontPx', 'navWaypointLabelOffsetPx', 'navWaypointLabelHaloPx', 'navWaypointDotColor'] },
   { name: 'Overlay labels', keys: ['overlayLabelHaloColor', 'overlayLabelHaloAlpha', 'metLabelFontPx', 'metLabelHaloWidthPx', 'metLabelHaloAlpha', 'airspaceLabelHaloColor', 'airspaceLabelHaloAlpha', 'airspaceLabelHaloWidthPx'] },
-  { name: 'Frequency changes', keys: ['commCalloutAngleDeg', 'commCalloutAngleReturnDeg', 'commChangeRings', 'commChangeRingRadiusPx', 'commChangeRingWidthPx', 'commChangeRingColor', 'commChangeDot', 'commChangeDotColor', 'commChangeNoteLatOffset', 'commChangeNoteLngOffset', 'commChangeArrowStartGapPx', 'commChangeArrowWidthPx', 'commChangeArrowColor', 'commChangeReturnArrowColor', 'commChangeArrowLineCap', 'commChangeArrowLineJoin', 'commChangeArrowMiterLimit', 'commChangeArrowHaloPx', 'commChangeArrowHaloColor', 'commChangeArrowHaloAlpha', 'commChangeSelectedColor', 'commChangeSelectedAlpha', 'commChangeSelectedWidthAddPx', 'commChangeArrowBoltPx', 'commChangeArrowBoltAngleDeg', 'commChangeArrowBend1Along', 'commChangeArrowBend2Along', 'commChangeNameFontPx', 'commChangeFreqFontPx', 'commChangeTextColor', 'commChangeTextHaloColor', 'commChangeTextHaloAlpha', 'commChangeTextAlong', 'commChangeTextGapPx', 'commChangeNameHaloWidthPx', 'commChangeFreqHaloWidthPx'] },
-  { name: 'Notes', keys: ['noteFontPx', 'notePadXPx', 'notePadYPx', 'noteLineHeightPx', 'noteMinWidthPx', 'notePrintWidthMm', 'notePrintHeightMm', 'noteStrokeWidthPx', 'noteSelectedStrokeWidthPx', 'noteDefaultFillColor'] },
+  { name: 'Frequency changes', keys: ['commCalloutAngleDeg', 'commCalloutAngleReturnDeg', 'commChangeRings', 'commChangeRingRadiusPx', 'commChangeRingWidthPx', 'commChangeRingColor', 'commChangeDot', 'commChangeDotColor', 'commChangeNoteLatOffset', 'commChangeNoteLngOffset', 'commChangeArrowStartGapPx', 'commChangeArrowHeadLenPx', 'commChangeArrowHeadWidthPx', 'commChangeArrowWidthPx', 'commChangeArrowColor', 'commChangeReturnArrowColor', 'commChangeArrowLineCap', 'commChangeArrowLineJoin', 'commChangeArrowMiterLimit', 'commChangeArrowHaloPx', 'commChangeArrowHaloColor', 'commChangeArrowHaloAlpha', 'commChangeSelectedColor', 'commChangeSelectedAlpha', 'commChangeSelectedWidthAddPx', 'commChangeArrowBoltPx', 'commChangeArrowBoltAngleDeg', 'commChangeArrowBend1Along', 'commChangeArrowBend2Along', 'commChangeNameFontPx', 'commChangeFreqFontPx', 'commChangeTextColor', 'commChangeTextHaloColor', 'commChangeTextHaloAlpha', 'commChangeTextAlong', 'commChangeTextGapPx', 'commChangeNameHaloWidthPx', 'commChangeFreqHaloWidthPx'] },
+  { name: 'Notes', keys: ['noteFontPx', 'reportTimeClearStepPx', 'reportTimeClearMaxPx', 'notePadXPx', 'notePadYPx', 'noteLineHeightPx', 'noteMinWidthPx', 'notePrintWidthMm', 'notePrintHeightMm', 'noteStrokeWidthPx', 'noteSelectedStrokeWidthPx', 'noteDefaultFillColor'] },
   { name: 'Page frame', keys: ['pageFrameLineWidthPx', 'pageFrameDashOnPx', 'pageFrameDashOffPx', 'pageFrameScrimColor', 'pageFrameScrimAlpha', 'pageFrameLocked', 'pageFrameHitPx', 'a4x2CutLineWidthPx', 'a4x2CutDashOnPx', 'a4x2CutDashOffPx', 'a4x2CutLineColor', 'a4x2CutLineAlpha', 'a4x2MarkLabelMm', 'a4x2MarkGuideMm', 'a4x2MarkLabelBgColor', 'a4x2MarkLabelInkColor', 'a4x2MarkGuideColor', 'a4x2MarkGuideAlpha', 'a4x2MarkGuideDashMm', 'a4x2MarkGuideGapMm'] },
   { name: 'Route defaults', keys: ['defaultLegSpeedKt', 'unknownProfileAltFt', 'legLabelMaxScale'] },
   { name: 'Pilot documents', keys: ['pilotExpiryWarnDays'] },
@@ -1517,7 +1532,7 @@ NavAid.tuningGroups = [
     'defaultViewZoom', 'defaultViewLat', 'defaultViewLng'] },
   { name: 'Export', keys: ['exportBgColor', 'fpTableBorderWidthPx', 'fpTableGridWidthPx'] },
   { name: 'Global palette', keys: ['inkColor', 'selectedColor', 'labelFillColor', 'kiteTextColor', 'legKiteHaloColor', 'kiteNoteAlpha'] },
-  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureAipRadio', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureSpeechInput', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
+  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureAipRadio', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureSpeechInput', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
 ];
 // Padding pair + maxZoom for a fitBounds call, from the tuning registry. Every "frame the
 // map on X" call goes through this instead of carrying its own literals.
@@ -1920,6 +1935,11 @@ window.S = Object.assign({
   sliderStandardSuffix: '(standard)',
   tbWpSize: 'Waypoint size',                        // Display slider label
   tbWpSizeTitle: 'Waypoint circle and name size',
+  inspVorFix: 'Radial/DME arrow on the map',
+  inspVorFixTitle: 'Show this point\'s radial/DME arrow (station, radial, D-). Saved with the route.',
+  inspVorFixOffTitle: 'Every radial/DME arrow is off: turn on Chart → Radial/DME at waypoints first.',
+  tbVorTextSize: 'VOR text size',
+  tbVorTextSizeTitle: 'Size of the station, radial and D- labels on the radial/DME arrows at the waypoints',
   tbMapTextSize: 'Map text size',                  // Display slider label
   tbMapTextSizeTitle: 'Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM and SIGMET tags, wind. Screen only; a print keeps the standard size',
   tbMapTextZoom: 'Text grows with zoom',            // Display checkbox under Map text size
@@ -2346,7 +2366,7 @@ window.S = Object.assign({
   showLegDrift: '◉ Show drift lines',
   hideLegDriftTitle: "Hide this leg's dashed drift lines. The leg, its kite and the flight plan are unchanged — click the leg line to bring them back.",
   showLegDriftTitle: "Draw this leg's dashed drift lines again",
-  resetAllConfirm: 'Reset all leg marker positions to default? This will clear any manual adjustments.',
+  resetAllConfirm: 'Reset all marker positions to default (leg markers, frequency callouts, radial/DME arrows)? This will clear any manual adjustments.',
   clearConfirm: 'Remove all waypoints and notes?',
   errBadCoords: 'file has invalid waypoint coordinates',
   // --- end English UI copy (waypoint-related keys above) --------------
@@ -3738,6 +3758,8 @@ window.S = Object.assign({
   tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout on the first leg, or at the field where the call is made before takeoff. Shown with the freq changes.',
   aipRadioBefore: 'before takeoff',
   aipRadioDescent: 'descent',
+  tbVorFix: 'Radial/DME at waypoints',
+  tbVorFixTitle: 'With VOR 1 set, an arrow at each waypoint from the station: its ident and frequency, the radial, and D- the distance. A waypoint\'s own station is picked in its inspector. Drag the far end to move it.',
   legendTitle: 'Legend',
   legendAirfield: 'Airfield',
   legendAirfieldMilitary: 'Military airfield',
@@ -4232,7 +4254,7 @@ window.S = Object.assign({
   magZoomTitle: 'Magnifier zoom factor',
   magLoading: 'Perfecting…',
   tbResetAllMarkers: '↻ Reset all marker positions',
-  tbResetAllMarkersTitle: 'Reset all leg marker offsets to default positions',
+  tbResetAllMarkersTitle: 'Put leg markers, frequency callouts and radial/DME arrows back in their default positions',
   inspCloseTitle: 'Close',
   inspCloseLabel: 'Close',
   tbSecEdit: 'Edit',
@@ -4639,6 +4661,7 @@ var showHotspots = true;    // show hotspot styling without changing per-waypoin
 var yellowAlpha = 0.5;    // opacity of waypoint label backgrounds (Label-opacity slider, default 50%)
 // Kite + note fill opacity is not a Display slider — it's the gist-overridable
 // tune key `kiteNoteAlpha` (see tuningDefaults), read via tune() in draw.js.
+var vorTextScale = 1;      // the radial/DME arrows' label size (Display slider)
 var wpSize = 1;             // waypoint name / number text size scale
 var legArrowSize = 1;       // leg arrow (rectangle+triangle) size scale
 var mapTextScale = 1;       // chart label text scale (weather, airspace, airfields, VORs), Display -> Map text size

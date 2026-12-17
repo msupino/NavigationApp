@@ -362,3 +362,90 @@ test('report point survives a save → load round-trip', async ({ page }) => {
   expect(r.t).toBeCloseTo(0.25, 2);
   expect(r.text).toBe('PT');
 });
+
+// Asked, with the CAAI drawing: "time of leg indicator should be to the right of the ellipse, not
+// inside". The oval stays empty (a label, if any, inside); the underlined time sits beside it,
+// on its right.
+test('the planned time is drawn to the right of the oval, not inside it', async ({ page }) => {
+  await boot(page);
+  await oneLeg(page);
+  const r = await page.evaluate(() => {
+    addReportPointToLeg(0);
+    const i = state.notes.findIndex(n => n && n.rp);
+    const t = reportPointTime(state.notes[i]);
+    const seen = [];
+    const orig = octx.fillText;
+    octx.fillText = function (txt, x, y) {
+      if (txt === t) {
+        const m = octx.getTransform(), dpr = m.a ? Math.hypot(m.a, m.b) : 1;
+        seen.push({ x: (m.a * x + m.c * y + m.e) / dpr, y: (m.b * x + m.d * y + m.f) / dpr, align: octx.textAlign });
+      }
+      return orig.apply(this, arguments);
+    };
+    try { draw(); } finally { octx.fillText = orig; }
+    const rect = noteRect(i);
+    return { seen, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2, halfW: rect.w / 2, ang: noteDrawAngle(state.notes[i]) };
+  });
+  expect(r.seen.length).toBe(1);
+  const s = r.seen[0];
+  // In the oval's own frame (turned across the track), the text starts past its right edge.
+  const dx = s.x - r.cx, dy = s.y - r.cy;
+  const along = dx * Math.cos(r.ang) + dy * Math.sin(r.ang);
+  expect(along).toBeGreaterThan(r.halfW);
+  expect(s.align).toBe('left');
+});
+
+// Asked: "If the leg time is hidden by the nav arrow, push it to the right automatically", then
+// "it should not be after the nav arrow, the nav arrow should be pushed to the right". Slid along
+// the leg past the leg arrow at mid-leg, the time stays right beside the oval; the arrow (at its
+// default place) moves further out, clear of it -- drawn and grabbed in the same place.
+test('the leg arrow moves out of the way of the time beside the oval', async ({ page }) => {
+  await boot(page);
+  await oneLeg(page);
+  const out = await page.evaluate(() => {
+    addReportPointToLeg(0);
+    const i = state.notes.findIndex(n => n && n.rp);
+    const n = state.notes[i];
+    const keep = tune('reportTimeClearMaxPx');
+    setTune('reportTimeClearMaxPx', 0);
+    const base = legLabelCenter(0, 'in');          // where it sits with nothing pushing it
+    setTune('reportTimeClearMaxPx', keep);
+    const res = [];
+    for (const t of [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65]) {
+      n.rp.t = t;
+      const txt = reportPointTime(n);
+      let seen = null;
+      const orig = octx.fillText;
+      octx.fillText = function (s, x, y) {
+        const m = octx.getTransform(), dpr = m.a || m.b ? Math.hypot(m.a, m.b) : 1;
+        const pt = (lx, ly) => ({ x: (m.a * lx + m.c * ly + m.e) / dpr, y: (m.b * lx + m.d * ly + m.f) / dpr });
+        if (s === txt && !seen) {
+          const w = octx.measureText(s).width;
+          const font = parseFloat(octx.font.match(/(\d+(\.\d+)?)px/)[1]);
+          seen = [pt(x, y), pt(x + w / 2, y), pt(x + w, y), pt(x, y - font / 2), pt(x + w, y + font / 2), pt(x, y + font / 2), pt(x + w, y - font / 2)];
+        }
+        return orig.apply(this, arguments);
+      };
+      try { draw(); } finally { octx.fillText = orig; }
+      const r = noteRect(i);
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2, ang = noteDrawAngle(n);
+      const along = (p) => (p.x - cx) * Math.cos(ang) + (p.y - cy) * Math.sin(ang);
+      const c = legLabelCenter(0, 'in');
+      res.push({ t, drawn: !!seen, hits: seen ? seen.filter(p => hitLegLabel(p.x, p.y)).length : -1,
+        start: seen ? along(seen[0]) - r.w / 2 : -1, fontPx: seen ? Math.abs(seen[3].y - seen[5].y) : 0,
+        moved: Math.hypot(c.x - base.x, c.y - base.y) });
+    }
+    return res;
+  });
+  let anyMoved = false;
+  for (const r of out) {
+    expect(r.drawn, `t=${r.t}`).toBe(true);
+    // Right beside the oval, never pushed past the arrow.
+    expect(r.start, `t=${r.t}`).toBeGreaterThan(0);
+    expect(r.start, `t=${r.t}`).toBeLessThan(12);
+    // ...and the arrow is clear of it (its grab shape, which is where it is drawn).
+    expect(r.hits, `t=${r.t}`).toBe(0);
+    if (r.moved > 1) anyMoved = true;
+  }
+  expect(anyMoved).toBe(true);
+});

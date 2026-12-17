@@ -495,6 +495,10 @@
         <label class="navtoggle" data-i18n-title="tbAipRadioTitle">
           <input type="checkbox" id="aip-radio-cb" checked> <span data-i18n="tbAipRadio"></span>
         </label>
+        <!-- Radial/DME arrow at each waypoint when a VOR is set (draw.js vorFixLines). -->
+        <label class="navtoggle" data-i18n-title="tbVorFixTitle">
+          <input type="checkbox" id="vor-fix-cb" checked> <span data-i18n="tbVorFix"></span>
+        </label>
         <div class="tb-group" data-i18n="tbGrpRouteInfo"></div>
         <label class="navtoggle" data-i18n-title="tbShowWpNamesTitle">
           <input type="checkbox" id="wpname-cb" checked> <span data-i18n="tbShowWpNames"></span>
@@ -606,6 +610,12 @@
           <span data-i18n="tbLegLineWidth"></span>
           <input type="range" id="leg-line-width" min="0.1" max="0.9" step="0.1" value="0.5">
           <span class="slider-val" id="leg-line-width-val"></span>
+        </label>
+        <!-- The radial/DME arrows' labels at the waypoints (draw.js vorFixLines). -->
+        <label class="navtoggle navtoggle-wrap" data-i18n-title="tbVorTextSizeTitle">
+          <span data-i18n="tbVorTextSize"></span>
+          <input type="range" id="vor-text-size" value="1">
+          <span class="slider-val" id="vor-text-size-val"></span>
         </label>
         <label class="navtoggle" data-i18n-title="tbDriftLineWidthTitle">
           <span data-i18n="tbDriftLineWidth"></span>

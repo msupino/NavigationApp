@@ -1,0 +1,68 @@
+From 7d61413dc841374c33cf3180074d5fa16d406a93 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 16 Dec 2026 19:19:54 +0000
+Subject: [PATCH] Frequency changes: pointed arrowhead, gap set in the gist;
+ VOR D- to one decimal
+
+---
+ Frequency-Changes-he.md  | 2 +-
+ Frequency-Changes.md     | 2 +-
+ VOR-and-Radial-DME-he.md | 2 +-
+ VOR-and-Radial-DME.md    | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index 58129d0..e165609 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -21,7 +21,7 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ 
+ כאשר נקודת מסלול צמודה, או נמצאת בטווח של כ-18px, מנקודת שינוי תדר מוכרת, NavAid יוצר קריאת ברק שחורה גדולה:
+ 
+-- קצה הקריאה נמצא מחוץ לעיגול נקודת הציון כדי שאפשר יהיה לבחור את נקודת הציון בנפרד.
++- הקצה שליד נקודת הציון הוא ראש חץ מחודד ומלא (<span dir="ltr"><code>commChangeArrowHeadLenPx</code></span>, <span dir="ltr"><code>commChangeArrowHeadWidthPx</code></span>). הוא נעצר מעט לפני עיגול נקודת הציון (<span dir="ltr"><code>commChangeArrowStartGapPx</code></span>, נקבע ב-gist), כדי שאפשר יהיה לבחור את נקודת הציון בנפרד.
+ - אפשר לגרור את הקצה הרחוק סביב נקודת הציון כדי לסובב את הקריאה ולהרחיק או לקרב אותה.
+ - אות הקריאה מוצג מעל הקו והתדר מתחתיו, מיושרים לסיבוב הקריאה.
+ - מחיקת נקודת המסלול מוחקת את קריאת התדר המקושרת.
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 321be32..716cdf5 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -19,7 +19,7 @@ Use **Map → Show/Add Freq Changes**.
+ 
+ When a route waypoint is snapped to, or within about 18 px of, a known comm-change point, NavAid creates a large black lightning-style callout:
+ 
+-- The pointed end sits outside the waypoint circle so the waypoint remains selectable independently.
++- The end at the waypoint is a filled, pointed arrowhead (`commChangeArrowHeadLenPx`, `commChangeArrowHeadWidthPx`). It stops a little short of the waypoint circle (`commChangeArrowStartGapPx`, set in the gist), so the waypoint remains selectable independently.
+ - The far tail can be dragged around the waypoint to rotate the callout and move it nearer or farther.
+ - The call sign is drawn above the line and the frequency below it, aligned to the callout rotation.
+ - Deleting the route waypoint deletes its linked frequency callout.
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index 1a3ad85..04ae352 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -68,7 +68,7 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ - שם התחנה מעל התדר שלה, עם קו קצר ביניהם (<span dir="ltr"><code>NAT</code></span> מעל <span dir="ltr"><code>112.40</code></span>);
+ - הרדיאל, מגנטי (<span dir="ltr"><code>042</code></span>), לבדו;
+-- החץ עצמו, ומעליו <span dir="ltr"><code>D-</code></span> והמרחק במייל ימי, מעוגל (<span dir="ltr"><code>D-12</code></span>).
++- החץ עצמו, ומעליו <span dir="ltr"><code>D-</code></span> והמרחק במייל ימי בספרה אחת אחרי הנקודה, כמו בקריאה באינספקטור (<span dir="ltr"><code>D-12.0</code></span>; <span dir="ltr"><code>D-3.4</code></span> עבור <span dir="ltr">R-254° / 3.4 NM</span>).
+ 
+ אחרי התחנה לא מצויר דבר. עמודות התחנה והרדיאל באותו רוחב בכל החצים, כך שהחצים מיושרים.
+ 
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 3a6eb67..9c356ce 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -62,7 +62,7 @@ With a reference VOR set, every route waypoint gets an arrow drawn the way the C
+ 
+ - the station's ident over its frequency, with a short bar between them (`NAT` over `112.40`);
+ - the radial, magnetic (`042`), on its own;
+-- the arrow itself, with `D-` and the distance in NM, rounded (`D-12`), written above it.
++- the arrow itself, with `D-` and the distance in NM to one decimal, the same as the inspector's readout (`D-12.0`; `D-3.4` for R-254° / 3.4 NM), written above it.
+ 
+ Nothing is drawn past the station. The station and radial columns are the same width on every arrow, so the arrows line up.
+ 
+-- 
+2.43.0
+
