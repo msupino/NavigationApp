@@ -52,14 +52,35 @@ test('the data: every field names a call sign the dictionary has, and says when'
   expect(t.LLMZ.departure).toMatchObject({ callSign: 'HAGAV_SOUTH', when: 'before' });
 });
 
-test('leaving Teyman: Kedem 134.70 on the middle of the first leg', async ({ page }) => {
+// Asked: "we shouldnt have two freq on the same point, check AIP ... if its on ground, keep it,
+// if its on departure move it to the next wp". Teyman's AIP (15 ד(3)) has every climb after
+// takeoff with Kedem: a departure call, so it marks the next waypoint, not the field -- where
+// TEYMAN 122.50, the field's own frequency, already has its callout.
+test('leaving Teyman: Kedem 134.70 at the next waypoint', async ({ page }) => {
   await boot(page);
   const c = await route(page, [LLBS, NASIH, LLHZ]);
   expect(c).toHaveLength(1);
   expect(c[0]).toMatchObject({ field: 'LLBS', kind: 'dep', freq: '134.70' });
   expect(c[0].freqName.toUpperCase()).toContain('KEDEM');
-  expect(c[0].target.lat).toBeCloseTo((LLBS.lat + NASIH.lat) / 2, 5);
-  expect(c[0].target.lng).toBeCloseTo((LLBS.lng + NASIH.lng) / 2, 5);
+  expect(c[0].target.lat).toBeCloseTo(NASIH.lat, 5);
+  expect(c[0].target.lng).toBeCloseTo(NASIH.lng, 5);
+});
+
+// Still one callout per point: where the next waypoint is a reporting point with its own
+// frequency change, Kedem stays on the first leg instead of stacking a second callout on it.
+test('a next waypoint with its own freq change keeps Kedem on the first leg', async ({ page }) => {
+  await boot(page);
+  const SOVAL = { name: 'SOVAL', lat: 31.41139, lng: 34.74639 };
+  const r = await page.evaluate(({ a, b, c }) => {
+    state.waypoints = [{ ...a }, { ...b }, { ...c }]; state.notes = []; syncLegs();
+    seedCommChangeNotes();
+    const own = state.notes.filter(n => n && n.cc && commCalloutWaypointIndex(n) === 1).length;
+    return { own, aip: aipRadioCallouts() };
+  }, { a: LLBS, b: SOVAL, c: LLHZ });
+  expect(r.own).toBe(1);
+  expect(r.aip).toHaveLength(1);
+  expect(r.aip[0].target.lat).toBeCloseTo((LLBS.lat + SOVAL.lat) / 2, 5);
+  expect(r.aip[0].target.lng).toBeCloseTo((LLBS.lng + SOVAL.lng) / 2, 5);
 });
 
 test('arriving at Teyman: Kedem on the middle of the last leg, for the descent', async ({ page }) => {
@@ -70,6 +91,8 @@ test('arriving at Teyman: Kedem on the middle of the last leg, for the descent',
   expect(c[0].target.lat).toBeCloseTo((NASIH.lat + LLBS.lat) / 2, 5);
 });
 
+// Masada's AIP (13 ד (1)-(3)) has two calls on the ground: Hagav South before takeoff, and a
+// blind call on the field's own 122.55. Both are made at the field, so both callouts stay there.
 test('Masada wants the call before takeoff: the arrow points at the field and says so', async ({ page }) => {
   await boot(page);
   const c = await route(page, [LLMZ, NASIH]);

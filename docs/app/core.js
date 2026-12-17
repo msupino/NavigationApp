@@ -3755,7 +3755,7 @@ window.S = Object.assign({
   tbShowCommChange: 'Show/add freq changes',
   tbShowCommChangeTitle: 'Mark CVFR reporting points where pilots must change ATC frequency',
   tbAipRadio: 'Departure and arrival ATC unit (AIP)',
-  tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout on the first leg, or at the field where the call is made before takeoff. Shown with the freq changes.',
+  tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout at the next waypoint (on the first leg where that waypoint has its own freq change), or at the field where the call is made before takeoff. Shown with the freq changes.',
   aipRadioBefore: 'before takeoff',
   aipRadioDescent: 'descent',
   tbVorFix: 'Radial/DME at waypoints',

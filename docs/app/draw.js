@@ -5794,8 +5794,18 @@ function aipRadioCallouts() {
         const t = commCalloutDefaultTail(wps[0], 0, wps);
         tail = { lat: 2 * target.lat - t.lat, lng: 2 * target.lng - t.lng };
       } else {
-        target = mid(wps[0], wps[1]);
-        tail = commCalloutDefaultTail(target, 1, [wps[0], target]);
+        // A call made after takeoff marks the next waypoint, not the field (whose own frequency
+        // may already have a callout there) -- unless that waypoint has its own frequency change,
+        // in which case it stays on the first leg: never two callouts on one point.
+        const nextHasOwn = Array.isArray(state.notes) && typeof commCalloutWaypointIndex === 'function'
+          && state.notes.some(n => n && n.cc && commCalloutWaypointIndex(n) === 1);
+        if (nextHasOwn) {
+          target = mid(wps[0], wps[1]);
+          tail = commCalloutDefaultTail(target, 1, [wps[0], target]);
+        } else {
+          target = { lat: wps[1].lat, lng: wps[1].lng };
+          tail = commCalloutDefaultTail(wps[1], 1, wps);
+        }
       }
       const own = sanitizeAipTail(state.legs && state.legs[0] && state.legs[0].aipTailDep);
       if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
