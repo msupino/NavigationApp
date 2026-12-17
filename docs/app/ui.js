@@ -12600,6 +12600,42 @@ if (RPALPHA_EL) {
   };
 }
 
+// A swipe up or down that starts on a slider scrolls; it never changes the slider (asked: "When
+// scrolling in mobile, a slider moves with finger on a roll up down"). CSS gives vertical pans to
+// the page (touch-action: pan-y), but a browser may already have moved the thumb to where the
+// finger landed. Once the finger has gone mostly up or down, the slider is put back to the value
+// it had when the touch began, and its own handlers hear about it like any other change.
+(function sliderScrollGuard() {
+  const DECIDE_PX = 8;
+  let t = null;
+  const restore = () => {
+    if (!t || !t.vertical || t.el.value === t.v) return;
+    t.el.value = t.v;
+    t.el.dispatchEvent(new Event('input', { bubbles: true }));
+    t.el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  document.addEventListener('touchstart', e => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'range' || e.touches.length !== 1) { t = null; return; }
+    const p = e.touches[0];
+    t = { el, x: p.clientX, y: p.clientY, v: el.value, decided: false, vertical: false };
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!t || !e.touches.length) return;
+    const p = e.touches[0];
+    if (!t.decided) {
+      const dx = p.clientX - t.x, dy = p.clientY - t.y;
+      if (Math.hypot(dx, dy) < DECIDE_PX) return;
+      t.decided = true;
+      t.vertical = Math.abs(dy) > Math.abs(dx);
+    }
+    restore();
+  }, { capture: true, passive: true });
+  const end = () => { restore(); t = null; };
+  document.addEventListener('touchend', end, { capture: true, passive: true });
+  document.addEventListener('touchcancel', end, { capture: true, passive: true });
+})();
+
 // Colour pickers for the two fills a pilot actually tweaks: waypoint labels and the leg
 // arrows. Both write the tune key the drawing code reads, so screen, PNG export and print
 // stay one value -- and both remember the gist/shipped colour so their reset returns to it
