@@ -67,3 +67,117 @@ it correctly.
 Point it at [`AGENTS.md`](AGENTS.md); most agents read it on their own. It covers the
 branch rules, the review markers a pull request needs before it can merge, the release
 process and the project's UI rules.
+
+### Tools the agent's machine needs
+
+The commands in this guide use **git**, the **GitHub CLI** (`gh`), **Node.js 22** with npm
+(the tests; CI uses 22), **Python 3** (the local server) and **Chromium for Playwright**
+(the browser the tests drive). Install them for your system:
+
+**macOS** (with [Homebrew](https://brew.sh/)):
+
+```bash
+xcode-select --install            # git
+brew install gh node@22 python
+npm ci && npx playwright install chromium     # in the repository folder
+```
+
+**Windows** (PowerShell, with `winget`, built into Windows 10 and 11):
+
+```powershell
+winget install Git.Git GitHub.cli Python.Python.3.12 CoreyButler.NVMforWindows
+# open a NEW terminal so the new commands are found, then:
+nvm install 22; nvm use 22
+npm ci; npx playwright install chromium       # in the repository folder
+```
+
+On Windows the commands in this guide change slightly:
+
+| Elsewhere | Windows PowerShell |
+|---|---|
+| `python3 -m http.server -d docs 8000` | `py -m http.server -d docs 8000` |
+| `BASE_URL=http://127.0.0.1:8000 npx playwright test ...` | `$env:BASE_URL = "http://127.0.0.1:8000"; npx playwright test ...` |
+| `export GH_TOKEN=...` | `$env:GH_TOKEN = "..."` (this window only) |
+
+Or work inside **WSL** (`wsl --install`) and follow the Linux steps.
+
+**Linux: Debian / Ubuntu**
+
+```bash
+sudo apt update && sudo apt install git gh python3 curl
+# gh is in Ubuntu 23.04+ and Debian 12+; older releases: https://github.com/cli/cli/blob/trunk/docs/install_linux.md
+# Node 22 through nvm (https://github.com/nvm-sh/nvm): install nvm, open a new terminal, then
+nvm install 22
+npm ci && npx playwright install --with-deps chromium   # --with-deps adds the browser's system libraries
+```
+
+**Linux: Fedora / RHEL**
+
+```bash
+sudo dnf install git gh python3 nodejs22    # or Node 22 through nvm as above
+npm ci && npx playwright install chromium
+```
+
+Playwright installs the browser's system libraries itself only on Debian and Ubuntu
+(`--with-deps`). On other distributions, if Chromium fails to start, install the libraries
+its error message names.
+
+Check everything with `git --version`, `gh --version`, `node --version` (v22) and
+`python3 --version` (`py --version` on Windows). The store apps (`mobile/`) need more:
+JDK 21, the Android SDK and Xcode (macOS only); see [`mobile/README.md`](mobile/README.md).
+A cloud agent brings its own machine and usually has these already.
+
+### Giving the agent GitHub access to open pull requests
+
+The agent needs to push a branch and open a pull request. Give it the least access that
+does that. Which way depends on who you are.
+
+**You don't have write access (most contributors): work from a fork.**
+
+1. Fork `msupino/NavigationApp` on GitHub.
+2. Sign the agent's terminal in as **you**: `gh auth login` (GitHub CLI, browser login).
+   Agents that run `git` and `gh` locally (Claude Code, Codex CLI, Cursor, ...) then act
+   with your account.
+   - Prefer a token? A **fine-grained** token can push to your fork but cannot open the
+     pull request on this repository (it only reaches repositories you own). Use a
+     **classic** token with only the `public_repo` scope, set it as `GH_TOKEN` in the
+     agent's environment, and give it a short expiry.
+3. The agent pushes its branch to your fork and opens the PR with
+   `gh pr create --repo msupino/NavigationApp --base dev --head <you>:<branch> --draft`.
+4. What to expect: on your **first** pull request, CI waits until a maintainer approves the
+   run. A fork PR gets **no preview** (previews are built only for branches in this
+   repository) and runs without the repository's secrets.
+
+**Cloud agents** (an agent that runs on the vendor's servers, e.g. Claude Code on the web or
+Codex): install the vendor's **GitHub App** on **your fork only** ("Only select
+repositories"), not on all your repositories. Then open the pull request to this
+repository from the fork as above.
+
+**You maintain the repository: your own agent.**
+
+- On your machine, `gh auth login` as yourself is enough.
+- For an unattended agent, make a **fine-grained token** limited to *Only select
+  repositories → msupino/NavigationApp*, with these repository permissions:
+
+  | Permission | Access | Why |
+  |---|---|---|
+  | Contents | Read and write | push branches |
+  | Pull requests | Read and write | open PRs, post the review markers |
+  | Actions | Read | read CI runs and logs |
+  | Commit statuses | Read | `gh pr checks` |
+  | Workflows | Read and write | **only** if the agent edits `.github/workflows/` |
+  | Metadata | Read | required, added automatically |
+
+  Store it as `GH_TOKEN` in the agent's environment or with `gh auth login --with-token`.
+  Set an expiry, and revoke it at *GitHub → Settings → Developer settings → Fine-grained
+  tokens* when you stop using it.
+- **This token can also merge.** Neither `dev` nor `main` requires an approving review,
+  only passing checks, so anything with write access can merge its own green PR. The
+  agent's rules forbid it (`AGENTS.md`); if you give write access to an agent or a second
+  account you don't fully control, also turn on *Require a pull request before merging →
+  Require approvals* for `dev` and `main`.
+- Adding an agent as a **collaborator** (a separate bot account with the Write role) gives
+  it previews and full CI like your own branches, with the same merge caveat.
+
+**Never** paste a token into a chat, a prompt, an issue or a commit. Put it in the
+environment or the `gh` credential store, and give it the shortest expiry that works.
