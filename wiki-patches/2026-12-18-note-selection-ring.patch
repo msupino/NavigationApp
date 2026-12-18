@@ -1,0 +1,40 @@
+From 7641f7ff8652bc12d640193a69629d2b1ba13194 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 18 Dec 2026 08:34:06 +0000
+Subject: [PATCH] Notes: switching Frame off shows at once; a selected
+ frameless note gets a dashed ring
+
+---
+ Waypoints-and-Notes-he.md | 2 +-
+ Waypoints-and-Notes.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Waypoints-and-Notes-he.md b/Waypoints-and-Notes-he.md
+index 5a8c8f7..872eae8 100644
+--- a/Waypoints-and-Notes-he.md
++++ b/Waypoints-and-Notes-he.md
+@@ -93,7 +93,7 @@
+ - בחרו הערה ופתחו את החלונית למידע נוסף.
+ - בחלונית ניתן לערוך את הטקסט, הצורה והצבע.
+ - **שקיפות** — שקיפות המילוי של ההערה. עד שמזיזים אותה, היא כמו **שקיפות חץ הקטע** בתפריט מראה, כמו שהיה לכל הערה עד כה; **↻** מחזיר אותה לכך.
+-- **מסגרת** — הקו סביב ההערה, מופעל כברירת מחדל. כבו אותו לכיתוב שצריך להיקרא כטקסט על המילוי שלו. כשההערה נבחרת עדיין רואים את מסגרת הבחירה, כדי שיהיה ברור מה נבחר.
++- **מסגרת** — הקו סביב ההערה, מופעל כברירת מחדל. כבו אותו לכיתוב שצריך להיקרא כטקסט על המילוי שלו. השינוי נראה מיד, גם כשהחלונית פתוחה. הערה ללא מסגרת שנבחרה מקבלת במקומה טבעת מקווקוות בצבע הבחירה סביבה, כך ששתי הערות עם אותו טקסט עדיין ניתנות להבחנה.
+ - השקיפות והמסגרת נשמרות עם המסלול. הדפסה בשחור-לבן ממלאת כל הערה במלואה, כמו קודם. נקודות הזדהות מקבלות את השקיפות והצבע מתפריט מראה (**שקיפות נקודת הזדהות** ו**צבע נקודת הזדהות**), ולאליפסה שלהן תמיד יש מסגרת.
+ - **סיבוב** — הערה היא פיסת נייר שהונחה על המפה, ויש לה זווית משלה: כיתוב שנקרא לאורך קו חוף,
+   מסלול או ערוץ. חוגת ה**סיבוב** בחלונית מסובבת אותה בקפיצות של 5°, והזווית הזו שייכת להערה
+diff --git a/Waypoints-and-Notes.md b/Waypoints-and-Notes.md
+index 633f0c4..9a17d66 100644
+--- a/Waypoints-and-Notes.md
++++ b/Waypoints-and-Notes.md
+@@ -63,7 +63,7 @@ Notes are free-standing map objects — text you place anywhere, independent of
+ 
+ **Opacity and frame** — each note has its own, in its inspector:
+ - **Opacity** — the note's fill. Until you move it, it follows **Leg arrow opacity** in the Display menu, as every note did before; **↻** returns it to that.
+-- **Frame** — the outline around the note, on by default. Switch it off for a label that should read as text on its fill. While the note is selected it still shows the selection outline, so you can see what is picked.
++- **Frame** — the outline around the note, on by default. Switch it off for a label that should read as text on its fill. The change shows at once, panel open or not. A frameless note that is selected gets a dashed ring in the selection colour around it instead, so two notes with the same text can still be told apart.
+ 
+ Both are saved with the route. A black-and-white print fills every note solid, as before. Identification points keep their opacity and colour from the Display menu (**Identification point opacity** and **Identification point color**), and their oval always has its frame.
+ 
+-- 
+2.43.0
+

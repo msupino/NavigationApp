@@ -11671,3 +11671,20 @@ body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
    pans for scrolling and hands only sideways drags to the slider. ui.js has the guard for the
    browsers that move the thumb as the finger lands, before they know it is a scroll. */
 input[type="range"] { touch-action: pan-y; }
+
+/* No selecting the app's own words (asked: "i can also select text, can it be stopped globally?
+   unless its a user text"). A long press or a drag across a panel highlighted labels, values and
+   buttons -- a slider's "50%", a checkbox's label -- and on a phone it also raised the copy
+   callout. Everything is unselectable by default; text the pilot types opts back in. */
+html, body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+textarea, [contenteditable]:not([contenteditable="false"]),
+[contenteditable]:not([contenteditable="false"]) * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
