@@ -6289,9 +6289,10 @@ function vorFixGeom(l) {
       if (d < min) tail = { x: c.x + dx / d * min, y: c.y + dy / d * min };
     }
   } else {
-    // Undragged, the line runs out from the waypoint vorFixDefaultHeadingDeg clockwise from the
-    // direction of travel ("like the freq arrow, 215 from viewer direction": behind, on the left);
-    // with no leg, from north. -1 lays it from the VOR instead.
+    // Undragged, the line runs out from the waypoint at vorFixDefaultHeadingDeg clockwise from the
+    // direction of travel. 180 puts its tail directly behind the flown leg, so the arrowhead points
+    // along the route like a frequency-change arrow; with no leg, use north as the reference. -1
+    // lays it from the VOR instead.
     const h = tune('vorFixDefaultHeadingDeg');
     let dx, dy;
     if (h >= 0) {

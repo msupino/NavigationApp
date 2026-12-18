@@ -166,8 +166,10 @@ async function layout(page, stretch) {
     const onLine = segs.filter(([A, B]) => Math.abs(perp(A)) < 1 && Math.abs(perp(B)) < 1 && Math.hypot(B.x - A.x, B.y - A.y) > 2)
       .map(([A, B]) => [Math.min(along(A), along(B)), Math.max(along(A), along(B))]);
     const lab = (t) => pos[t] && { s: along(pos[t]), p: perp(pos[t]) };
+    const slot = vorFixSlot(g.fontPx);
     return { L, onLine, ident: lab('NAT'), freq: lab('112.40'), radial: lab('042'), dme: lab('D-12.0'),
-      side: vorFixSlot(g.fontPx).side, fontPx: g.fontPx };
+      side: slot.side, fontPx: g.fontPx,
+      arrowStart: Math.max(0, g.len - vorFixArrowLen(slot, g.sc)) };
   }, stretch || 0);
 }
 const covered = (segs, s) => segs.some(([a, b]) => a - 1 <= s && s <= b + 1);
@@ -192,11 +194,11 @@ test('the standard layout: station at the far end, radial on its own, D- above t
     expect(r.dme.s).toBeGreaterThan(r.radial.s);
     expect(covered(r.onLine, r.dme.s)).toBe(true);
     expect(Math.abs(r.dme.p)).toBeGreaterThan(1);
-    const arrow = r.onLine.filter(([a]) => a > r.radial.s);
-    expect(arrow.length).toBe(1);
-    expect(r.L - arrow[0][1]).toBeLessThan(2);
-    expect(Math.abs(r.dme.s - (arrow[0][0] + arrow[0][1]) / 2)).toBeLessThan(2);
-    seen.push({ k, L: r.L, arrow: arrow[0][1] - arrow[0][0], start: arrow[0][0], radial: r.radial.s, side: r.side });
+    const arrow = r.onLine.find(([a, b]) => Math.abs(a - r.arrowStart) < 2 && Math.abs(b - r.L) < 2);
+    expect(arrow).toBeTruthy();
+    expect(r.L - arrow[1]).toBeLessThan(2);
+    expect(Math.abs(r.dme.s - (arrow[0] + arrow[1]) / 2)).toBeLessThan(2);
+    seen.push({ k, L: r.L, arrow: arrow[1] - arrow[0], start: arrow[0], radial: r.radial.s, side: r.side });
   }
   // "the line below the distance ... should be a fixed size, to have enough space to cover the top
   // d-XXX, but the space between the elements should grow": dragged longer, the arrow keeps its
@@ -328,11 +330,10 @@ test('the arrow never gets shorter than its full text', async ({ page }) => {
   expect(r.len).toBeGreaterThanOrEqual(r.min);
 });
 
-// Asked: "the vor line default heading should be 215, gistable", then "i want the vor arrow to be
-// like the freq arrow, 215 from viewer direction" -- "and do it 230dg". Undragged, the line runs out
-// from its waypoint 230 degrees clockwise from the direction of travel (behind, on the left), the
-// frequency callout's own angle (commCalloutAngleDeg -230). Northbound, that is south-west.
-test('by default the line lies 230 from the track: behind, on the left', async ({ page }) => {
+// The default VOR arrow points into its route waypoint along the direction of travel, like the
+// frequency-change arrow. The tail is 180 degrees behind the flown leg; the arrowhead's direction
+// therefore matches the inbound track (or outbound track at the first waypoint).
+test('by default the VOR arrow points along each waypoint\'s route direction', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(async () => {
     await loadVors(); window.vorRef = 'NAT';
@@ -344,18 +345,34 @@ test('by default the line lies 230 from the track: behind, on the left', async (
     const L = vorFixLines();
     for (const k of [0, 1, 2]) {
       const g = vorFixGeom(L[k]);
-      out[k] = bearingOf(proj(state.waypoints[k]), g.tail);
+      out[k] = {
+        tail: bearingOf(proj(state.waypoints[k]), g.tail),
+        arrow: bearingOf(g.tail, g.tip),
+        track: k === 0 ? geo(state.waypoints[0], state.waypoints[1]).brg
+          : geo(state.waypoints[k - 1], state.waypoints[k]).brg,
+      };
     }
     out.h = tune('vorFixDefaultHeadingDeg');
     return out;
   });
-  expect(r.h).toBe(230);
-  // P1: no leg in, so the leg out (000): 230.
-  expect(r[0]).toBeCloseTo(230, 0);
-  // P2: the leg in (000): 230.
-  expect(r[1]).toBeCloseTo(230, 0);
-  // P3: the leg in heads east (090): 090 + 230 = 320.
-  expect(Math.abs(r[2] - 320)).toBeLessThan(1.5);
+  expect(r.h).toBe(180);
+  for (const k of [0, 1, 2]) {
+    expect(Math.abs(((r[k].tail - r[k].track - 180 + 540) % 360) - 180)).toBeLessThan(1.5);
+    expect(Math.abs(((r[k].arrow - r[k].track + 540) % 360) - 180)).toBeLessThan(1.5);
+  }
+  const rotated = await page.evaluate(() => {
+    map.setBearing(45); draw();
+    const bearingOf = (from, to) => (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI + 360) % 360;
+    return [0, 1, 2].map(k => {
+      const g = vorFixGeom(vorFixLines()[k]);
+      const a = proj(state.waypoints[k === 0 ? 0 : k - 1]);
+      const b = proj(state.waypoints[k === 0 ? 1 : k]);
+      return { arrow: bearingOf(g.tail, g.tip), route: bearingOf(a, b) };
+    });
+  });
+  for (const { arrow, route } of rotated) {
+    expect(Math.abs(((arrow - route + 540) % 360) - 180)).toBeLessThan(1.5);
+  }
 });
 
 // Reported: "on existing waypoints, the checkbox for the vor arrow is checked, but its not shown, i
