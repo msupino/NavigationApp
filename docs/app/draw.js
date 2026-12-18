@@ -5331,6 +5331,15 @@ function noteLines(n) {
   }
   return (n.text || '').split('\n');
 }
+// For either direction of travel, prefer the leg flown into the waypoint; at a route's first
+// waypoint use the outbound leg. Return-route callers pass their reversed waypoint array.
+function routeWaypointLeg(wps, idx) {
+  if (!Array.isArray(wps) || !Number.isInteger(idx)) return null;
+  const wp = wps[idx];
+  if (!wp) return null;
+  if (wps[idx - 1]) return [wps[idx - 1], wp];
+  return wps[idx + 1] ? [wp, wps[idx + 1]] : null;
+}
 function commCalloutTarget(n) {
   if (!n || !n.cc) return null;
   const key = canonicalNavWaypointName(n.cc);
@@ -5368,11 +5377,8 @@ function commCalloutDefaultTail(wp, idx, wpsOverride) {
     const found = wps.indexOf(wp);
     if (found >= 0) idx = found;
   }
-  if (Array.isArray(wps) && Number.isInteger(idx) && typeof geo === 'function') {
-    const prev = wps[idx - 1], next = wps[idx + 1];
-    if (prev && wp) brg = geo(prev, wp).brg;          // inbound leg preferred
-    else if (wp && next) brg = geo(wp, next).brg;     // else outbound
-  }
+  const leg = routeWaypointLeg(wps, idx);
+  if (leg && typeof geo === 'function') brg = geo(leg[0], leg[1]).brg;
   if (brg == null) {                                  // no leg direction → keep the plain tune offset
     return {
       lat: r5(wp.lat + (tune('commChangeNoteLatOffset') || 0)),
@@ -6163,18 +6169,14 @@ function vorFixAnchor(l) {
 }
 // The direction of travel at the arrow's owner (deg true), as the frequency callout takes it: the
 // leg in, else the leg out; an identification point takes its own leg. null with no leg.
-function vorFixTrack(l) {
+function vorFixRouteLeg(l) {
   const wps = state.waypoints || [];
-  let a = null, b = null;
   if (Number.isInteger(l.ni)) {
     const n = (state.notes || [])[l.ni];
     const k = n && n.rp ? n.rp.leg : null;
-    if (Number.isInteger(k)) { a = wps[k]; b = wps[k + 1]; }
-  } else if (wps[l.i - 1]) { a = wps[l.i - 1]; b = wps[l.i]; }
-  else { a = wps[l.i]; b = wps[l.i + 1]; }
-  if (!a || !b || typeof geo !== 'function') return null;
-  const t = geo(a, b).brg;
-  return Number.isFinite(t) ? t : null;
+    return Number.isInteger(k) && wps[k] && wps[k + 1] ? [wps[k], wps[k + 1]] : null;
+  }
+  return routeWaypointLeg(wps, l.i);
 }
 function vorFixStation(i, ni) {
   const isRp = Number.isInteger(ni);
@@ -6296,12 +6298,24 @@ function vorFixGeom(l) {
     const h = tune('vorFixDefaultHeadingDeg');
     let dx, dy;
     if (h >= 0) {
-      const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
-      const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
-      const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
-      const b = (((vorFixTrack(l) || 0) + h) % 360) * Math.PI / 180;
-      dx = nx * Math.cos(b) - ny * Math.sin(b);
-      dy = ny * Math.cos(b) + nx * Math.sin(b);
+      const leg = vorFixRouteLeg(l);
+      if (leg) {
+        // Use the exact projected leg, the same screen-space angle calculation as the frequency
+        // callout. This keeps both the shaft and its information text aligned on rotated maps too.
+        const a = proj(leg[0]), b = proj(leg[1]);
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const tx = (b.x - a.x) / d, ty = (b.y - a.y) / d;
+        const offset = h * Math.PI / 180;
+        dx = tx * Math.cos(offset) - ty * Math.sin(offset);
+        dy = ty * Math.cos(offset) + tx * Math.sin(offset);
+      } else {
+        const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
+        const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
+        const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
+        const offset = h * Math.PI / 180;
+        dx = nx * Math.cos(offset) - ny * Math.sin(offset);
+        dy = ny * Math.cos(offset) + nx * Math.sin(offset);
+      }
     } else {
       const v = proj(l.vor);
       const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
@@ -6322,6 +6336,14 @@ function vorFixGeom(l) {
   let ang = Math.atan2(-uy, -ux);
   const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
   if (flip) ang += Math.PI;
+  const leg = vorFixRouteLeg(l);
+  if (leg) {
+    // Keep the text aligned to the particular flown leg, using the same projected-leg angle as the
+    // frequency callout and its same readable-way-round selector. The arrow's tuned offset can
+    // move the line without rotating the radial/DME information away from that leg.
+    const a = proj(leg[0]), b = proj(leg[1]);
+    ang = nearerWayRound(Math.atan2(b.y - a.y, b.x - a.x), ang);
+  }
   return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
 }
 window.vorFixGeom = vorFixGeom;

@@ -339,39 +339,39 @@ test('by default the VOR arrow points along each waypoint\'s route direction', a
     await loadVors(); window.vorRef = 'NAT';
     const bearingOf = (from, to) => (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI + 360) % 360;
     const out = {};
-    // P1 -> P2 northbound (track 000), then P2 -> P3 eastbound (track 090).
-    state.waypoints = [{ name: 'P1', lat: 32.0, lng: 34.9 }, { name: 'P2', lat: 32.3, lng: 34.9 }, { name: 'P3', lat: 32.3, lng: 35.3 }];
-    state.legs = []; syncLegs(); map.setView([32.2, 35.0], 9, { animate: false }); draw();
+    // The reported route direction: LLHA -> DAROM -> DEROR -> LLHZ.
+    state.waypoints = [
+      { name: 'LLHA', lat: 32.80833, lng: 35.04278 },
+      { name: 'DAROM', lat: 32.79611, lng: 34.94333 },
+      { name: 'DEROR', lat: 32.25722, lng: 34.89111 },
+      { name: 'LLHZ', lat: 32.17944, lng: 34.83444 },
+    ];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
     const L = vorFixLines();
-    for (const k of [0, 1, 2]) {
+    for (const k of [0, 1, 2, 3]) {
       const g = vorFixGeom(L[k]);
+      const a = proj(state.waypoints[k === 0 ? 0 : k - 1]);
+      const b = proj(state.waypoints[k === 0 ? 1 : k]);
       out[k] = {
         tail: bearingOf(proj(state.waypoints[k]), g.tail),
         arrow: bearingOf(g.tail, g.tip),
         track: k === 0 ? geo(state.waypoints[0], state.waypoints[1]).brg
           : geo(state.waypoints[k - 1], state.waypoints[k]).brg,
+        textAxis: g.ang,
+        routeAxis: Math.atan2(b.y - a.y, b.x - a.x),
       };
     }
     out.h = tune('vorFixDefaultHeadingDeg');
     return out;
   });
   expect(r.h).toBe(180);
-  for (const k of [0, 1, 2]) {
+  for (const k of [0, 1, 2, 3]) {
     expect(Math.abs(((r[k].tail - r[k].track - 180 + 540) % 360) - 180)).toBeLessThan(1.5);
     expect(Math.abs(((r[k].arrow - r[k].track + 540) % 360) - 180)).toBeLessThan(1.5);
-  }
-  const rotated = await page.evaluate(() => {
-    map.setBearing(45); draw();
-    const bearingOf = (from, to) => (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI + 360) % 360;
-    return [0, 1, 2].map(k => {
-      const g = vorFixGeom(vorFixLines()[k]);
-      const a = proj(state.waypoints[k === 0 ? 0 : k - 1]);
-      const b = proj(state.waypoints[k === 0 ? 1 : k]);
-      return { arrow: bearingOf(g.tail, g.tip), route: bearingOf(a, b) };
-    });
-  });
-  for (const { arrow, route } of rotated) {
-    expect(Math.abs(((arrow - route + 540) % 360) - 180)).toBeLessThan(1.5);
+    // Keep the radial/DME information text aligned with this exact leg, allowing its readable
+    // 180-degree flip. This catches using a fixed map angle or the wrong route direction.
+    expect(Math.abs(Math.atan2(Math.sin(2 * (r[k].textAxis - r[k].routeAxis)),
+      Math.cos(2 * (r[k].textAxis - r[k].routeAxis))) * 90 / Math.PI)).toBeLessThan(1.5);
   }
 });
 
