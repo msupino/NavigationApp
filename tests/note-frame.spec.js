@@ -1,13 +1,15 @@
 // @ts-check
 // Asked: "in the note inspector, allow show/hide the מסגרת (frame)". A note's outline is its own
 // choice: on by default (every note so far keeps it), off for a label that should read as text on
-// the chart. While selected it still shows the selection outline, so the pilot sees what is picked.
+// the chart. Off, the note has no outline; selected, it gets a dashed ring in the selection colour
+// outside its edge instead, so the change shows at once and the selected note is still clear.
 const { test, expect } = require('./_setup');
 
 async function boot(page) {
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => typeof state !== 'undefined' && typeof draw === 'function'
-    && typeof showInspector === 'function' && typeof serializeRoute === 'function');
+    && typeof showInspector === 'function' && typeof serializeRoute === 'function'
+    && typeof octx !== 'undefined' && !!octx);
 }
 
 async function addNote(page, extra = {}) {
@@ -29,6 +31,19 @@ async function strokesUnselected(page) {
     P.strokeRect = function (...a) { n++; return keep.apply(this, a); };
     try { drawNotes(); } finally { P.strokeRect = keep; }
     return n;
+  });
+}
+
+// Each strokeRect the notes layer draws: its width, its dash pattern and its colour.
+async function rectStrokes(page) {
+  return page.evaluate(() => {
+    const P = CanvasRenderingContext2D.prototype; const keep = P.strokeRect; const out = [];
+    P.strokeRect = function (x, y, w, h) {
+      out.push({ w, h, dashed: this.getLineDash().length > 0, color: String(this.strokeStyle) });
+      return keep.apply(this, arguments);
+    };
+    try { drawNotes(); } finally { P.strokeRect = keep; }
+    return out;
   });
 }
 
@@ -54,16 +69,36 @@ test('switching the frame off hides the outline and is kept with the route', asy
     return state.notes[0].noFrame;
   });
   expect(back).toBe(1);
-  // Selected, it still shows the selection outline.
-  const sel = await page.evaluate(() => {
-    state.selected = { type: 'note', index: 0 };
-    const P = CanvasRenderingContext2D.prototype; const keep = P.strokeRect; let n = 0;
-    P.strokeRect = function (...a) { n++; return keep.apply(this, a); };
-    try { drawNotes(); } finally { P.strokeRect = keep; }
-    return n;
-  });
-  expect(sel).toBe(1);
+  // Selected (its panel open), it shows no frame -- only a dashed ring in the selection colour,
+  // outside its edge, so two notes with the same text can still be told apart (asked: "can i
+  // still distinguish between two notes with the same text? which one is selected").
+  await page.evaluate(() => { state.selected = { type: 'note', index: 0 }; });
+  const sel = await rectStrokes(page);
+  const ring = await page.evaluate(() => ({ color: tune('selectedColor'), gap: tune('noteSelectionGapPx') }));
+  expect(sel.length).toBe(1);
+  expect(sel[0].dashed).toBe(true);
+  expect(sel[0].color.toLowerCase()).toBe(String(ring.color).toLowerCase());
+  expect(ring.gap).toBeGreaterThan(0);
 });
+
+test('unchecking Frame changes the note at once, while its panel is still open', async ({ page }) => {
+  await boot(page);
+  await addNote(page);
+  // Framed and selected: the solid outline in the selection colour.
+  let st = await rectStrokes(page);
+  expect(st.length).toBe(1);
+  expect(st[0].dashed).toBe(false);
+  await page.locator('#insp-body .insp-note-frame-cb').uncheck();
+  expect(await page.evaluate(() => state.selected && state.selected.type)).toBe('note');
+  // Frame off, still selected: the frame is gone, a dashed ring around it shows the selection.
+  st = await rectStrokes(page);
+  expect(st.length).toBe(1);
+  expect(st[0].dashed).toBe(true);
+  // Not selected: nothing at all.
+  await page.evaluate(() => { state.selected = null; });
+  expect((await rectStrokes(page)).length).toBe(0);
+});
+
 
 test('switching it back on returns the outline', async ({ page }) => {
   await boot(page);
