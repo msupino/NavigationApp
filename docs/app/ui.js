@@ -3505,8 +3505,6 @@ function normalizeRouteTemplateData(data) {
     if (!Array.isArray(template.waypoints) || template.waypoints.length < 2) continue;
     const templateLegs = Array.isArray(template.legs) ? template.legs : null;
     if (templateLegs && templateLegs.length !== template.waypoints.length - 1) continue;
-    const defaultSpeed = Number(template.defaultSpeed);
-    if (!Number.isFinite(defaultSpeed) || defaultSpeed <= 0) continue;
     const waypoints = template.waypoints.map(code => String(code || '').trim().toUpperCase());
     let ok = waypoints.every(Boolean);
     if (templateLegs) {
@@ -3530,11 +3528,13 @@ function normalizeRouteTemplateData(data) {
           (note.shape === 'rect' || note.shape === 'oval')) ||
         (typeof note.cc === 'string' && note.cc.trim())
       )) : [];
-    const { legs: _templateLegs, ...templateRest } = template;
+    // A template carries no speed: the pilot's own Default speed (Settings) starts the chooser.
+    // An older file's `defaultSpeed` is dropped (asked: "why template keeps speed? its in input
+    // in the template chooser").
+    const { legs: _templateLegs, defaultSpeed: _templateSpeed, ...templateRest } = template;
     out.push({
       ...templateRest,
       waypoints,
-      defaultSpeed,
       ...(templateLegs ? { legs: templateLegs } : {}),
       notes,
     });
@@ -3949,7 +3949,7 @@ function showRouteTemplatesModal() {
       templates.find(template => template.id === select.value) || templates[0];
     const updateDetails = () => {
       const template = selectedTemplate();
-      speed.value = String(template.defaultSpeed || 90);
+      speed.value = String(Math.round(tune('defaultLegSpeedKt')));
       path.textContent = template.waypoints.join(' → ');
       desc.textContent = routeTemplateDescription(template);
       desc.hidden = !desc.textContent;
@@ -5679,7 +5679,7 @@ document.getElementById('reverse').onclick = () => {
   // fall through to the plain flip, which stays synchronous.
   const backTpl = reverseTemplateForRoute();
   if (backTpl) {
-    const speed = (state.legs[0] && state.legs[0].flightSpeed) || backTpl.defaultSpeed;
+    const speed = (state.legs[0] && state.legs[0].flightSpeed) || Math.round(tune('defaultLegSpeedKt'));
     const name = routeTemplateLabel(backTpl);
     const toast = typeof S.routeTemplateReturnLoaded === 'function'
       ? S.routeTemplateReturnLoaded(name) : null;

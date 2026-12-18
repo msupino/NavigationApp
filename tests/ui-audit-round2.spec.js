@@ -394,7 +394,7 @@ test('a loaded template shows the same per-leg time on the chart and in the plan
   const r = await page.evaluate(async () => {
     const tpls = await loadRouteTemplates();
     const t = tpls[0];
-    await applyRouteTemplate(t, t.defaultSpeed || 90, () => {});
+    await applyRouteTemplate(t, 90, () => {});
     draw();
     const p = routeProfile();
     const stillAir = state.legs.map((l, i) => {

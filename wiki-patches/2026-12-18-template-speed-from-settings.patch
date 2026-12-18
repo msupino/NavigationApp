@@ -1,0 +1,68 @@
+From 2193989ae70ac864bbfa17cba186c533ab6d0ef0 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 18 Dec 2026 08:48:45 +0000
+Subject: [PATCH] Route templates: the chooser's speed starts at the pilot's
+ Settings Default speed
+
+---
+ Features-he.md | 2 +-
+ Features.md    | 2 +-
+ Toolbar-he.md  | 2 +-
+ Toolbar.md     | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index 3861de9..ed67f6d 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -145,7 +145,7 @@
+ 
+ ## תבניות מסלול
+ 
+-כפתור **🧭 תבניות** בקטע דפיות פותח רשימת מסלולים מוכנים (מתוך <span dir="ltr"><code>data/route-templates.json</code></span>). בוחרים אחד, קובעים מהירות שיוט, ו-**בנה מסלול** מחליף את המסלול הנוכחי בתבנית (עם אישור אם כבר קיים מסלול).
++כפתור **🧭 תבניות** בקטע דפיות פותח רשימת מסלולים מוכנים (מתוך <span dir="ltr"><code>data/route-templates.json</code></span>). בוחרים אחד, קובעים מהירות שיוט (מתחילה ב**מהירות ברירת מחדל (קשר)** מההגדרות), ו-**בנה מסלול** מחליף את המסלול הנוכחי בתבנית (עם אישור אם כבר קיים מסלול).
+ 
+ החלון זוכר את **מוצא / יעד / דרך** האחרונים ונפתח עליהם בפעם הבאה. אם הגדרת **שדה בית**
+ (הגדרות ← מסלול ← פרטי טייס) ותבנית מתחילה שם, הבוחר נפתח איתו כ**מוצא**, מסומן ב-**★** ברשימה. כפתור **⇄** בין **מוצא** ל**יעד**
+diff --git a/Features.md b/Features.md
+index 0d541ff..2eae3a1 100644
+--- a/Features.md
++++ b/Features.md
+@@ -153,7 +153,7 @@ The **🔍 Magnifying glass** (toolbar button or the **M** key) opens a loupe 
+ 
+ ## Route templates
+ 
+-The **🧭 Templates** button in the Charts section opens a list of ready-made routes (from `data/route-templates.json`). Pick one, set a cruise speed, and **Build route** replaces the current route with the template (with a confirmation prompt if a route already exists).
++The **🧭 Templates** button in the Charts section opens a list of ready-made routes (from `data/route-templates.json`). Pick one, set a cruise speed (it starts at your **Default speed (kt)** from Settings), and **Build route** replaces the current route with the template (with a confirmation prompt if a route already exists).
+ 
+ The window remembers your last **From / To / Via** and opens on it next time. If you have set a
+ **home base** (Settings → Route → Pilot details) and a template starts there, the chooser opens
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index e9a8678..0709669 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -102,7 +102,7 @@
+ 
+ | פקד | פעולה |
+ |---|---|
+-| **🧭 תבניות** | פותח את בורר תבניות המסלול: בוחרים מסלול מוכן, קובעים מהירות שיוט, **בנה מסלול** (מחליף את המסלול הנוכחי לאחר אישור). |
++| **🧭 תבניות** | פותח את בורר תבניות המסלול: בוחרים מסלול מוכן, קובעים מהירות שיוט (מתחילה ב**מהירות ברירת מחדל (קשר)** מההגדרות), **בנה מסלול** (מחליף את המסלול הנוכחי לאחר אישור). |
+ | **📋 רשימת NOTAM** | רשימת הטקסט המלא של ה-NOTAM הפעילים (מפוענח, עם מתג גולמי). מופיע כשנתוני ה-NOTAM נטענים. |
+ | **⚠ AIRMET** | רשימת ה-AIRMET הפעילים של השירות המטאורולוגי בחלל האווירי של תל אביב, בנויה באותה צורה. מעומעם, ואומר למה בהקשה, כשאין אחד פעיל; נגיעה באזור AIRMET על המפה פותחת אותו. ראו [שכבות נוספות](Extra-Layers-he#airmet). |
+ | **⚠ SIGMET** | רשימת ה-SIGMET הפעילים בחלל האווירי של תל אביב ושכניו (NOAA). בנויה כמו רשימת ה-NOTAM: מתג **גולמי / מפוענח**, שורת **עודכן** וכרטיס לכל אזהרה. מעומעם, ואומר למה בהקשה, כשאין אחד פעיל. ראו [שכבות נוספות](Extra-Layers-he#sigmet). |
+diff --git a/Toolbar.md b/Toolbar.md
+index e993d84..66c47cb 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -106,7 +106,7 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ | Control | What it does |
+ |---|---|
+-| **🧭 Templates** | Opens the route-templates picker: choose a ready-made route, set a cruise speed, **Build route** (replaces the current route after confirmation). |
++| **🧭 Templates** | Opens the route-templates picker: choose a ready-made route, set a cruise speed (it starts at your **Default speed (kt)** from Settings), **Build route** (replaces the current route after confirmation). |
+ | **📋 NOTAM list** | Full active-NOTAM text list (decoded, with a Raw toggle). Appears once NOTAM data loads. |
+ | **⚠ AIRMET** | List of active IMS AIRMETs for the Tel Aviv FIR, built the same way. Dimmed, saying why when tapped, while none is active; tapping an AIRMET area on the map opens it. See [Extra layers](Extra-Layers#airmet). |
+ | **⚠ SIGMET** | List of active international SIGMETs for this FIR and its neighbours (NOAA). Built like the NOTAM list: a **Raw / Decoded** switch, an **Updated** line and one card per warning. Dimmed, saying why when tapped, while none is active. See [Extra layers](Extra-Layers#sigmet). |
+-- 
+2.43.0
+
