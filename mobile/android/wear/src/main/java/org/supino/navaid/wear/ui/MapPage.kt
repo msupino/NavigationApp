@@ -175,7 +175,7 @@ internal fun MapPage(
             val canSwitch = track?.second == true && onToggleMagnetic != null
             val switchDesc = ctx.getString(if (magnetic) R.string.track_to_true else R.string.track_to_magnetic)
             Box(
-                Modifier.align(Alignment.TopCenter).size(width = 140.dp, height = 40.dp)
+                Modifier.align(Alignment.TopCenter).size(width = 140.dp, height = 48.dp)
                     .then(if (canSwitch) Modifier.clickable { poke(); onToggleMagnetic?.invoke() }
                         .semantics { contentDescription = switchDesc } else Modifier),
                 contentAlignment = Alignment.TopCenter,

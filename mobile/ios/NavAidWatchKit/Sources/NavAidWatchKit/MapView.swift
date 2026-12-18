@@ -133,7 +133,7 @@ public struct MapView: View {
                 // A tap switches magnetic / true, where both are known.
                 if trackCanSwitch, let flip = onToggleMagnetic {
                     plateText(top, size: 12).padding(.top, 6)
-                        .frame(minWidth: 120, minHeight: 36, alignment: .top).contentShape(Rectangle())
+                        .frame(minWidth: 120, minHeight: 44, alignment: .top).contentShape(Rectangle())
                         .onTapGesture { onTouch(); flip() }
                         .accessibilityLabel(top).accessibilityHint(magnetic ? l.trackToTrue : l.trackToMagnetic)
                         .accessibilityAddTraits(.isButton)
