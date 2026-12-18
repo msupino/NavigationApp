@@ -56,13 +56,14 @@ git show origin/dev:docs/app/gps.js | grep -c gpsCompassTrue
 ```
 
 
-Every PR must have a matching GitHub issue.
+A GitHub issue is optional; reference one when it exists.
 
-1. Create the issue first.
-2. Implement and test.
-3. Commit on the feature branch.
-4. Push the feature branch.
-5. Open a draft PR targeting `dev`.
+1. Implement and test.
+2. Commit on the feature branch.
+3. Push the feature branch.
+4. Open a draft PR targeting `dev`.
+5. Review its head and post the markers, as `AGENTS.md` "Pull requests" describes;
+   only then may it be marked ready (which arms auto-merge).
 
 When creating issue or PR bodies with multiple sections, provide actual Markdown
 line breaks (for example, write the body to a file and pass `--body-file`). Do
@@ -72,7 +73,8 @@ the headings and paragraphs are separated as intended.
 
 PR body should include:
 
-- `Fixes #N` or `Closes #N`.
+- `Fixes #N` when an issue exists.
+- A `## Delivery` section: web/OTA enough, or which store build is needed.
 - Summary bullets.
 - Tests run.
 - PR verification is attached to Actions as a built artifact and exercised by
