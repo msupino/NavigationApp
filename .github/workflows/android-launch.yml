@@ -1,0 +1,100 @@
+name: Android release launch
+
+# Builds the phone app exactly as the Play release does (R8 shrinking and renaming on), installs it
+# on an Android emulator with Google Play services, and opens it: launch, resume, cold start. Fails
+# on a crash. Unit and browser tests run the web app and a debug build, never the minified release,
+# so a missing keep rule (a class R8 renames that native code looks up by name) shipped a phone app
+# that crashed at every start, and Play rejected the watch app for it (Dec 18).
+# The release is signed with a throwaway key made here: no secrets.
+
+on:
+  pull_request:
+    paths:
+      - 'mobile/android/**'
+      - 'mobile/package.json'
+      - 'mobile/package-lock.json'
+      - 'mobile/capacitor.config.json'
+      - 'mobile/scripts/android-launch-check.sh'
+      - '.github/workflows/android-launch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-launch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install mobile dependencies
+        run: npm ci --prefix mobile
+
+      - name: Bundle the web app (embedded) and sync Android
+        env:
+          NAVAID_CHARTS: '0'
+        run: |
+          cd mobile
+          node scripts/bundle-web.mjs --embed
+          npm run validate
+          npx cap sync android
+          node scripts/bundle-web.mjs --android-hostname
+
+      - name: Throwaway signing key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.jks" -storepass cikeypass -keypass cikeypass \
+            -alias ci -dname "CN=NavAid CI" -keyalg RSA -keysize 2048 -validity 2
+          cat > mobile/android/keystore.properties <<PROPS
+          storeFile=$RUNNER_TEMP/ci.jks
+          storePassword=cikeypass
+          keyAlias=ci
+          keyPassword=cikeypass
+          PROPS
+
+      - name: Build the release APK (minified, as shipped)
+        run: |
+          cd mobile/android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Open it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash mobile/scripts/android-launch-check.sh mobile/android/app/build/outputs/apk/release/app-release.apk launch-out
+
+      - name: Keep logcat and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-launch
+          path: launch-out
+          retention-days: 14
