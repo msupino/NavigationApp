@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,12 +41,12 @@ import org.supino.navaid.wear.R
 // the planned one) and the destination below. A late picture (20..60 s) is dimmed under its age;
 // off route says so instead of pointing at a waypoint that may be behind.
 @Composable
-internal fun NavCard(view: View) {
+internal fun NavCard(view: View, magnetic: Boolean = true, onToggleMagnetic: (() -> Unit)? = null) {
     when (view) {
         View.Waiting -> Message(stringResource(R.string.waiting))
         View.Gone -> Message(stringResource(R.string.no_data), Warn)
         View.NoFix -> Message(stringResource(R.string.no_fix), Warn)
-        is View.Live -> LiveCard(view)
+        is View.Live -> LiveCard(view, magnetic, onToggleMagnetic)
     }
 }
 
@@ -60,7 +61,7 @@ internal fun Message(text: String, color: Color = Dim) {
 // larger font sizes its bottom lines ran off the round face, so it does not grow past 1.0. The
 // message screens and the map keep the full font size.
 @Composable
-private fun LiveCard(view: View.Live) {
+private fun LiveCard(view: View.Live, magnetic: Boolean, onToggleMagnetic: (() -> Unit)?) {
     val d = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = minOf(d.fontScale, 1f))) {
         Box(Modifier.fillMaxSize()) {
@@ -72,14 +73,14 @@ private fun LiveCard(view: View.Live) {
             }
             // Below the age line, and faded: these are the last known figures, not current ones.
             Box(Modifier.fillMaxSize().padding(top = if (view.ageSec != null) 16.dp else 0.dp).alpha(if (view.ageSec != null) 0.5f else 1f)) {
-                LiveCardBody(view.nav, view.now)
+                LiveCardBody(view.nav, view.now, magnetic, onToggleMagnetic)
             }
         }
     }
 }
 
 @Composable
-private fun LiveCardBody(nav: NavState, now: Long) {
+private fun LiveCardBody(nav: NavState, now: Long, magnetic: Boolean, onToggleMagnetic: (() -> Unit)?) {
     val next = nav.next
     Column(
         // Extra room at the bottom: the page dots sit there.
@@ -109,11 +110,21 @@ private fun LiveCardBody(nav: NavState, now: Long) {
             color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Row(verticalAlignment = Alignment.Bottom) {
+        // The bearing, magnetic or true as on the map (one choice for both); a tap on the
+        // distance and bearing switches (asked: "And pressing the azimuth changes it to true and
+        // magnetic?").
+        val brg = Fmt.track(next.brgTrue, next.brgMag, nav.magVar, magnetic)
+        val canSwitch = brg?.second == true && onToggleMagnetic != null
+        val switchDesc = stringResource(if (magnetic) R.string.track_to_true else R.string.track_to_magnetic)
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            modifier = if (canSwitch) Modifier.clickable { onToggleMagnetic?.invoke() }
+                .semantics { contentDescription = switchDesc } else Modifier,
+        ) {
             Text(Fmt.distNm(next.distNm), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(4.dp))
             Text(
-                stringResource(R.string.unit_nm) + "  " + Fmt.heading(next.brgMag) + "°",
+                stringResource(R.string.unit_nm) + "  " + (brg?.first ?: (Fmt.heading(null) + "°")),
                 color = Dim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp),
             )
         }

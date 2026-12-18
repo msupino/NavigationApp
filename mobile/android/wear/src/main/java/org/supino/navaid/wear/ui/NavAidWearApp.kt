@@ -155,19 +155,23 @@ fun NavAidWearApp(
             var pan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Double, Double>?>(null) }
             // North-up or track-up (default), kept on the watch like the layer.
             var northUp by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("northUp", false)) }
+            // The track in magnetic (default) or true, kept on the watch the same way.
+            var magnetic by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("trackMagnetic", true)) }
             val nextIdx = (view as? View.Live)?.nav?.next?.idx
             androidx.compose.runtime.LaunchedEffect(nextIdx) { manualRange = null }
             // On the map a sideways drag moves the map, so the pager only swipes from the card; the
             // map's bottom label (or the page dots) goes back.
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = pager.currentPage == 0) { page ->
                 when (page) {
-                    0 -> NavCard(view)
+                    0 -> NavCard(view, magnetic) { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() }
                     else -> Box(Modifier.fillMaxSize()) {
                         MapPage(
                             view, snap.route, tiles, manualRange,
                             own = own, lastKnown = snap.nav, pan = pan,
                             northUp = northUp,
                             onToggleOrientation = { northUp = !northUp; prefs.edit().putBoolean("northUp", northUp).apply() },
+                            magnetic = magnetic,
+                            onToggleMagnetic = { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() },
                             onPan = { pan = it }, onRecenter = { pan = null },
                             onCard = { scope.launch { pager.animateScrollToPage(0) } },
                             layer = layer,

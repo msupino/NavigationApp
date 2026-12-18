@@ -134,4 +134,23 @@ final class GlanceAndViewTests: XCTestCase {
         XCTAssertEqual(L10n(lang: "en").age(30), "30 s old")
         XCTAssertEqual(L10n(lang: "fr").noFix, "No position")
     }
+
+    // Asked: "On watch, it shows true north, pressing on the direction number should switch to
+    // magnetic north". The map's track reads magnetic or true, the pilot's choice, and says which.
+    func testTrackLabelInEitherReference() {
+        XCTAssertEqual(Fmt.track(88, mag: 83, magVar: -5, magnetic: true)?.text, "083°M")
+        XCTAssertEqual(Fmt.track(88, mag: 83, magVar: -5, magnetic: false)?.text, "088°T")
+        XCTAssertEqual(Fmt.track(88, mag: nil, magVar: -5, magnetic: true)?.text, "083°M")
+        XCTAssertEqual(Fmt.track(3, mag: nil, magVar: -5, magnetic: true)?.text, "358°M")
+        XCTAssertEqual(Fmt.track(88, mag: nil, magVar: -5, magnetic: true)?.canSwitch, true)
+        let noVar = Fmt.track(88, mag: nil, magVar: nil, magnetic: true)
+        XCTAssertEqual(noVar?.text, "088°T")
+        XCTAssertEqual(noVar?.canSwitch, false)
+        XCTAssertNil(Fmt.track(nil, mag: nil, magVar: -5, magnetic: true))
+    }
+
+    func testReadsTheVariation() {
+        let n = NavState.parse(#"{"v":1,"fix":true,"t":1,"magVar":-5}"#)
+        XCTAssertEqual(n?.magVar, -5)
+    }
 }
