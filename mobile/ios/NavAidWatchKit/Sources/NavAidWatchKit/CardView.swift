@@ -19,10 +19,16 @@ public enum WatchColors {
 public struct CardView: View {
     let view: WatchView
     let l: L10n
+    // The bearing in magnetic (default) or true -- the same choice as the map's track; a tap on
+    // the distance and bearing switches.
+    let magnetic: Bool
+    var onToggleMagnetic: (() -> Void)?
 
-    public init(view: WatchView, l10n: L10n = .device) {
+    public init(view: WatchView, l10n: L10n = .device, magnetic: Bool = true, onToggleMagnetic: (() -> Void)? = nil) {
         self.view = view
         self.l = l10n
+        self.magnetic = magnetic
+        self.onToggleMagnetic = onToggleMagnetic
     }
 
     public var body: some View {
@@ -70,11 +76,21 @@ public struct CardView: View {
                 // The name, then "waypoint n of m" -- isolated, so a Hebrew name does not swap them.
                 Text(Fmt.name(next.name) + ((next.idx != nil && nav.count != nil) ? "  " + Fmt.name("\(next.idx!)/\(nav.count!)") : ""))
                     .font(.system(size: 17, weight: .semibold)).foregroundColor(.white).lineLimit(1)
-                HStack(alignment: .lastTextBaseline, spacing: 4) {
+                // Asked: "And pressing the azimuth changes it to true and magnetic?"
+                let brg = Fmt.track(next.brgTrue, mag: next.brgMag, magVar: nav.magVar, magnetic: magnetic)
+                let row = HStack(alignment: .lastTextBaseline, spacing: 4) {
                     Text(Fmt.distNm(next.distNm)).font(.system(size: 30, weight: .bold)).foregroundColor(.white)
-                    Text(l.nm + "  " + Fmt.heading(next.brgMag) + "°").font(.system(size: 14)).foregroundColor(WatchColors.dim)
+                    Text(l.nm + "  " + (brg?.text ?? (Fmt.heading(nil) + "°"))).font(.system(size: 14)).foregroundColor(WatchColors.dim)
                 }
                 .environment(\.layoutDirection, .leftToRight)
+                if brg?.canSwitch == true, let flip = onToggleMagnetic {
+                    row.contentShape(Rectangle()).onTapGesture(perform: flip)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint(magnetic ? l.trackToTrue : l.trackToMagnetic)
+                        .accessibilityAddTraits(.isButton)
+                } else {
+                    row
+                }
                 // Counted down on the watch between messages, from the phone's ETA.
                 Text(l.ete + " " + Fmt.ete(Fmt.eteNow(etaUtc: next.etaUtc, now: now) ?? next.eteSec) + "   " + Fmt.zulu(next.etaUtc))
                     .font(.system(size: 15)).foregroundColor(.white)

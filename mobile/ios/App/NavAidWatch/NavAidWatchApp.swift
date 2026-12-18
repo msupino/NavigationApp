@@ -30,6 +30,8 @@ struct WatchRoot: View {
     @State private var rangeNm: Double?
     @State private var pan: LatLng?
     @AppStorage("northUp") private var northUp = false
+    // The map's track in magnetic (default, as the phone) or true; a tap on it switches.
+    @AppStorage("trackMagnetic") private var trackMagnetic = true
     // The watch's own chart (a phone layer name); empty = as on the phone.
     @AppStorage("layerChoice") private var layerChoice = ""
     @State private var picking = false
@@ -42,7 +44,7 @@ struct WatchRoot: View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let view = store.view(at: ctx.date)
             TabView(selection: $page) {
-                CardView(view: view).tag(0)
+                CardView(view: view, magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() }).tag(0)
                 map(view, now: ctx.date).tag(1)
             }
             .tabViewStyle(.page)
@@ -85,7 +87,8 @@ struct WatchRoot: View {
                            let base = MapProjection.rangeFor(rangeNm, layer: layer) ?? MapProjection.autoRangeNm(view.liveNav?.next?.distNm)
                            rangeNm = MapProjection.doubleTapZoom(base, layer: layer)
                        },
-                       onToggleOrientation: { northUp.toggle() })
+                       onToggleOrientation: { northUp.toggle() },
+                       magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() })
             // The crown zooms: up in, down out, from whatever range is showing.
             .focusable(page == 1)
             .digitalCrownRotation($crown, from: -1_000_000, through: 1_000_000, sensitivity: .medium,

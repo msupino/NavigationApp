@@ -30,6 +30,29 @@ class NavStateTest {
         assertEquals("LLBG", n.dest!!.name)
     }
 
+    @Test fun readsTheVariation() {
+        assertEquals(-5.0, NavState.parse(navJson)!!.magVar!!, 1e-9)
+        // The card's bearing, either way: magnetic 085, true 090.
+        val next = NavState.parse(navJson)!!.next!!
+        assertEquals(90, next.brgTrue)
+        assertEquals("090°T" to true, Fmt.track(next.brgTrue, next.brgMag, -5.0, magnetic = false))
+    }
+
+    // Asked: "On watch, it shows true north, pressing on the direction number should switch to
+    // magnetic north". The map's track reads magnetic or true, the pilot's choice, and says which.
+    @Test fun trackLabelInEitherReference() {
+        // From the phone: both tracks.
+        assertEquals("083°M" to true, Fmt.track(88, 83, -5.0, magnetic = true))
+        assertEquals("088°T" to true, Fmt.track(88, 83, -5.0, magnetic = false))
+        // The watch's own GPS: a true track, made magnetic with the variation (M = T + var).
+        assertEquals("083°M" to true, Fmt.track(88, null, -5.0, magnetic = true))
+        assertEquals("358°M" to true, Fmt.track(3, null, -5.0, magnetic = true))
+        // No variation known: true only, and nothing to switch to.
+        assertEquals("088°T" to false, Fmt.track(88, null, null, magnetic = true))
+        // Standing still: no track at all.
+        assertNull(Fmt.track(null, null, -5.0, magnetic = true))
+    }
+
     @Test fun noFixHasNoFigures() {
         val n = NavState.parse("""{"v":1,"fix":false,"t":5}""")!!
         assertFalse(n.fix)

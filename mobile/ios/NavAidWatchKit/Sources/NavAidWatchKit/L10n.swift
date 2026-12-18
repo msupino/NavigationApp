@@ -36,6 +36,8 @@ public struct L10n {
     public var layers: String { he ? "מפה" : "Chart" }
     public var trackUp: String { he ? "מעבר לתצוגה עם כיוון הטיסה למעלה" : "Switch to track-up" }
     public var northUp: String { he ? "מעבר לתצוגה צפונה למעלה" : "Switch to north-up" }
+    public var trackToTrue: String { he ? "הצגת הכיוון במעלות אמיתיות" : "Show the track in true degrees" }
+    public var trackToMagnetic: String { he ? "הצגת הכיוון במעלות מגנטיות" : "Show the track in magnetic degrees" }
     public var recenter: String { he ? "חזרה למטוס" : "Back to the aircraft" }
     public var layerFollow: String { he ? "כמו בטלפון" : "As on phone" }
     // The app's own labels for its charts (core.js / he strings.js layerLabels).

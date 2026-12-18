@@ -21,10 +21,11 @@ data class NavState(
     val altPlan: Int? = null,       // the planned altitude for this leg
     val legStartAt: Long? = null,   // when this leg began (the leg timer)
     val offRoute: Boolean = false,  // the phone cannot tell which leg the aircraft is on
+    val magVar: Double? = null,     // the phone's magnetic variation (M = T + magVar; -5 = 5°E)
 ) {
     // idx: the waypoint's index in the route the phone sent (null for the destination line).
     data class Target(val name: String, val distNm: Double, val brgMag: Int?, val eteSec: Int?,
-                      val idx: Int? = null, val etaUtc: Long? = null)
+                      val idx: Int? = null, val etaUtc: Long? = null, val brgTrue: Int? = null)
 
     enum class Freshness { LIVE, STALE, GONE }
 
@@ -68,6 +69,7 @@ data class NavState(
                 altPlan = o.int("altPlan"),
                 legStartAt = o.dbl("legStartAt")?.toLong(),
                 offRoute = o.optBoolean("offRoute", false),
+                magVar = o.dbl("magVar"),
             )
         } catch (e: Exception) {
             null
@@ -85,6 +87,7 @@ data class NavState(
                 eteSec = o.int("eteSec"),
                 idx = o.int("idx"),
                 etaUtc = o.dbl("etaUtc")?.toLong(),
+                brgTrue = o.int("brgTrue"),
             )
         }
     }
@@ -168,6 +171,23 @@ object Fmt {
     fun name(s: String): String = "\u2068" + s + "\u2069"
 
     fun heading(deg: Int?): String = if (deg == null) "---" else String.format(Locale.ROOT, "%03d", deg)
+
+    // The map's track, magnetic or true as the pilot picked, saying which ("083°M" / "088°T").
+    // The phone sends both; the watch's own GPS gives only true, made magnetic with the
+    // variation (M = T + magVar, the phone's convention). Without a variation it stays true.
+    // Second: whether the other reference is available, i.e. whether a tap can switch.
+    // Asked: "On watch, it shows true north, pressing on the direction number should switch to
+    // magnetic north".
+    fun track(trkTrue: Int?, trkMag: Int?, magVar: Double?, magnetic: Boolean): Pair<String, Boolean>? {
+        val mag = trkMag ?: if (trkTrue != null && magVar != null) ((trkTrue + magVar).roundToInt() % 360 + 360) % 360 else null
+        val both = mag != null && trkTrue != null
+        return when {
+            magnetic && mag != null -> heading(mag) + "°M" to both
+            trkTrue != null -> heading(trkTrue) + "°T" to both
+            mag != null -> heading(mag) + "°M" to both
+            else -> null
+        }
+    }
 
     // Tenths while close (the number that changes as you approach), whole miles further out.
     fun distNm(nm: Double?): String = when {
