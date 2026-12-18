@@ -134,3 +134,18 @@ test('identification points keep the Display menu opacity, with no row of their 
   expect(r.opacity).toBe(false);
   expect(r.frame).toBe(false);
 });
+
+// Asked: "move frame after opacity". And in Hebrew the app says שקיפות for opacity everywhere
+// (asked: "dont we use שקיפות instead of אטימות everywhere?").
+test('Opacity comes before Frame, and Hebrew calls it שקיפות', async ({ page }) => {
+  await page.goto('?lang=he&nogist');
+  await page.waitForFunction(() => typeof state !== 'undefined' && typeof showInspector === 'function');
+  await addNote(page);
+  const order = await page.evaluate(() => [...document.querySelectorAll('#insp-body .row')]
+    .map(r => r.classList.contains('note-opacity-row') ? 'opacity' : r.classList.contains('note-frame-row') ? 'frame' : null)
+    .filter(Boolean));
+  expect(order).toEqual(['opacity', 'frame']);
+  await expect(page.locator('#insp-body .note-opacity-row')).toContainText('שקיפות');
+  const strings = await page.evaluate(() => JSON.stringify(S));
+  expect(strings).not.toContain('אטימות');
+});

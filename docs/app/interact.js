@@ -5472,24 +5472,6 @@ function selectRow(label, value, options, onChange) {
 // it to following.
 function appendNoteLookRows(body, note) {
   const save = () => { if (typeof persist === 'function') persist(); draw(); };
-  const row = document.createElement('div');
-  row.className = 'row note-frame-row';
-  const label = document.createElement('label');
-  label.className = 'insp-check';
-  label.title = S.noteFrameTitle || '';
-  const cb = document.createElement('input');
-  cb.type = 'checkbox';
-  cb.className = 'insp-note-frame-cb';
-  cb.checked = !note.noFrame;
-  cb.onchange = () => {
-    if (cb.checked) delete note.noFrame; else note.noFrame = 1;
-    save();
-  };
-  const span = document.createElement('span');
-  span.textContent = S.noteFrame || 'Frame';
-  label.append(cb, span);
-  row.appendChild(label);
-  body.appendChild(row);
   const follow = () => Math.round(tune('kiteNoteAlpha') * 100);
   const op = rangeRow(S.noteOpacity || 'Opacity',
     Number.isFinite(note.alpha) ? Math.round(note.alpha * 100) : follow(), 0, 100, 5,
@@ -5510,6 +5492,24 @@ function appendNoteLookRows(body, note) {
     });
   }
   body.appendChild(op);
+  const row = document.createElement('div');
+  row.className = 'row note-frame-row';
+  const label = document.createElement('label');
+  label.className = 'insp-check';
+  label.title = S.noteFrameTitle || '';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'insp-note-frame-cb';
+  cb.checked = !note.noFrame;
+  cb.onchange = () => {
+    if (cb.checked) delete note.noFrame; else note.noFrame = 1;
+    save();
+  };
+  const span = document.createElement('span');
+  span.textContent = S.noteFrame || 'Frame';
+  label.append(cb, span);
+  row.appendChild(label);
+  body.appendChild(row);
 }
 function rangeRow(label, value, min, max, step, format, onChange, defaultValue) {
   const row = document.createElement('div');
