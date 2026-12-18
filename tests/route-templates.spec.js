@@ -177,8 +177,8 @@ test.describe('route templates', () => {
     for (const template of data.templates) {
       expect(typeof template.id).toBe('string');
       expect(typeof template.name).toBe('string');
-      expect(Number.isFinite(template.defaultSpeed)).toBe(true);
-      expect(template.defaultSpeed).toBeGreaterThan(0);
+      // The speed is the pilot's (Settings → Default speed), never the template's.
+      expect(template).not.toHaveProperty('defaultSpeed');
       expect(template.waypoints.length).toBeGreaterThan(1);
       expect(Object.prototype.hasOwnProperty.call(template, 'legs')).toBe(false);
       for (const code of template.waypoints) expect(known.has(code)).toBe(true);
@@ -188,6 +188,33 @@ test.describe('route templates', () => {
         expect(note).not.toHaveProperty('freq');
       }
     }
+  });
+
+  // Asked: "why template keeps speed? its in input in the template chooser". The chooser's
+  // speed starts at the pilot's own Default speed, not a number in the template file.
+  test('the chooser starts at the Settings default speed', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const el = document.getElementById('default-speed');
+      el.value = '105'; el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(await page.evaluate(() => tune('defaultLegSpeedKt'))).toBe(105);
+    await page.locator('.tb-section[data-sec="charts"] #route-templates').click();
+    await pickTemplate(page, 'llhz-llha-coastal');
+    await expect(page.locator('.route-template-speed')).toHaveValue('105');
+  });
+
+  test('a template without a speed loads; an old file that still has one does not change it', async ({ page }) => {
+    await boot(page);
+    const r = await page.evaluate(() => {
+      const base = { name: 'X', waypoints: ['LLHZ', 'LLHA'] };
+      const out = normalizeRouteTemplateData({ templates: [
+        Object.assign({ id: 'a' }, base),
+        Object.assign({ id: 'b', defaultSpeed: 70 }, base),
+      ] });
+      return out.map(t => t.id + ':' + (t.defaultSpeed === undefined ? '-' : t.defaultSpeed));
+    });
+    expect(r).toEqual(['a:-', 'b:-']);
   });
 
   test('user selects a speed and builds the Herzliya to Haifa route', async ({ page }) => {
