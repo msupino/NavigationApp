@@ -70,20 +70,62 @@ process and the project's UI rules.
 
 ### Tools the agent's machine needs
 
-The commands in this guide use:
+The commands in this guide use **git**, the **GitHub CLI** (`gh`), **Node.js 22** with npm
+(the tests; CI uses 22), **Python 3** (the local server) and **Chromium for Playwright**
+(the browser the tests drive). Install them for your system:
 
-| Tool | For | Install |
-|---|---|---|
-| **git** | branches, commits, push | macOS: `xcode-select --install` · Debian/Ubuntu: `sudo apt install git` · Windows: [git-scm.com](https://git-scm.com/download/win) |
-| **GitHub CLI** (`gh`) | sign in, open the PR, read CI | macOS: `brew install gh` · Debian/Ubuntu: `sudo apt install gh` · Windows: `winget install GitHub.cli` · others: [cli.github.com](https://cli.github.com/) |
-| **Node.js 22** with npm | the Playwright tests (`npm ci`, `npx playwright ...`) | [nodejs.org](https://nodejs.org/) or a version manager (`nvm install 22`); CI uses 22 |
-| **Python 3** | the local server (`python3 -m http.server`) | usually installed; otherwise [python.org](https://www.python.org/downloads/) |
-| **Chromium for Playwright** | the browser the tests drive | `npx playwright install chromium` (after `npm ci`; on Linux add `--with-deps` for its system libraries) |
+**macOS** (with [Homebrew](https://brew.sh/)):
 
-Check them with `git --version`, `gh --version`, `node --version`, `python3 --version`.
-The store apps (`mobile/`) need more (JDK 21, Android SDK, Xcode); see
-[`mobile/README.md`](mobile/README.md). A cloud agent brings its own machine and usually
-has these already.
+```bash
+xcode-select --install            # git
+brew install gh node@22 python
+npm ci && npx playwright install chromium     # in the repository folder
+```
+
+**Windows** (PowerShell, with `winget`, built into Windows 10 and 11):
+
+```powershell
+winget install Git.Git GitHub.cli Python.Python.3.12 CoreyButler.NVMforWindows
+# open a NEW terminal so the new commands are found, then:
+nvm install 22; nvm use 22
+npm ci; npx playwright install chromium       # in the repository folder
+```
+
+On Windows the commands in this guide change slightly:
+
+| Elsewhere | Windows PowerShell |
+|---|---|
+| `python3 -m http.server -d docs 8000` | `py -m http.server -d docs 8000` |
+| `BASE_URL=http://127.0.0.1:8000 npx playwright test ...` | `$env:BASE_URL = "http://127.0.0.1:8000"; npx playwright test ...` |
+| `export GH_TOKEN=...` | `$env:GH_TOKEN = "..."` (this window only) |
+
+Or work inside **WSL** (`wsl --install`) and follow the Linux steps.
+
+**Linux: Debian / Ubuntu**
+
+```bash
+sudo apt update && sudo apt install git gh python3 curl
+# gh is in Ubuntu 23.04+ and Debian 12+; older releases: https://github.com/cli/cli/blob/trunk/docs/install_linux.md
+# Node 22 through nvm (https://github.com/nvm-sh/nvm): install nvm, open a new terminal, then
+nvm install 22
+npm ci && npx playwright install --with-deps chromium   # --with-deps adds the browser's system libraries
+```
+
+**Linux: Fedora / RHEL**
+
+```bash
+sudo dnf install git gh python3 nodejs22    # or Node 22 through nvm as above
+npm ci && npx playwright install chromium
+```
+
+Playwright installs the browser's system libraries itself only on Debian and Ubuntu
+(`--with-deps`). On other distributions, if Chromium fails to start, install the libraries
+its error message names.
+
+Check everything with `git --version`, `gh --version`, `node --version` (v22) and
+`python3 --version` (`py --version` on Windows). The store apps (`mobile/`) need more:
+JDK 21, the Android SDK and Xcode (macOS only); see [`mobile/README.md`](mobile/README.md).
+A cloud agent brings its own machine and usually has these already.
 
 ### Giving the agent GitHub access to open pull requests
 
