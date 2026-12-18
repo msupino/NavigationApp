@@ -11,7 +11,7 @@ build step; pinned Leaflet plugins are listed in `docs/index.html`. This reposit
 carries the static web app source only.
 
 - **Live (production):** https://navaid.supino.org/
-- **Live (staging):** https://navaid.supino.org/staging/
+- **Live (staging):** https://navaid-pr.supino.org/staging/
 - **Hosting:** production (main) is also published to **Cloudflare Pages**, on main deploys only
   (job `deploy-cloudflare` in `deploy.yml`, project `vars.CLOUDFLARE_PAGES_PROJECT`,
   secret `CLOUDFLARE_API_TOKEN`, `vars.CLOUDFLARE_ACCOUNT_ID`; skipped until those exist).
@@ -19,7 +19,7 @@ carries the static web app source only.
   the Free plan allows 500 Pages builds/deploys a month, and publishing every dev push as
   well came to ~360. Until DNS moves, GitHub Pages is what `navaid.supino.org` points at.
 - **Pull-request previews:** every open same-repository PR is published at
-  `<PREVIEW_ORIGIN>/pr/<n>/` (today `https://navaid.supino.org/pr/<n>/`), linked from a bot
+  `<PREVIEW_ORIGIN>/pr/<n>/` (today `https://navaid-pr.supino.org/pr/<n>/`), linked from a bot
   comment and a `View deployment` record. Fork PRs are never published.
   **Trust model — read before opening one:** a preview is unreviewed branch code
   on the PRODUCTION origin. It is given its own `localStorage`/`sessionStorage`

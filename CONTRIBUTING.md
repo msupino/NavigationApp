@@ -21,7 +21,7 @@ it correctly.
 ## Changing the code
 
 1. **Branch from `dev`**, never from `main`, and never push to `main` or `dev` directly.
-   `main` is production; `dev` deploys to https://navaid.supino.org/staging/.
+   `main` is production; `dev` deploys to staging at https://navaid-pr.supino.org/staging/.
 2. **Run it locally:** `python3 -m http.server -d docs 8000`, then open
    http://127.0.0.1:8000/.
 3. **Add a test** for every fix or feature (`tests/*.spec.js`, Playwright), and check
@@ -35,7 +35,10 @@ it correctly.
 4. **Open a draft pull request against `dev`.** In it, say what changed and why, what the
    tests show, and end with a `## Delivery` section: is the web deploy enough, or does it
    need a new store build?
-5. A maintainer reviews it and marks it ready. It then merges when CI passes, and reaches
+5. **Try it in the preview.** Every pull request gets its own copy of the app at
+   `https://navaid-pr.supino.org/pr/<number>/`, linked from a bot comment on the PR and
+   rebuilt on every push. It keeps its own saved data, apart from the live app.
+6. A maintainer reviews it and marks it ready. It then merges when CI passes, and reaches
    production with the next promotion from `dev` to `main`.
 
 ## House rules (the short list)

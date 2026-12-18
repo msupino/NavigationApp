@@ -29,13 +29,18 @@ NavAid is a static web app deployed via GitHub Pages from a workflow.
 ## Branches
 
 - `main` — production (https://navaid.supino.org/).
-- `dev` — staging (https://navaid.supino.org/staging/).
-- Pull requests are assembled and tested as local CI artifacts only. Unreviewed
-  PR JavaScript is never published under the production origin.
+- `dev` — staging (https://navaid-pr.supino.org/staging/).
+- **Every open same-repository PR gets a live preview** at
+  `https://navaid-pr.supino.org/pr/<n>/` (the host is `vars.PREVIEW_ORIGIN`), linked from a
+  "Preview deployed" bot comment and rebuilt on every push. Previews and staging share that
+  host, never the production origin; a preview keeps its own storage namespace
+  (`.github/preview/pr-store.js`). Fork PRs are never published. Read the trust note in
+  `.ai/navaid-dev.md` before opening one: it runs unreviewed branch code.
 
 Each push to `main` or `dev` re-runs the workflow, which checks out
 both branches and assembles a single Pages site:
-`main/docs/` → root, `dev/docs/` → `/staging/`.
+`main/docs/` → production, `dev/docs/` → `/staging/` and each open PR → `/pr/<n>/` on the
+preview host.
 
 ## Working rules for AI agents
 
@@ -227,5 +232,6 @@ clone of the wiki, both languages edited, a unique commit subject) in the same P
 ## Live + repo
 
 - App (production): https://navaid.supino.org/
-- App (staging):    https://navaid.supino.org/staging/
+- App (staging):    https://navaid-pr.supino.org/staging/
+- PR previews:      https://navaid-pr.supino.org/pr/<n>/
 - Repo: https://github.com/msupino/NavigationApp

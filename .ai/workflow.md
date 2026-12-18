@@ -77,8 +77,9 @@ PR body should include:
 - A `## Delivery` section: web/OTA enough, or which store build is needed.
 - Summary bullets.
 - Tests run.
-- PR verification is attached to Actions as a built artifact and exercised by
-  the artifact E2E job; it is not published as an executable web preview.
+- A link check of the PR's preview, `https://navaid-pr.supino.org/pr/<n>/`
+  (posted by the Deploy workflow's "Preview deployed" comment), when the change is
+  visible.
 
 ## Commit Safety
 
