@@ -2247,17 +2247,37 @@ function notamActive(n, now) {
 // (BHULA)") — those are the LSA chart's business and clutter a CVFR plan, which
 // is what "separate NOTAMs between CVFR and LSA" asked for.
 //
-// Deliberately ultralight-only. The helicopter signal in this feed is not
-// separable: most HEL mentions are general closures that merely name it ("AD CLSD
-// TO ALL FLT INCLUDING HEL"), so matching them would hide FIR-wide NOTAMs from
-// CVFR. Everything not explicitly ultralight stays on every chart.
-const NOTAM_ULTRALIGHT_RE = /ULTRALIGHT|POWERED PARA|PARAGLID|MICROLIGHT|HANG GLID/i;
-function notamChartTag(n) {
-  return NOTAM_ULTRALIGHT_RE.test((n && n.text) || '') ? 'lsa' : null;
+// A route closure belongs to the charts whose routes it names: "CVFR RTE CLSD" to CVFR,
+// "HEL RTE CLSD" to the helicopter chart, "CVFR AND HEL RTE CLSD" to both -- the same two
+// points can be a CVFR and a helicopter route, and closing one does not close the other
+// (asked: "why cvfr layer and route shows ultralight notams?", "and ultralight layer shows
+// ATC notams? why"). A bare HEL is not a signal: most HEL mentions are general closures that
+// merely name it ("AD CLSD TO ALL FLT, DUE DRILL. OPS OF HEL AVBL"), and those stay on every
+// chart, as does everything else not tagged. ULT?RA: the feed spells it "ULRALIGHT" too.
+const NOTAM_ULTRALIGHT_RE = /ULT?RA ?LIGHT|POWERED PARA|PARAGLID|MICROLIGHT|HANG GLID/i;
+const NOTAM_ROUTE_RE = /\b(?:RTE|ROUTE)S?\b/i;
+// Airways and instrument procedures (standard ICAO wording): the ATS chart's business, not a
+// VFR chart's (asked: "check ATC layer also, or ATS notams"). A navaid outage (VOR, DME,
+// NDB) is not on this list -- VFR pilots fly radials too, so it stays on every chart.
+const NOTAM_ATS_RE = /\bATS\s+(?:RTE|ROUTE)S?\b|\bAWY\b|\bAIRWAYS?\b|\bSID\b|\bSTAR\b|\bILS\b|\bLOC\b|\bGP\b|\bIAP\b|\b(?:INSTR|INSTRUMENT|RNP|RNAV)\s+APCH\b/i;
+// null = every chart; otherwise the data prefixes ('cvfr' / 'lsa' / 'heli' / 'ats') it is for.
+function notamCharts(n) {
+  const text = (n && n.text) || '';
+  // "CLSD TO ALL (DOM) FLT, EXC: ULTRALIGHT BUBBLE ..." closes it for everyone; naming the
+  // exception must not hide it from the other charts.
+  if (/\bALL\s+(?:DOM\s+)?FLT\b/i.test(text)) return null;
+  const out = [];
+  if (NOTAM_ATS_RE.test(text)) out.push('ats');
+  if (NOTAM_ULTRALIGHT_RE.test(text)) out.push('lsa');
+  if (NOTAM_ROUTE_RE.test(text)) {
+    if (/\bCVFR\b/i.test(text)) out.push('cvfr');
+    if (/\bHEL(?:ICOPTER)?\b/i.test(text)) out.push('heli');
+  }
+  return out.length ? out : null;
 }
 function notamOnChart(n, prefix) {
-  const tag = notamChartTag(n);
-  return tag === null || tag === prefix;
+  const charts = notamCharts(n);
+  return charts === null || charts.includes(prefix);
 }
 // opts.allCharts skips the chart filter, for callers that mean "the whole feed".
 function activeNotams(opts) {
