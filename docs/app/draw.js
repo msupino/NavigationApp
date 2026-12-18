@@ -7318,9 +7318,10 @@ function drawNotes() {
     // identification point takes the Display menu's. A black-and-white print fills solid.
     const ownAlpha = !n.rp && Number.isFinite(n.alpha) && !NavAid.printOverride ? n.alpha : null;
     octx.fillStyle = tintFill(color, ownAlpha != null ? ownAlpha : tune(n.rp ? 'rpNoteAlpha' : 'kiteNoteAlpha'));
-    // The note's frame can be switched off in its inspector; selected, it still shows the
-    // selection outline so the pilot sees what is picked.
-    const framed = !n.noFrame || selected;
+    // The note's frame can be switched off in its inspector. Off means off, selected too: the
+    // note stays selected while its panel is open, so a selection outline hid the change until
+    // the panel closed (asked: "frame checkbox has no affect until inspector is closed").
+    const framed = !n.noFrame;
     octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('noteStrokeWidthPx');
     octx.strokeStyle = selected ? tune('selectedColor') : tune('inkColor');
 
@@ -7364,6 +7365,28 @@ function drawNotes() {
     } else {
       octx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
       if (framed) octx.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h);
+    }
+    // Frame off and selected: a dashed ring in the selection colour, a gap outside the note's
+    // edge, marks which note is picked -- two notes with the same text stay distinguishable
+    // (asked: "can i still distinguish between two notes with the same text?").
+    if (!framed && selected) {
+      const g = tune('noteSelectionGapPx');
+      const dash = tune('noteSelectionDashPx');
+      octx.save();
+      octx.setLineDash([dash, dash]);
+      if (r.arrowHead) {
+        octx.scale((r.w + 2 * g) / r.w, (r.h + 2 * g) / r.h);
+        traceArrowBox(octx, r.w, r.h, r.arrowHead);
+        octx.restore(); octx.save(); octx.setLineDash([dash, dash]);
+        octx.stroke();
+      } else if (r.oval) {
+        octx.beginPath();
+        octx.ellipse(0, 0, r.w / 2 + g, r.h / 2 + g, 0, 0, Math.PI * 2);
+        octx.stroke();
+      } else {
+        octx.strokeRect(-r.w / 2 - g, -r.h / 2 - g, r.w + 2 * g, r.h + 2 * g);
+      }
+      octx.restore();
     }
 
     octx.font = `bold ${fontPx}px sans-serif`;
