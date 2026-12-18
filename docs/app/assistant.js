@@ -357,7 +357,7 @@
           templates: list.map(x => ({
             id: x.id, name: x.name,
             from: x.waypoints[0], to: x.waypoints[x.waypoints.length - 1],
-            waypoints: x.waypoints, defaultSpeedKt: Number(x.defaultSpeed) || 90,
+            waypoints: x.waypoints,
           })),
         };
       },
@@ -374,7 +374,8 @@
           list.find(x => (x.name || '').toLowerCase().includes(key));
         if (!tpl) return { error: 'no template matching "' + a.template + '"', available: list.map(x => x.name) };
         let route;
-        try { route = await routeFromTemplate(tpl, Number(tpl.defaultSpeed) || 90); }
+        // The pilot's own Default speed (Settings), as the chooser uses.
+        try { route = await routeFromTemplate(tpl, Math.round(tune('defaultLegSpeedKt'))); }
         catch (e) { return { error: 'unresolved waypoint in template: ' + ((e && e.message) || e) }; }
         // Template supplies its own legs (with charted altitudes) — set them
         // explicitly, then syncLegs() reconciles count. draw()→persist() records undo.

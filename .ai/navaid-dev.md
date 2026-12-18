@@ -498,7 +498,8 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   auto-focuses the chart leg without clicking the result. The modal can
   be resized down to a compact few-row view for filtered results.
 - **Route templates never carry altitudes.** `route-templates.json`
-  entries define only waypoints + `defaultSpeed`; leg altitudes are
+  entries define only waypoints (no speed: the chooser starts at the pilot's
+  Settings Default speed); leg altitudes are
   resolved from the active `<prefix>-route-graph.json` edges.
   Do not add `inboundAltitude` / `outboundAltitude` to a template — they
   must come from the route graph so a route stays consistent with
