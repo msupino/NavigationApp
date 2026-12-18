@@ -12,10 +12,12 @@ public struct NavState: Equatable {
         public var eteSec: Int?
         public var idx: Int?
         public var etaUtc: Int64?
+        public var brgTrue: Int?
 
-        public init(name: String, distNm: Double, brgMag: Int? = nil, eteSec: Int? = nil, idx: Int? = nil, etaUtc: Int64? = nil) {
+        public init(name: String, distNm: Double, brgMag: Int? = nil, eteSec: Int? = nil, idx: Int? = nil, etaUtc: Int64? = nil,
+                    brgTrue: Int? = nil) {
             self.name = name; self.distNm = distNm; self.brgMag = brgMag
-            self.eteSec = eteSec; self.idx = idx; self.etaUtc = etaUtc
+            self.eteSec = eteSec; self.idx = idx; self.etaUtc = etaUtc; self.brgTrue = brgTrue
         }
     }
 
@@ -35,14 +37,16 @@ public struct NavState: Equatable {
     public var altPlan: Int?        // the planned altitude for this leg
     public var legStartAt: Int64?   // when this leg began (the leg timer)
     public var offRoute: Bool       // the phone cannot tell which leg the aircraft is on
+    public var magVar: Double?      // the phone's magnetic variation (M = T + magVar; -5 = 5°E)
 
     public init(fix: Bool, t: Int64, lat: Double? = nil, lng: Double? = nil, trkTrue: Int? = nil,
                 trkMag: Int? = nil, gs: Int? = nil, alt: Int? = nil, next: Target? = nil,
                 dest: Target? = nil, count: Int? = nil, altPlan: Int? = nil, legStartAt: Int64? = nil,
-                offRoute: Bool = false) {
+                offRoute: Bool = false, magVar: Double? = nil) {
         self.fix = fix; self.t = t; self.lat = lat; self.lng = lng; self.trkTrue = trkTrue
         self.trkMag = trkMag; self.gs = gs; self.alt = alt; self.next = next; self.dest = dest
         self.count = count; self.altPlan = altPlan; self.legStartAt = legStartAt; self.offRoute = offRoute
+        self.magVar = magVar
     }
 
     public static let version = 1
@@ -79,7 +83,8 @@ public struct NavState: Equatable {
             next: target(o["next"]), dest: target(o["dest"]),
             count: int(o["count"]), altPlan: int(o["altPlan"]),
             legStartAt: long(o["legStartAt"]),
-            offRoute: (o["offRoute"] as? Bool) ?? false
+            offRoute: (o["offRoute"] as? Bool) ?? false,
+            magVar: dbl(o["magVar"])
         )
     }
 
@@ -100,7 +105,7 @@ public struct NavState: Equatable {
     static func target(_ v: Any?) -> Target? {
         guard let o = v as? [String: Any], let dist = dbl(o["distNm"]) else { return nil }
         return Target(name: (o["name"] as? String) ?? "", distNm: dist, brgMag: int(o["brgMag"]),
-                      eteSec: int(o["eteSec"]), idx: int(o["idx"]), etaUtc: long(o["etaUtc"]))
+                      eteSec: int(o["eteSec"]), idx: int(o["idx"]), etaUtc: long(o["etaUtc"]), brgTrue: int(o["brgTrue"]))
     }
 }
 
@@ -113,6 +118,24 @@ public enum Fmt {
     public static func heading(_ deg: Int?) -> String {
         guard let d = deg else { return "---" }
         return String(format: "%03d", d)
+    }
+
+    // The map's track, magnetic or true as the pilot picked, saying which ("083°M" / "088°T").
+    // The phone sends both; the watch's own GPS gives only true, made magnetic with the phone's
+    // last variation (M = T + magVar). Without one it stays true. canSwitch: a tap can switch.
+    // Asked: "On watch, it shows true north, pressing on the direction number should switch to
+    // magnetic north". A port of the Pixel Watch app's Fmt.track.
+    public static func track(_ trkTrue: Int?, mag trkMag: Int?, magVar: Double?, magnetic: Bool)
+        -> (text: String, canSwitch: Bool)? {
+        var mag = trkMag
+        if mag == nil, let t = trkTrue, let v = magVar {
+            mag = ((Int((Double(t) + v).rounded()) % 360) + 360) % 360
+        }
+        let both = mag != nil && trkTrue != nil
+        if magnetic, let m = mag { return (heading(m) + "°M", both) }
+        if let t = trkTrue { return (heading(t) + "°T", both) }
+        if let m = mag { return (heading(m) + "°M", both) }
+        return nil
     }
 
     // Tenths while close (the number that changes as you approach), whole miles further out.

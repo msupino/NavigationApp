@@ -38,6 +38,8 @@ public struct MapView: View {
     var onRange: (() -> Void)?
     var onZoomIn: (() -> Void)?
     var onToggleOrientation: (() -> Void)?
+    let magnetic: Bool
+    var onToggleMagnetic: (() -> Void)?
 
     @State private var lastDrag: CGSize = .zero
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -50,13 +52,15 @@ public struct MapView: View {
                 onTouch: @escaping () -> Void = {}, onPan: @escaping (LatLng) -> Void = { _ in },
                 onRecenter: @escaping () -> Void = {}, onCard: @escaping () -> Void = {},
                 onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil, onZoomIn: (() -> Void)? = nil,
-                onToggleOrientation: (() -> Void)? = nil) {
+                onToggleOrientation: (() -> Void)? = nil,
+                magnetic: Bool = true, onToggleMagnetic: (() -> Void)? = nil) {
         self.view = view; self.route = route; self.lastKnown = lastKnown; self.own = own; self.tiles = tiles
         self.tilesVersion = tilesVersion; self.rangeNm = rangeNm; self.pan = pan; self.northUp = northUp
         self.layer = layer ?? route?.layer ?? ChartLayer.defaultLayer
         self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale
         self.onTouch = onTouch; self.onPan = onPan; self.onRecenter = onRecenter; self.onCard = onCard
         self.onLayers = onLayers; self.onRange = onRange; self.onZoomIn = onZoomIn; self.onToggleOrientation = onToggleOrientation
+        self.magnetic = magnetic; self.onToggleMagnetic = onToggleMagnetic
     }
 
     private var live: NavState? {
@@ -125,7 +129,18 @@ public struct MapView: View {
     @ViewBuilder
     private func overlays(_ s: MapSubject, radius: Double) -> some View {
         VStack(spacing: 0) {
-            if let top = topText { plateText(top, size: 12).padding(.top, 6) }
+            if let top = topText {
+                // A tap switches magnetic / true, where both are known.
+                if trackCanSwitch, let flip = onToggleMagnetic {
+                    plateText(top, size: 12).padding(.top, 6)
+                        .frame(minWidth: 120, minHeight: 36, alignment: .top).contentShape(Rectangle())
+                        .onTapGesture { onTouch(); flip() }
+                        .accessibilityLabel(top).accessibilityHint(magnetic ? l.trackToTrue : l.trackToMagnetic)
+                        .accessibilityAddTraits(.isButton)
+                } else {
+                    plateText(top, size: 12).padding(.top, 6)
+                }
+            }
             Spacer()
             plateText(bottomText.0, size: 13, color: bottomText.1 ? WatchColors.warn : .white, weight: .semibold)
                 .onTapGesture(perform: onCard)
@@ -190,10 +205,18 @@ public struct MapView: View {
         MapProjection.rangeFor(rangeNm, layer: layer).map { Fmt.name(Fmt.distNm($0) + " " + l.nm) } ?? l.rangeAuto
     }
 
-    // Top: the track (and the time on this leg); the watch's own GPS gives a true track; browsing, nothing.
+    // Top: the track (and the time on this leg), magnetic or true and labelled; the watch's own
+    // GPS gives a true track, made magnetic with the phone's last variation; browsing, nothing.
+    private var trackLabel: (text: String, canSwitch: Bool)? {
+        let v = live?.magVar ?? lastKnown?.magVar
+        if let n = live { return Fmt.track(n.trkTrue, mag: n.trkMag, magVar: v, magnetic: magnetic) }
+        if let o = own { return Fmt.track(o.trkTrue, mag: nil, magVar: v, magnetic: magnetic) }
+        return nil
+    }
+    private var trackCanSwitch: Bool { trackLabel?.canSwitch == true }
     private var topText: String? {
-        guard let n = live else { return own.map { Fmt.name(Fmt.heading($0.trkTrue) + "°T") } }
-        var s = Fmt.name(Fmt.heading(n.trkMag) + "°")
+        guard let n = live else { return own.map { _ in Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°T")) } }
+        var s = Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°"))
         if let start = n.legStartAt { s += "   " + l.leg + " " + Fmt.ete(Int(max(0, (now - start) / 1000))) }
         return s
     }

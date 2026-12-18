@@ -81,6 +81,9 @@ internal fun MapPage(
     pan: Pair<Double, Double>? = null,
     northUp: Boolean = false,
     onToggleOrientation: (() -> Unit)? = null,
+    // The track at the top in magnetic (default, as the phone shows it) or true; a tap switches.
+    magnetic: Boolean = true,
+    onToggleMagnetic: (() -> Unit)? = null,
     onPan: (Pair<Double, Double>) -> Unit = {},
     onRecenter: () -> Unit = {},
     onCard: () -> Unit = {},
@@ -152,15 +155,33 @@ internal fun MapPage(
             drawMap(subject, route, live?.next?.idx ?: -1, tiles, inView, range, northUp)
         }
         // Top: the track (and the time on this leg), where it points -- or, browsing, nothing.
+        // Magnetic or true, labelled; a tap switches (asked: "pressing on the direction number
+        // should switch to magnetic north"). The watch's own GPS gives a true track: it is made
+        // magnetic with the phone's last variation, else this watch's own magnetic model.
+        val ctx = LocalContext.current
+        val magVar = live?.magVar ?: lastKnown?.magVar ?: own?.let { ownMagVar(it) }
+        val track = when {
+            live != null -> Fmt.track(live.trkTrue, live.trkMag, magVar, magnetic)
+            own != null -> Fmt.track(own.trkTrue, null, magVar, magnetic)
+            else -> null
+        }
         val top = when {
-            live != null -> Fmt.name(Fmt.heading(live.trkMag) + "°") +
+            live != null -> Fmt.name(track?.first ?: (Fmt.heading(null) + "°")) +
                 (live.legStartAt?.let { "   " + stringResource(R.string.leg) + " " + Fmt.ete(((view as View.Live).now - it).div(1000).toInt().coerceAtLeast(0)) } ?: "")
-            own != null -> Fmt.name(Fmt.heading(own.trkTrue) + "°T")
+            own != null -> Fmt.name(track?.first ?: (Fmt.heading(null) + "°T"))
             else -> null
         }
         top?.let {
-            Text(it, color = Color.White, fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).plate())
+            val canSwitch = track?.second == true && onToggleMagnetic != null
+            val switchDesc = ctx.getString(if (magnetic) R.string.track_to_true else R.string.track_to_magnetic)
+            Box(
+                Modifier.align(Alignment.TopCenter).size(width = 140.dp, height = 40.dp)
+                    .then(if (canSwitch) Modifier.clickable { poke(); onToggleMagnetic?.invoke() }
+                        .semantics { contentDescription = switchDesc } else Modifier),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Text(it, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp).plate())
+            }
         }
         // The range: the ring's distance ("Auto" = the next waypoint on the ring). A tap steps
         // 5 / 10 / 20 NM / Auto -- easier with gloves than the crown. Without a handler (or with
@@ -392,3 +413,12 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
     }
 }
 
+// This watch's own magnetic variation at a fix (M = T + magVar, so east declination is negative),
+// for a true track from its GPS when the phone has never sent one. null if the model is not
+// available: the track then stays true rather than showing a guessed magnetic figure.
+private fun ownMagVar(f: org.supino.navaid.wear.OwnFix): Double? = try {
+    -android.hardware.GeomagneticField(f.lat.toFloat(), f.lng.toFloat(),
+        ((f.alt ?: 0) / 3.28084).toFloat(), f.at).declination.toDouble()
+} catch (e: RuntimeException) {
+    null
+}
