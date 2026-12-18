@@ -4704,16 +4704,19 @@ function showInspector() {
       }));
       // Identification-point ovals are always leg-anchored ovals at a fixed
       // size, so the shape + size controls (which have no effect for them) are
-      // omitted; only the label + colour apply.
+      // omitted, and their colour is the Display menu's: only the label applies.
       if (!note.rp) {
         body.appendChild(selectRow(S.shape, note.shape || 'rect',
           [['rect', S.shapeRect], ['oval', S.shapeOval], ['arrow', S.shapeArrow]], v => {
             note.shape = v; draw();
           }));
       }
-      body.appendChild(colorRow(S.color, note.color || NOTE_DEFAULT_COLOR, v => {
-        note.color = v; draw();
-      }, NOTE_DEFAULT_COLOR));
+      // An identification point's colour is the Display menu's, for all of them (rpNoteFillColor).
+      if (!note.rp) {
+        body.appendChild(colorRow(S.color, note.color || NOTE_DEFAULT_COLOR, v => {
+          note.color = v; draw();
+        }, NOTE_DEFAULT_COLOR));
+      }
       // "vor1 and vor2, like a waypoint": VOR 1 is the point's own station (note.vorRef) for its
       // radial/DME arrow, with the arrow's switch; VOR 2 reads out as on any point.
       if (note.rp) {
@@ -4745,6 +4748,7 @@ function showInspector() {
             draw();
           }, 1));   // ↻ resets note size to 1 (100%)
       }
+      if (!note.rp) appendNoteLookRows(body, note);
     }
     const del = document.createElement('button');
     del.className = 'insp-btn insp-btn-danger';
@@ -5475,6 +5479,51 @@ function selectRow(label, value, options, onChange) {
   sel.onchange = () => onChange(sel.value);
   row.append(l, sel);
   return row;
+}
+// A note's own frame and opacity (asked: "in the note inspector, allow show/hide the מסגרת" and
+// "opacity in note inspector"). The frame is on unless switched off (note.noFrame). The opacity
+// follows Leg arrow opacity (kiteNoteAlpha) until the pilot moves it (note.alpha); ↻ returns
+// it to following.
+function appendNoteLookRows(body, note) {
+  const save = () => { if (typeof persist === 'function') persist(); draw(); };
+  const follow = () => Math.round(tune('kiteNoteAlpha') * 100);
+  const op = rangeRow(S.noteOpacity || 'Opacity',
+    Number.isFinite(note.alpha) ? Math.round(note.alpha * 100) : follow(), 0, 100, 5,
+    v => Math.round(v) + '%', v => { note.alpha = v / 100; save(); }, follow());
+  op.classList.add('note-opacity-row');
+  op.title = S.noteOpacityTitle || '';
+  const reset = op.querySelector('.slider-reset');
+  if (reset) {
+    reset.title = S.noteOpacityReset || reset.title;
+    reset.setAttribute('aria-label', reset.title);
+    reset.addEventListener('click', () => {
+      delete note.alpha;
+      const input = op.querySelector('input[type="range"]');
+      const val = op.querySelector('.slider-val');
+      input.value = String(follow());
+      if (val) val.textContent = follow() + '%';
+      save();
+    });
+  }
+  body.appendChild(op);
+  const row = document.createElement('div');
+  row.className = 'row note-frame-row';
+  const label = document.createElement('label');
+  label.className = 'insp-check';
+  label.title = S.noteFrameTitle || '';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'insp-note-frame-cb';
+  cb.checked = !note.noFrame;
+  cb.onchange = () => {
+    if (cb.checked) delete note.noFrame; else note.noFrame = 1;
+    save();
+  };
+  const span = document.createElement('span');
+  span.textContent = S.noteFrame || 'Frame';
+  label.append(cb, span);
+  row.appendChild(label);
+  body.appendChild(row);
 }
 function rangeRow(label, value, min, max, step, format, onChange, defaultValue) {
   const row = document.createElement('div');

@@ -7,30 +7,31 @@ A browser flight-route planner. Leaflet slippy map (live chart tiles from
 `https://navaid-tiles.supino.org`) with a canvas overlay that draws the route,
 free-text notes, and an
 optional VFR-reporting-point reference layer. Plain HTML / CSS / JS, no
-build step; pinned Leaflet plugins are listed in `docs/index.html`. This repository now
-carries the static web app source only.
+build step; pinned Leaflet plugins are listed in `docs/index.html`. The repository holds the
+web app (`docs/`) and the store apps built from it (`mobile/`: Android with its Wear OS watch
+app, iOS with its Apple Watch app).
 
 - **Live (production):** https://navaid.supino.org/
-- **Live (staging):** https://navaid.supino.org/staging/
-- **Hosting:** production (main) is also published to **Cloudflare Pages**, on main deploys only
-  (job `deploy-cloudflare` in `deploy.yml`, project `vars.CLOUDFLARE_PAGES_PROJECT`,
-  secret `CLOUDFLARE_API_TOKEN`, `vars.CLOUDFLARE_ACCOUNT_ID`; skipped until those exist).
-  Staging (dev) and the PR previews stay on **GitHub Pages** only, at `vars.PREVIEW_ORIGIN`:
-  the Free plan allows 500 Pages builds/deploys a month, and publishing every dev push as
-  well came to ~360. Until DNS moves, GitHub Pages is what `navaid.supino.org` points at.
+- **Live (staging):** https://navaid-pr.supino.org/staging/
+- **Hosting:** production (`main`) is a **Cloudflare Pages** site (job `deploy-cloudflare` in
+  `deploy.yml`, main only; project `vars.CLOUDFLARE_PAGES_PROJECT`, secret
+  `CLOUDFLARE_API_TOKEN`, `vars.CLOUDFLARE_ACCOUNT_ID`; see `cloudflare/README.md`).
+  **GitHub Pages** publishes the whole artifact at `vars.PREVIEW_ORIGIN`
+  (`https://navaid-pr.supino.org`): staging at `/staging/` and the PR previews at `/pr/<n>/`.
+  Cloudflare takes main only because the Free plan allows 500 Pages deploys a month, and
+  publishing every dev push as well came to ~360.
 - **Pull-request previews:** every open same-repository PR is published at
-  `<PREVIEW_ORIGIN>/pr/<n>/` (today `https://navaid.supino.org/pr/<n>/`), linked from a bot
+  `<PREVIEW_ORIGIN>/pr/<n>/` (today `https://navaid-pr.supino.org/pr/<n>/`), linked from a bot
   comment and a `View deployment` record. Fork PRs are never published.
-  **Trust model — read before opening one:** a preview is unreviewed branch code
-  on the PRODUCTION origin. It is given its own `localStorage`/`sessionStorage`
-  namespace (`.github/preview/pr-store.js`, taken only from the base branch) and
-  is refused a service worker, which keeps an ordinary preview from stepping on
-  live data or deleting the offline shell. That is **not** a security boundary:
-  a same-origin iframe reaches the real store, which
-  `tests/preview-store-isolation.spec.js` demonstrates on purpose. Treat opening
-  a preview as running that branch's code against your saved routes, settings and
-  BYOK/Drive credentials. The robust fix is a separate origin; hosting them here
-  is a deliberate, accepted trade.
+  **Trust model — read before opening one:** a preview is unreviewed branch code on the
+  preview host — the same origin as staging and the other previews, never the production
+  origin. It is given its own `localStorage`/`sessionStorage` namespace
+  (`.github/preview/pr-store.js`, taken only from the base branch) and is refused a service
+  worker, which keeps an ordinary preview from stepping on staging's data. That is
+  **not** a security boundary: a same-origin iframe reaches the real store, which
+  `tests/preview-store-isolation.spec.js` demonstrates on purpose. Treat opening a preview as
+  running that branch's code against whatever that browser keeps for the preview host
+  (staging routes, settings, Drive or BYOK credentials used there).
 - **Repo:** https://github.com/msupino/NavigationApp (fork of liorbenhorin/NavigationApp)
 
 ## AI Docs
@@ -57,12 +58,11 @@ checklists, also use the rest of the repo-tracked `.ai/` handbook:
 a `dev` → `main` pull request. **Every change must go through a feature
 branch and pull request — even one-line fixes.** Feature branches should
 always target `dev` as the PR base branch.
-**Every PR must be preceded by a GitHub issue** describing the bug or
-enhancement. Reference it in the PR body with `Fixes #N` or `Closes #N`.
+A GitHub issue is optional; when one exists, reference it in the PR body (`Fixes #N`).
 
-**Before creating a feature branch from `dev`:** update local `dev`
-first. Fetch `origin`, check out `dev`, and fast-forward it to
-`origin/dev` before creating or switching to the feature branch.
+**Before creating any new branch, update `dev` from `main`:** fetch `origin`, check out
+`dev`, fast-forward it to `origin/dev`, merge `origin/main` into it locally (never push
+`dev`), then branch. Commands: `.ai/workflow.md`, "Branching".
 Before each production promotion, automation uses the open `dev` → `main`
 PR's Update branch operation to bring the previous promotion merge commit
 back into `dev`; no separate sync PR is needed. If
@@ -90,11 +90,13 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   accidentally leave one stale.
 - `app/` — the app source. Plain scripts load in order and share one global
   scope (no build step, no modules):
-  `app/core.js` initializes migration, state, geo helpers, Leaflet, and the overlay canvas.
-  It is followed by `app/route-graph-shapes.js`, `app/terrain.js`, and `app/draw.js`.
-  Next are `app/interact.js`, `app/io.js`, and `app/alt-pair-directions.js`.
-  The final sequence is `app/gdrive.js`, `app/gps.js`, `app/ui.js`,
-  `app/editor.js`, `app/assistant.js`, and `app/offline-tiles.js`.
+  the loader at the end of `index.html` inserts them **in two phases**. The first (ending with
+  `app/world-offline.js`, the disclaimer and the phone layout `app/deck.js`) is what the first
+  chart needs: `app/core.js` (migration, state, geo helpers, Leaflet, the overlay canvas, the
+  English strings), `app/draw.js`, `app/interact.js`, `app/io.js`, `app/gdrive.js`, `app/gps.js`,
+  `app/ui.js` and the rest. The second phase loads the features a first view does not need
+  (traffic, Follow Me, NOTAM alerts, the tour, the OTA updater...). The loader's list is the
+  source of truth for the order (about 55 files).
   Order matters because later files use globals from earlier ones.
   Default English UI strings live in
   `app/core.js` (`window.S`): **sentence case** (first word + proper nouns /
@@ -105,9 +107,10 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
 - `i18n/` — locale string bundles.
 - `assets/` — icons and social preview images.
 - `manifest.json`, `sw.js` — PWA manifest + offline app-shell service worker.
-- `../mobile/` — Capacitor native iOS / Android remote-URL shell. It keeps its
-  own tooling, uses the small `mobile/shell` webDir, and opens
-  `https://navaid.supino.org`; it must not introduce a build step for Pages.
+- `../mobile/` — the Capacitor store apps. Store builds embed this folder
+  (`mobile/scripts/bundle-web.mjs --embed`); the committed config is the remote
+  development shell that opens `https://navaid.supino.org`. It keeps its own tooling and
+  must not introduce a build step for Pages. See *Native mobile packaging*.
 - `data/<prefix>-route-graph.json` — the CVFR, LSA and Helicopters route graphs.
   Each graph owns canonical `nodes`, directional `edges`, and `commMeta`; the
   waypoint, altitude-pair and communication-change UI layers are projections.
@@ -205,21 +208,12 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
 - **Interaction (touch):** single-finger touchstart / touchmove / touchend
   on `mapEl` mirror the mouse path. Multi-finger or empty-space falls
   through to Leaflet for pan / pinch-zoom.
-- **Toolbar:** on phones / narrow viewports (`max-width: 680px`) the
-  toolbar is the original floating vertical column with a `⋯` drag handle
-  (`#toolbar-handle`) and hamburger collapse control. Position is persisted
-  at `navaid.toolbarPos.<lang>`, re-clamped on `window resize`; collapsed state is
-  persisted at `navaid.toolbarCollapsed`. By default, the undragged toolbar stays
-  left-anchored in English and right-anchored in Hebrew while collapsing or expanding.
-  Switching from the desktop menubar clears its inline desktop geometry before restoring
-  the separate mobile position or default. A queued restore is ignored if its requesting
-  responsive mode is inactive when its animation-frame callback runs.
-  On desktop
-  (`min-width: 681px`)
-  those same `.tb-section` groups render as a fixed top menubar with
-  Windows-like dropdown panels. Desktop ignores saved mobile drag/collapse
-  state, offsets the map/overlay below the menu strip, and closes dropdowns
-  on outside click or Escape.
+- **Toolbar:** on phones, tablets and touch screens (`(max-width: 680px), (pointer: coarse)`,
+  `app/deck.js`) the app uses the **deck**: a bottom bar (Map, Menu, Plan, Record, Location)
+  whose **Menu** opens a sheet that hosts the same `.tb-section` groups (`#toolbar.deck-hosted`
+  inside `.deck-sheet`), with 44 px targets. On desktop (`min-width: 681px`, fine pointer) the
+  sections render as a fixed top menubar with Windows-like dropdown panels; it offsets the
+  map/overlay below the menu strip and closes dropdowns on outside click or Escape.
 - **geo():** great-circle distance (NM) + bearing. Magnetic = true +
   `magVar` (signed offset; Israel ≈ −5, equiv. 5°E variation).
 
@@ -391,7 +385,8 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   toggling back on restores the same editable callouts. These fields are saved in the
   existing `navaid.route` note payload (`cc`, `freqName`, `freq`, optional
   `freqAuto`), not in a separate storage key. Deleted callouts are tracked
-  in `navaid.route.suppressedCC` (an array of canonical waypoint names);
+  in the route's `commChangeSuppressions` (an array of canonical waypoint names, saved and
+  validated with the route);
   the auto-seed pass skips suppressed names. "Add frequency change" in the
   waypoint inspector clears the suppression and re-creates the callout for
   known comm-change points; for other named route waypoints it creates a
@@ -749,10 +744,6 @@ as a machine-readable registry.
   decides what you see, this decides what the plan is computed from.
 - `navaid.lang` — `'en'` / `'he'`; bootstrap script in `index.html`
   reads this before the app loads.
-- `navaid.toolbarPos.<lang>` and `navaid.toolbarPosDesktop.<lang>` — `{x, y}`
-  for the floating mobile toolbar and desktop menubar.
-- `navaid.toolbarCollapsed` — `'0'` / `'1'` for the collapsed floating
-  mobile toolbar. Desktop menubar view ignores this value.
 - `navaid.sec.<sectionId>` — `'0'` / `'1'` per accordion section
   (`build`, `view`, `display`, `charts`, `export`, `print`, `sim`, etc.).
 - `navaid.inspPos.<lang>`, `navaid.clockPos.<lang>`,
@@ -1204,13 +1195,14 @@ downloadable `route.json`.
   checks out **both** branches, and assembles one Pages site:
   - `main/docs/` → `/`
   - `dev/docs/`  → `/staging/`
-  - on PRs, the current head is also assembled under `/pr/NNN/` inside the
-    artifact for localhost E2E only; the deploy job is skipped.
-  - `actions/deploy-pages@v4` publishes the artifact (with previews) to GitHub Pages.
+  - every open same-repository PR → `/pr/NNN/` (rebuilt on each deploy and on the PR's own
+    pushes; forks never).
+  - `actions/deploy-pages@v4` publishes the whole artifact to GitHub Pages, the preview host
+    (`vars.PREVIEW_ORIGIN`, `https://navaid-pr.supino.org`).
   - `deploy-cloudflare` publishes the same artifact minus `/pr/` and `/staging/` to Cloudflare
-    Pages on main deploys only, adding `_headers` (no-cache for `sw.js` and the OTA manifest)
+    Pages — production, `navaid.supino.org` — on main deploys only, adding `_headers` (no-cache for `sw.js` and the OTA manifest)
     and a `404.html` so missing files are real 404s (Pages otherwise serves index.html).
-- **Staging deploy** follows an issue + feature-branch PR into `dev`; the merge
+- **Staging deploy** follows a feature-branch PR into `dev`; the merge
   push publishes staging. Direct protected-branch pushes are exceptional and
   require explicit maintainer authorization.
 - **Production deploy** = merge a `dev` → `main` pull request (`main` is
@@ -1247,16 +1239,15 @@ downloadable `route.json`.
   `docs/app/core.js`, so the toolbar identifies the exact deployed commit.
   Do not manually increase the source version number; the regex is
   idempotent (matches both `'x.y'` and `'x.y-anything'`).
-- PRs have no executable public preview. Use CI's built artifact and local
-  Playwright/browser verification.
+- Every open same-repository PR has a preview at `https://navaid-pr.supino.org/pr/<n>/`,
+  linked from the Deploy workflow's "Preview deployed" comment (read the trust note above).
 - Watch run status: `gh run list --workflow=deploy.yml --limit 5`.
 - **GitHub issues**: a review agent files bugs as GitHub issues on this
   repo. Check open issues at the start of a session:
   `gh issue list --repo msupino/NavigationApp --state open`
   Fix them on `dev` the same way as any other bug — one commit per issue,
   close with `Fixes #N` in the commit message.
-- **Every PR must have a corresponding issue.** Open the issue first, then
-  create the PR referencing it. This ensures every change is traceable.
+- An issue is optional; a PR that fixes one says `Fixes #N`.
 
 ## CI / Deploy gotchas
 
@@ -1275,7 +1266,7 @@ downloadable `route.json`.
   the push event sometimes fails to fire `Deploy` or `CI`. If no run
   appears within ~30 s of a push (`gh run list --limit 5`), dispatch
   manually with the commands above.
-- Land ordinary changes through an issue and feature-branch PR to `dev`.
+- Land ordinary changes through a feature-branch PR to `dev`.
   Admin bypass is not routine recovery and requires explicit authorization.
 - Deploy uses `concurrency: { group: pages, cancel-in-progress: false }`
   so a fast burst of pushes queues runs instead of cancelling them; do
@@ -1390,10 +1381,11 @@ downloadable `route.json`.
   `appId: org.supino.navaid`, `appName: NavAid`, `webDir: shell`, and
   `server.url: https://navaid.supino.org`. Its iOS app-bound navigation option
   allows Capacitor bridge injection on that production domain.
-- iOS supports foreground **Show location** and GPS track recording through the
-  web `navigator.geolocation` path while the app is in use. `Info.plist` declares
-  the required when-in-use location purpose. Background or lock-screen tracking
-  remains unsupported without a compatible plugin and background entitlement.
+- iOS **Show location** and GPS track recording use the app's own BackgroundGeolocation
+  plugin (CoreLocation, in `AppDelegate.swift`). Started in the foreground, it keeps running
+  with the screen locked (`UIBackgroundModes: location`). `Info.plist` carries the when-in-use
+  purpose and the Always purpose that App Store Connect requires for the background-runner
+  plugin; NavAid asks only for when-in-use.
 - The iOS delegate disables the idle timer while NavAid is active and restores
   it when the app resigns active. This supports iPadOS versions that predate the
   Web Screen Wake Lock API without enabling background GPS execution.
@@ -1401,8 +1393,10 @@ downloadable `route.json`.
   only the Playwright/static-check tooling for the web app.
 - `mobile/scripts/validate-capacitor.mjs` and
   `tests/capacitor-mobile.spec.js` guard the wrapper configuration in CI.
-- The remote shell updates with web deploys. The embedded builds do not: they update over the
-  air (see *Embedded Android APK*); native-only changes still require rebuilding the app.
+- The remote shell updates with web deploys. The embedded **Android** app updates its web app
+  over the air (see *Embedded Android APK*). The **iOS** app has no over-the-air updater (App
+  Review 2.5.2): it gets web changes only with a new App Store build. Native changes need a
+  new build on both.
 - The native Simulator panel has a **Find X-Plane** action. Android joins
   X-Plane's `239.255.1.1:49707` UDP multicast group, validates the `BECN\0`
   packet, and verifies simulator coordinates from the sender on fixed bridge
@@ -1439,10 +1433,19 @@ builds the embedded Android app; `./gradlew assembleRelease` in `mobile/android`
   `@capgo/capacitor-updater` on the next launch; the App version row in the menu shows the
   build and offers **Download now**, on mobile data too, with a progress bar. The updater's
   `resetWhenUpdate` drops a downloaded bundle when the APK's versionCode changes.
-- **Versions.** `validate-capacitor.mjs` requires `versionName` "1.N" with N == `versionCode`
-  (1.21 / 21). Bump both for a new APK; a rebuild at the same version is allowed.
-- **Releases.** The APK is published as a GitHub release (users install and update with
-  Obtainium; see the root README). Keep only the latest release; keep the tags.
+- **Versions.** The Release workflow (`.github/workflows/release.yml`) sets the store
+  versions: `versionCode` = Play's highest + 1 (or typed in), `versionName` "1.<code>", and
+  the iOS build follows it (1.43 / build 43.x). The numbers in `build.gradle` are only the
+  local build's; `validate-capacitor.mjs` still requires them to agree ("1.N" with N ==
+  `versionCode`).
+- **Releases.** Store-only: one Release run uploads the phone and Wear OS apps to Google Play
+  and the iOS and Apple Watch apps to TestFlight, together, as **drafts**. There are no
+  public APKs (GitHub releases were removed); a test build goes in a private draft release.
+- **R8.** The release build is minified. Anything native code or reflection finds by name
+  needs a keep rule in `mobile/android/app/proguard-rules.pro` (the background-runner's JS
+  engine crashed the store app at every start without one). The *Android release launch*
+  check (`.github/workflows/android-launch.yml`) opens the minified release on an emulator for
+  every PR that touches the Android app or its plugins.
 - `window.__navaidEmbedded` is true. `confirm()`/`alert()`/`prompt()` do show here (Capacitor's
   native dialogs) but with English-only buttons and no theme -- use `appConfirm` / `askText` /
   `showCopyText` / toasts (ui-patterns.md, Dialogs).
@@ -1458,8 +1461,9 @@ CDN URLs only in generated `mobile/www/index.html`. Pages retains its source URL
 loading modules. `app/native-tiles.js` loads before `core.js`; normal web pages use the
 existing Leaflet and Cache Storage paths.
 
-`npm --prefix mobile run embed` configures and syncs **iOS only**. Use that embedded binary
-for both the App Store and its TestFlight candidate. `npm run remote` restores the remote
+`npm --prefix mobile run embed` configures and syncs both platforms (the Release workflow's iOS
+job does the same on macOS). Use that embedded binary for both the App Store and its TestFlight
+candidate. `npm run remote` restores the remote
 development shell. Both modes retain app-bound bridge injection; the plist includes the
 production host and `localhost`. Simulator discovery trusts only the production root or
 `capacitor://localhost/` and `/index.html`; staging, preview, and other origins are denied.
@@ -1486,17 +1490,15 @@ checks native file persistence across reloads, offline rendering, failed writes,
 and the generated bundle with external requests blocked. Physical device, signed archive,
 and App Store Connect checks remain in `mobile/appstore/README.md`.
 
-The embedded iOS build fetches web updates (`docs/app/ota.js`; see
-`mobile/appstore/README.md` for publishing one). It stores `navaid.otaInstalling` — the id of
-the bundle this launch tried to install — as a device-local marker, excluded from settings
-sync: it is about one device's install attempt, not a preference, and syncing it would stop
-another device ever trying that bundle. One attempt per bundle, cleared once a bundle proves
-it comes up, so a bundle that cannot be applied is not a reload loop on the launch screen.
-The pending bundle is applied through the plugin's `reload()` — the pending-aware path, which
-also clears the pointer — never `set()` + `reload()`, which leaves the pointer behind and
+The embedded iOS build has **no** over-the-air updater: `@capgo/capacitor-updater` is left out
+of the iOS project (App Review 2.5.2), and `validate-capacitor.mjs` fails the build if it comes
+back. `docs/app/ota.js` (Android) keeps the device-local `navaid.otaInstalling` marker —
+excluded from settings sync, since it is about one device's install attempt — so a bundle that
+cannot be applied is not a reload loop on the launch screen. The pending bundle is applied
+through the plugin's `reload()` (the pending-aware path), never `set()` + `reload()`, which
 reinstalls the same bundle on every launch.
 
-The safety notice opens on EVERY launch, the way airmap-israel does: a pilot starting the
+The safety notice opens on EVERY launch: a pilot starting the
 app is about to fly, and "you agreed to this in March" is not what a notice about not
 navigating by it is for. Nothing is stored -- no acknowledgement, no wording version, no
 per-language bookkeeping -- so a reload is a launch: a refresh, a language switch

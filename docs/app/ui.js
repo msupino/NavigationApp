@@ -1732,12 +1732,76 @@ function maybeBlinkPilotOnBoot() {
   b.classList.remove('edit-col-blink'); void b.offsetWidth; // restart if already present
   b.classList.add('edit-col-blink');
   b.addEventListener('animationend', () => b.classList.remove('edit-col-blink'), { once: true });
+  showPilotNudge(b);
 }
+// The blink alone was missed (asked: "not visible enough, add some arrow that points to it on
+// boot"): a callout beside the button, its arrow at the button, on whichever side has the room
+// (the column moves to the other edge in Hebrew). A tap on it opens Pilot. It goes on any other
+// tap, a resize, or after pilotNudgeMs (gist; 0 = never shown).
+function closePilotNudge() {
+  const n = document.getElementById('pilot-nudge');
+  if (n) n.remove();
+  document.removeEventListener('pointerdown', pilotNudgeOutside, true);
+  window.removeEventListener('resize', closePilotNudge);
+  clearTimeout(closePilotNudge._t);
+}
+function pilotNudgeOutside(e) {
+  const n = document.getElementById('pilot-nudge');
+  if (n && !n.contains(e.target)) closePilotNudge();
+}
+function showPilotNudge(btn) {
+  if (window.__navaidNoPilotNudge) return;                 // the test suite (tests/_setup.js)
+  const ms = typeof tune === 'function' ? Number(tune('pilotNudgeMs')) : 5000;
+  if (!(ms > 0)) return;
+  closePilotNudge();
+  const r = btn.getBoundingClientRect();
+  if (!r.width || !r.height) return;                       // the column is hidden: nothing to point at
+  const toRight = r.left + r.width / 2 < window.innerWidth / 2;
+  const n = document.createElement('button');
+  n.type = 'button';
+  n.id = 'pilot-nudge';
+  // The arrow goes on the side facing the button. A flex row starts at the right in Hebrew, so
+  // which end that is depends on the writing direction as well as the side.
+  const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+  n.className = 'pilot-nudge ' + (toRight ? 'pilot-nudge-right' : 'pilot-nudge-left')
+    + (toRight === rtl ? ' pilot-nudge-rev' : '');
+  const arrow = document.createElement('span');
+  arrow.className = 'pilot-nudge-arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  text.className = 'pilot-nudge-text';
+  text.textContent = S.pilotNudge || 'Add your pilot details';
+  n.append(arrow, text);
+  n.addEventListener('click', () => {
+    closePilotNudge();
+    if (typeof window.openPilotSettings === 'function') window.openPilotSettings();
+  });
+  document.body.appendChild(n);
+  const gap = 10;
+  n.style.top = Math.round(r.top + r.height / 2 - n.offsetHeight / 2) + 'px';
+  if (toRight) n.style.left = Math.round(r.right + gap) + 'px';
+  else n.style.left = Math.round(r.left - gap - n.offsetWidth) + 'px';
+  document.addEventListener('pointerdown', pilotNudgeOutside, true);
+  window.addEventListener('resize', closePilotNudge);
+  closePilotNudge._t = setTimeout(closePilotNudge, ms);
+}
+window.closePilotNudge = closePilotNudge;
 // Wait for the safety notice (EULA) to be gone before nudging: it is a modal over the map, and a
 // button blinking behind it is both invisible and wrong. NavAid.disclaimerDone is true once the
 // notice is accepted, or at once when it is not shown this launch (same gate the tour/hint use).
+// And after the first-launch tour, if there is one (asked: "it should show up only after
+// tutorial.. if shown"): tour.js sets NavAid.tourPending before it starts and sends
+// navaid-tour-done when it closes.
 function blinkPilotWhenReady() {
-  const go = () => setTimeout(maybeBlinkPilotOnBoot, 300);
+  const afterTour = () => {
+    const N = window.NavAid || {};
+    if (N.tourPending || (N.tour && typeof N.tour.active === 'function' && N.tour.active())) {
+      window.addEventListener('navaid-tour-done', () => setTimeout(maybeBlinkPilotOnBoot, 300), { once: true });
+      return;
+    }
+    maybeBlinkPilotOnBoot();
+  };
+  const go = () => setTimeout(afterTour, 300);
   if (window.NavAid && window.NavAid.disclaimerDone) { go(); return; }
   window.addEventListener('navaid-disclaimer-done', go, { once: true });
 }
@@ -12528,6 +12592,74 @@ if (KITEALPHA_EL) {
   };
 }
 
+// The identification points' opacity, apart from the leg arrows' (asked: "seperate nav arrow
+// opacity and identification point opacity"): the same slider, its own key and tune value.
+const RPALPHA_KEY = 'navaid.rpAlpha';
+let gistRpAlpha = tune('rpNoteAlpha');
+const RPALPHA_EL = document.getElementById('rp-alpha');
+function syncRpAlphaSlider(fromGist) {
+  if (!RPALPHA_EL) return;
+  if (fromGist) {
+    gistRpAlpha = tune('rpNoteAlpha');
+    let stored = null;
+    try { stored = lsGet(RPALPHA_KEY); } catch (e) { /* */ }
+    if (stored !== null) return;
+  }
+  RPALPHA_EL.value = String(Math.round(tune('rpNoteAlpha') * 100));
+  updateSliderVal(RPALPHA_EL, RPALPHA_EL.value + '%');
+}
+if (RPALPHA_EL) {
+  RPALPHA_EL.min = '0'; RPALPHA_EL.max = '100'; RPALPHA_EL.step = '5';
+  registerTuneOverride(RPALPHA_KEY, ['rpNoteAlpha'], v => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  });
+  syncRpAlphaSlider();
+  RPALPHA_EL.oninput = e => {
+    setTune('rpNoteAlpha', parseFloat(e.target.value) / 100);
+    updateSliderVal(e.target, e.target.value + '%');
+    try { localStorage.setItem(RPALPHA_KEY, String(tune('rpNoteAlpha'))); }
+    catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
+
+// A swipe up or down that starts on a slider scrolls; it never changes the slider (asked: "When
+// scrolling in mobile, a slider moves with finger on a roll up down"). CSS gives vertical pans to
+// the page (touch-action: pan-y), but a browser may already have moved the thumb to where the
+// finger landed. Once the finger has gone mostly up or down, the slider is put back to the value
+// it had when the touch began, and its own handlers hear about it like any other change.
+(function sliderScrollGuard() {
+  const DECIDE_PX = 8;
+  let t = null;
+  const restore = () => {
+    if (!t || !t.vertical || t.el.value === t.v) return;
+    t.el.value = t.v;
+    t.el.dispatchEvent(new Event('input', { bubbles: true }));
+    t.el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  document.addEventListener('touchstart', e => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'range' || e.touches.length !== 1) { t = null; return; }
+    const p = e.touches[0];
+    t = { el, x: p.clientX, y: p.clientY, v: el.value, decided: false, vertical: false };
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!t || !e.touches.length) return;
+    const p = e.touches[0];
+    if (!t.decided) {
+      const dx = p.clientX - t.x, dy = p.clientY - t.y;
+      if (Math.hypot(dx, dy) < DECIDE_PX) return;
+      t.decided = true;
+      t.vertical = Math.abs(dy) > Math.abs(dx);
+    }
+    restore();
+  }, { capture: true, passive: true });
+  const end = () => { restore(); t = null; };
+  document.addEventListener('touchend', end, { capture: true, passive: true });
+  document.addEventListener('touchcancel', end, { capture: true, passive: true });
+})();
+
 // Colour pickers for the two fills a pilot actually tweaks: waypoint labels and the leg
 // arrows. Both write the tune key the drawing code reads, so screen, PNG export and print
 // stay one value -- and both remember the gist/shipped colour so their reset returns to it
@@ -12573,6 +12705,7 @@ wireColorPicker('leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor'], 'na
 wireColorPicker('return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor'], 'navaid.returnArrowColor');
 wireColorPicker('minute-to-color', ['minuteMarkerToColor'], 'navaid.minuteToColor');
 wireColorPicker('minute-from-color', ['minuteMarkerFromColor'], 'navaid.minuteFromColor');
+wireColorPicker('rp-color', ['rpNoteFillColor'], 'navaid.rpColor');
 // The way-back colours act only while the return path shows: dimmed otherwise, saying so
 // (dim, never hide -- the pilot still finds them where they belong).
 function refreshReturnColorRows() {
@@ -12833,6 +12966,22 @@ if (KITEALPHA_EL) {
     draw();
   };
   KITEALPHA_EL.parentElement.appendChild(btn);
+}
+if (RPALPHA_EL) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'slider-reset';
+  btn.textContent = '↻';
+  btn.title = S.resetToDefault || 'Reset to default';
+  btn.setAttribute('aria-label', btn.title);
+  btn.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    try { localStorage.removeItem(RPALPHA_KEY); } catch (err) { /* */ }
+    setTune('rpNoteAlpha', gistRpAlpha);
+    syncRpAlphaSlider();
+    draw();
+  };
+  RPALPHA_EL.parentElement.appendChild(btn);
 }
 ['yellow-alpha', 'map-opacity', 'wp-size', 'vor-text-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
  'mag-zoom', 'windfield-alt']
@@ -14715,6 +14864,7 @@ if (typeof loadRemoteConfig === "function") {
     // on top of it, then let the controls re-read.
     if (typeof reapplyStoredTuneOverrides === 'function') reapplyStoredTuneOverrides();
     if (typeof syncKiteAlphaSlider === 'function') syncKiteAlphaSlider(true);
+    if (typeof syncRpAlphaSlider === 'function') syncRpAlphaSlider(true);
     // Show whatever is in force now — the gist's value, or the pilot's saved one
     // that reapplyStoredTuneOverrides() just put back on top of it.
     if (typeof syncDefaultSpeedInput === 'function') syncDefaultSpeedInput();
@@ -14728,7 +14878,8 @@ if (typeof loadRemoteConfig === "function") {
     for (const [id, keys] of [['waypoint-color', ['waypointFillColor']],
       ['leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor']],
       ['return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor']],
-      ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']]]) {
+      ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']],
+      ['rp-color', ['rpNoteFillColor']]]) {
       const el = document.getElementById(id);
       if (el) el.value = tune(keys[0]);
     }

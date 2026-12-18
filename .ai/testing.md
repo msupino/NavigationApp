@@ -24,7 +24,7 @@ python3 -m http.server -d docs 8000 --bind 127.0.0.1
 ```
 
 **On a new feature, run only that feature's own tests locally.** CI runs the whole
-suite on every push, sharded across four runners, and finds regressions faster
+suite on every push, sharded across six runners, and finds regressions faster
 than a laptop can — so a local full run mostly buys a twenty-minute wait for an
 answer GitHub is already computing. Write the new spec, prove it fails without
 the change and passes with it, push, and read CI for the rest.
