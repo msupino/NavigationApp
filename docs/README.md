@@ -4,7 +4,7 @@ Browser-based CVFR / Israel-area flight-route planner. Plain HTML +
 CSS + JavaScript on top of Leaflet, no build step.
 
 - **Live (production):** https://navaid.supino.org/
-- **Live (staging):** https://navaid.supino.org/staging/
+- **Live (staging):** https://navaid-pr.supino.org/staging/
 - **Wiki:** https://github.com/msupino/NavigationApp/wiki — full documentation / תיעוד מלא
 
 ## Run locally

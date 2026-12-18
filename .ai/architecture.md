@@ -1,27 +1,27 @@
 # Architecture Notes
 
 NavAid is a static Leaflet application with one canvas overlay. All app scripts
-share a browser global scope and are loaded in a fixed order from
-`docs/index.html`.
+share a browser global scope and are loaded in a fixed order by the loader at the
+end of `docs/index.html`.
 
 ## Ordered Scripts
 
-The order matters:
+The order matters, and the loader's list in `docs/index.html` is the source of truth (about 55
+files, in two phases). The first phase is what the first chart needs:
 
-1. `docs/app/core.js` - constants, global state, migrations, geometry helpers,
-   map/layer setup, default English strings.
-2. `docs/app/route-graph-shapes.js` - shared route-graph schema helpers.
-3. `docs/app/terrain.js` - terrain-grid and MSA helpers.
-4. `docs/app/draw.js` - canvas rendering, overlays, dataset lookups.
-5. `docs/app/interact.js` - hit testing, gestures, inspector, modals.
-6. `docs/app/io.js` - route save/load, flight plan, exports, chart modals.
-7. `docs/app/alt-pair-directions.js` - altitude-pair direction helpers.
-8. `docs/app/gdrive.js` - optional Google Drive route library integration.
-9. `docs/app/gps.js` - device GPS, simulator state and flight alerts.
-10. `docs/app/ui.js` - toolbar wiring, persistence toggles, boot.
-11. `docs/app/editor.js` - route-graph editing helpers.
-12. `docs/app/assistant.js` - optional AI assistant.
-13. `docs/app/offline-tiles.js` - automatic CVFR cache audit, repair, and compact status manager.
+- `docs/app/core.js` - constants, global state, migrations, geometry helpers, map/layer setup,
+  default English strings (after `native-tiles.js` and `wmm.js`).
+- `docs/app/draw.js` - canvas rendering, overlays, dataset lookups.
+- `docs/app/interact.js` - hit testing, gestures, inspector, modals.
+- `docs/app/io.js` - route save/load, flight plan, exports, chart modals.
+- `docs/app/gdrive.js` - Google Drive route library and settings sync.
+- `docs/app/gps.js` - device GPS, simulator state and flight alerts.
+- `docs/app/ui.js` - toolbar wiring, persistence toggles, boot.
+- `docs/app/deck.js` - the phone/tablet layout (bottom bar and Menu sheet).
+
+The second phase adds what a first view does not need: traffic, Follow Me, airfield weather,
+NOTAM tools, airways, the pilot profile, the editor, the assistant, offline tiles, the nav log,
+the watch bridge (`wear.js`), the tour, the ATC radio and the OTA updater (`ota.js`).
 
 Do not introduce modules, bundlers, transpilers, or new runtime dependencies
 without explicit approval.

@@ -7314,7 +7314,13 @@ function drawNotes() {
       continue;
     }
     // Notes share the leg arrows' opacity; an identification point has its own (rpNoteAlpha).
-    octx.fillStyle = tintFill(color, tune(n.rp ? 'rpNoteAlpha' : 'kiteNoteAlpha'));
+    // A note's own opacity (its inspector) if it has one; else the Leg arrow opacity. An
+    // identification point takes the Display menu's. A black-and-white print fills solid.
+    const ownAlpha = !n.rp && Number.isFinite(n.alpha) && !NavAid.printOverride ? n.alpha : null;
+    octx.fillStyle = tintFill(color, ownAlpha != null ? ownAlpha : tune(n.rp ? 'rpNoteAlpha' : 'kiteNoteAlpha'));
+    // The note's frame can be switched off in its inspector; selected, it still shows the
+    // selection outline so the pilot sees what is picked.
+    const framed = !n.noFrame || selected;
     octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('noteStrokeWidthPx');
     octx.strokeStyle = selected ? tune('selectedColor') : tune('inkColor');
 
@@ -7349,15 +7355,15 @@ function drawNotes() {
     if (r.arrowHead) {
       traceArrowBox(octx, r.w, r.h, r.arrowHead);
       octx.fill();
-      octx.stroke();
+      if (framed) octx.stroke();
     } else if (r.oval) {
       octx.beginPath();
       octx.ellipse(0, 0, r.w / 2, r.h / 2, 0, 0, Math.PI * 2);
       octx.fill();
-      octx.stroke();
+      if (framed) octx.stroke();
     } else {
       octx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
-      octx.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h);
+      if (framed) octx.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h);
     }
 
     octx.font = `bold ${fontPx}px sans-serif`;

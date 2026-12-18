@@ -3,13 +3,14 @@
 Browser-based CVFR / Israel-area flight-route planner. Plain HTML +
 CSS + JavaScript on top of Leaflet, no build step.
 
-The repository also includes a Capacitor native wrapper under `mobile/` for
-building iOS and Android apps from the same static `docs/` app.
+The repository also holds the store apps under `mobile/` (Capacitor), built from the same
+`docs/` app: Android with a Wear OS watch app, and iPhone/iPad with an Apple Watch app.
 
 ## Links
 
 - **Live (production):** https://navaid.supino.org/
-- **Live (staging):** https://navaid.supino.org/staging/
+- **Live (staging):** https://navaid-pr.supino.org/staging/
+- **PR previews:** https://navaid-pr.supino.org/pr/&lt;n&gt;/ (one per open pull request)
 - **iPhone / iPad (App Store):** https://apps.apple.com/app/id6824476911
 - **Android (Google Play):** https://play.google.com/store/apps/details?id=org.supino.navaid
 - **Repo:** https://github.com/msupino/NavigationApp
@@ -54,7 +55,8 @@ npm run open:ios      # or: npm run open:android
 ```
 
 The mobile workspace is intentionally separate from the root test package so
-GitHub Pages remains a plain static deployment.
+the web app remains a plain static deployment. Store releases (both platforms together, as
+drafts) go through the **Release** workflow; see `mobile/README.md`.
 
 ## Local MBTiles tile server (dev)
 
@@ -78,6 +80,7 @@ The script expects:
 
 ## Development docs
 
+- `CONTRIBUTING.md` — how to report a problem or contribute a change.
 - `AGENTS.md` — required rules for AI and automation agents.
 - `.ai/README.md` — AI handbook index for workflow, architecture, data,
   UI patterns, testing, and checklists.

@@ -11574,15 +11574,15 @@ body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
 
 /* A route waypoint's radial/DME arrow switch (interact.js appendVorFixSwitch): a full row of
    its own under VOR 1, with a touch-sized target. */
-.row.vor-fix-row { min-height: 32px; margin-top: 2px; }
-.row.vor-fix-row label.insp-check {
+.row:is(.vor-fix-row, .note-frame-row) { min-height: 32px; margin-top: 2px; }
+.row:is(.vor-fix-row, .note-frame-row) label.insp-check {
   display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer;
   color: inherit; white-space: normal;
 }
-.row.vor-fix-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
+.row:is(.vor-fix-row, .note-frame-row) input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
 .row.vor-fix-row label.navtoggle-disabled { opacity: 0.5; cursor: not-allowed; }
-body.deck-on .row.vor-fix-row, body.deck-on .row.vor-fix-row label.insp-check { min-height: 44px; }
-@media (pointer: coarse) { .row.vor-fix-row, .row.vor-fix-row label.insp-check { min-height: 44px; } }
+body.deck-on .row:is(.vor-fix-row, .note-frame-row), body.deck-on .row:is(.vor-fix-row, .note-frame-row) label.insp-check { min-height: 44px; }
+@media (pointer: coarse) { .row:is(.vor-fix-row, .note-frame-row), .row:is(.vor-fix-row, .note-frame-row) label.insp-check { min-height: 44px; } }
 
 /* Phone Menu sheet: an open section's rows never shrink to fit (a slider row is label + value on
    one line and the slider on the next; squeezed, the slider ran under its label). */
