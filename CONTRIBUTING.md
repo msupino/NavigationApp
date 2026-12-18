@@ -67,3 +67,58 @@ it correctly.
 Point it at [`AGENTS.md`](AGENTS.md); most agents read it on their own. It covers the
 branch rules, the review markers a pull request needs before it can merge, the release
 process and the project's UI rules.
+
+### Giving the agent GitHub access to open pull requests
+
+The agent needs to push a branch and open a pull request. Give it the least access that
+does that. Which way depends on who you are.
+
+**You don't have write access (most contributors): work from a fork.**
+
+1. Fork `msupino/NavigationApp` on GitHub.
+2. Sign the agent's terminal in as **you**: `gh auth login` (GitHub CLI, browser login).
+   Agents that run `git` and `gh` locally (Claude Code, Codex CLI, Cursor, ...) then act
+   with your account.
+   - Prefer a token? A **fine-grained** token can push to your fork but cannot open the
+     pull request on this repository (it only reaches repositories you own). Use a
+     **classic** token with only the `public_repo` scope, set it as `GH_TOKEN` in the
+     agent's environment, and give it a short expiry.
+3. The agent pushes its branch to your fork and opens the PR with
+   `gh pr create --repo msupino/NavigationApp --base dev --head <you>:<branch> --draft`.
+4. What to expect: on your **first** pull request, CI waits until a maintainer approves the
+   run. A fork PR gets **no preview** (previews are built only for branches in this
+   repository) and runs without the repository's secrets.
+
+**Cloud agents** (an agent that runs on the vendor's servers, e.g. Claude Code on the web or
+Codex): install the vendor's **GitHub App** on **your fork only** ("Only select
+repositories"), not on all your repositories. Then open the pull request to this
+repository from the fork as above.
+
+**You maintain the repository: your own agent.**
+
+- On your machine, `gh auth login` as yourself is enough.
+- For an unattended agent, make a **fine-grained token** limited to *Only select
+  repositories → msupino/NavigationApp*, with these repository permissions:
+
+  | Permission | Access | Why |
+  |---|---|---|
+  | Contents | Read and write | push branches |
+  | Pull requests | Read and write | open PRs, post the review markers |
+  | Actions | Read | read CI runs and logs |
+  | Commit statuses | Read | `gh pr checks` |
+  | Workflows | Read and write | **only** if the agent edits `.github/workflows/` |
+  | Metadata | Read | required, added automatically |
+
+  Store it as `GH_TOKEN` in the agent's environment or with `gh auth login --with-token`.
+  Set an expiry, and revoke it at *GitHub → Settings → Developer settings → Fine-grained
+  tokens* when you stop using it.
+- **This token can also merge.** Neither `dev` nor `main` requires an approving review,
+  only passing checks, so anything with write access can merge its own green PR. The
+  agent's rules forbid it (`AGENTS.md`); if you give write access to an agent or a second
+  account you don't fully control, also turn on *Require a pull request before merging →
+  Require approvals* for `dev` and `main`.
+- Adding an agent as a **collaborator** (a separate bot account with the Write role) gives
+  it previews and full CI like your own branches, with the same merge caveat.
+
+**Never** paste a token into a chat, a prompt, an issue or a commit. Put it in the
+environment or the `gh` credential store, and give it the shortest expiry that works.
