@@ -705,6 +705,14 @@ function validateRoute(d) {
       }
       // Written only as the literal 1, so anything else -- "false", 0, "" -- is a file
       // saying something the app cannot honestly interpret.
+      // Where the pilot dragged the AIP unit callout (draw.js sanitizeAipTail).
+      for (const k of ['aipTailDep', 'aipTailArr']) {
+        if (!Object.prototype.hasOwnProperty.call(l, k)) continue;
+        const t = l[k];
+        if (!t || typeof t !== 'object' || !Number.isFinite(t.dLat) || !Number.isFinite(t.dLng)) {
+          errs.push(p + '.' + k + ': expected {dLat, dLng} numbers');
+        }
+      }
       for (const k of ['hideKite', 'showKite', 'hideDrift', 'showDrift', 'speedAuto', 'retSpeedAuto']) {
         if (!Object.prototype.hasOwnProperty.call(l, k)) continue;
         if (l[k] !== 1) errs.push(p + '.' + k + ': expected 1, got ' + JSON.stringify(l[k]));
@@ -1265,6 +1273,8 @@ function serializeRoute() {
       ...(l.showKite ? { showKite: 1 } : {}),
       ...(l.hideDrift ? { hideDrift: 1 } : {}),
       ...(l.showDrift ? { showDrift: 1 } : {}),
+      ...(sanitizeAipTail(l.aipTailDep) ? { aipTailDep: sanitizeAipTail(l.aipTailDep) } : {}),
+      ...(sanitizeAipTail(l.aipTailArr) ? { aipTailArr: sanitizeAipTail(l.aipTailArr) } : {}),
       ...(encodeWind(l.wind) ? { wind: encodeWind(l.wind) } : {}),
     })),
     notes: state.notes.map(n => ({
@@ -3360,6 +3370,8 @@ function applyRouteData(d) {
       ...(l.showKite ? { showKite: 1 } : {}),
     ...(l.hideDrift ? { hideDrift: 1 } : {}),
       ...(l.showDrift ? { showDrift: 1 } : {}),
+    ...(sanitizeAipTail(l.aipTailDep) ? { aipTailDep: sanitizeAipTail(l.aipTailDep) } : {}),
+    ...(sanitizeAipTail(l.aipTailArr) ? { aipTailArr: sanitizeAipTail(l.aipTailArr) } : {}),
     // Absent = pinned, so a route written before these existed (or by hand) keeps
     // the explicit speeds it names instead of drifting with the local default.
     ...(l.speedAuto ? { _legSpeedAuto: 1 } : {}),
@@ -4073,7 +4085,7 @@ function exportNavLog(scrollArea) {
       ? item.wpi : Number.MAX_SAFE_INTEGER;
     return wpi;
   };
-  const freqs = (state.notes || [])
+  const noteFreqs = (state.notes || [])
     .map((n, idx) => ({
       n,
       idx,
@@ -4081,14 +4093,24 @@ function exportNavLog(scrollArea) {
         ? commCalloutWaypointIndex(n) : -1,
     }))
     .filter(item => item.n && item.n.cc && !item.n.ret)
+    .map(item => {
+      const n = item.n;
+      const wp = (typeof navName === 'function' ? navName(n.cc) : n.cc) || n.cc;
+      const name = typeof commNoteName === 'function' ? commNoteName(n) : (n.freqName || '');
+      const fq = typeof commNoteFreq === 'function' ? commNoteFreq(n) : (n.freq || '');
+      return { wpi: item.wpi, idx: item.idx, html: '<li>' + esc(wp) + (name ? ' \u2014 ' + esc(name) : '') +
+        (fq ? ' \u2014 ' + ltr(fq + ' MHz') : '') + '</li>' };
+    });
+  // The AIP's unit at a field without a tower (draw.js aipRadioRouteFreqs) is drawn, not
+  // stored, so it is not among the notes (asked: "change of freq not reflected in flight
+  // plan"). It goes in at its place on the route; a stored callout at the same point first.
+  const aipFreqs = (typeof aipRadioRouteFreqs === 'function' ? aipRadioRouteFreqs() : [])
+    .map((c, k) => ({ wpi: c.wpi, idx: Number.MAX_SAFE_INTEGER - 10 + k,
+      html: '<li>' + ltr(c.where) + ' \u2014 ' + esc(c.freqName) +
+        (c.freq ? ' \u2014 ' + ltr(c.freq + ' MHz') : '') + '</li>' }));
+  const freqs = noteFreqs.concat(aipFreqs)
     .sort((a, b) => routeNoteOrder(a) - routeNoteOrder(b) || a.idx - b.idx)
-    .map(({ n }) => {
-    const wp = (typeof navName === 'function' ? navName(n.cc) : n.cc) || n.cc;
-    const name = typeof commNoteName === 'function' ? commNoteName(n) : (n.freqName || '');
-    const fq = typeof commNoteFreq === 'function' ? commNoteFreq(n) : (n.freq || '');
-    return '<li>' + esc(wp) + (name ? ' \u2014 ' + esc(name) : '') +
-      (fq ? ' \u2014 ' + ltr(fq + ' MHz') : '') + '</li>';
-  }).join('');
+    .map(x => x.html).join('');
 
   // Airport frequency block (tower/primary + clearance + ATIS) for the
   // departure and arrival airfields.
@@ -8398,6 +8420,8 @@ function restoreRoute() {
       ...(l.showKite ? { showKite: 1 } : {}),
     ...(l.hideDrift ? { hideDrift: 1 } : {}),
       ...(l.showDrift ? { showDrift: 1 } : {}),
+    ...(sanitizeAipTail(l.aipTailDep) ? { aipTailDep: sanitizeAipTail(l.aipTailDep) } : {}),
+    ...(sanitizeAipTail(l.aipTailArr) ? { aipTailArr: sanitizeAipTail(l.aipTailArr) } : {}),
     // Reloading the tab is not a speed edit, so a leg still tracking the default
     // keeps tracking it -- otherwise one refresh would freeze the whole route.
     ...(l._legSpeedAuto ? { _legSpeedAuto: 1 } : {}),

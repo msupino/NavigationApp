@@ -3676,6 +3676,18 @@ function coordRow(lat, lng) {
 // mandatory (חובה) vs on request (דרישה). Shown for a route waypoint that matches a known
 // reporting point and for the chart point itself -- tapped on the map, ZYAAR said nothing about
 // being a mandatory report until it was put on the route (reported).
+// The AIP's unit this waypoint (atWp) or leg marks, read-only (asked: "not reflected on waypoint").
+// The callout itself is drawn, not stored: what can be changed is the Map menu switch.
+function appendAipRadioRows(body, pick) {
+  if (!showCommChange || typeof aipRadioRouteFreqs !== 'function') return;
+  for (const c of aipRadioRouteFreqs().filter(pick)) {
+    const row = textRow(S.aipRadioRowLabel || 'AIP frequency', c.freqName + ' · ' + c.freq);
+    row.classList.add('aip-radio-row');
+    const val = row.querySelector('.val');
+    if (val) { val.dir = 'auto'; val.style.unicodeBidi = 'isolate'; }
+    body.appendChild(row);
+  }
+}
 function appendReportingRow(body, name) {
   // The row is labelled "Reporting"; the pin glyph the string carries is dropped, not drawn.
   const plainLabel = (s) => (typeof window.navPlainLabel === 'function' ? window.navPlainLabel(s) : s);
@@ -4295,7 +4307,7 @@ function setInspectorDragHidden(on) {
 // alerts that are measuring against it, and on a kneeboard the nudge is usually accidental.
 // The waypoint has been locked for a while; the rest were not, which is the same hazard
 // with a smaller target. The page frame is print layout, not the route, so it stays free.
-const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', 'vorfix'];
+const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', 'aip', 'vorfix'];
 // A press on any of these may become either a drag or a tap, and which it is is not known
 // until the release. So it opens nothing on the way down: the thing under the finger is
 // selected (that highlight is the feedback a press needs) and the panel waits. On release, a
@@ -4467,6 +4479,7 @@ function showInspector() {
       body.appendChild(textRow(S.legDirection || 'Magnetic track', pad3(toMagnetic(_g.brg)) + '°M'));
       body.appendChild(textRow(S.legTrueTrack || 'True track', pad3(((Math.round(_g.brg) % 360) + 360) % 360) + '°T'));
       body.appendChild(textRow(S.legDistance || 'Leg length', _g.dist.toFixed(1) + ' NM'));
+      appendAipRadioRows(body, c => c.atWp < 0 && c.leg === idx);
       // Time and fuel for this leg, worked out exactly as the flight plan's Time and Fuel columns
       // are (the climb/descent profile, a leg inside the departure CTR off the clock, the taxi
       // allowance on the first leg, marked *), so the two never disagree.
@@ -5160,6 +5173,7 @@ function showInspector() {
       }
     } finally { vorRowWaypoint = null; }
     appendReportingRow(body, wp.name);
+    appendAipRadioRows(body, c => c.atWp === state.selected.index);
     // Comm-change badge/editor, including manual callouts. Known
     // comm-change points show the chart badge; any named waypoint without a
     // linked callout can still add a manual frequency-change arrow.
@@ -6404,6 +6418,16 @@ map.on('mousedown', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
+  // The AIP unit callout (draw.js aipRadioCallouts): drawn from the route, not stored, so it is
+  // not a note -- but its end drags like one ("the mid leg arrow cant be selected or moved").
+  const aipHit = (state.mode !== 'add' && typeof hitAipRadio === 'function') ? hitAipRadio(p.x, p.y) : null;
+  if (aipHit) {
+    downHit = true;
+    drag = { kind: 'aip', key: aipHit.kind, offLat: aipHit.lat - e.latlng.lat, offLng: aipHit.lng - e.latlng.lng };
+    drag.heldMap = holdMapForDrag('aip');
+    draw();
+    return;
+  }
   // A waypoint's radial/DME arrow (draw.js vorFixLines): its far end drags. Not over the
   // waypoint disc itself, which stays the waypoint's.
   const vfHit = (state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
@@ -6604,6 +6628,11 @@ map.on('mousemove', e => {
     }
     scheduleDraw();   // move silently — but keep an already-open inspector in sync
     if (!document.getElementById('inspector').classList.contains('hidden')) showInspector();
+  } else if (drag.kind === 'aip') {
+    if (!drag.heldMap) return;   // locked route: the map pans instead
+    drag.moved = true;
+    if (typeof setAipRadioTail === 'function') setAipRadioTail(drag.key, e.latlng.lat + drag.offLat, e.latlng.lng + drag.offLng);
+    scheduleDraw();
   } else if (drag.kind === 'vorfix') {
     if (!drag.heldMap) return;   // locked route: the map pans instead
     drag.moved = true;
@@ -7154,9 +7183,10 @@ mapEl.addEventListener('touchstart', e => {
     showPointChoice(withLegChoices(wpHits.concat(ovAll), p.x, p.y));
     return;
   }
-  const vfHit = (state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
-  const note = vfHit ? -1 : hitNote(p.x, p.y);
-  const activeWpHits = note < 0 ? wpHits : [];
+  const aipHit = (state.mode !== 'add' && typeof hitAipRadio === 'function') ? hitAipRadio(p.x, p.y) : null;
+  const vfHit = (!aipHit && state.mode !== 'add' && !wpHits.length && typeof hitVorFix === 'function') ? hitVorFix(p.x, p.y) : null;
+  const note = (aipHit || vfHit) ? -1 : hitNote(p.x, p.y);
+  const activeWpHits = (note < 0 && !aipHit) ? wpHits : [];
   const activeOvHits = note < 0 ? ovAll : [];
   const wpAmbiguous = activeWpHits.length > 1;
   const wp = activeWpHits.length ? activeWpHits[0].index : -1;
@@ -7171,7 +7201,10 @@ mapEl.addEventListener('touchstart', e => {
   const onPage = (!wpAmbiguous && wp < 0 && note < 0 && !lab && !cum && !cumRet && leg < 0 && pageSize)
     ? hitPageFrameEdge(p.x, p.y) : false;
 
-  if (vfHit) {
+  if (aipHit) {
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag = { kind: 'aip', key: aipHit.kind, offLat: aipHit.lat - ll.lat, offLng: aipHit.lng - ll.lng };
+  } else if (vfHit) {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     const g0 = vorFixGeom(vfHit);
     const ll0 = map.containerPointToLatLng([g0.tail.x, g0.tail.y]);
@@ -7333,6 +7366,11 @@ mapEl.addEventListener('touchmove', e => {
       const other = state.waypoints[j];
       if (other) { other.lat = wp.lat; other.lng = wp.lng; other.name = wp.name; }
     }
+    scheduleDraw();
+  } else if (touchDrag.kind === 'aip') {
+    if (!touchDrag.heldMap) return;
+    touchDrag.moved = true;
+    if (typeof setAipRadioTail === 'function') setAipRadioTail(touchDrag.key, ll.lat + touchDrag.offLat, ll.lng + touchDrag.offLng);
     scheduleDraw();
   } else if (touchDrag.kind === 'vorfix') {
     if (!touchDrag.heldMap) return;
