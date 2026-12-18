@@ -1,0 +1,47 @@
+From 59f7eee9a1c3207d912bf2bbcbe7ec5911bb907f Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 18 Dec 2026 07:39:25 +0000
+Subject: [PATCH] Notes: each note's own Frame switch and Opacity in its
+ inspector
+
+---
+ Waypoints-and-Notes-he.md | 3 +++
+ Waypoints-and-Notes.md    | 8 +++++++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/Waypoints-and-Notes-he.md b/Waypoints-and-Notes-he.md
+index 58091d2..287b333 100644
+--- a/Waypoints-and-Notes-he.md
++++ b/Waypoints-and-Notes-he.md
+@@ -92,6 +92,9 @@
+ 
+ - בחרו הערה ופתחו את החלונית למידע נוסף.
+ - בחלונית ניתן לערוך את הטקסט, הצורה והצבע.
++- **מסגרת** — הקו סביב ההערה, מופעל כברירת מחדל. כבו אותו לכיתוב שצריך להיקרא כטקסט על המילוי שלו. כשההערה נבחרת עדיין רואים את מסגרת הבחירה, כדי שיהיה ברור מה נבחר.
++- **אטימות** — אטימות המילוי של ההערה. עד שמזיזים אותה, היא כמו **אטימות חץ הקטע** בתפריט מראה, כמו שהיה לכל הערה עד כה; **↻** מחזיר אותה לכך.
++- המסגרת והאטימות נשמרות עם המסלול. הדפסה בשחור-לבן ממלאת כל הערה במלואה, כמו קודם. נקודות הזדהות מקבלות את האטימות והצבע מתפריט מראה (**אטימות נקודת הזדהות** ו**צבע נקודת הזדהות**), ולאליפסה שלהן תמיד יש מסגרת.
+ - **סיבוב** — הערה היא פיסת נייר שהונחה על המפה, ויש לה זווית משלה: כיתוב שנקרא לאורך קו חוף,
+   מסלול או ערוץ. חוגת ה**סיבוב** בחלונית מסובבת אותה בקפיצות של 5°, והזווית הזו שייכת להערה
+   בלבד — סיבוב המפה אינו מזיז אותה. גם אזור הלחיצה מסתובב, כך שהערה מסובבת נלחצת במקום שבו היא
+diff --git a/Waypoints-and-Notes.md b/Waypoints-and-Notes.md
+index 6a564c1..0eb2722 100644
+--- a/Waypoints-and-Notes.md
++++ b/Waypoints-and-Notes.md
+@@ -59,7 +59,13 @@ Notes are free-standing map objects — text you place anywhere, independent of
+ 
+ **Shapes** — rectangle (the default), oval or arrow. Choose **Arrow** in the note inspector for the same pointed outline as a cumulative-time marker. Use the existing **Rotation** control to aim it; text, size and colour remain editable. The shape and direction are saved with the route and included in print/export.
+ 
+-**Editing** — select it and type; drag to move it. Fill colour and opacity come from the Display menu and the tuning keys.
++**Editing** — select it and type; drag to move it.
++
++**Frame and opacity** — each note has its own, in its inspector:
++- **Frame** — the outline around the note, on by default. Switch it off for a label that should read as text on its fill. While the note is selected it still shows the selection outline, so you can see what is picked.
++- **Opacity** — the note's fill. Until you move it, it follows **Leg arrow opacity** in the Display menu, as every note did before; **↻** returns it to that.
++
++Both are saved with the route. A black-and-white print fills every note solid, as before. Identification points keep their opacity and colour from the Display menu (**Identification point opacity** and **Identification point color**), and their oval always has its frame.
+ 
+ **Rotation** — a note is a piece of paper laid on the chart, and it has an angle of its own:
+ a label that reads along a coastline, a runway or a valley. The inspector's **Rotation**
+-- 
+2.43.0
+

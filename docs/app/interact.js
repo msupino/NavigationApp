@@ -4735,6 +4735,7 @@ function showInspector() {
             draw();
           }, 1));   // ↻ resets note size to 1 (100%)
       }
+      if (!note.rp) appendNoteLookRows(body, note);
     }
     const del = document.createElement('button');
     del.className = 'insp-btn insp-btn-danger';
@@ -5464,6 +5465,51 @@ function selectRow(label, value, options, onChange) {
   sel.onchange = () => onChange(sel.value);
   row.append(l, sel);
   return row;
+}
+// A note's own frame and opacity (asked: "in the note inspector, allow show/hide the מסגרת" and
+// "opacity in note inspector"). The frame is on unless switched off (note.noFrame). The opacity
+// follows Leg arrow opacity (kiteNoteAlpha) until the pilot moves it (note.alpha); ↻ returns
+// it to following.
+function appendNoteLookRows(body, note) {
+  const save = () => { if (typeof persist === 'function') persist(); draw(); };
+  const row = document.createElement('div');
+  row.className = 'row note-frame-row';
+  const label = document.createElement('label');
+  label.className = 'insp-check';
+  label.title = S.noteFrameTitle || '';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'insp-note-frame-cb';
+  cb.checked = !note.noFrame;
+  cb.onchange = () => {
+    if (cb.checked) delete note.noFrame; else note.noFrame = 1;
+    save();
+  };
+  const span = document.createElement('span');
+  span.textContent = S.noteFrame || 'Frame';
+  label.append(cb, span);
+  row.appendChild(label);
+  body.appendChild(row);
+  const follow = () => Math.round(tune('kiteNoteAlpha') * 100);
+  const op = rangeRow(S.noteOpacity || 'Opacity',
+    Number.isFinite(note.alpha) ? Math.round(note.alpha * 100) : follow(), 0, 100, 5,
+    v => Math.round(v) + '%', v => { note.alpha = v / 100; save(); }, follow());
+  op.classList.add('note-opacity-row');
+  op.title = S.noteOpacityTitle || '';
+  const reset = op.querySelector('.slider-reset');
+  if (reset) {
+    reset.title = S.noteOpacityReset || reset.title;
+    reset.setAttribute('aria-label', reset.title);
+    reset.addEventListener('click', () => {
+      delete note.alpha;
+      const input = op.querySelector('input[type="range"]');
+      const val = op.querySelector('.slider-val');
+      input.value = String(follow());
+      if (val) val.textContent = follow() + '%';
+      save();
+    });
+  }
+  body.appendChild(op);
 }
 function rangeRow(label, value, min, max, step, format, onChange, defaultValue) {
   const row = document.createElement('div');
