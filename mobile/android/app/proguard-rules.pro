@@ -42,3 +42,11 @@
 -keepattributes AnnotatedElement
 -keep class com.google.gson.** { *; }
 -dontwarn com.google.gson.**
+
+# @capacitor/background-runner (NOTAM alerts with the app closed). Its JS engine's native code
+# (libJSEngine.so, libandroid_js_engine.so) finds these classes, methods and fields by their names
+# through JNI, and the library ships an empty proguard.txt. Renamed by R8, the lookup failed and
+# the app aborted at every start (ClassNotFoundException: io.ionic.android_js_engine.NativeWebAPI),
+# for which Play rejected the watch app (Dec 18). The Android release launch check guards it.
+-keep class io.ionic.android_js_engine.** { *; }
+-keep class io.ionic.backgroundrunner.** { *; }
