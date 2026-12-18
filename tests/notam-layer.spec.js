@@ -114,8 +114,11 @@ test('NOTAM list button reveals when data loads and lists all NOTAMs', async ({ 
   await btn.click();
   const modal = page.locator('.modal-back .notam-modal');
   await expect(modal).toBeVisible();
-  await expect(modal.locator('.notam-item')).toHaveCount(3);
-  await expect(modal).toContainText('A0483/26');
+  // The airway closure (ATS RTE J14) is the ATS chart's, not this CVFR chart's
+  // (asked: "check ATC layer also, or ATS notams").
+  await expect(modal.locator('.notam-item')).toHaveCount(2);
+  await expect(modal).not.toContainText('A0483/26');
+  await expect(modal).toContainText('C1337/26');
   await expect(modal).toContainText('METZADA');
   // Esc closes.
   await page.keyboard.press('Escape');

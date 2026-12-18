@@ -2190,9 +2190,13 @@ function appendInspNotams(body, list) {
 }
 // The NOTAMs that touch one leg: the same test the plan's NOTAM sort uses for the route
 // (its geometry, a route line it names, or a bubble it names, against the leg's segment).
+// Only what the map shows: in force at the look-ahead time and on this chart -- the raw feed
+// put ultralight and helicopter-route closures on a CVFR leg (asked: "why cvfr layer and route
+// shows ultralight notams?").
 function legNotams(idx) {
   const A = state.waypoints[idx], B = state.waypoints[idx + 1];
-  const list = (typeof notams !== 'undefined' && Array.isArray(notams)) ? notams : [];
+  const list = typeof activeNotams === 'function' ? activeNotams()
+    : ((typeof notams !== 'undefined' && Array.isArray(notams)) ? notams : []);
   if (!A || !B || !list.length || typeof notamAffectsPlannedRoute !== 'function') return [];
   const seg = [[A.lat, A.lng], [B.lat, B.lng]];
   return list.filter(n => notamAffectsPlannedRoute(n, seg));
