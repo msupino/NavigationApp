@@ -62,11 +62,11 @@ preview host.
   same Deploy step rewrites `NavAid.version` in `docs/app/core.js` from
   `'1.0'` to `'1.0-<short-sha>'`, so the toolbar identifies the exact
   deployed commit without manually increasing the source version number.
-- **Before creating a feature branch from `dev`, update local `dev` and verify
-  that it already contains `main`.** Fetch `origin`, check out `dev`,
-  fast-forward it to `origin/dev`, then run the ancestry check in
-  `.ai/workflow.md`. If it fails, use a reviewed feature-branch PR to bring
-  `main` into `dev`; do not repair a protected branch with a direct push.
+- **Before creating any new branch, update `dev` from `main`.** Fetch `origin`, check
+  out `dev`, fast-forward it to `origin/dev`, then `git merge --no-edit origin/main`
+  (locally; never push `dev`) and branch from the result. A branch cut from `dev` alone can
+  start behind production. If that merge conflicts, stop and ask. Exact commands:
+  `.ai/workflow.md`, "Branching".
   Before each production promotion, automation uses the
   open `dev` → `main` PR's Update branch operation to bring the previous
   promotion merge commit back into `dev`; no separate sync PR is needed.

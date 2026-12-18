@@ -44,10 +44,12 @@ Important paths:
 
 ## Non-Negotiables
 
-- Create feature branches from updated `dev`; PRs target `dev`.
-- Never push directly to `main`.
-- Every PR needs a GitHub issue first and should reference it with
-  `Fixes #N` or `Closes #N`.
+- Before every new branch, update `dev` from `main` (`.ai/workflow.md`, "Branching");
+  PRs target `dev`.
+- Never push directly to `main` or `dev`.
+- An issue is optional; reference it (`Fixes #N`) when one exists.
+- PRs open as drafts and are reviewed at their head before they go ready (`AGENTS.md`,
+  "Pull requests").
 - Prefer squash merges into `dev`, but the CI history job reports merge
   commits as warnings instead of blocking staging or production promotion.
 - Before committing, verify the current branch with `git branch --show-current`

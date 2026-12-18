@@ -59,9 +59,11 @@ Use these as quick pre-commit reminders.
 
 ## Branch / PR
 
-- Create a GitHub issue first.
+- Update `dev` from `main` (`.ai/workflow.md`, "Branching"), then branch from it.
 - Verify active GitHub user is `msupino` before push.
 - Commit on the intended feature branch.
 - Push the branch.
-- Open a draft PR to `dev`.
+- Open a draft PR to `dev`, with a `## Delivery` section.
+- Review the head and post `Code review: clean at <sha>` (and `UI review: passed at <sha>`
+  for UI changes) before it is marked ready.
 - Restore the previously active local GitHub user after push/PR work.

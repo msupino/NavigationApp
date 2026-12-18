@@ -20,7 +20,13 @@ it correctly.
 
 ## Changing the code
 
-1. **Branch from `dev`**, never from `main`, and never push to `main` or `dev` directly.
+1. **Branch from an up-to-date `dev`**, never from `main`, and never push to `main` or `dev`
+   directly. Before every new branch, update `dev` from `main` too:
+   ```bash
+   git fetch origin && git checkout dev && git pull --ff-only origin dev
+   git merge --no-edit origin/main     # stays local; it reaches dev through your PR
+   git checkout -b my-change
+   ```
    `main` is production; `dev` deploys to staging at https://navaid-pr.supino.org/staging/.
 2. **Run it locally:** `python3 -m http.server -d docs 8000`, then open
    http://127.0.0.1:8000/.

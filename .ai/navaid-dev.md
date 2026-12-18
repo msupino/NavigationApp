@@ -57,12 +57,11 @@ checklists, also use the rest of the repo-tracked `.ai/` handbook:
 a `dev` → `main` pull request. **Every change must go through a feature
 branch and pull request — even one-line fixes.** Feature branches should
 always target `dev` as the PR base branch.
-**Every PR must be preceded by a GitHub issue** describing the bug or
-enhancement. Reference it in the PR body with `Fixes #N` or `Closes #N`.
+A GitHub issue is optional; when one exists, reference it in the PR body (`Fixes #N`).
 
-**Before creating a feature branch from `dev`:** update local `dev`
-first. Fetch `origin`, check out `dev`, and fast-forward it to
-`origin/dev` before creating or switching to the feature branch.
+**Before creating any new branch, update `dev` from `main`:** fetch `origin`, check out
+`dev`, fast-forward it to `origin/dev`, merge `origin/main` into it locally (never push
+`dev`), then branch. Commands: `.ai/workflow.md`, "Branching".
 Before each production promotion, automation uses the open `dev` → `main`
 PR's Update branch operation to bring the previous promotion merge commit
 back into `dev`; no separate sync PR is needed. If
@@ -1255,8 +1254,7 @@ downloadable `route.json`.
   `gh issue list --repo msupino/NavigationApp --state open`
   Fix them on `dev` the same way as any other bug — one commit per issue,
   close with `Fixes #N` in the commit message.
-- **Every PR must have a corresponding issue.** Open the issue first, then
-  create the PR referencing it. This ensures every change is traceable.
+- An issue is optional; a PR that fixes one says `Fixes #N`.
 
 ## CI / Deploy gotchas
 
