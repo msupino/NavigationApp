@@ -38,8 +38,9 @@ Use these as quick pre-commit reminders.
 - `versionName` "1.N" must match `versionCode` N (`validate-capacitor.mjs`).
 - Never change the Android `server.hostname` (`navaid.supino.org`): another origin hides every
   saved route.
-- Web-only changes reach installed apps over the air on the next deploy; a new APK is needed
-  only for native changes or the built-in chart.
+- Web-only changes reach the **Android** app over the air on the next deploy. The **iOS** app
+  has no over-the-air updater: it gets them only with a new App Store build. Native changes
+  or the built-in chart need a new store build on both (release both together).
 
 ## Docs
 

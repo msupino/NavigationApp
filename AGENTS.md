@@ -93,7 +93,7 @@ preview host.
   any merge, verify the merged code contains what the PR claimed — grep `dev`
   for a symbol the change introduced, not the PR page.
 - **Run only the new feature's own tests locally; let CI find regressions.**
-  CI runs the whole suite on every push, sharded across four runners, so a
+  CI runs the whole suite on every push, sharded across six runners, so a
   local full run buys a twenty-minute wait for an answer GitHub is already
   computing. Prove the new spec fails without the change and passes with it,
   push, and read the shards. Run the suite locally only when CI cannot answer
@@ -198,7 +198,7 @@ preview host.
 - **Icons** come from `NAV_ICONS` (`navIconSvg`), never emoji. The toolbar's selected state
   is its blue (`#1d6fe0`).
 - **New `navaid.*` storage key** → declare it in `docs/app/gdrive.js` (synced to the
-  pilot's Google Drive) or as device-local with a reason; `tests/settings-sync-allowlist`
+  pilot's Google Drive) or as device-local with a reason; `tests/settings-sync-allowlist.spec.js`
   fails the PR otherwise.
 - **No competitor product names** in code, strings, docs or commits.
 - **The first-view download has a budget** (`tests/speed-budget.spec.js`). A feature that
