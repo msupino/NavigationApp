@@ -68,6 +68,23 @@ Point it at [`AGENTS.md`](AGENTS.md); most agents read it on their own. It cover
 branch rules, the review markers a pull request needs before it can merge, the release
 process and the project's UI rules.
 
+### Tools the agent's machine needs
+
+The commands in this guide use:
+
+| Tool | For | Install |
+|---|---|---|
+| **git** | branches, commits, push | macOS: `xcode-select --install` · Debian/Ubuntu: `sudo apt install git` · Windows: [git-scm.com](https://git-scm.com/download/win) |
+| **GitHub CLI** (`gh`) | sign in, open the PR, read CI | macOS: `brew install gh` · Debian/Ubuntu: `sudo apt install gh` · Windows: `winget install GitHub.cli` · others: [cli.github.com](https://cli.github.com/) |
+| **Node.js 22** with npm | the Playwright tests (`npm ci`, `npx playwright ...`) | [nodejs.org](https://nodejs.org/) or a version manager (`nvm install 22`); CI uses 22 |
+| **Python 3** | the local server (`python3 -m http.server`) | usually installed; otherwise [python.org](https://www.python.org/downloads/) |
+| **Chromium for Playwright** | the browser the tests drive | `npx playwright install chromium` (after `npm ci`; on Linux add `--with-deps` for its system libraries) |
+
+Check them with `git --version`, `gh --version`, `node --version`, `python3 --version`.
+The store apps (`mobile/`) need more (JDK 21, Android SDK, Xcode); see
+[`mobile/README.md`](mobile/README.md). A cloud agent brings its own machine and usually
+has these already.
+
 ### Giving the agent GitHub access to open pull requests
 
 The agent needs to push a branch and open a pull request. Give it the least access that
