@@ -465,3 +465,55 @@ test('a selected waypoint draws its radial/DME arrow in the selection colour', a
   expect(r.seen).toContain(r.sel);
   expect(r.seen).toContain(r.ink);    // the other waypoint's arrow stays in ink
 });
+
+// Asked: "Add color selector in display for vor arrow". Display -> under "Radial/DME at
+// waypoints": a colour for the arrow and its labels, kept on this device and synced; ↻ resets.
+test('the Display menu colours the radial/DME arrow', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    const el = document.getElementById('vor-fix-color');
+    if (!el) return { missing: true };
+    const before = el.value;
+    el.value = '#cc2244'; el.dispatchEvent(new Event('input', { bubbles: true }));
+    const styles = [];
+    const keep = drawVorFixLines;
+    const proto = CanvasRenderingContext2D.prototype;
+    const d = Object.getOwnPropertyDescriptor(proto, 'strokeStyle');
+    Object.defineProperty(octx, 'strokeStyle', { configurable: true,
+      get() { return d.get.call(this); }, set(v) { styles.push(String(v)); d.set.call(this, v); } });
+    keep();
+    delete octx.strokeStyle;
+    const row = el.closest('label');
+    const reset = row && row.querySelector('.slider-reset');
+    const stored = localStorage.getItem('navaid.vorFixColor');
+    reset && reset.click();
+    return { before, styles, tuned: tune('vorFixColor'), stored, afterReset: el.value,
+      synced: typeof DRIVE_SYNC_KEYS !== 'undefined' ? DRIVE_SYNC_KEYS.includes('navaid.vorFixColor') : null };
+  });
+  expect(r.missing).toBeUndefined();
+  expect(r.before).toBe('#161412');
+  expect(r.styles).toContain('#cc2244');
+  expect(r.stored).toBe('#cc2244');
+  expect(r.afterReset).toBe('#161412');
+});
+
+test('black-and-white printing draws the radial/DME arrow black whatever its colour', async ({ page }) => {
+  await boot(page);
+  const v = await page.evaluate(() => PRINT_BW_TUNES.vorFixColor);
+  expect(v).toBe('#000000');
+});
+
+test('the arrow colour is dimmed, saying why, while the radial/DME arrows are off', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const cb = document.getElementById('vor-fix-cb');
+    const row = document.getElementById('vor-fix-color').closest('label');
+    const on = row.classList.contains('navtoggle-idle');
+    cb.checked = false; cb.dispatchEvent(new Event('change'));
+    const off = row.classList.contains('navtoggle-idle');
+    cb.checked = true; cb.dispatchEvent(new Event('change'));
+    return { on, off, back: row.classList.contains('navtoggle-idle'), hidden: row.hidden };
+  });
+  expect(r).toEqual({ on: false, off: true, back: false, hidden: false });
+});

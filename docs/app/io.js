@@ -7726,6 +7726,9 @@ function exportPNG(mode) {
       drawVors(exportHasVorInfo);
       drawLegs();
       drawWaypoints();
+      // The radial/DME arrows, as on the screen (asked: "Vor arrow shows up in print? If not,
+      // it should"). Black under black-and-white printing (PRINT_BW_TUNES.vorFixColor).
+      if (typeof drawVorFixLines === 'function') drawVorFixLines();
       drawNotes();
       if (typeof flushKites === 'function') flushKites();   // above the callouts
       drawPlanCard();        // flight-plan card placed in the export modal

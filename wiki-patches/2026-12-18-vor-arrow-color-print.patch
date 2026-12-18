@@ -1,0 +1,40 @@
+From c1856ab5e85530ab6061fc28eff526aa0ccd55ed Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 18 Dec 2026 14:00:30 +0000
+Subject: [PATCH] VOR: radial/DME arrow colour in Display, and the arrows on
+ the printed chart
+
+---
+ VOR-and-Radial-DME-he.md | 2 ++
+ VOR-and-Radial-DME.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index f72d98e..84e586f 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -84,6 +84,8 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ כדי לכבות: **תרשים ← רדיאל/DME בנקודות הציון** (פועל כברירת מחדל, מסונכרן עם שאר ההגדרות). Gist: <span dir="ltr"><code>featureVorFixLines</code></span>.
+ 
++**צבע:** **מראה ← צבע חץ רדיאל/DME** צובע את החצים ואת התוויות שלהם (בצבע הדיו של המסלול כברירת מחדל; ↻ מחזיר; מסונכרן). השורה מעומעמת כשהחצים כבויים. המפה המודפסת (**הדפס**) מציירת גם את החצים, בצבע הזה, או בשחור כש**מותאם למדפסת שחור-לבן** מסומן.
++
+ ## שורות באינספקטור
+ 
+ בחירת נקודת מסלול, ציון ניווט או שדה תעופה מציגה שורת רדיאל/DME כאשר יש תחנת ייחוס:
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 788283d..2d45e50 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -78,6 +78,8 @@ An **identification point** (the oval on a leg) gets the same arrow, from its sp
+ 
+ To turn the arrows off: **Chart → Radial/DME at waypoints** (on by default, synced with your other settings). Gist: `featureVorFixLines`, with the sizes under `vorFixLineLenPx`, `vorFixFontPx`, `vorFixLineWidthPx`, `vorFixArrowPx` and `vorFixTipGapPx` (the gap between the arrowhead and the circle, 6 px).
+ 
++**Colour:** **Display → Radial/DME arrow color** colours the arrows and their labels (the route's ink by default; ↻ puts it back; synced). It is dimmed while the arrows are off. The printed chart (**Print**) draws the arrows too, in that colour, or black with **Optimized for a black-and-white printer** ticked.
++
+ ## Inspector Rows
+ 
+ Selecting a route waypoint, navigation waypoint or airfield shows a radial/DME row when a reference VOR is active:
+-- 
+2.43.0
+

@@ -6329,7 +6329,8 @@ function drawVorFixLines() {
   if (!lines.length) return;
   const dragging = (typeof drag !== 'undefined' && drag && drag.kind === 'vorfix') ? drag
     : (typeof touchDrag !== 'undefined' && touchDrag && touchDrag.kind === 'vorfix') ? touchDrag : null;
-  const ink = tune('inkColor');
+  // Its own colour, from Display (asked: "Add color selector in display for vor arrow").
+  const ink = tune('vorFixColor');
   for (const l of lines) {
     const g = vorFixGeom(l);
     if (!g) continue;

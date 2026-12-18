@@ -12210,9 +12210,21 @@ document.getElementById('commchange-cb').checked = showCommChange;
   if (cb) {
     try { cb.checked = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
     const label = cb.closest('label');
-    if (label) label.hidden = typeof tune === 'function' && tune('featureVorFixLines') === false;
+    const gone = typeof tune === 'function' && tune('featureVorFixLines') === false;
+    if (label) label.hidden = gone;
+    // The arrow's colour goes with the switch: removed with it, dimmed (saying why) while it is off.
+    const color = document.getElementById('vor-fix-color');
+    const colorRow = color && color.closest('label');
+    const refreshColorRow = () => {
+      if (!colorRow) return;
+      colorRow.hidden = gone;
+      colorRow.classList.toggle('navtoggle-idle', !cb.checked);
+      if (typeof setButtonWhy === 'function') setButtonWhy(color, cb.checked ? null : (S.whyVorFixColorOff || 'Shown with Radial/DME at waypoints'));
+    };
+    refreshColorRow();
     cb.onchange = () => {
       try { localStorage.setItem('navaid.vorFixLines', cb.checked ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+      refreshColorRow();
       draw();
     };
   }
@@ -12682,6 +12694,7 @@ wireColorPicker('return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFill
 wireColorPicker('minute-to-color', ['minuteMarkerToColor'], 'navaid.minuteToColor');
 wireColorPicker('minute-from-color', ['minuteMarkerFromColor'], 'navaid.minuteFromColor');
 wireColorPicker('rp-color', ['rpNoteFillColor'], 'navaid.rpColor');
+wireColorPicker('vor-fix-color', ['vorFixColor'], 'navaid.vorFixColor');
 // The way-back colours act only while the return path shows: dimmed otherwise, saying so
 // (dim, never hide -- the pilot still finds them where they belong).
 function refreshReturnColorRows() {
@@ -14855,7 +14868,7 @@ if (typeof loadRemoteConfig === "function") {
       ['leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor']],
       ['return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor']],
       ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']],
-      ['rp-color', ['rpNoteFillColor']]]) {
+      ['rp-color', ['rpNoteFillColor']], ['vor-fix-color', ['vorFixColor']]]) {
       const el = document.getElementById(id);
       if (el) el.value = tune(keys[0]);
     }
