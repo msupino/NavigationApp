@@ -11,10 +11,11 @@ deploy pipeline. Then use `.ai/README.md` as the quick index for workflow,
 architecture, data, UI patterns, testing, and checklists.
 
 Rules:
-- Create feature branches from updated `dev`; PRs target `dev`. Never commit
-  or push directly to `main`.
-- Every PR needs a GitHub issue first and should be opened as a draft unless
-  the maintainer asks otherwise.
+- Before every new branch, update `dev` from `main` (fast-forward `dev`, merge
+  `origin/main` locally, never push `dev`), then branch; PRs target `dev`. Never
+  commit or push directly to `main` or `dev`.
+- Open every PR as a draft. Review its head and post the markers (`AGENTS.md`,
+  "Pull requests") before it is marked ready. An issue is optional.
 - Before pushing, verify the active GitHub user is `msupino`; after push/PR
   work, restore the previously active local account.
 - The app uses ordered plain scripts sharing one global scope:

@@ -7,7 +7,7 @@ and development installs may use the remote shell. Test the same build that will
 cd mobile
 npm ci
 npm run bundle:check
-npm run embed                    # bundle docs + pinned vendor assets; sync iOS only
+npm run embed                    # bundle docs + pinned vendor assets; sync iOS and Android
 # Archive in Xcode, validate, and upload the archive to App Store Connect.
 node scripts/verify-ios-app.mjs /path/to/NavAid.xcarchive/Products/Applications/App.app
 npm run remote                   # restore the remote development configuration
@@ -29,43 +29,22 @@ Online aviation data refreshes on its own. The app's own JavaScript is frozen in
 ## From GitHub (no Mac)
 
 `.github/workflows/ios-testflight.yml` does all of the above on a macOS runner: embed,
-archive with automatic signing, verify, and upload to App Store Connect. Run it from
-Actions -> **iOS TestFlight** -> Run workflow, with the marketing version. The build number is
-the run number. It needs four repository secrets, listed at the top of the workflow
+archive with automatic signing, verify, and upload to App Store Connect. It normally runs
+as part of Actions -> **Release (Android, watch, iOS)**, which sets the version for both
+platforms ("1.<code>", build "<code>.<run>"). It needs four repository secrets, listed at the top of the workflow
 (an App Store Connect API key with the App Manager role, and the team ID), and the app
 record for `org.supino.navaid` created in App Store Connect first.
 
-## Updating the web app without a submission
+## Web updates: only with a new build
 
-App Review guideline 2.5.2 permits updating the *interpreted* code a WebView runs -- HTML,
-CSS, JavaScript -- provided the app stays the app that was reviewed. Native changes
-(plugins, permissions, Info.plist, an SDK bump) still require a submission, and nothing that
-changes what NavAid *is* may go this way.
+The iOS app has **no** over-the-air updater. App Review rejected a build that carried one
+(guideline 2.5.2, Dec 2026), so `@capgo/capacitor-updater` is left out of the iOS project and
+`scripts/validate-capacitor.mjs` fails the build if it comes back. A web change reaches iPhone
+and iPad users only with a new App Store build. Release it together with Android (the
+**Release** workflow), so the versions stay aligned.
 
-```sh
-cd mobile
-node scripts/build-ota.mjs                       # zip + manifest; version from the git sha
-gh release create ota-<version> build/ota/navaid-<version>.zip \
-  --title "OTA <version>" --notes "Web bundle for the embedded iOS app"
-git add ../docs/ota/manifest.json                # deploy the pointer with the site
-```
-
-The zip (~25 MB) is a release asset and is never committed; `docs/ota/manifest.json` is the
-few hundred bytes the app fetches. `docs/app/ota.js` reads it fifteen seconds after launch,
-leaves a metered connection alone, verifies the checksum, and arms the bundle for the **next**
-launch rather than swapping it under a pilot who is reading a chart.
-
-Three things make this safe to ship, and `tests/ota-updates.spec.js` pins all three:
-
-- `notifyAppReady()` is called at boot. A bundle that never says it started is rolled back
-  after ten seconds to the one before it -- ultimately to the bundle Apple reviewed. A
-  broken update cannot strand anyone.
-- Every failure -- no manifest, a bad checksum, a relay that is down -- leaves the app on the
-  bundle it already has.
-- `featureOtaUpdates` in the tuning gist stops it without a release.
-
-The web app and the Android shell ignore all of this: they load the live site, so a deploy
-has already reached them.
+The Android app keeps its over-the-air updates (`docs/app/ota.js`, `scripts/build-ota.mjs`);
+see `../README.md`.
 
 ## Submission checks
 

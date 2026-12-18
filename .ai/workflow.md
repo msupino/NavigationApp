@@ -4,22 +4,24 @@
 
 Default base branch is `dev`.
 
-Before creating a feature branch, update local `dev`. Verify that it already contains
-`main`; promotion automation normally keeps this true. An ordinary task must not repair
-a protected branch with a direct push. Use this sequence:
+**Before creating any new branch, update `dev` from `main`.** Fast-forward local `dev` to
+`origin/dev`, then merge `origin/main` into it, locally, and branch from the result. A
+promotion leaves its merge commit on `main` only until the next "Dev to main" PR brings it
+back, so a branch cut from `dev` alone can start behind production and conflict with it.
+Merge, never rebase, and never push `dev` itself: the refreshed `dev` exists only in your
+checkout, and the merge reaches `origin/dev` through your PR.
 
 ```bash
 git fetch origin --prune
 git checkout dev
 git branch --set-upstream-to=origin/dev dev
 git pull --ff-only origin dev
-git merge-base --is-ancestor origin/main dev || exit 1
-git checkout -b <branch>
+git merge --no-edit origin/main      # local only; never `git push origin dev`
+git checkout -b <short-descriptive-name>
 ```
 
-If the ancestry check fails, stop. Create a reviewed maintenance branch from `dev`, merge
-`origin/main` into that feature branch, and open a PR targeting `dev`. Never rebase or
-direct-push shared `dev` to repair promotion history.
+If the merge conflicts, stop and ask: `main` has changes that never went through `dev`, and
+they need a reviewed maintenance PR into `dev`.
 
 Before each production promotion, automation uses the open `dev` → `main`
 PR's Update branch operation to bring the previous promotion merge commit
@@ -27,12 +29,8 @@ back into `dev`; no separate sync PR is needed. If `origin/main`
 contains production-only file changes, stop and use a reviewed maintenance PR;
 never push directly to `dev` or `main` as routine recovery.
 
-Create feature branches with the `codex/` prefix unless the user requested a
-specific branch:
-
-```bash
-git checkout -b codex/short-task-name
-```
+Name a branch for its change (`note-frame-toggle`, `android-release-launch`), unless the user
+asks for a specific name.
 
 ## Issues And PRs
 
@@ -56,13 +54,14 @@ git show origin/dev:docs/app/gps.js | grep -c gpsCompassTrue
 ```
 
 
-Every PR must have a matching GitHub issue.
+A GitHub issue is optional; reference one when it exists.
 
-1. Create the issue first.
-2. Implement and test.
-3. Commit on the feature branch.
-4. Push the feature branch.
-5. Open a draft PR targeting `dev`.
+1. Implement and test.
+2. Commit on the feature branch.
+3. Push the feature branch.
+4. Open a draft PR targeting `dev`.
+5. Review its head and post the markers, as `AGENTS.md` "Pull requests" describes;
+   only then may it be marked ready (which arms auto-merge).
 
 When creating issue or PR bodies with multiple sections, provide actual Markdown
 line breaks (for example, write the body to a file and pass `--body-file`). Do
@@ -72,11 +71,13 @@ the headings and paragraphs are separated as intended.
 
 PR body should include:
 
-- `Fixes #N` or `Closes #N`.
+- `Fixes #N` when an issue exists.
+- A `## Delivery` section: web/OTA enough, or which store build is needed.
 - Summary bullets.
 - Tests run.
-- PR verification is attached to Actions as a built artifact and exercised by
-  the artifact E2E job; it is not published as an executable web preview.
+- A link check of the PR's preview, `https://navaid-pr.supino.org/pr/<n>/`
+  (posted by the Deploy workflow's "Preview deployed" comment), when the change is
+  visible.
 
 ## Commit Safety
 

@@ -748,6 +748,13 @@ function validateRoute(d) {
           errs.push(p + '.vorTail: expected {dLat, dLng} numbers');
         }
       }
+      if (Object.prototype.hasOwnProperty.call(n, 'noFrame') && n.noFrame !== 1) {
+        errs.push(p + '.noFrame: expected 1, got ' + JSON.stringify(n.noFrame));
+      }
+      if (Object.prototype.hasOwnProperty.call(n, 'alpha') &&
+          !(typeof n.alpha === 'number' && n.alpha >= 0 && n.alpha <= 1)) {
+        errs.push(p + '.alpha: expected a number 0-1, got ' + JSON.stringify(n.alpha));
+      }
       if (Object.prototype.hasOwnProperty.call(n, 'vorFixHide') && n.vorFixHide !== 1) {
         errs.push(p + '.vorFixHide: expected 1, got ' + JSON.stringify(n.vorFixHide));
       }
@@ -1273,6 +1280,8 @@ function serializeRoute() {
       ...(n.rp && Number.isInteger(n.rp.leg) ? { rp: { leg: n.rp.leg, t: r5(n.rp.t) } } : {}),
       ...(n.rp && sanitizeVorTail(n.vorTail) ? { vorTail: sanitizeVorTail(n.vorTail) } : {}),
       ...(n.rp && n.vorFixHide ? { vorFixHide: 1 } : {}),
+      ...(!n.rp && n.noFrame ? { noFrame: 1 } : {}),   // the note's frame, switched off in its inspector
+      ...(!n.rp && Number.isFinite(n.alpha) ? { alpha: Math.round(n.alpha * 100) / 100 } : {}),   // its own opacity
       ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
     })),
   };
@@ -3371,6 +3380,8 @@ function applyRouteData(d) {
       ? { rp: { leg: n.rp.leg, t: Number.isFinite(n.rp.t) ? n.rp.t : 0.5 } } : {}),
     ...(n.rp && sanitizeVorTail(n.vorTail) ? { vorTail: sanitizeVorTail(n.vorTail) } : {}),
     ...(n.rp && n.vorFixHide ? { vorFixHide: 1 } : {}),
+    ...(!n.rp && n.noFrame === 1 ? { noFrame: 1 } : {}),
+    ...(!n.rp && typeof n.alpha === 'number' && n.alpha >= 0 && n.alpha <= 1 ? { alpha: n.alpha } : {}),
     ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);
@@ -8407,6 +8418,8 @@ function restoreRoute() {
       ? { rp: { leg: n.rp.leg, t: Number.isFinite(n.rp.t) ? n.rp.t : 0.5 } } : {}),
     ...(n.rp && sanitizeVorTail(n.vorTail) ? { vorTail: sanitizeVorTail(n.vorTail) } : {}),
     ...(n.rp && n.vorFixHide ? { vorFixHide: 1 } : {}),
+    ...(!n.rp && n.noFrame === 1 ? { noFrame: 1 } : {}),
+    ...(!n.rp && typeof n.alpha === 'number' && n.alpha >= 0 && n.alpha <= 1 ? { alpha: n.alpha } : {}),
     ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);

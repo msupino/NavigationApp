@@ -3,8 +3,9 @@
 ## Supported Versions
 
 Only the latest production deployment (on `main`) receives security
-updates. Staging (`dev`) is not a supported release. Pull requests are
-validated from a locally served build artifact and are not publicly deployed.
+updates. Staging (`dev`) is not a supported release. Staging and the previews of
+open pull requests are published on a separate host (`navaid-pr.supino.org`), never on
+the production origin; they run unreviewed code and are not supported either.
 
 ## Reporting a Vulnerability
 

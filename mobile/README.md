@@ -1,8 +1,10 @@
 # NavAid Mobile (Capacitor)
 
-Native iOS and Android shell for NavAid. The released apps are the **embedded** build (below):
-the web app is inside the package, so NavAid starts with no network, and each web deploy
-reaches it as an update bundle on the next launch. Rebuild the native app only when the shell
+Native iOS and Android apps for NavAid, with their Wear OS (`android/wear/`) and Apple Watch
+companions. The released apps are the **embedded** build (below): the web app is inside the
+package, so NavAid starts with no network. On **Android** each web deploy reaches it as an
+update bundle on the next launch; the **iOS** app has no over-the-air updater (App Review
+2.5.2), so iOS gets web changes only with a new App Store build. Rebuild the native app only when the shell
 itself changes: a Capacitor/plugin upgrade, manifest / permission changes, icons, or signing.
 The committed `capacitor.config.json` is the **remote** development shell, which loads the
 live site (`server.url = https://navaid.supino.org`).
@@ -54,7 +56,9 @@ cd android && JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew assembleRel
 cd .. && node scripts/bundle-web.mjs --remote   # back to the committed config
 ```
 
-Bump `versionCode` / `versionName` in `android/app/build.gradle` for every APK, and `MARKETING_VERSION` in the iOS project to the same `versionName` (the TestFlight workflow uses it by default).
+Store versions are set by the Release workflow (below), not by hand: the numbers in
+`android/app/build.gradle` are only the local build's, and must agree ("1.N" with N ==
+`versionCode`).
 
 Embedded CVFR downloads use the existing Filesystem plugin and load directly into the map
 and magnifier without a service worker. Plates remain online at the production BYOP URL.
@@ -74,8 +78,9 @@ origin policy trusts only that), so shared route and follow-me links always name
 `/ota/manifest.json`. `docs/app/ota.js` fetches the manifest on Wi-Fi, downloads and verifies
 the zip, and installs it on the NEXT cold start -- never mid-flight -- rolling back if the new
 bundle does not come up. Update zips carry the web app only, not the chart tiles. Native
-changes (plugins, permissions) still need a new APK. For iOS, guideline 2.5.2 allows exactly
-this for interpreted code.
+changes (plugins, permissions) still need a new store build. Android only: the iOS project
+leaves `@capgo/capacitor-updater` out, and `scripts/validate-capacitor.mjs` fails the build if
+it comes back.
 
 See [appstore/README.md](appstore/README.md) for archive validation and device checks.
 
@@ -93,8 +98,7 @@ Prereqs: Android SDK at `~/Library/Android/sdk`, **JDK 21** (Capacitor 8
 fails on older with `invalid source release: 21`; Homebrew:
 `/opt/homebrew/opt/openjdk@21`).
 
-The current package version is **1.29** (`versionCode 29`). Release tags use the
-matching `android-vX.Y.Z` form. Publish a draft only after that version reaches `main`.
+Releases go through the stores only (see *Release to the stores*); there are no public APKs.
 
 ```sh
 cd mobile/android
@@ -127,15 +131,25 @@ means every phone must uninstall/reinstall. Without `keystore.properties`,
 machine's throwaway `~/.android/debug.keystore` — a phone can't switch
 between debug- and release-signed installs without uninstalling first.
 
-### Ship a new APK
+### Release to the stores
 
-1. Bump `versionCode` (+1, integer) and `versionName` in `app/build.gradle`
-   — Android refuses to update over an equal/lower `versionCode`.
-2. `cd mobile && npm run sync && cd android && ./gradlew assembleRelease`
-3. Verify the signature is the release key (not debug):
-   `$ANDROID_HOME/build-tools/<ver>/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`
-4. Publish: `gh release create android-vX.Y.Z <apk> --title … --notes …`
-   (replace an existing asset: `gh release upload <tag> <apk> --clobber`).
+One workflow releases **both platforms together**, so their versions stay aligned:
+Actions → **Release (Android, watch, iOS)** (`.github/workflows/release.yml`), run from `main`.
+
+- **Android:** builds the phone app and the Wear OS app, signs them (repository secrets),
+  and uploads them to Google Play, by default to internal testing and Wear internal.
+- **iOS:** embeds, archives and uploads the iPhone app with its Apple Watch app to TestFlight
+  (`ios-testflight.yml`).
+- **Versions:** `versionCode` = Play's highest + 1 unless typed in; `versionName` and the iOS
+  marketing version are "1.<code>".
+- **Drafts:** Play uploads are drafts by default. A person reviews and rolls them out in
+  Play Console, and submits the TestFlight build in App Store Connect.
+- **Minified:** the Android release is shrunk by R8. Anything that native code or reflection
+  finds by name needs a keep rule in `android/app/proguard-rules.pro`. The *Android release
+  launch* check (`.github/workflows/android-launch.yml`) opens the minified release on an
+  emulator for every PR that touches the Android app or its plugins.
+- **No public APKs.** A test build for someone outside Play goes in a private draft GitHub
+  release.
 
 ## iOS
 
