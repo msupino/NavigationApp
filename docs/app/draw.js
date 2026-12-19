@@ -6185,23 +6185,14 @@ function vorFixRouteBearing(l) {
   const b = geo(leg[0], leg[1]).brg;
   return Number.isFinite(b) ? ((b % 360) + 360) % 360 : null;
 }
-// Rotate a saved dragged tail around its owner by the change in flown-leg bearing. Store the
-// dragged offset in geographic coordinates for compatibility; project it only after applying the
-// route-relative turn so waypoint reversal pivots the whole VOR annotation around its waypoint.
+// Rotate the saved tail's local east/north offset around its owner by the leg-bearing change.
 function vorFixTailPoint(anchor, tail, routeBrg) {
   const fixed = { lat: anchor.lat + tail.dLat, lng: anchor.lng + tail.dLng };
-  if (!Number.isFinite(tail.legBrg) || !Number.isFinite(routeBrg) || typeof geo !== 'function') return fixed;
-  const offset = geo(anchor, fixed);
-  if (!offset || !Number.isFinite(offset.dist) || !Number.isFinite(offset.brg)) return fixed;
-  const delta = ((((routeBrg - tail.legBrg) % 360) + 540) % 360 - 180) * Math.PI / 180;
-  const bearing = offset.brg * Math.PI / 180 + delta;
-  const angularDistance = offset.dist / EARTH_NM;
-  const lat1 = anchor.lat * Math.PI / 180, lng1 = anchor.lng * Math.PI / 180;
-  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(angularDistance) +
-    Math.cos(lat1) * Math.sin(angularDistance) * Math.cos(bearing));
-  const lng2 = lng1 + Math.atan2(Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(lat1),
-    Math.cos(angularDistance) - Math.sin(lat1) * Math.sin(lat2));
-  return { lat: lat2 * 180 / Math.PI, lng: ((lng2 * 180 / Math.PI + 540) % 360) - 180 };
+  if (!Number.isFinite(tail.legBrg) || !Number.isFinite(routeBrg)) return fixed;
+  const a = (routeBrg - tail.legBrg) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const q = Math.cos(anchor.lat * Math.PI / 180), east = tail.dLng * q, north = tail.dLat;
+  if (q < 1e-6) return fixed;
+  return { lat: anchor.lat + north * c + east * s, lng: anchor.lng + (-north * s + east * c) / q };
 }
 window.vorFixRouteBearing = vorFixRouteBearing;
 window.vorFixTailPoint = vorFixTailPoint;
