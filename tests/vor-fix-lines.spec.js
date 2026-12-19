@@ -361,6 +361,15 @@ test('by default the VOR arrow points along each waypoint\'s route direction', a
         routeAxis: Math.atan2(b.y - a.y, b.x - a.x),
       };
     }
+    state.waypoints.reverse(); syncLegs(); draw();
+    const R = vorFixLines();
+    out.reverse = {};
+    for (const k of [0, 1, 2, 3]) {
+      const g = vorFixGeom(R[k]);
+      const a = proj(state.waypoints[k === 0 ? 0 : k - 1]);
+      const b = proj(state.waypoints[k === 0 ? 1 : k]);
+      out.reverse[k] = { textAxis: g.ang, routeAxis: Math.atan2(b.y - a.y, b.x - a.x) };
+    }
     out.h = tune('vorFixDefaultHeadingDeg');
     return out;
   });
@@ -372,6 +381,8 @@ test('by default the VOR arrow points along each waypoint\'s route direction', a
     // 180-degree flip. This catches using a fixed map angle or the wrong route direction.
     expect(Math.abs(Math.atan2(Math.sin(2 * (r[k].textAxis - r[k].routeAxis)),
       Math.cos(2 * (r[k].textAxis - r[k].routeAxis))) * 90 / Math.PI)).toBeLessThan(1.5);
+    expect(Math.abs(Math.atan2(Math.sin(2 * (r.reverse[k].textAxis - r.reverse[k].routeAxis)),
+      Math.cos(2 * (r.reverse[k].textAxis - r.reverse[k].routeAxis))) * 90 / Math.PI)).toBeLessThan(1.5);
   }
 });
 
