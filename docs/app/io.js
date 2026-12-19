@@ -621,6 +621,9 @@ function validateRoute(d) {
         const t = w.vorTail;
         if (!t || typeof t !== 'object' || !Number.isFinite(t.dLat) || !Number.isFinite(t.dLng)) {
           errs.push(p + '.vorTail: expected {dLat, dLng} numbers');
+        } else if (Object.prototype.hasOwnProperty.call(t, 'legBrg') &&
+                   (!Number.isFinite(t.legBrg) || t.legBrg < 0 || t.legBrg >= 360)) {
+          errs.push(p + '.vorTail.legBrg: expected bearing from 0 to less than 360 degrees');
         }
       }
       if (Object.prototype.hasOwnProperty.call(w, 'vorFixHide') && w.vorFixHide !== 1) {
@@ -746,6 +749,9 @@ function validateRoute(d) {
         const t = n.vorTail;
         if (!t || typeof t !== 'object' || !Number.isFinite(t.dLat) || !Number.isFinite(t.dLng)) {
           errs.push(p + '.vorTail: expected {dLat, dLng} numbers');
+        } else if (Object.prototype.hasOwnProperty.call(t, 'legBrg') &&
+                   (!Number.isFinite(t.legBrg) || t.legBrg < 0 || t.legBrg >= 360)) {
+          errs.push(p + '.vorTail.legBrg: expected bearing from 0 to less than 360 degrees');
         }
       }
       if (Object.prototype.hasOwnProperty.call(n, 'noFrame') && n.noFrame !== 1) {

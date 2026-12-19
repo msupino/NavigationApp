@@ -6143,8 +6143,9 @@ function withWaypointDiscsClear(fn) {
 //
 // The station for waypoint i: its own (wp.vorRef, set from its inspector's VOR 1 dropdown; ''
 // means none), else the leg arriving at it or leaving it (leg.vorRef), else VOR 1 (vorRef).
-// The far end can be dragged; where it was put is kept on the waypoint (wp.vorTail, an offset
-// in degrees), so it moves with the waypoint. Chart switch navaid.vorFixLines; gist
+// The far end can be dragged; its offset from the route leg is kept on the waypoint
+// (wp.vorTail), so it moves with the waypoint and pivots with the leg when route direction changes.
+// Chart switch navaid.vorFixLines; gist
 // featureVorFixLines.
 const VOR_FIX_KEY = 'navaid.vorFixLines';
 function vorFixOn() {
@@ -6178,6 +6179,32 @@ function vorFixRouteLeg(l) {
   }
   return routeWaypointLeg(wps, l.i);
 }
+function vorFixRouteBearing(l) {
+  const leg = vorFixRouteLeg(l);
+  if (!leg || typeof geo !== 'function') return null;
+  const b = geo(leg[0], leg[1]).brg;
+  return Number.isFinite(b) ? ((b % 360) + 360) % 360 : null;
+}
+// Rotate a saved dragged tail around its owner by the change in flown-leg bearing. Store the
+// dragged offset in geographic coordinates for compatibility; project it only after applying the
+// route-relative turn so waypoint reversal pivots the whole VOR annotation around its waypoint.
+function vorFixTailPoint(anchor, tail, routeBrg) {
+  const fixed = { lat: anchor.lat + tail.dLat, lng: anchor.lng + tail.dLng };
+  if (!Number.isFinite(tail.legBrg) || !Number.isFinite(routeBrg) || typeof geo !== 'function') return fixed;
+  const offset = geo(anchor, fixed);
+  if (!offset || !Number.isFinite(offset.dist) || !Number.isFinite(offset.brg)) return fixed;
+  const delta = ((((routeBrg - tail.legBrg) % 360) + 540) % 360 - 180) * Math.PI / 180;
+  const bearing = offset.brg * Math.PI / 180 + delta;
+  const angularDistance = offset.dist / EARTH_NM;
+  const lat1 = anchor.lat * Math.PI / 180, lng1 = anchor.lng * Math.PI / 180;
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(angularDistance) +
+    Math.cos(lat1) * Math.sin(angularDistance) * Math.cos(bearing));
+  const lng2 = lng1 + Math.atan2(Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(lat1),
+    Math.cos(angularDistance) - Math.sin(lat1) * Math.sin(lat2));
+  return { lat: lat2 * 180 / Math.PI, lng: ((lng2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+window.vorFixRouteBearing = vorFixRouteBearing;
+window.vorFixTailPoint = vorFixTailPoint;
 function vorFixStation(i, ni) {
   const isRp = Number.isInteger(ni);
   const wp = isRp ? (state.notes || [])[ni] : state.waypoints[i];
@@ -6193,7 +6220,9 @@ function sanitizeVorTail(v) {
   if (!v || typeof v !== 'object') return null;
   const dLat = Number(v.dLat), dLng = Number(v.dLng);
   if (!Number.isFinite(dLat) || !Number.isFinite(dLng) || Math.abs(dLat) > 1 || Math.abs(dLng) > 1) return null;
-  return { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+  const out = { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+  if (Number.isFinite(v.legBrg)) out.legBrg = ((v.legBrg % 360) + 360) % 360;
+  return out;
 }
 window.sanitizeVorTail = sanitizeVorTail;
 function vorFixLines() {
@@ -6283,7 +6312,15 @@ function vorFixGeom(l) {
   const sc = typeof symbolZoomScale === 'function' ? symbolZoomScale() : 1;
   let tail;
   if (l.tail) {
-    tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
+    const routeBrg = vorFixRouteBearing(l);
+    // Old saved tails have no route reference. Adopt their current leg once, preserving their
+    // visible location while making subsequent reversals rotate them around the waypoint.
+    if (routeBrg != null && !Number.isFinite(l.tail.legBrg)) {
+      l.tail.legBrg = routeBrg;
+      const owner = vorFixOwner(l);
+      if (owner) owner.vorTail = sanitizeVorTail(l.tail);
+    }
+    tail = proj(vorFixTailPoint(wp, l.tail, routeBrg));
     // Dragged shorter than its labels need, it stops there: every label stays whole and apart.
     const dx = tail.x - c.x, dy = tail.y - c.y, d = Math.hypot(dx, dy);
     if (d >= 1) {
@@ -6462,7 +6499,8 @@ function setVorFixTail(i, lat, lng, ni) {
   const key = Number.isInteger(ni) ? { ni } : { i };
   const owner = vorFixOwner(key), at = vorFixAnchor(key);
   if (!owner || !at) return false;
-  const v = sanitizeVorTail({ dLat: lat - at.lat, dLng: lng - at.lng });
+  const legBrg = vorFixRouteBearing(key);
+  const v = sanitizeVorTail({ dLat: lat - at.lat, dLng: lng - at.lng, ...(legBrg == null ? {} : { legBrg }) });
   if (!v) return false;
   owner.vorTail = v;
   return true;

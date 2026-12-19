@@ -73,12 +73,14 @@ test('the far end drags, and is kept with the route', async ({ page }) => {
     const saved = serializeRoute();
     applyRouteData(JSON.parse(JSON.stringify(saved)));
     return { tail, saved: saved.waypoints[0].vorTail, after: state.waypoints[0].vorTail,
-      bad: validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorTail: { dLat: 'x' } }, saved.waypoints[1]] }) };
+      bad: validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorTail: { dLat: 'x' } }, saved.waypoints[1]] }),
+      badBearing: validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorTail: { dLat: 0, dLng: 0, legBrg: 360 } }, saved.waypoints[1]] }) };
   });
   expect(r.tail).toBeTruthy();
   expect(r.saved).toEqual(r.tail);
   expect(r.after).toEqual(r.tail);
   expect(String(r.bad)).toMatch(/vorTail/);
+  expect(String(r.badBearing)).toMatch(/vorTail\.legBrg/);
 });
 
 test('the waypoint inspector picks the station for that waypoint, and it sticks', async ({ page }) => {
@@ -422,6 +424,59 @@ test('dragging a VOR shaft keeps its label divider aligned to the flown leg', as
   expect(r.heading).toBe(0);
   expect(r.routeDot).toBeGreaterThan(0.999);
   expect(r.shaftDot).toBeLessThan(0.98);
+});
+
+test('a dragged VOR tail pivots around its waypoint with the leg while its text stays readable', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    const haifa = { name: 'LLHA', lat: 32.80833, lng: 35.04278 };
+    const herzliya = { name: 'LLHZ', lat: 32.17944, lng: 34.83444 };
+    state.waypoints = [{ ...haifa }, { ...herzliya }];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
+    const line = vorFixLines().find(x => x.i === 1);
+    const original = vorFixGeom(line);
+    const a = proj(state.waypoints[0]), b = proj(state.waypoints[1]);
+    const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
+    const moved = map.containerPointToLatLng([original.tail.x + dy / length * 100,
+      original.tail.y - dx / length * 100]);
+    setVorFixTail(line.i, moved.lat, moved.lng); draw();
+    // Existing routes only persisted the geographic offset. The first render after this update
+    // must adopt a route reference without moving that already-positioned tail.
+    delete state.waypoints[1].vorTail.legBrg;
+    const expectedLegacyTail = proj({ lat: state.waypoints[1].lat + state.waypoints[1].vorTail.dLat,
+      lng: state.waypoints[1].lng + state.waypoints[1].vorTail.dLng });
+    const before = vorFixGeom(vorFixLines().find(x => x.i === 1));
+    const migrationShiftPx = Math.hypot(before.tail.x - expectedLegacyTail.x, before.tail.y - expectedLegacyTail.y);
+    const beforeAnchor = { ...state.waypoints[1] };
+    const beforePoint = map.containerPointToLatLng([before.tail.x, before.tail.y]);
+    const beforeOffset = geo(beforeAnchor, beforePoint);
+    const beforeRoute = vorFixRouteBearing(vorFixLines().find(x => x.i === 1));
+
+    state.waypoints.reverse(); state.legs = []; syncLegs(); draw();
+    const reversedLine = vorFixLines().find(x => x.i === 0);
+    const after = vorFixGeom(reversedLine);
+    const afterAnchor = { ...state.waypoints[0] };
+    const afterPoint = map.containerPointToLatLng([after.tail.x, after.tail.y]);
+    const afterOffset = geo(afterAnchor, afterPoint);
+    const afterRoute = vorFixRouteBearing(reversedLine);
+    const relative = (offset, route) => ((offset.brg - route + 540) % 360) - 180;
+    const staticTail = { lat: afterAnchor.lat + state.waypoints[0].vorTail.dLat,
+      lng: afterAnchor.lng + state.waypoints[0].vorTail.dLng };
+    const staticRelative = relative(geo(afterAnchor, staticTail), afterRoute);
+    const routeA = proj(state.waypoints[0]), routeB = proj(state.waypoints[1]);
+    const routeAxis = Math.atan2(routeB.y - routeA.y, routeB.x - routeA.x);
+    const textAxis = Math.atan2(after.textUy, after.textUx);
+    return { beforeOffset, afterOffset, beforeRelative: relative(beforeOffset, beforeRoute), staticRelative, migrationShiftPx,
+      afterRelative: relative(afterOffset, afterRoute), heading: map.getBearing(),
+      textAlignment: Math.abs(Math.cos(textAxis - routeAxis)) };
+  });
+  expect(r.heading).toBe(0);
+  expect(Math.abs(r.afterOffset.dist - r.beforeOffset.dist)).toBeLessThan(0.1);
+  expect(Math.abs(r.afterRelative - r.beforeRelative)).toBeLessThan(0.5);
+  expect(r.migrationShiftPx).toBeLessThan(0.1);
+  expect(Math.abs(r.staticRelative - r.beforeRelative)).toBeGreaterThan(90);
+  expect(r.textAlignment).toBeGreaterThan(0.999);
 });
 
 test('a dragged VOR arrow remains selectable from its leg-aligned label', async ({ page }) => {
