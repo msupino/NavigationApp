@@ -424,6 +424,31 @@ test('dragging a VOR shaft keeps its label divider aligned to the flown leg', as
   expect(r.shaftDot).toBeLessThan(0.98);
 });
 
+test('a dragged VOR arrow remains selectable from its leg-aligned label', async ({ page }) => {
+  await boot(page);
+  const point = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    state.waypoints = [
+      { name: 'LLHA', lat: 32.80833, lng: 35.04278 },
+      { name: 'LLHZ', lat: 32.17944, lng: 34.83444 },
+    ];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
+    const line = vorFixLines().find(x => x.i === 1), g0 = vorFixGeom(line);
+    const a = proj(state.waypoints[0]), b = proj(state.waypoints[1]);
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    const tail = map.containerPointToLatLng([g0.tail.x + dy / d * 100, g0.tail.y - dx / d * 100]);
+    setVorFixTail(line.i, tail.lat, tail.lng); draw();
+    const g = vorFixGeom(vorFixLines().find(x => x.i === line.i));
+    const p = vorFixTextPoint(g, vorFixSlot(g.fontPx).side / 2);
+    const box = document.getElementById('map').getBoundingClientRect();
+    return { x: box.left + p.x, y: box.top + p.y };
+  });
+  await page.evaluate(() => { state.selected = null; showInspector(); });
+  await page.mouse.click(point.x, point.y);
+  expect(await page.evaluate(() => state.selected && { type: state.selected.type, index: state.selected.index }))
+    .toEqual({ type: 'wp', index: 1 });
+});
+
 // Reported: "on existing waypoints, the checkbox for the vor arrow is checked, but its not shown, i
 // need to change VOR to make it appear". A waypoint with no VOR of its own showed the station last
 // picked in ANY inspector, while its arrow used its leg's or VOR 1. The dropdown now shows the

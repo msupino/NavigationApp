@@ -6449,7 +6449,11 @@ function hitVorFix(px, py) {
     const g = vorFixGeom(lines[k]);
     if (!g) continue;
     const hit = Math.max(8, g.fontPx + (tune('hitWaypointExtraPx') || 0));
-    if (distToSegment(px, py, g.tip, g.tail) <= hit) return lines[k];
+    // A dragged shaft can leave its leg-aligned labels behind; both remain part of the same
+    // selectable arrow, just as the labels were hittable while they followed the shaft.
+    const labelStart = vorFixTextPoint(g, 0);
+    if (distToSegment(px, py, g.tip, g.tail) <= hit ||
+        distToSegment(px, py, labelStart, g.tip) <= hit) return lines[k];
   }
   return null;
 }
