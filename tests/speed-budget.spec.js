@@ -41,7 +41,9 @@ const DOCS = path.join(ROOT, 'docs');
 // "open the panel after adding a point" setting (#3257), after trimming their EN/HE strings
 // (-0.2 KB). Both run at boot -- the route model and the panel are not deferrable. 533 leaves
 // ~0.3% of room.
-const CRITICAL_PATH_BUDGET_KB = 541.5; // +the radial/DME arrow colour in Display (+0.1 KB)
+// 2026-12-19: 541.6 KB with route-relative VOR arrows; their dragged tails pivot around the
+// waypoint with the flown leg, while the leg-aligned radial/DME labels remain readable.
+const CRITICAL_PATH_BUDGET_KB = 541.7;
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.
