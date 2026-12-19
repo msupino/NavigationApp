@@ -73,12 +73,14 @@ test('the far end drags, and is kept with the route', async ({ page }) => {
     const saved = serializeRoute();
     applyRouteData(JSON.parse(JSON.stringify(saved)));
     return { tail, saved: saved.waypoints[0].vorTail, after: state.waypoints[0].vorTail,
-      bad: validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorTail: { dLat: 'x' } }, saved.waypoints[1]] }) };
+      bad: validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorTail: { dLat: 'x' } }, saved.waypoints[1]] }),
+      badBearing: validateRoute({ ...saved, waypoints: [{ ...saved.waypoints[0], vorTail: { dLat: 0, dLng: 0, legBrg: 360 } }, saved.waypoints[1]] }) };
   });
   expect(r.tail).toBeTruthy();
   expect(r.saved).toEqual(r.tail);
   expect(r.after).toEqual(r.tail);
   expect(String(r.bad)).toMatch(/vorTail/);
+  expect(String(r.badBearing)).toMatch(/vorTail\.legBrg/);
 });
 
 test('the waypoint inspector picks the station for that waypoint, and it sticks', async ({ page }) => {
@@ -166,8 +168,10 @@ async function layout(page, stretch) {
     const onLine = segs.filter(([A, B]) => Math.abs(perp(A)) < 1 && Math.abs(perp(B)) < 1 && Math.hypot(B.x - A.x, B.y - A.y) > 2)
       .map(([A, B]) => [Math.min(along(A), along(B)), Math.max(along(A), along(B))]);
     const lab = (t) => pos[t] && { s: along(pos[t]), p: perp(pos[t]) };
+    const slot = vorFixSlot(g.fontPx);
     return { L, onLine, ident: lab('NAT'), freq: lab('112.40'), radial: lab('042'), dme: lab('D-12.0'),
-      side: vorFixSlot(g.fontPx).side, fontPx: g.fontPx };
+      side: slot.side, fontPx: g.fontPx,
+      arrowStart: Math.max(0, g.len - vorFixArrowLen(slot, g.sc)) };
   }, stretch || 0);
 }
 const covered = (segs, s) => segs.some(([a, b]) => a - 1 <= s && s <= b + 1);
@@ -192,11 +196,11 @@ test('the standard layout: station at the far end, radial on its own, D- above t
     expect(r.dme.s).toBeGreaterThan(r.radial.s);
     expect(covered(r.onLine, r.dme.s)).toBe(true);
     expect(Math.abs(r.dme.p)).toBeGreaterThan(1);
-    const arrow = r.onLine.filter(([a]) => a > r.radial.s);
-    expect(arrow.length).toBe(1);
-    expect(r.L - arrow[0][1]).toBeLessThan(2);
-    expect(Math.abs(r.dme.s - (arrow[0][0] + arrow[0][1]) / 2)).toBeLessThan(2);
-    seen.push({ k, L: r.L, arrow: arrow[0][1] - arrow[0][0], start: arrow[0][0], radial: r.radial.s, side: r.side });
+    const arrow = r.onLine.find(([a, b]) => Math.abs(a - r.arrowStart) < 2 && Math.abs(b - r.L) < 2);
+    expect(arrow).toBeTruthy();
+    expect(r.L - arrow[1]).toBeLessThan(2);
+    expect(Math.abs(r.dme.s - (arrow[0] + arrow[1]) / 2)).toBeLessThan(2);
+    seen.push({ k, L: r.L, arrow: arrow[1] - arrow[0], start: arrow[0], radial: r.radial.s, side: r.side });
   }
   // "the line below the distance ... should be a fixed size, to have enough space to cover the top
   // d-XXX, but the space between the elements should grow": dragged longer, the arrow keeps its
@@ -328,34 +332,176 @@ test('the arrow never gets shorter than its full text', async ({ page }) => {
   expect(r.len).toBeGreaterThanOrEqual(r.min);
 });
 
-// Asked: "the vor line default heading should be 215, gistable", then "i want the vor arrow to be
-// like the freq arrow, 215 from viewer direction" -- "and do it 230dg". Undragged, the line runs out
-// from its waypoint 230 degrees clockwise from the direction of travel (behind, on the left), the
-// frequency callout's own angle (commCalloutAngleDeg -230). Northbound, that is south-west.
-test('by default the line lies 230 from the track: behind, on the left', async ({ page }) => {
+// The default VOR arrow points into its route waypoint along the direction of travel, like the
+// frequency-change arrow. The tail is 180 degrees behind the flown leg; the arrowhead's direction
+// therefore matches the inbound track (or outbound track at the first waypoint).
+test('by default the VOR arrow points along each waypoint\'s route direction', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(async () => {
     await loadVors(); window.vorRef = 'NAT';
     const bearingOf = (from, to) => (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI + 360) % 360;
     const out = {};
-    // P1 -> P2 northbound (track 000), then P2 -> P3 eastbound (track 090).
-    state.waypoints = [{ name: 'P1', lat: 32.0, lng: 34.9 }, { name: 'P2', lat: 32.3, lng: 34.9 }, { name: 'P3', lat: 32.3, lng: 35.3 }];
-    state.legs = []; syncLegs(); map.setView([32.2, 35.0], 9, { animate: false }); draw();
+    // The reported route direction: LLHA -> DAROM -> DEROR -> LLHZ.
+    state.waypoints = [
+      { name: 'LLHA', lat: 32.80833, lng: 35.04278 },
+      { name: 'DAROM', lat: 32.79611, lng: 34.94333 },
+      { name: 'DEROR', lat: 32.25722, lng: 34.89111 },
+      { name: 'LLHZ', lat: 32.17944, lng: 34.83444 },
+    ];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
     const L = vorFixLines();
-    for (const k of [0, 1, 2]) {
+    for (const k of [0, 1, 2, 3]) {
       const g = vorFixGeom(L[k]);
-      out[k] = bearingOf(proj(state.waypoints[k]), g.tail);
+      const a = proj(state.waypoints[k === 0 ? 0 : k - 1]);
+      const b = proj(state.waypoints[k === 0 ? 1 : k]);
+      out[k] = {
+        tail: bearingOf(proj(state.waypoints[k]), g.tail),
+        arrow: bearingOf(g.tail, g.tip),
+        track: k === 0 ? geo(state.waypoints[0], state.waypoints[1]).brg
+          : geo(state.waypoints[k - 1], state.waypoints[k]).brg,
+        textAxis: g.ang,
+        routeAxis: Math.atan2(b.y - a.y, b.x - a.x),
+      };
+    }
+    state.waypoints.reverse(); syncLegs(); draw();
+    const R = vorFixLines();
+    out.reverse = {};
+    for (const k of [0, 1, 2, 3]) {
+      const g = vorFixGeom(R[k]);
+      const a = proj(state.waypoints[k === 0 ? 0 : k - 1]);
+      const b = proj(state.waypoints[k === 0 ? 1 : k]);
+      out.reverse[k] = { textAxis: g.ang, routeAxis: Math.atan2(b.y - a.y, b.x - a.x) };
     }
     out.h = tune('vorFixDefaultHeadingDeg');
     return out;
   });
-  expect(r.h).toBe(230);
-  // P1: no leg in, so the leg out (000): 230.
-  expect(r[0]).toBeCloseTo(230, 0);
-  // P2: the leg in (000): 230.
-  expect(r[1]).toBeCloseTo(230, 0);
-  // P3: the leg in heads east (090): 090 + 230 = 320.
-  expect(Math.abs(r[2] - 320)).toBeLessThan(1.5);
+  expect(r.h).toBe(180);
+  for (const k of [0, 1, 2, 3]) {
+    expect(Math.abs(((r[k].tail - r[k].track - 180 + 540) % 360) - 180)).toBeLessThan(1.5);
+    expect(Math.abs(((r[k].arrow - r[k].track + 540) % 360) - 180)).toBeLessThan(1.5);
+    // Keep the radial/DME information text aligned with this exact leg, allowing its readable
+    // 180-degree flip. This catches using a fixed map angle or the wrong route direction.
+    expect(Math.abs(Math.atan2(Math.sin(2 * (r[k].textAxis - r[k].routeAxis)),
+      Math.cos(2 * (r[k].textAxis - r[k].routeAxis))) * 90 / Math.PI)).toBeLessThan(1.5);
+    expect(Math.abs(Math.atan2(Math.sin(2 * (r.reverse[k].textAxis - r.reverse[k].routeAxis)),
+      Math.cos(2 * (r.reverse[k].textAxis - r.reverse[k].routeAxis))) * 90 / Math.PI)).toBeLessThan(1.5);
+  }
+});
+
+// Dragging the shaft off the flown course must not rotate the station text or its ident/frequency
+// bar with it. Keep the canvas north-up; only the label group follows the route leg.
+test('dragging a VOR shaft keeps its label divider aligned to the flown leg', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    state.waypoints = [
+      { name: 'LLHA', lat: 32.80833, lng: 35.04278 },
+      { name: 'LLHZ', lat: 32.17944, lng: 34.83444 },
+    ];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
+    const line = vorFixLines().find(x => x.i === 1);
+    const g0 = vorFixGeom(line);
+    const routeA = proj(state.waypoints[0]), routeB = proj(state.waypoints[1]);
+    const rx = routeB.x - routeA.x, ry = routeB.y - routeA.y;
+    const rl = Math.hypot(rx, ry), route = { x: rx / rl, y: ry / rl };
+    // Move the shaft sideways from the leg, while retaining its waypoint endpoint.
+    const shifted = { x: g0.tail.x + route.y * 100, y: g0.tail.y - route.x * 100 };
+    const tail = map.containerPointToLatLng([shifted.x, shifted.y]);
+    setVorFixTail(line.i, tail.lat, tail.lng); draw();
+    const g = vorFixGeom(vorFixLines().find(x => x.i === line.i));
+    const slot = vorFixSlot(g.fontPx);
+    octx.save(); octx.font = `bold ${g.fontPx}px sans-serif`;
+    const barWidth = Math.max(octx.measureText(line.ident).width, octx.measureText(line.freq).width);
+    octx.restore();
+    const a = vorFixTextPoint(g, slot.side / 2 - barWidth / 2);
+    const b = vorFixTextPoint(g, slot.side / 2 + barWidth / 2);
+    const bar = { x: b.x - a.x, y: b.y - a.y };
+    const bl = Math.hypot(bar.x, bar.y), sl = Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y);
+    const shaft = { x: (g.tip.x - g.tail.x) / sl, y: (g.tip.y - g.tail.y) / sl };
+    return { heading: map.getBearing(), routeDot: Math.abs((bar.x / bl) * route.x + (bar.y / bl) * route.y),
+      shaftDot: Math.abs((bar.x / bl) * shaft.x + (bar.y / bl) * shaft.y), text: g.ang };
+  });
+  expect(r.heading).toBe(0);
+  expect(r.routeDot).toBeGreaterThan(0.999);
+  expect(r.shaftDot).toBeLessThan(0.98);
+});
+
+test('a dragged VOR tail pivots around its waypoint with the leg while its text stays readable', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    const haifa = { name: 'LLHA', lat: 32.80833, lng: 35.04278 };
+    const herzliya = { name: 'LLHZ', lat: 32.17944, lng: 34.83444 };
+    state.waypoints = [{ ...haifa }, { ...herzliya }];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
+    const line = vorFixLines().find(x => x.i === 1);
+    const original = vorFixGeom(line);
+    const a = proj(state.waypoints[0]), b = proj(state.waypoints[1]);
+    const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
+    const moved = map.containerPointToLatLng([original.tail.x + dy / length * 100,
+      original.tail.y - dx / length * 100]);
+    setVorFixTail(line.i, moved.lat, moved.lng); draw();
+    // Existing routes only persisted the geographic offset. The first render after this update
+    // must adopt a route reference without moving that already-positioned tail.
+    delete state.waypoints[1].vorTail.legBrg;
+    const expectedLegacyTail = proj({ lat: state.waypoints[1].lat + state.waypoints[1].vorTail.dLat,
+      lng: state.waypoints[1].lng + state.waypoints[1].vorTail.dLng });
+    const before = vorFixGeom(vorFixLines().find(x => x.i === 1));
+    const migrationShiftPx = Math.hypot(before.tail.x - expectedLegacyTail.x, before.tail.y - expectedLegacyTail.y);
+    const beforeAnchor = { ...state.waypoints[1] };
+    const beforePoint = map.containerPointToLatLng([before.tail.x, before.tail.y]);
+    const beforeOffset = geo(beforeAnchor, beforePoint);
+    const beforeRoute = vorFixRouteBearing(vorFixLines().find(x => x.i === 1));
+
+    state.waypoints.reverse(); state.legs = []; syncLegs(); draw();
+    const reversedLine = vorFixLines().find(x => x.i === 0);
+    const after = vorFixGeom(reversedLine);
+    const afterAnchor = { ...state.waypoints[0] };
+    const afterPoint = map.containerPointToLatLng([after.tail.x, after.tail.y]);
+    const afterOffset = geo(afterAnchor, afterPoint);
+    const afterRoute = vorFixRouteBearing(reversedLine);
+    const relative = (offset, route) => ((offset.brg - route + 540) % 360) - 180;
+    const staticTail = { lat: afterAnchor.lat + state.waypoints[0].vorTail.dLat,
+      lng: afterAnchor.lng + state.waypoints[0].vorTail.dLng };
+    const staticRelative = relative(geo(afterAnchor, staticTail), afterRoute);
+    const routeA = proj(state.waypoints[0]), routeB = proj(state.waypoints[1]);
+    const routeAxis = Math.atan2(routeB.y - routeA.y, routeB.x - routeA.x);
+    const textAxis = Math.atan2(after.textUy, after.textUx);
+    return { beforeOffset, afterOffset, beforeRelative: relative(beforeOffset, beforeRoute), staticRelative, migrationShiftPx,
+      afterRelative: relative(afterOffset, afterRoute), heading: map.getBearing(),
+      textAlignment: Math.abs(Math.cos(textAxis - routeAxis)) };
+  });
+  expect(r.heading).toBe(0);
+  expect(Math.abs(r.afterOffset.dist - r.beforeOffset.dist)).toBeLessThan(0.1);
+  expect(Math.abs(r.afterRelative - r.beforeRelative)).toBeLessThan(0.5);
+  expect(r.migrationShiftPx).toBeLessThan(0.1);
+  expect(Math.abs(r.staticRelative - r.beforeRelative)).toBeGreaterThan(90);
+  expect(r.textAlignment).toBeGreaterThan(0.999);
+});
+
+test('a dragged VOR arrow remains selectable from its leg-aligned label', async ({ page }) => {
+  await boot(page);
+  const point = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    state.waypoints = [
+      { name: 'LLHA', lat: 32.80833, lng: 35.04278 },
+      { name: 'LLHZ', lat: 32.17944, lng: 34.83444 },
+    ];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
+    const line = vorFixLines().find(x => x.i === 1), g0 = vorFixGeom(line);
+    const a = proj(state.waypoints[0]), b = proj(state.waypoints[1]);
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    const tail = map.containerPointToLatLng([g0.tail.x + dy / d * 100, g0.tail.y - dx / d * 100]);
+    setVorFixTail(line.i, tail.lat, tail.lng); draw();
+    const g = vorFixGeom(vorFixLines().find(x => x.i === line.i));
+    const p = vorFixTextPoint(g, vorFixSlot(g.fontPx).side / 2);
+    const box = document.getElementById('map').getBoundingClientRect();
+    return { x: box.left + p.x, y: box.top + p.y };
+  });
+  await page.evaluate(() => { state.selected = null; showInspector(); });
+  await page.mouse.click(point.x, point.y);
+  expect(await page.evaluate(() => state.selected && { type: state.selected.type, index: state.selected.index }))
+    .toEqual({ type: 'wp', index: 1 });
 });
 
 // Reported: "on existing waypoints, the checkbox for the vor arrow is checked, but its not shown, i

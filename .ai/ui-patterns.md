@@ -125,6 +125,14 @@ Title rules:
 The global VOR reference drives radial/DME readouts. The "Show VOR stations"
 toggle controls map markers only.
 
+On a route waypoint, the radial/DME arrowhead and its radial/DME information
+text align to the specific flown leg into that waypoint; at the first waypoint
+they use the outbound leg. The default tail is 180° behind the route direction,
+and the map heading is not changed. Dragging a tail sets its offset relative to
+the current leg; when route direction changes, the full arrow pivots around its
+waypoint while preserving that offset. The text remains readable and aligned
+with the flown leg rather than the manually shifted shaft.
+
 Inspector-local VOR selection:
 
 - Should display short three-letter identifiers.

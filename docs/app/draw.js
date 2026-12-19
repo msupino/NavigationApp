@@ -5331,6 +5331,15 @@ function noteLines(n) {
   }
   return (n.text || '').split('\n');
 }
+// For either direction of travel, prefer the leg flown into the waypoint; at a route's first
+// waypoint use the outbound leg. Return-route callers pass their reversed waypoint array.
+function routeWaypointLeg(wps, idx) {
+  if (!Array.isArray(wps) || !Number.isInteger(idx)) return null;
+  const wp = wps[idx];
+  if (!wp) return null;
+  if (wps[idx - 1]) return [wps[idx - 1], wp];
+  return wps[idx + 1] ? [wp, wps[idx + 1]] : null;
+}
 function commCalloutTarget(n) {
   if (!n || !n.cc) return null;
   const key = canonicalNavWaypointName(n.cc);
@@ -5368,11 +5377,8 @@ function commCalloutDefaultTail(wp, idx, wpsOverride) {
     const found = wps.indexOf(wp);
     if (found >= 0) idx = found;
   }
-  if (Array.isArray(wps) && Number.isInteger(idx) && typeof geo === 'function') {
-    const prev = wps[idx - 1], next = wps[idx + 1];
-    if (prev && wp) brg = geo(prev, wp).brg;          // inbound leg preferred
-    else if (wp && next) brg = geo(wp, next).brg;     // else outbound
-  }
+  const leg = routeWaypointLeg(wps, idx);
+  if (leg && typeof geo === 'function') brg = geo(leg[0], leg[1]).brg;
   if (brg == null) {                                  // no leg direction → keep the plain tune offset
     return {
       lat: r5(wp.lat + (tune('commChangeNoteLatOffset') || 0)),
@@ -6137,8 +6143,9 @@ function withWaypointDiscsClear(fn) {
 //
 // The station for waypoint i: its own (wp.vorRef, set from its inspector's VOR 1 dropdown; ''
 // means none), else the leg arriving at it or leaving it (leg.vorRef), else VOR 1 (vorRef).
-// The far end can be dragged; where it was put is kept on the waypoint (wp.vorTail, an offset
-// in degrees), so it moves with the waypoint. Chart switch navaid.vorFixLines; gist
+// The far end can be dragged; its offset from the route leg is kept on the waypoint
+// (wp.vorTail), so it moves with the waypoint and pivots with the leg when route direction changes.
+// Chart switch navaid.vorFixLines; gist
 // featureVorFixLines.
 const VOR_FIX_KEY = 'navaid.vorFixLines';
 function vorFixOn() {
@@ -6163,19 +6170,32 @@ function vorFixAnchor(l) {
 }
 // The direction of travel at the arrow's owner (deg true), as the frequency callout takes it: the
 // leg in, else the leg out; an identification point takes its own leg. null with no leg.
-function vorFixTrack(l) {
+function vorFixRouteLeg(l) {
   const wps = state.waypoints || [];
-  let a = null, b = null;
   if (Number.isInteger(l.ni)) {
     const n = (state.notes || [])[l.ni];
     const k = n && n.rp ? n.rp.leg : null;
-    if (Number.isInteger(k)) { a = wps[k]; b = wps[k + 1]; }
-  } else if (wps[l.i - 1]) { a = wps[l.i - 1]; b = wps[l.i]; }
-  else { a = wps[l.i]; b = wps[l.i + 1]; }
-  if (!a || !b || typeof geo !== 'function') return null;
-  const t = geo(a, b).brg;
-  return Number.isFinite(t) ? t : null;
+    return Number.isInteger(k) && wps[k] && wps[k + 1] ? [wps[k], wps[k + 1]] : null;
+  }
+  return routeWaypointLeg(wps, l.i);
 }
+function vorFixRouteBearing(l) {
+  const leg = vorFixRouteLeg(l);
+  if (!leg || typeof geo !== 'function') return null;
+  const b = geo(leg[0], leg[1]).brg;
+  return Number.isFinite(b) ? ((b % 360) + 360) % 360 : null;
+}
+// Rotate the saved tail's local east/north offset around its owner by the leg-bearing change.
+function vorFixTailPoint(anchor, tail, routeBrg) {
+  const fixed = { lat: anchor.lat + tail.dLat, lng: anchor.lng + tail.dLng };
+  if (!Number.isFinite(tail.legBrg) || !Number.isFinite(routeBrg)) return fixed;
+  const a = (routeBrg - tail.legBrg) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const q = Math.cos(anchor.lat * Math.PI / 180), east = tail.dLng * q, north = tail.dLat;
+  if (q < 1e-6) return fixed;
+  return { lat: anchor.lat + north * c + east * s, lng: anchor.lng + (-north * s + east * c) / q };
+}
+window.vorFixRouteBearing = vorFixRouteBearing;
+window.vorFixTailPoint = vorFixTailPoint;
 function vorFixStation(i, ni) {
   const isRp = Number.isInteger(ni);
   const wp = isRp ? (state.notes || [])[ni] : state.waypoints[i];
@@ -6191,7 +6211,9 @@ function sanitizeVorTail(v) {
   if (!v || typeof v !== 'object') return null;
   const dLat = Number(v.dLat), dLng = Number(v.dLng);
   if (!Number.isFinite(dLat) || !Number.isFinite(dLng) || Math.abs(dLat) > 1 || Math.abs(dLng) > 1) return null;
-  return { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+  const out = { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+  if (Number.isFinite(v.legBrg)) out.legBrg = ((v.legBrg % 360) + 360) % 360;
+  return out;
 }
 window.sanitizeVorTail = sanitizeVorTail;
 function vorFixLines() {
@@ -6281,7 +6303,15 @@ function vorFixGeom(l) {
   const sc = typeof symbolZoomScale === 'function' ? symbolZoomScale() : 1;
   let tail;
   if (l.tail) {
-    tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
+    const routeBrg = vorFixRouteBearing(l);
+    // Old saved tails have no route reference. Adopt their current leg once, preserving their
+    // visible location while making subsequent reversals rotate them around the waypoint.
+    if (routeBrg != null && !Number.isFinite(l.tail.legBrg)) {
+      l.tail.legBrg = routeBrg;
+      const owner = vorFixOwner(l);
+      if (owner) owner.vorTail = sanitizeVorTail(l.tail);
+    }
+    tail = proj(vorFixTailPoint(wp, l.tail, routeBrg));
     // Dragged shorter than its labels need, it stops there: every label stays whole and apart.
     const dx = tail.x - c.x, dy = tail.y - c.y, d = Math.hypot(dx, dy);
     if (d >= 1) {
@@ -6289,18 +6319,31 @@ function vorFixGeom(l) {
       if (d < min) tail = { x: c.x + dx / d * min, y: c.y + dy / d * min };
     }
   } else {
-    // Undragged, the line runs out from the waypoint vorFixDefaultHeadingDeg clockwise from the
-    // direction of travel ("like the freq arrow, 215 from viewer direction": behind, on the left);
-    // with no leg, from north. -1 lays it from the VOR instead.
+    // Undragged, the line runs out from the waypoint at vorFixDefaultHeadingDeg clockwise from the
+    // direction of travel. 180 puts its tail directly behind the flown leg, so the arrowhead points
+    // along the route like a frequency-change arrow; with no leg, use north as the reference. -1
+    // lays it from the VOR instead.
     const h = tune('vorFixDefaultHeadingDeg');
     let dx, dy;
     if (h >= 0) {
-      const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
-      const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
-      const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
-      const b = (((vorFixTrack(l) || 0) + h) % 360) * Math.PI / 180;
-      dx = nx * Math.cos(b) - ny * Math.sin(b);
-      dy = ny * Math.cos(b) + nx * Math.sin(b);
+      const leg = vorFixRouteLeg(l);
+      if (leg) {
+        // Use the exact projected leg, the same screen-space angle calculation as the frequency
+        // callout. This keeps both the shaft and its information text aligned on rotated maps too.
+        const a = proj(leg[0]), b = proj(leg[1]);
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const tx = (b.x - a.x) / d, ty = (b.y - a.y) / d;
+        const offset = h * Math.PI / 180;
+        dx = tx * Math.cos(offset) - ty * Math.sin(offset);
+        dy = ty * Math.cos(offset) + tx * Math.sin(offset);
+      } else {
+        const n = proj({ lat: wp.lat + 0.01, lng: wp.lng });
+        const nl = Math.hypot(n.x - c.x, n.y - c.y) || 1;
+        const nx = (n.x - c.x) / nl, ny = (n.y - c.y) / nl;   // north on the screen, however turned
+        const offset = h * Math.PI / 180;
+        dx = nx * Math.cos(offset) - ny * Math.sin(offset);
+        dy = ny * Math.cos(offset) + nx * Math.sin(offset);
+      }
     } else {
       const v = proj(l.vor);
       const d = Math.hypot(v.x - c.x, v.y - c.y) || 1;
@@ -6321,9 +6364,31 @@ function vorFixGeom(l) {
   let ang = Math.atan2(-uy, -ux);
   const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
   if (flip) ang += Math.PI;
-  return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
+  let textUx = -ux, textUy = -uy;
+  const leg = vorFixRouteLeg(l);
+  if (leg) {
+    // Keep the text aligned to the particular flown leg, using the same projected-leg angle as the
+    // frequency callout and its same readable-way-round selector. The arrow's tuned offset can
+    // move the line without rotating the radial/DME information away from that leg.
+    const a = proj(leg[0]), b = proj(leg[1]);
+    ang = nearerWayRound(Math.atan2(b.y - a.y, b.x - a.x), ang);
+    const tx = Math.cos(ang), ty = Math.sin(ang);
+    const forward = tx * -ux + ty * -uy >= 0 ? 1 : -1;
+    textUx = tx * forward;
+    textUy = ty * forward;
+  }
+  return { tip, tail, ux, uy, ang, flip, textUx, textUy, len: len - r, fontPx: vorFixFontPx(sc), sc };
 }
 window.vorFixGeom = vorFixGeom;
+// Position labels along their own leg-aligned axis, ending at the waypoint-side arrow tip.
+// This matters when a pilot drags the shaft away from the route: the measurement still reads with
+// the flown leg, and its ident/frequency divider follows the text rather than the dragged shaft.
+function vorFixTextPoint(g, s) {
+  if (!g) return null;
+  const d = Math.max(0, Math.min(g.len, Number(s) || 0));
+  return { x: g.tip.x - g.textUx * (g.len - d), y: g.tip.y - g.textUy * (g.len - d) };
+}
+window.vorFixTextPoint = vorFixTextPoint;
 function drawVorFixLines() {
   const lines = vorFixLines();
   if (!lines.length) return;
@@ -6368,7 +6433,7 @@ function drawVorFixLines() {
     octx.fill();
     // Labels from the far end: IDENT over FREQ with their own short bar, the radial on its own,
     // then D- above the arrow's middle. `s` is px from the far end.
-    const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
+    const at = (s) => vorFixTextPoint(g, s);
     octx.font = `bold ${g.fontPx}px sans-serif`;
     octx.textAlign = 'center';
     const tw = (t) => t ? octx.measureText(t).width : 0;
@@ -6412,7 +6477,11 @@ function hitVorFix(px, py) {
     const g = vorFixGeom(lines[k]);
     if (!g) continue;
     const hit = Math.max(8, g.fontPx + (tune('hitWaypointExtraPx') || 0));
-    if (distToSegment(px, py, g.tip, g.tail) <= hit) return lines[k];
+    // A dragged shaft can leave its leg-aligned labels behind; both remain part of the same
+    // selectable arrow, just as the labels were hittable while they followed the shaft.
+    const labelStart = vorFixTextPoint(g, 0);
+    if (distToSegment(px, py, g.tip, g.tail) <= hit ||
+        distToSegment(px, py, labelStart, g.tip) <= hit) return lines[k];
   }
   return null;
 }
@@ -6421,7 +6490,8 @@ function setVorFixTail(i, lat, lng, ni) {
   const key = Number.isInteger(ni) ? { ni } : { i };
   const owner = vorFixOwner(key), at = vorFixAnchor(key);
   if (!owner || !at) return false;
-  const v = sanitizeVorTail({ dLat: lat - at.lat, dLng: lng - at.lng });
+  const legBrg = vorFixRouteBearing(key);
+  const v = sanitizeVorTail({ dLat: lat - at.lat, dLng: lng - at.lng, ...(legBrg == null ? {} : { legBrg }) });
   if (!v) return false;
   owner.vorTail = v;
   return true;
