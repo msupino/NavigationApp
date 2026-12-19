@@ -6336,6 +6336,7 @@ function vorFixGeom(l) {
   let ang = Math.atan2(-uy, -ux);
   const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
   if (flip) ang += Math.PI;
+  let textUx = -ux, textUy = -uy;
   const leg = vorFixRouteLeg(l);
   if (leg) {
     // Keep the text aligned to the particular flown leg, using the same projected-leg angle as the
@@ -6343,10 +6344,23 @@ function vorFixGeom(l) {
     // move the line without rotating the radial/DME information away from that leg.
     const a = proj(leg[0]), b = proj(leg[1]);
     ang = nearerWayRound(Math.atan2(b.y - a.y, b.x - a.x), ang);
+    const tx = Math.cos(ang), ty = Math.sin(ang);
+    const forward = tx * -ux + ty * -uy >= 0 ? 1 : -1;
+    textUx = tx * forward;
+    textUy = ty * forward;
   }
-  return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
+  return { tip, tail, ux, uy, ang, flip, textUx, textUy, len: len - r, fontPx: vorFixFontPx(sc), sc };
 }
 window.vorFixGeom = vorFixGeom;
+// Position labels along their own leg-aligned axis, ending at the waypoint-side arrow tip.
+// This matters when a pilot drags the shaft away from the route: the measurement still reads with
+// the flown leg, and its ident/frequency divider follows the text rather than the dragged shaft.
+function vorFixTextPoint(g, s) {
+  if (!g) return null;
+  const d = Math.max(0, Math.min(g.len, Number(s) || 0));
+  return { x: g.tip.x - g.textUx * (g.len - d), y: g.tip.y - g.textUy * (g.len - d) };
+}
+window.vorFixTextPoint = vorFixTextPoint;
 function drawVorFixLines() {
   const lines = vorFixLines();
   if (!lines.length) return;
@@ -6391,7 +6405,7 @@ function drawVorFixLines() {
     octx.fill();
     // Labels from the far end: IDENT over FREQ with their own short bar, the radial on its own,
     // then D- above the arrow's middle. `s` is px from the far end.
-    const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
+    const at = (s) => vorFixTextPoint(g, s);
     octx.font = `bold ${g.fontPx}px sans-serif`;
     octx.textAlign = 'center';
     const tw = (t) => t ? octx.measureText(t).width : 0;

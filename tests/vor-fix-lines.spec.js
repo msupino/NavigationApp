@@ -375,6 +375,44 @@ test('by default the VOR arrow points along each waypoint\'s route direction', a
   }
 });
 
+// Dragging the shaft off the flown course must not rotate the station text or its ident/frequency
+// bar with it. Keep the canvas north-up; only the label group follows the route leg.
+test('dragging a VOR shaft keeps its label divider aligned to the flown leg', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT';
+    state.waypoints = [
+      { name: 'LLHA', lat: 32.80833, lng: 35.04278 },
+      { name: 'LLHZ', lat: 32.17944, lng: 34.83444 },
+    ];
+    state.legs = []; syncLegs(); map.setView([32.49, 34.94], 9, { animate: false }); map.setBearing(0); draw();
+    const line = vorFixLines().find(x => x.i === 1);
+    const g0 = vorFixGeom(line);
+    const routeA = proj(state.waypoints[0]), routeB = proj(state.waypoints[1]);
+    const rx = routeB.x - routeA.x, ry = routeB.y - routeA.y;
+    const rl = Math.hypot(rx, ry), route = { x: rx / rl, y: ry / rl };
+    // Move the shaft sideways from the leg, while retaining its waypoint endpoint.
+    const shifted = { x: g0.tail.x + route.y * 100, y: g0.tail.y - route.x * 100 };
+    const tail = map.containerPointToLatLng([shifted.x, shifted.y]);
+    setVorFixTail(line.i, tail.lat, tail.lng); draw();
+    const g = vorFixGeom(vorFixLines().find(x => x.i === line.i));
+    const slot = vorFixSlot(g.fontPx);
+    octx.save(); octx.font = `bold ${g.fontPx}px sans-serif`;
+    const barWidth = Math.max(octx.measureText(line.ident).width, octx.measureText(line.freq).width);
+    octx.restore();
+    const a = vorFixTextPoint(g, slot.side / 2 - barWidth / 2);
+    const b = vorFixTextPoint(g, slot.side / 2 + barWidth / 2);
+    const bar = { x: b.x - a.x, y: b.y - a.y };
+    const bl = Math.hypot(bar.x, bar.y), sl = Math.hypot(g.tip.x - g.tail.x, g.tip.y - g.tail.y);
+    const shaft = { x: (g.tip.x - g.tail.x) / sl, y: (g.tip.y - g.tail.y) / sl };
+    return { heading: map.getBearing(), routeDot: Math.abs((bar.x / bl) * route.x + (bar.y / bl) * route.y),
+      shaftDot: Math.abs((bar.x / bl) * shaft.x + (bar.y / bl) * shaft.y), text: g.ang };
+  });
+  expect(r.heading).toBe(0);
+  expect(r.routeDot).toBeGreaterThan(0.999);
+  expect(r.shaftDot).toBeLessThan(0.98);
+});
+
 // Reported: "on existing waypoints, the checkbox for the vor arrow is checked, but its not shown, i
 // need to change VOR to make it appear". A waypoint with no VOR of its own showed the station last
 // picked in ANY inspector, while its arrow used its leg's or VOR 1. The dropdown now shows the
