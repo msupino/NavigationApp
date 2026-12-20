@@ -1965,6 +1965,8 @@ window.S = Object.assign({
   summaryWaypoints: 'Waypoints',                    // stats panel total
   tbAddWp: '✏️ Add waypoint (A)',                    // toolbar Edit button
   tbAddWpTitle: 'Click map to drop a waypoint (click button again to stop)',
+  tbAddLine: 'Connect spots',
+  tbAddLineTitle: 'Drag between two chart points, or tap twice to connect them',
   tbShowHotspots: 'Show hotspots',                  // Route hotspot visibility toggle
   tbShowHotspotsTitle: 'Show hotspot highlighting without changing waypoint hotspot settings',
   tbShowWpNames: 'Show waypoint names',             // Display toggle
@@ -3550,6 +3552,8 @@ window.S = Object.assign({
   tbAbout: 'About',
   tbAddNote: '📝 Add note (N)',
   tbAddNoteTitle: 'Click map to drop a note (click button again to stop)',
+  lineInspTitle: 'Connector line',
+  deleteConnectorLine: '🗑 Delete connector line',
   tbLayerLabel: 'Layer',
   tbMagVarLabel: 'Magnetic variation',
   tbMagVarTitle: 'Automatic: the World Magnetic Model at the aircraft, else the route, else the map (works offline). Manual: your own number.',
@@ -4604,6 +4608,7 @@ const NAV_ICONS = {
   plane: '<path d="M12 2.5c.9 0 1.4.9 1.4 2v4.6l7.1 4.2v2l-7.1-2.1v4.4l2.2 1.6v1.6L12 20l-3.6.8v-1.6l2.2-1.6v-4.4l-7.1 2.1v-2l7.1-4.2V4.5c0-1.1.5-2 1.4-2z"/>',
   addWp: '<path d="M12 21.5s-6.5-5.9-6.5-11a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11-6.5 11z"/><path d="M12 7.3v6.4M8.8 10.5h6.4"/>',
   addNote: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 8.5h7M8.5 12h4.5"/>',
+  connector: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
   magnifier: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3M11 8v6M8 11h6"/>',
   reverse: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
@@ -4695,10 +4700,10 @@ applyI18n();
 const state = {
   waypoints: [],            // [{ lat, lng, name }]
   legs: [],                 // per-leg attributes (see newLeg)
-  notes: [],                // [{ lat, lng, text }] — free-text annotations
+  notes: [],                // free-text annotations and connector lines
   commChangeSuppressions: [], // canonical comm-change callouts the user deleted
   vorCourses: [],             // courses out of a VOR, [{ vor: 'NAT', crs: 42 }] (magnetic, 1..360)
-  mode: null,               // 'add' | 'note' | null (= inspect)
+  mode: null,               // 'add' | 'note' | 'line' | null (= inspect)
   selected: null,           // { type:'wp'|'leg'|'note', index }
   wind: { dir: tune('windDir'), speed: tune('windSpeed') }, // route-wide wind: dir °true FROM, kt; 0 = calm; default is tunable
 };

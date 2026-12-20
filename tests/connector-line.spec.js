@@ -1,0 +1,223 @@
+// @ts-check
+const { test, expect } = require('./_setup');
+
+async function armConnectorTool(page) {
+  await page.goto('?lang=en');
+  await page.waitForFunction(() =>
+    typeof state !== 'undefined' && typeof setMode === 'function');
+  await page.evaluate(() => {
+    state.waypoints = [];
+    state.legs = [];
+    state.notes = [];
+    setMode('line');
+    draw();
+  });
+  await expect(page.locator('#tool-line')).toHaveAttribute('aria-pressed', 'true');
+}
+
+async function mapPoint(page, x, y) {
+  const box = await page.locator('#map').boundingBox();
+  if (!box) throw new Error('Map is not visible');
+  return { x: box.x + x, y: box.y + y };
+}
+
+async function touchTap(page, x, y, identifier) {
+  await page.evaluate(({ x, y, identifier }) => {
+    const target = document.getElementById('map');
+    const touch = new Touch({ identifier, target, clientX: x, clientY: y });
+    target.dispatchEvent(new TouchEvent('touchstart', {
+      bubbles: true, cancelable: true, touches: [touch], targetTouches: [touch], changedTouches: [touch],
+    }));
+    target.dispatchEvent(new TouchEvent('touchend', {
+      bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [touch],
+    }));
+  }, { x, y, identifier });
+}
+
+async function touchDrag(page, start, end, identifier) {
+  await page.evaluate(({ start, end, identifier }) => {
+    const target = document.getElementById('map');
+    const makeTouch = point => new Touch({
+      identifier, target, clientX: point.x, clientY: point.y,
+    });
+    const first = makeTouch(start);
+    target.dispatchEvent(new TouchEvent('touchstart', {
+      bubbles: true, cancelable: true, touches: [first], targetTouches: [first], changedTouches: [first],
+    }));
+    const last = makeTouch(end);
+    target.dispatchEvent(new TouchEvent('touchmove', {
+      bubbles: true, cancelable: true, touches: [last], targetTouches: [last], changedTouches: [last],
+    }));
+    target.dispatchEvent(new TouchEvent('touchend', {
+      bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [last],
+    }));
+  }, { start, end, identifier });
+}
+
+test.describe('Chart connector lines', () => {
+  test('dragging between chart points creates a persistent line annotation', async ({ page }) => {
+    await armConnectorTool(page);
+    const start = await mapPoint(page, 400, 280);
+    const end = await mapPoint(page, 600, 400);
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 5 });
+    await page.mouse.up();
+
+    const saved = await page.evaluate(() => {
+      const line = state.notes.find(n => n.shape === 'line');
+      if (!line) return null;
+      const roundTrip = serializeRoute();
+      return {
+        line,
+        valid: validateRoute(roundTrip),
+        savedLine: roundTrip.notes.find(n => n.shape === 'line'),
+        hit: hitNote(...(() => {
+          const a = map.latLngToContainerPoint([line.lat, line.lng]);
+          const b = map.latLngToContainerPoint([line.endLat, line.endLng]);
+          return [(a.x + b.x) / 2, (a.y + b.y) / 2];
+        })()),
+      };
+    });
+
+    expect(saved).not.toBeNull();
+    expect(saved.valid).toBeNull();
+    expect(saved.savedLine).toMatchObject({
+      shape: 'line',
+      endLat: expect.any(Number),
+      endLng: expect.any(Number),
+    });
+    expect(saved.line.lat).not.toBe(saved.line.endLat);
+    expect(saved.hit).toBeGreaterThanOrEqual(0);
+  });
+
+  test('two taps provide an alternative to dragging and routes round-trip the line', async ({ page }) => {
+    await armConnectorTool(page);
+    const start = await mapPoint(page, 500, 300);
+    const end = await mapPoint(page, 700, 430);
+
+    await page.mouse.click(start.x, start.y);
+    expect(await page.evaluate(() => state.notes.filter(n => n.shape === 'line').length)).toBe(0);
+    await page.mouse.click(end.x, end.y);
+
+    const result = await page.evaluate(() => {
+      const data = serializeRoute();
+      const line = data.notes.find(n => n.shape === 'line');
+      applyRouteData(data);
+      return { line, restored: state.notes.find(n => n.shape === 'line') };
+    });
+    expect(result.line).toBeTruthy();
+    expect(result.restored).toMatchObject({
+      lat: result.line.lat,
+      lng: result.line.lng,
+      endLat: result.line.endLat,
+      endLng: result.line.endLng,
+      shape: 'line',
+    });
+  });
+
+  test('two touch taps create a connector', async ({ page }) => {
+    await armConnectorTool(page);
+    const start = await mapPoint(page, 500, 300);
+    const end = await mapPoint(page, 700, 430);
+    await touchTap(page, start.x, start.y, 1);
+    expect(await page.evaluate(() => state.notes.filter(n => n.shape === 'line').length)).toBe(0);
+    await touchTap(page, end.x, end.y, 2);
+    await expect.poll(() =>
+      page.evaluate(() => state.notes.filter(n => n.shape === 'line').length)).toBe(1);
+  });
+
+  test('touch dragging creates a connector', async ({ page }) => {
+    await armConnectorTool(page);
+    const start = await mapPoint(page, 450, 280);
+    const end = await mapPoint(page, 650, 400);
+    await touchDrag(page, start, end, 3);
+    await expect.poll(() =>
+      page.evaluate(() => state.notes.filter(n => n.shape === 'line').length)).toBe(1);
+  });
+
+  test('dragging a selected connector moves both endpoints and persists the change', async ({ page }) => {
+    await armConnectorTool(page);
+    const initial = await page.evaluate(() => {
+      const start = map.containerPointToLatLng([450, 300]);
+      const end = map.containerPointToLatLng([650, 420]);
+      setMode(null);
+      addConnectorLine(start, end);
+      state.selected = { type: 'note', index: 0 };
+      draw();
+      return { ...state.notes[0] };
+    });
+
+    await page.mouse.move(550, 360);
+    await page.mouse.down();
+    await page.mouse.move(630, 420, { steps: 5 });
+    await page.mouse.up();
+
+    await expect.poll(() => page.evaluate(() => {
+      const line = state.notes[0];
+      const saved = JSON.parse(localStorage.getItem('navaid.route') || '{}').notes?.[0];
+      return !!saved && saved.lat === line.lat && saved.lng === line.lng &&
+        saved.endLat === line.endLat && saved.endLng === line.endLng;
+    })).toBe(true);
+    const result = await page.evaluate(() => ({
+      line: state.notes[0],
+      saved: JSON.parse(localStorage.getItem('navaid.route')).notes[0],
+    }));
+    expect(result.line.lat).not.toBe(initial.lat);
+    expect(result.line.endLat).toBe(result.saved.endLat);
+    expect(result.line.endLng).toBe(result.saved.endLng);
+  });
+
+  test('route validation rejects out-of-range connector endpoints', async ({ page }) => {
+    await armConnectorTool(page);
+    const errors = await page.evaluate(() => validateRoute({
+      ...serializeRoute(),
+      waypoints: [],
+      legs: [],
+      notes: [{ lat: 32, lng: 34, text: '', color: '', shape: 'line', endLat: 91, endLng: 34 }],
+    }));
+    expect(errors).toContain('notes[0].endLat: out of range (91)');
+  });
+
+  test('the connector inspector saves its color and deletes the line', async ({ page }) => {
+    await armConnectorTool(page);
+    await page.evaluate(() => {
+      const start = map.containerPointToLatLng([450, 280]);
+      const end = map.containerPointToLatLng([650, 400]);
+      setMode(null);
+      addConnectorLine(start, end);
+      state.selected = { type: 'note', index: 0 };
+      showInspector();
+    });
+
+    await expect(page.locator('#insp-title')).toHaveValue('Connector line');
+    await page.locator('#inspector input[type="color"]').fill('#123456');
+    await expect.poll(() => page.evaluate(() =>
+      JSON.parse(localStorage.getItem('navaid.route') || '{}').notes?.[0]?.color)).toBe('#123456');
+
+    await expect(page.locator('#inspector .insp-btn-danger')).toHaveText('Delete connector line');
+    await page.locator('#inspector .insp-btn-danger').click();
+    await expect.poll(() => page.evaluate(() => state.notes.length)).toBe(0);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('navaid.route'))).toBeNull();
+  });
+
+  test('connector controls are localized in Hebrew', async ({ page }) => {
+    await page.goto('?lang=he');
+    await page.waitForFunction(() =>
+      typeof state !== 'undefined' && typeof showInspector === 'function');
+    await expect(page.locator('#tool-line')).toHaveAttribute(
+      'title',
+      'גררו בין שתי נקודות במפה, או הקישו פעמיים כדי לחבר ביניהן',
+    );
+    await page.evaluate(() => {
+      const start = map.containerPointToLatLng([450, 280]);
+      const end = map.containerPointToLatLng([650, 400]);
+      addConnectorLine(start, end);
+      state.selected = { type: 'note', index: 0 };
+      showInspector();
+    });
+    await expect(page.locator('#insp-title')).toHaveValue('קו מחבר');
+    await expect(page.locator('#inspector .insp-btn-danger')).toHaveText('מחק קו מחבר');
+  });
+});

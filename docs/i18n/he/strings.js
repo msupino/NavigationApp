@@ -19,6 +19,8 @@ window.S = {
   summaryWaypoints: 'ציוני דרך',                     // פאנל סטטיסטיקה
   tbAddWp: '✏️ הוסף ציון דרך (A)',                   // כפתור עריכה בסרגל
   tbAddWpTitle: 'לחץ על המפה להוספת ציון דרך (לחץ שוב לעצירה)',
+  tbAddLine: 'חבר נקודות',
+  tbAddLineTitle: 'גררו בין שתי נקודות במפה, או הקישו פעמיים כדי לחבר ביניהן',
   tbShowHotspots: 'הצג נקודות חמות',
   tbShowHotspotsTitle: 'הצג הדגשת נקודות חמות מבלי לשנות את הגדרות ציוני הדרך',
   tbShowWpNames: 'הצג שמות ציוני דרך',              // מתג בקטע תצוגה
@@ -1576,6 +1578,8 @@ window.S = {
   tbAbout: 'אודות',
   tbAddNote: '📝 הוסף הערה (N)',
   tbAddNoteTitle: 'לחץ על המפה להוספת הערה (לחץ שוב לעצירה)',
+  lineInspTitle: 'קו מחבר',
+  deleteConnectorLine: '🗑 מחק קו מחבר',
   tbLayerLabel: 'שכבה',
   tbMagVarLabel: 'נטייה מגנטית',
   tbMagVarTitle: 'אוטומטי: המודל המגנטי העולמי במיקום המטוס, אחרת במסלול, אחרת במרכז המפה (עובד גם ללא חיבור). ידני: הערך שלכם.',

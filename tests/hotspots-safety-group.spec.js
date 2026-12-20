@@ -163,7 +163,7 @@ test('Edit is split into groups by kind', async ({ page }) => {
     return out;
   });
   expect(groups).toEqual([
-    ['tool-add', 'tool-note', 'search-trigger'],
+    ['tool-add', 'tool-note', 'tool-line', 'search-trigger'],
     ['reverse', 'ret-btn'],
     ['undo', 'clear'],
     ['fit', 'tool-reset-all-markers', 'tool-reset-all-wp-names'],

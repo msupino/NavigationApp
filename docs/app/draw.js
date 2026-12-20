@@ -1636,6 +1636,8 @@ function draw() {
     withWaypointDiscsClear(() => {
       drawLegs();
       drawClosedLegs();   // over the route line, under the waypoint discs
+      drawConnectorLines();
+      drawConnectorDraft();
     });
     drawWaypoints();
     drawVorFixLines();   // the CAAI radial/DME arrow at each waypoint, outside its disc
@@ -7131,6 +7133,7 @@ function noteDrawAngle(n) {
 
 function noteRect(i) {
   const n = state.notes[i];
+  if (n && n.shape === 'line') return null;
   if (n && n.cc) return commCalloutRect(n);
   const s = proj(n);
   const sc = noteScale(n);
@@ -7534,6 +7537,7 @@ function drawNotes() {
     const n = state.notes[i];
     if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) continue;
     if (n && n.cc && (!showCommChange || !layerShownAtZoom('commChangeMinZoom'))) continue;
+    if (n && n.shape === 'line') continue;
     if (n && n.rp) {
       // Keep the anchored oval on its leg: recompute lat/lng from the anchor
       // every frame (the leg may have moved). Skip if the leg is gone.
@@ -7659,6 +7663,43 @@ function drawNotes() {
     octx.restore();
     octx.textAlign = 'left';
   }
+}
+
+function drawConnectorLines() {
+  for (let i = 0; i < state.notes.length; i++) {
+    const n = state.notes[i];
+    if (!n || n.shape !== 'line' ||
+        (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) ||
+        !Number.isFinite(n.endLat) || !Number.isFinite(n.endLng)) continue;
+    const a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng });
+    const selected = selectionVisible() && state.selected &&
+      state.selected.type === 'note' && state.selected.index === i;
+    octx.save();
+    octx.beginPath();
+    octx.moveTo(a.x, a.y);
+    octx.lineTo(b.x, b.y);
+    octx.strokeStyle = selected ? tune('selectedColor') : (n.color || tune('inkColor'));
+    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('legLineWidth');
+    octx.lineCap = 'round';
+    octx.stroke();
+    octx.restore();
+  }
+}
+
+function drawConnectorDraft() {
+  if (!connectorDraft || !connectorDraft.start || !connectorDraft.end) return;
+  const a = proj(connectorDraft.start);
+  const b = proj(connectorDraft.end);
+  octx.save();
+  octx.beginPath();
+  octx.moveTo(a.x, a.y);
+  octx.lineTo(b.x, b.y);
+  octx.strokeStyle = tune('selectedColor');
+  octx.lineWidth = tune('noteSelectedStrokeWidthPx');
+  octx.lineCap = 'round';
+  octx.setLineDash([tune('noteStrokeWidthPx') * 2, tune('noteStrokeWidthPx') * 2]);
+  octx.stroke();
+  octx.restore();
 }
 
 function drawInfo() {
