@@ -6,13 +6,16 @@ them as separate PDFs on gov.il pages, and a new edition goes up under a new URL
 watches them by URL, against scripts/cvfr-sheets.json:
 
   used    the copy NavAid's CVFR data was read from. Reported when it disappears or its
-          bytes change (size or Last-Modified).
+          bytes change: a new size, or a new Last-Modified with different bytes. gov.il re-stamps
+          Last-Modified when it re-posts the same file, so with a recorded sha256 a moved date
+          alone fetches the file and compares hashes; the same bytes are not a change.
   watch   other places the CAA has posted sheets ({year} is tried for this year and next).
           Reported when one serves a file that is not the copy we used and is newer than it.
 
 Each URL is probed with a one-byte ranged GET (gov.il answers HEAD with 404 for files that
-exist) and judged by its total size and Last-Modified. Nothing is downloaded. A missing file
-can come back as an HTML page with status 200, so only a PDF counts as served.
+exist) and judged by its total size and Last-Modified. The used copy is downloaded only to
+compare its hash, when its date moved and its size did not. A missing file can come back as an
+HTML page with status 200, so only a PDF counts as served.
 
 Usage:
     python3 scripts/cvfr-sheets.py [--md report.md]
@@ -22,6 +25,7 @@ could be reached at all (gov.il down: not a change).
 """
 import datetime
 import email.utils
+import hashlib
 import json
 import sys
 import urllib.error
@@ -60,6 +64,21 @@ def probe(url):
     return {'status': status, 'size': size, 'modified': modified}
 
 
+def sha256_of(url):
+    """The file's sha256, or None if it could not be fetched whole as a PDF."""
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': UA})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            if 'pdf' not in (r.headers.get('Content-Type') or '').lower():
+                return None
+            h = hashlib.sha256()
+            for chunk in iter(lambda: r.read(1 << 16), b''):
+                h.update(chunk)
+            return h.hexdigest()
+    except Exception:
+        return None
+
+
 def expand(urls, year):
     out = []
     for u in urls:
@@ -70,8 +89,9 @@ def expand(urls, year):
     return out
 
 
-def check(config, get, year):
-    """(findings, reached): findings are (sheet name, what, url, detail) tuples."""
+def check(config, get, year, digest=None):
+    """(findings, reached): findings are (sheet name, what, url, detail) tuples. digest(url) is
+    the file's sha256 (None if unavailable), asked only when a dated re-post may be the same file."""
     findings, reached = [], 0
     for sheet in config['sheets'].values():
         name, used = sheet['name'], sheet['used']
@@ -84,8 +104,12 @@ def check(config, get, year):
             findings.append((name, 'gone', used['url'], 'the copy we used (%s) now answers HTTP %s'
                              % (used['edition'], got['status'])))
         elif got['size'] != used['size'] or (got['modified'] and got['modified'] != used['modified']):
-            findings.append((name, 'replaced', used['url'], 'the copy we used (%s) changed: %s bytes, modified %s'
-                             % (used['edition'], got['size'], got['modified'])))
+            # Only the date moved: re-posted with the same bytes is not a change.
+            same_bytes = (got['size'] == used['size'] and used.get('sha256') and digest is not None
+                          and digest(used['url']) == used['sha256'])
+            if not same_bytes:
+                findings.append((name, 'replaced', used['url'], 'the copy we used (%s) changed: %s bytes, modified %s'
+                                 % (used['edition'], got['size'], got['modified'])))
         for url in expand(sheet.get('watch', []), year):
             if url == used['url']:
                 continue
@@ -110,7 +134,7 @@ def markdown(findings):
     lines += ['', 'To refresh: run `scripts/cvfr-sign-check.py` on the new sheet to list the legs whose printed '
               'altitudes disagree with `docs/data/cvfr-route-graph.json`, check each one by eye '
               '(`scripts/cvfr-altitude-extraction.md`), then record the sheet as `used` in '
-              '`scripts/cvfr-sheets.json` (url, edition, size, modified).']
+              '`scripts/cvfr-sheets.json` (url, edition, size, modified, sha256).']
     return '\n'.join(lines)
 
 
@@ -135,6 +159,16 @@ def selftest():
     down = {'status': None, 'size': None, 'modified': None}
     f, r = check(cfg, lambda u: down, 2026)
     ok = ok and f == [] and r == 0
+    # Re-posted: same size, only Last-Modified moved. With a recorded sha256 the bytes decide
+    # (gov.il re-stamped the South sheet three times in a week, #3211 #3315).
+    cfg['sheets']['s']['used']['sha256'] = 'aa'
+    repost = dict(quiet, **{'u/s': ok200(20, '2026-12-17')})
+    f, _ = check(cfg, lambda u: repost.get(u, miss), 2026, digest=lambda u: 'aa')
+    ok = ok and f == []
+    f, _ = check(cfg, lambda u: repost.get(u, miss), 2026, digest=lambda u: 'bb')
+    ok = ok and [(x[0], x[1]) for x in f] == [('S', 'replaced')]
+    f, _ = check(cfg, lambda u: repost.get(u, miss), 2026, digest=lambda u: None)   # download failed
+    ok = ok and [(x[0], x[1]) for x in f] == [('S', 'replaced')]
     print('ok' if ok else 'FAIL')
     return 0 if ok else 1
 
@@ -143,7 +177,7 @@ def main():
     if '--selftest' in sys.argv:
         return selftest()
     config = json.loads(CONFIG.read_text(encoding='utf-8'))
-    findings, reached = check(config, probe, datetime.date.today().year)
+    findings, reached = check(config, probe, datetime.date.today().year, digest=sha256_of)
     if not reached:
         print('CVFR sheets: gov.il unreachable')
         return 2

@@ -579,6 +579,19 @@ function validateRoute(d) {
       }
     }
   }
+  // Courses out of a VOR -- optional [{ vor: ident, crs: 0..360 }].
+  if (Object.prototype.hasOwnProperty.call(d, 'vorCourses')) {
+    if (!Array.isArray(d.vorCourses)) {
+      errs.push('root.vorCourses: expected array, got ' + _vKind(d.vorCourses));
+    } else {
+      d.vorCourses.forEach((c, i) => {
+        const p = 'root.vorCourses[' + i + ']';
+        if (_vKind(c) !== 'object') { errs.push(p + ': expected object, got ' + _vKind(c)); return; }
+        if (typeof c.vor !== 'string' || !c.vor || c.vor.length > 8) errs.push(p + '.vor: expected an ident of at most 8 characters');
+        if (typeof c.crs !== 'number' || !(c.crs >= 0 && c.crs <= 360)) errs.push(p + '.crs: expected a course 0..360');
+      });
+    }
+  }
   // Route-wide wind — optional { dir (°true, FROM), speed (kt) }.
   if (Object.prototype.hasOwnProperty.call(d, 'wind')) {
     if (_vKind(d.wind) !== 'object') {
@@ -1197,6 +1210,7 @@ function routeSnapshotForStorage() {
     }),
     notes: state.notes,
     commChangeSuppressions: routeCommChangeSuppressions(),
+    ...(routeVorCourses().length ? { vorCourses: routeVorCourses() } : {}),
     ...(wind && wind.speed > 0 ? { wind } : {}),
     // The route's altitude-layer pin travels with undo/session snapshots so
     // an undone or reloaded route keeps deriving from its original layer
@@ -1217,6 +1231,22 @@ function sanitizeVorRef(v) {
   const t = v.trim().toUpperCase();
   return t && t.length <= 8 ? t : null;
 }
+
+// The route's courses out of a VOR ({ vor, crs }: an ident, a whole magnetic course 1..360), as
+// they travel on the wire -- junk entries dropped, 0 read as 360.
+function sanitizeVorCourses(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const c of list) {
+    const vor = c && sanitizeVorRef(c.vor);
+    const n = c && Number(c.crs);
+    if (!vor || !Number.isFinite(n) || n < 0 || n > 360) continue;
+    const crs = Math.round(n) % 360 || 360;
+    out.push({ vor, crs });
+  }
+  return out;
+}
+function routeVorCourses() { return sanitizeVorCourses(state.vorCourses); }
 
 function serializeRoute() {
   const commChangeSuppressions = routeCommChangeSuppressions();
@@ -1286,6 +1316,8 @@ function serializeRoute() {
     })),
   };
   if (commChangeSuppressions.length) data.commChangeSuppressions = commChangeSuppressions;
+  const vorCourses = routeVorCourses();
+  if (vorCourses.length) data.vorCourses = vorCourses;
   const wind = encodeWind(state.wind);
   if (wind && wind.speed > 0) data.wind = wind;     // calm = omit
   const bearing = currentMapBearing();
@@ -3121,6 +3153,7 @@ function loadPln(file) {
       state.legs = [];
       state.notes = [];
       state.commChangeSuppressions = [];
+      state.vorCourses = [];
       state.wind = { dir: 270, speed: 0 };   // imported route carries no route-wide wind — don't inherit the previous route's
       syncLegs();
       state.selected = null;
@@ -3385,6 +3418,7 @@ function applyRouteData(d) {
     ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);
+  state.vorCourses = sanitizeVorCourses(d && d.vorCourses);
   state.wind = storedWind(d);
   if (typeof window.refreshWindInputs === 'function') window.refreshWindInputs();
   syncLegs();
@@ -7724,6 +7758,7 @@ function exportPNG(mode) {
       const exportHasVorInfo = !!planCard &&
         typeof flightPlanCardHasVorInfo === 'function' && flightPlanCardHasVorInfo();
       drawVors(exportHasVorInfo);
+      if (typeof drawVorCourses === 'function') drawVorCourses();   // the pilot's courses out of a VOR
       drawLegs();
       drawWaypoints();
       // The radial/DME arrows, as on the screen (asked: "Vor arrow shows up in print? If not,
@@ -8143,6 +8178,7 @@ function routeIsEmpty() {
   // empty-route key-removal doesn't silently drop them (both are in the snapshot).
   const sup = (typeof routeCommChangeSuppressions === 'function') ? routeCommChangeSuppressions() : null;
   if (sup && sup.length) return false;
+  if (Array.isArray(state.vorCourses) && state.vorCourses.length) return false;
   const w = (typeof encodeWind === 'function') ? encodeWind(state.wind) : null;
   if (w && w.speed > 0) return false;
   return true;
@@ -8307,6 +8343,7 @@ function applyRouteSnapshot(snap) {
     })) : [];
   state.notes = Array.isArray(snap.notes) ? snap.notes : [];
   state.commChangeSuppressions = storedCommChangeSuppressions(snap);
+  state.vorCourses = sanitizeVorCourses(snap && snap.vorCourses);
   // Restore the snapshot's altitude-layer pin (null for pre-pin snapshots)
   // so the restored route is not re-pinned to — and rewritten from —
   // whichever layer happens to be displayed at undo time.
@@ -8426,6 +8463,7 @@ function restoreRoute() {
     ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);
+  state.vorCourses = sanitizeVorCourses(d && d.vorCourses);
   state.wind = storedWind(d);
   // Restore the altitude-layer pin before syncLegs so the restored route
   // derives (and re-derives on endpoint changes) only from its own layer.
@@ -10992,6 +11030,7 @@ function tryLoadRouteFromUrl() {
   state.legs = r.legs;
   state.notes = [];
   state.commChangeSuppressions = [];
+  state.vorCourses = [];
   if (Array.isArray(r.suppressions) && r.suppressions.length) {
     state.commChangeSuppressions = r.suppressions.slice();
   }

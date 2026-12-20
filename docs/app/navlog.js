@@ -356,6 +356,7 @@
       state.legs = [];
       state.notes = [];
       state.commChangeSuppressions = [];
+      state.vorCourses = [];
       state.wind = { dir: 270, speed: 0 };
       state.waypoints = parsed.waypoints;
       if (typeof syncLegs === 'function') syncLegs();

@@ -1622,6 +1622,7 @@ function draw() {
   if (typeof drawAirfieldWind === 'function') drawAirfieldWind();
   if (typeof drawAirfieldCeiling === 'function') drawAirfieldCeiling();
   drawVors();
+  drawVorCourses();   // the pilot's courses out of a station: shown whether or not the stations are
   if (window.showNotam && Array.isArray(notams) && notams.length) drawNotams();
   if (window.showAirmet && typeof activeAirmets === 'function' && activeAirmets().length) drawAirmets();
   if (window.showSigmet && typeof activeSigmets === 'function' && activeSigmets().length) drawSigmets();
@@ -4437,6 +4438,59 @@ function drawVors(force) {
   octx.lineWidth = 1;   // ctx reset
 }
 
+// Courses out of a VOR (asked: "For each VOR, add an option to add a course from it, that will
+// draw a line in that direction, until the vor distance circle"; "Length is the vor known
+// length"). Each is a magnetic radial from the station out to its published coverage, on the
+// same flat ring notamCirclePoints draws, so the line ends on the circle. A station with no
+// published coverage has no length, so no line (its inspector says so). state.vorCourses holds
+// them; they are part of the route.
+function vorCourseLines() {
+  const list = Array.isArray(state.vorCourses) ? state.vorCourses : [];
+  const out = [];
+  list.forEach((c, i) => {
+    const v = c && typeof vorByIdent === 'function' ? vorByIdent(c.vor) : null;
+    if (!v || !(v.coverageNm > 0) || !Number.isFinite(c.crs)) return;
+    const a = fromMagnetic(c.crs) * Math.PI / 180;
+    const dLat = v.coverageNm / 60;
+    const dLng = v.coverageNm / 60 / Math.max(0.2, Math.cos(v.lat * Math.PI / 180));
+    out.push({ i, vor: v.ident, crs: c.crs, start: { lat: v.lat, lng: v.lng },
+      end: { lat: v.lat + dLat * Math.cos(a), lng: v.lng + dLng * Math.sin(a) },
+      label: v.ident + ' R-' + String(c.crs).padStart(3, '0') });
+  });
+  return out;
+}
+window.vorCourseLines = vorCourseLines;
+
+function drawVorCourses() {
+  const lines = vorCourseLines();
+  if (!lines.length) return;
+  const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  const col = tune('vorCourseColor');
+  octx.save();
+  octx.lineWidth = tune('vorCourseWidthPx') * sc;
+  octx.lineCap = 'round';
+  octx.font = `bold ${tune('vorCourseFontPx') * sc}px sans-serif`;
+  octx.textBaseline = 'middle';
+  for (const l of lines) {
+    const a = proj(l.start), b = proj(l.end);
+    octx.strokeStyle = col;
+    octx.beginPath(); octx.moveTo(a.x, a.y); octx.lineTo(b.x, b.y); octx.stroke();
+    // The label just past the outer end, along the line, so it reads where the course ends.
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    const gap = 6 * sc;
+    const lx = b.x + dx / len * gap, ly = b.y + dy / len * gap;
+    octx.textAlign = dx >= 0 ? 'left' : 'right';
+    octx.lineWidth = tune('overlayLabelHaloWidthPx');
+    octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('overlayLabelHaloAlpha'));
+    octx.strokeText(l.label, lx, ly);
+    octx.fillStyle = col;
+    octx.fillText(l.label, lx, ly);
+    octx.lineWidth = tune('vorCourseWidthPx') * sc;
+  }
+  octx.restore();
+}
+window.drawVorCourses = drawVorCourses;
+
 // --- reporting-type overlay -------------------------------------------
 // The CVFR chart's סוג דיווח class lives inline on each nav-waypoint as
 // `report` ('mandatory' = חובה, 'onRequest' = דרישה). reportingFor() resolves
@@ -6163,7 +6217,9 @@ function vorFixAnchor(l) {
 }
 // The direction of travel at the arrow's owner (deg true), as the frequency callout takes it: the
 // leg in, else the leg out; an identification point takes its own leg. null with no leg.
-function vorFixTrack(l) {
+// The leg an arrow belongs to, as flown: into its waypoint (else out of it, for the first);
+// an identification point's own leg.
+function vorFixLeg(l) {
   const wps = state.waypoints || [];
   let a = null, b = null;
   if (Number.isInteger(l.ni)) {
@@ -6172,6 +6228,11 @@ function vorFixTrack(l) {
     if (Number.isInteger(k)) { a = wps[k]; b = wps[k + 1]; }
   } else if (wps[l.i - 1]) { a = wps[l.i - 1]; b = wps[l.i]; }
   else { a = wps[l.i]; b = wps[l.i + 1]; }
+  return a && b ? [a, b] : null;
+}
+function vorFixTrack(l) {
+  const leg = vorFixLeg(l);
+  const a = leg && leg[0], b = leg && leg[1];
   if (!a || !b || typeof geo !== 'function') return null;
   const t = geo(a, b).brg;
   return Number.isFinite(t) ? t : null;
@@ -6317,10 +6378,16 @@ function vorFixGeom(l) {
   const r = vorFixStopPx(l, ux, uy);
   if (len < r + 8) return null;
   const tip = { x: c.x + ux * r, y: c.y + uy * r };
-  // Text runs tail -> tip when that reads left to right, else tip -> tail.
+  // Text runs tail -> tip when that reads left to right, else tip -> tail. With "Turn names with
+  // the kites", the way round nearer the kite of the arrow's leg instead, as a frequency callout's
+  // (asked: "VOR text should rotate like freq arrow") -- upright for the chart turned to fly it.
   let ang = Math.atan2(-uy, -ux);
-  const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
-  if (flip) ang += Math.PI;
+  const leg = legMarksWithKites() ? vorFixLeg(l) : null;
+  if (leg) {
+    const pa = proj(leg[0]), pb = proj(leg[1]);
+    ang = nearerWayRound(ang, Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2);
+  } else if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+  const flip = Math.cos(ang) < 0;
   return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
 }
 window.vorFixGeom = vorFixGeom;
@@ -6342,8 +6409,12 @@ function drawVorFixLines() {
       : (s.type === 'wp' && s.index === l.i));
     const sel = ownerSel || (!!dragging && dragging.i === l.i && (dragging.ni ?? null) === (l.ni ?? null));
     octx.save();
-    octx.strokeStyle = sel ? tune('selectedColor') : ink;
-    octx.fillStyle = sel ? tune('selectedColor') : ink;
+    // Selected, it keeps its colour and gets the frequency arrow's glow under it -- the same
+    // colour, opacity and extra width (commChangeSelected*) -- instead of turning the highlight
+    // yellow, which vanished on the yellow chart (asked: "dont change the color, like picking the
+    // freq arrow").
+    octx.strokeStyle = ink;
+    octx.fillStyle = ink;
     octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
     octx.lineCap = 'round';
     // The CAAI drawing ("Distance should be above a line, the extended line of the right is not
@@ -6352,20 +6423,32 @@ function drawVorFixLines() {
     const slot = vorFixSlot(g.fontPx);
     const s0 = Math.max(0, g.len - vorFixArrowLen(slot, g.sc));
     const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
-    octx.beginPath();
     const a1 = pt(Math.min(s0, g.len));
-    octx.moveTo(a1.x, a1.y);
-    octx.lineTo(g.tip.x, g.tip.y);
-    octx.stroke();
-    // Arrowhead at the disc, pointing in.
     const ah = tune('vorFixArrowPx') * Math.max(1, g.sc);
     const bx = -g.ux, by = -g.uy, nx = -by, ny = bx;
-    octx.beginPath();
-    octx.moveTo(g.tip.x, g.tip.y);
-    octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
-    octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
-    octx.closePath();
-    octx.fill();
+    const shaft = () => { octx.beginPath(); octx.moveTo(a1.x, a1.y); octx.lineTo(g.tip.x, g.tip.y); };
+    // Arrowhead at the disc, pointing in.
+    const head = () => {
+      octx.beginPath();
+      octx.moveTo(g.tip.x, g.tip.y);
+      octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
+      octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
+      octx.closePath();
+    };
+    if (sel) {
+      const add = tune('commChangeSelectedWidthAddPx');
+      octx.save();
+      octx.globalAlpha = tune('commChangeSelectedAlpha');
+      octx.strokeStyle = tune('commChangeSelectedColor');
+      octx.lineJoin = 'round';
+      octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc) + add;
+      shaft(); octx.stroke();
+      octx.lineWidth = add;
+      head(); octx.stroke();
+      octx.restore();
+    }
+    shaft(); octx.stroke();
+    head(); octx.fill();
     // Labels from the far end: IDENT over FREQ with their own short bar, the radial on its own,
     // then D- above the arrow's middle. `s` is px from the far end.
     const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
