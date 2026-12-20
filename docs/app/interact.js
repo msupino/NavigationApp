@@ -8,6 +8,7 @@ function hitNote(px, py) {
     const note = state.notes[i];
     if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(note)) continue;
     if (note && note.cc && !showCommChange) continue;
+    if (note && note.shape === 'line') continue;
     // Frequency callouts are drawn above waypoint markers, but the waypoint
     // circle itself must remain independently selectable.
     if (note && note.cc && hitWaypoint(px, py) >= 0) continue;
@@ -42,6 +43,19 @@ function hitNote(px, py) {
       if (!r.arrowHead || qx <= r.w / 2 - r.arrowHead ||
           Math.abs(qy) <= (r.w / 2 - qx) * r.h / (2 * r.arrowHead)) return i;
     }
+  }
+  // Connector lines paint beneath note boxes, so their hit order follows suit. A waypoint's
+  // disc also masks the line, keeping its marker independently selectable.
+  const lineMaskedByWaypoint = typeof tune !== 'function' ||
+    (tune('featureWaypointDiscClear') !== false && hitWaypoint(px, py) >= 0);
+  for (let i = state.notes.length - 1; i >= 0; i--) {
+    const note = state.notes[i];
+    if (!note || note.shape !== 'line' ||
+        (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(note)) ||
+        !Number.isFinite(note.endLat) || !Number.isFinite(note.endLng) ||
+        lineMaskedByWaypoint) continue;
+    const a = proj(note), b = proj({ lat: note.endLat, lng: note.endLng });
+    if (distToSegment(px, py, a, b) <= tune('hitLegPx')) return i;
   }
   return -1;
 }
@@ -4879,6 +4893,7 @@ function showInspector() {
     appendInspNotams(body, legNotams(idx));
   } else if (state.selected.type === 'note') {
     const note = state.notes[state.selected.index];
+    const connectorLine = note.shape === 'line';
     if (note.cc) {
       title.value = S.commChangeBadge || 'Freq change';
       title.placeholder = '';
@@ -4892,17 +4907,20 @@ function showInspector() {
       appendFreqEdit(body, note);
     } else {
       // Every other kind of point names itself in the header; a note's header was blank.
-      title.value = note.rp ? (S.rpInspTitle || 'Identification point') : (S.noteInspTitle || 'Note');
+      title.value = connectorLine ? (S.lineInspTitle || 'Connector line')
+        : note.rp ? (S.rpInspTitle || 'Identification point') : (S.noteInspTitle || 'Note');
       title.placeholder = '';
       title.readOnly = true;
       title.oninput = null;
-      body.appendChild(textareaRow('', note.text || '', v => {
-        note.text = v; draw();
-      }));
+      if (!connectorLine) {
+        body.appendChild(textareaRow('', note.text || '', v => {
+          note.text = v; draw();
+        }));
+      }
       // Identification-point ovals are always leg-anchored ovals at a fixed
       // size, so the shape + size controls (which have no effect for them) are
       // omitted, and their colour is the Display menu's: only the label applies.
-      if (!note.rp) {
+      if (!note.rp && !connectorLine) {
         body.appendChild(selectRow(S.shape, note.shape || 'rect',
           [['rect', S.shapeRect], ['oval', S.shapeOval], ['arrow', S.shapeArrow]], v => {
             note.shape = v; draw();
@@ -4910,9 +4928,12 @@ function showInspector() {
       }
       // An identification point's colour is the Display menu's, for all of them (rpNoteFillColor).
       if (!note.rp) {
-        body.appendChild(colorRow(S.color, note.color || NOTE_DEFAULT_COLOR, v => {
-          note.color = v; draw();
-        }, NOTE_DEFAULT_COLOR));
+        body.appendChild(colorRow(S.color,
+          note.color || (connectorLine ? tune('inkColor') : NOTE_DEFAULT_COLOR), v => {
+          note.color = v;
+          if (connectorLine && typeof persist === 'function') persist();
+          draw();
+        }, connectorLine ? tune('inkColor') : NOTE_DEFAULT_COLOR));
       }
       // "vor1 and vor2, like a waypoint": VOR 1 is the point's own station (note.vorRef) for its
       // radial/DME arrow, with the arrow's switch; VOR 2 reads out as on any point.
@@ -4924,7 +4945,7 @@ function showInspector() {
           finally { vorRowWaypoint = null; }
         }
       }
-      if (!note.rp) {
+      if (!note.rp && !connectorLine) {
         // Turn the note on the chart. Independent of the map's own rotation and of the leg
         // it sits beside: a label that reads along a coastline or a runway has an angle of
         // its own, and nothing else should move it.
@@ -4936,7 +4957,7 @@ function showInspector() {
             draw();
           }, 0));   // ↻ lays it straight again
       }
-      if (!note.rp) {
+      if (!note.rp && !connectorLine) {
         body.appendChild(rangeRow(S.noteSize || 'Size',
           Number.isFinite(note.size) ? note.size : 1, 0.5, 1.5, 0.25,   // symmetric → default 100% sits mid-track
           v => Math.round(v * 100) + '%', v => {
@@ -4945,15 +4966,17 @@ function showInspector() {
             draw();
           }, 1));   // ↻ resets note size to 1 (100%)
       }
-      if (!note.rp) appendNoteLookRows(body, note);
+      if (!note.rp && !connectorLine) appendNoteLookRows(body, note);
     }
     const del = document.createElement('button');
     del.className = 'insp-btn insp-btn-danger';
-    del.textContent = note.cc ? (S.deleteFreqChange || S.deleteNote) : S.deleteNote;
+    del.textContent = connectorLine ? (S.deleteConnectorLine || '🗑 Delete connector line')
+      : note.cc ? (S.deleteFreqChange || S.deleteNote) : S.deleteNote;
     del.onclick = () => {
       if (note.cc && typeof suppressCommChange === 'function') suppressCommChange(commNoteSupKey(note));
       state.notes.splice(state.selected.index, 1);
       state.selected = null;
+      if (connectorLine && typeof persist === 'function') persist();
       draw(); showInspector();
     };
     body.appendChild(del);
@@ -6292,6 +6315,44 @@ function appendFreqEdit(body, note, editOptions) {
 // --- interaction (Leaflet mouse events) ------------------------------
 let drag = null;
 let downHit = false;
+let connectorDraft = null;
+function addConnectorLine(start, end) {
+  if (!start || !end ||
+      !Number.isFinite(start.lat) || !Number.isFinite(start.lng) ||
+      !Number.isFinite(end.lat) || !Number.isFinite(end.lng)) return false;
+  const a = proj(start), b = proj(end);
+  if (Math.hypot(b.x - a.x, b.y - a.y) < tune('touchDragPx')) return false;
+  if (typeof routeEditLocked === 'function' && routeEditLocked()) {
+    if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
+    return false;
+  }
+  state.notes.push({
+    lat: r5(start.lat), lng: r5(start.lng),
+    endLat: r5(end.lat), endLng: r5(end.lng),
+    text: '', color: '', shape: 'line',
+  });
+  state.selected = null;
+  if (typeof persist === 'function') persist();
+  draw();
+  return true;
+}
+function connectorTap(point) {
+  const p = { lat: r5(point.lat), lng: r5(point.lng) };
+  if (!connectorDraft) {
+    connectorDraft = { start: p, end: p };
+    draw();
+    return;
+  }
+  const a = proj(connectorDraft.start), b = proj(p);
+  if (Math.hypot(b.x - a.x, b.y - a.y) < tune('touchDragPx')) {
+    connectorDraft.end = p;
+    draw();
+    return;
+  }
+  const start = connectorDraft.start;
+  connectorDraft = null;
+  addConnectorLine(start, p);
+}
 // Overlay markers (VOR / airfield / nav-WP / NOTAM) are not draggable, so map
 // panning stays enabled over them — which means selection must NOT happen on
 // mousedown (a pan started on a marker would pop the inspector). The action is
@@ -6356,9 +6417,12 @@ function grabSelected(px, py, latlng) {
     const isSelNote = sel.type === 'note' && sel.index === noteHit;
     if (isSelFreq || isSelNote) {
       state.selected = selectionForNoteHit(noteHit);
+      const note = state.notes[noteHit];
       drag = { kind: 'note', i: noteHit,
-               offLat: state.notes[noteHit].lat - latlng.lat,
-               offLng: state.notes[noteHit].lng - latlng.lng };
+               offLat: note.lat - latlng.lat,
+               offLng: note.lng - latlng.lng,
+               endOffLat: Number.isFinite(note.endLat) ? note.endLat - note.lat : 0,
+               endOffLng: Number.isFinite(note.endLng) ? note.endLng - note.lng : 0 };
       drag.heldMap = holdMapForDrag('note');
       draw();                     // panel waits for the release: see TAP_OPENS_INSPECTOR_KINDS
       return true;
@@ -6540,6 +6604,22 @@ map.on('mousedown', e => {
   // it (a copy, which the menu's Delete then removed instead of the point) -- and a right-drag
   // dragged the waypoint around under the open menu.
   if (e.originalEvent && typeof e.originalEvent.button === 'number' && e.originalEvent.button !== 0) return;
+  if (state.mode === 'line') {
+    if (typeof routeEditLocked === 'function' && routeEditLocked()) {
+      if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
+      return;
+    }
+    const p = e.containerPoint;
+    drag = {
+      kind: 'connectorLine',
+      start: { lat: e.latlng.lat, lng: e.latlng.lng },
+      end: { lat: e.latlng.lat, lng: e.latlng.lng },
+      startX: p.x, startY: p.y, moved: false,
+    };
+    downHit = true;
+    map.dragging.disable();
+    return;
+  }
   notePreClick(e.containerPoint);
   pendingOverlayAction = null;
   // Measuring: a press is either a pan or the point to measure to (the click below), never a
@@ -6662,6 +6742,10 @@ map.on('mousedown', e => {
       i: note,
       offLat: state.notes[note].lat - e.latlng.lat,
       offLng: state.notes[note].lng - e.latlng.lng,
+      endOffLat: Number.isFinite(state.notes[note].endLat)
+        ? state.notes[note].endLat - state.notes[note].lat : 0,
+      endOffLng: Number.isFinite(state.notes[note].endLng)
+        ? state.notes[note].endLng - state.notes[note].lng : 0,
     };
     drag.heldMap = holdMapForDrag('note');
     draw();                       // panel waits for the release: see TAP_OPENS_INSPECTOR_KINDS
@@ -6811,6 +6895,10 @@ map.on('movestart', () => {
 
 map.on('mousemove', e => {
   if (!drag) {
+    if (state.mode === 'line' && connectorDraft) {
+      connectorDraft.end = { lat: e.latlng.lat, lng: e.latlng.lng };
+      scheduleDraw();
+    }
     // Pointer cursor over clickable NOTAM areas/badges (select mode only). Not while measuring:
     // a tap there picks a measure point, so the crosshair (style.css) stays.
     const measuring = typeof measureOn === 'function' && measureOn();
@@ -6826,6 +6914,13 @@ map.on('mousemove', e => {
     return;
   }
   const p = e.containerPoint;
+  if (drag.kind === 'connectorLine') {
+    drag.end = { lat: e.latlng.lat, lng: e.latlng.lng };
+    drag.moved = Math.hypot(p.x - drag.startX, p.y - drag.startY) >= tune('touchDragPx');
+    connectorDraft = { start: drag.start, end: drag.end };
+    scheduleDraw();
+    return;
+  }
   if (typeof setLiveDragging === 'function') setLiveDragging(true);  // collapse this drag's frames into one undo entry
   // Locked (GPS/sim connected): leave drag.moved false and do nothing. On mouseup that
   // reads as a plain click, not a drag -- the inspector still opens normally (endMouseDrag's
@@ -6877,6 +6972,10 @@ map.on('mousemove', e => {
     } else {
       n.lat = r5(e.latlng.lat + (drag.offLat || 0));
       n.lng = r5(e.latlng.lng + (drag.offLng || 0));
+      if (n.shape === 'line') {
+        n.endLat = r5(n.lat + drag.endOffLat);
+        n.endLng = r5(n.lng + drag.endOffLng);
+      }
     }
     scheduleDraw();
   } else if (drag.kind === 'label') {
@@ -6911,6 +7010,18 @@ function clearDragAndRedraw(which) {
 
 function endMouseDrag() {
   if (drag) {
+    if (drag.kind === 'connectorLine') {
+      const lineDrag = drag;
+      drag = null;
+      downHit = false;
+      map.dragging.enable();
+      if (lineDrag.moved) {
+        connectorDraft = null;
+        addConnectorLine(lineDrag.start, lineDrag.end);
+      }
+      else draw();
+      return;
+    }
     // Pressing a leg selects it, which is right for a click and wrong for a pan: the pilot
     // was moving the chart, and a highlighted leg with no panel explains nothing. The touch
     // path has put the old selection back for `legtap` all along; the mouse path did not,
@@ -6995,6 +7106,9 @@ function endMouseDrag() {
       if (!drag.moved || inspOpen) showInspector();
     }
     if (typeof setLiveDragging === 'function') setLiveDragging(false);   // commit one undo entry for the whole drag
+    if (drag.kind === 'note' && drag.moved &&
+        state.notes[drag.i] && state.notes[drag.i].shape === 'line' &&
+        typeof persist === 'function') persist();
     map.dragging.enable();
     clearDragAndRedraw();
   }
@@ -7020,6 +7134,11 @@ map.on('click', e => {
   // gesture's first touch parked, so a zoom can't add a waypoint either.
   if (touchGestureInProgress()) { pendingOverlayAction = null; downHit = false; return; }
   if (pressOnControl && e.originalEvent) { pressOnControl = false; downHit = false; return; }
+  if (state.mode === 'line') {
+    downHit = false;
+    connectorTap(e.latlng);
+    return;
+  }
   // Commit a parked overlay action — reached only when the mousedown did not
   // turn into a pan (Leaflet suppresses 'click' after a drag).
   if (pendingOverlayAction) {
@@ -7113,7 +7232,7 @@ window.addEventListener('keydown', e => {
     if (shortcutTypingTarget(t)) {
       return;
     }
-    if (state.mode === 'add' || state.mode === 'note') {
+    if (state.mode === 'add' || state.mode === 'note' || state.mode === 'line') {
       e.preventDefault();
       if (typeof setMode === 'function') setMode(null);
       draw();
@@ -7304,6 +7423,11 @@ function undoClickOpenOnDoubleClick(p) {
   draw();
 }
 mapEl.addEventListener('dblclick', e => {
+  if (state.mode === 'line') {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   const rect = mapEl.getBoundingClientRect();
   const p = { x: e.clientX - rect.left, y: e.clientY - rect.top };
   if (hitNote(p.x, p.y) >= 0) { undoClickOpenOnDoubleClick(p); return; }
@@ -7334,6 +7458,24 @@ mapEl.addEventListener('touchstart', e => {
   touchLog('touchstart', 'fingers=' + e.touches.length);
   if (e.touches.length !== 1) return;
   if (typeof measureOn === 'function' && measureOn()) return;     // the tap is the point (map click)
+  if (state.mode === 'line') {
+    if (typeof routeEditLocked === 'function' && routeEditLocked()) {
+      if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
+      return;
+    }
+    const p = touchXY(e.touches[0]);
+    const start = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag = {
+      kind: 'connectorLine',
+      start: { lat: start.lat, lng: start.lng },
+      end: { lat: start.lat, lng: start.lng },
+      startX: p.x, startY: p.y, moved: false,
+    };
+    map.dragging.disable();
+    e.preventDefault();
+    draw();
+    return;
+  }
   const p = touchXY(e.touches[0]);
   // Second tap of a double tap: the first tap's panel goes back where it was, and this touch
   // is marked so its own release opens nothing either -- a double tap is not a request to
@@ -7444,6 +7586,10 @@ mapEl.addEventListener('touchstart', e => {
       i: note,
       offLat: state.notes[note].lat - ll.lat,
       offLng: state.notes[note].lng - ll.lng,
+      endOffLat: Number.isFinite(state.notes[note].endLat)
+        ? state.notes[note].endLat - state.notes[note].lat : 0,
+      endOffLng: Number.isFinite(state.notes[note].endLng)
+        ? state.notes[note].endLng - state.notes[note].lng : 0,
     };
     state.selected = selectionForNoteHit(note);
   } else if (coincidentWaypointIndices(activeWpHits)) {
@@ -7565,6 +7711,17 @@ mapEl.addEventListener('touchmove', e => {
   // not read as a tap.
   e.preventDefault();
   const p = touchXY(e.touches[0]);
+  if (touchDrag.kind === 'connectorLine') {
+    const far = Math.hypot(p.x - touchDrag.startX, p.y - touchDrag.startY);
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag.end = { lat: ll.lat, lng: ll.lng };
+    if (far >= tune('touchDragPx')) {
+      touchDrag.moved = true;
+      connectorDraft = { start: touchDrag.start, end: touchDrag.end };
+      scheduleDraw();
+    }
+    return;
+  }
   // A fingertip is ~10 mm across and never lands still, so a plain tap arrives with a few
   // pixels of travel. Below the threshold this is still a tap: nothing moves, and the
   // waypoint the finger came to open is not nudged out from under it. The dial has had the
@@ -7608,6 +7765,10 @@ mapEl.addEventListener('touchmove', e => {
     } else {
       n.lat = r5(ll.lat + (touchDrag.offLat || 0));
       n.lng = r5(ll.lng + (touchDrag.offLng || 0));
+      if (n.shape === 'line') {
+        n.endLat = r5(n.lat + touchDrag.endOffLat);
+        n.endLng = r5(n.lng + touchDrag.endOffLng);
+      }
     }
     scheduleDraw();
   } else if (touchDrag.kind === 'label') {
@@ -7713,6 +7874,22 @@ function undoTapOpenIfDoubleTap(x, y) {
 function endTouch(evOrCancelled) {
   const cancelled = evOrCancelled === true ||
     !!(evOrCancelled && evOrCancelled.type === 'touchcancel');
+  if (touchDrag && touchDrag.kind === 'connectorLine') {
+    const lineDrag = touchDrag;
+    const pinch = typeof touchGestureInProgress === 'function' && touchGestureInProgress();
+    touchDrag = null;
+    map.dragging.enable();
+    if (!cancelled && !pinch) {
+      if (lineDrag.moved) {
+        connectorDraft = null;
+        addConnectorLine(lineDrag.start, lineDrag.end);
+      }
+      else connectorTap(lineDrag.start);
+    } else {
+      draw();
+    }
+    return;
+  }
   // A pinch is not a tap either. The two-finger paths deliberately move nothing -- touchmove
   // returns early unless exactly one finger is down -- so a zoom that happened to start on a
   // waypoint left `moved` false and the release read as a tap on it, opening the inspector
@@ -7847,6 +8024,9 @@ function endTouch(evOrCancelled) {
     // stay shut, so redraw without reopening it.
     if (changed) { draw(); if (!wasDrag) showInspector(); }
     if (typeof setLiveDragging === 'function') setLiveDragging(false);   // commit one undo entry for the whole drag
+    if (touchDrag.kind === 'note' && touchDrag.moved &&
+        state.notes[touchDrag.i] && state.notes[touchDrag.i].shape === 'line' &&
+        typeof persist === 'function') persist();
     map.dragging.enable();
     clearDragAndRedraw('touch');
   }
