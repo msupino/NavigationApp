@@ -447,23 +447,29 @@ test("an identification point's arrow selects the identification point", async (
   expect(sel).toEqual({ type: 'note', index: p.ni });
 });
 
-test('a selected waypoint draws its radial/DME arrow in the selection colour', async ({ page }) => {
+test('a selected waypoint keeps its radial/DME arrow colour, with the frequency arrow\'s glow under it', async ({ page }) => {
   await boot(page);
   await setup(page, 'NAT');
   const r = await page.evaluate(() => {
-    const seen = [];
-    const orig = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (txt, ...rest) {
-      if (/^D-/.test(String(txt))) seen.push(this.fillStyle);
-      return orig.call(this, txt, ...rest);
-    };
-    state.selected = { type: 'wp', index: 1 }; draw();
-    CanvasRenderingContext2D.prototype.fillText = orig;
+    const texts = [];
+    const strokes = [];
+    const P = CanvasRenderingContext2D.prototype;
+    const ft = P.fillText, st = P.stroke;
+    P.fillText = function (txt, ...rest) { if (/^D-/.test(String(txt))) texts.push(this.fillStyle); return ft.call(this, txt, ...rest); };
+    P.stroke = function (...a) { strokes.push({ c: String(this.strokeStyle), w: this.lineWidth, a: this.globalAlpha }); return st.apply(this, a); };
+    state.selected = { type: 'wp', index: 1 };
+    drawVorFixLines();
+    P.fillText = ft; P.stroke = st;
     const hex = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; return x.fillStyle; };
-    return { seen, sel: hex(tune('selectedColor')), ink: hex(tune('inkColor')) };
+    return { texts, strokes, ink: hex(tune('vorFixColor')), glow: hex(tune('commChangeSelectedColor')),
+      alpha: tune('commChangeSelectedAlpha'), add: tune('commChangeSelectedWidthAddPx'), w: tune('vorFixLineWidthPx') };
   });
-  expect(r.seen).toContain(r.sel);
-  expect(r.seen).toContain(r.ink);    // the other waypoint's arrow stays in ink
+  expect(r.texts.every(c => c === r.ink)).toBe(true);        // every label stays in the arrow's colour
+  const glow = r.strokes.filter(s => s.c === r.glow);
+  expect(glow.length).toBeGreaterThan(0);                     // only the selected one glows
+  expect(glow.every(s => Math.abs(s.a - r.alpha) < 1e-6)).toBe(true);   // the callout's opacity
+  expect(glow.some(s => s.w >= r.w + r.add - 1e-6)).toBe(true);           // the shaft, wider by its add
+  expect(r.strokes.some(s => s.c === r.ink && s.a === 1)).toBe(true);
 });
 
 // Asked: "Add color selector in display for vor arrow". Display -> under "Radial/DME at

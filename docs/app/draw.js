@@ -6409,8 +6409,12 @@ function drawVorFixLines() {
       : (s.type === 'wp' && s.index === l.i));
     const sel = ownerSel || (!!dragging && dragging.i === l.i && (dragging.ni ?? null) === (l.ni ?? null));
     octx.save();
-    octx.strokeStyle = sel ? tune('selectedColor') : ink;
-    octx.fillStyle = sel ? tune('selectedColor') : ink;
+    // Selected, it keeps its colour and gets the frequency arrow's glow under it -- the same
+    // colour, opacity and extra width (commChangeSelected*) -- instead of turning the highlight
+    // yellow, which vanished on the yellow chart (asked: "dont change the color, like picking the
+    // freq arrow").
+    octx.strokeStyle = ink;
+    octx.fillStyle = ink;
     octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
     octx.lineCap = 'round';
     // The CAAI drawing ("Distance should be above a line, the extended line of the right is not
@@ -6419,20 +6423,32 @@ function drawVorFixLines() {
     const slot = vorFixSlot(g.fontPx);
     const s0 = Math.max(0, g.len - vorFixArrowLen(slot, g.sc));
     const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
-    octx.beginPath();
     const a1 = pt(Math.min(s0, g.len));
-    octx.moveTo(a1.x, a1.y);
-    octx.lineTo(g.tip.x, g.tip.y);
-    octx.stroke();
-    // Arrowhead at the disc, pointing in.
     const ah = tune('vorFixArrowPx') * Math.max(1, g.sc);
     const bx = -g.ux, by = -g.uy, nx = -by, ny = bx;
-    octx.beginPath();
-    octx.moveTo(g.tip.x, g.tip.y);
-    octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
-    octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
-    octx.closePath();
-    octx.fill();
+    const shaft = () => { octx.beginPath(); octx.moveTo(a1.x, a1.y); octx.lineTo(g.tip.x, g.tip.y); };
+    // Arrowhead at the disc, pointing in.
+    const head = () => {
+      octx.beginPath();
+      octx.moveTo(g.tip.x, g.tip.y);
+      octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
+      octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
+      octx.closePath();
+    };
+    if (sel) {
+      const add = tune('commChangeSelectedWidthAddPx');
+      octx.save();
+      octx.globalAlpha = tune('commChangeSelectedAlpha');
+      octx.strokeStyle = tune('commChangeSelectedColor');
+      octx.lineJoin = 'round';
+      octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc) + add;
+      shaft(); octx.stroke();
+      octx.lineWidth = add;
+      head(); octx.stroke();
+      octx.restore();
+    }
+    shaft(); octx.stroke();
+    head(); octx.fill();
     // Labels from the far end: IDENT over FREQ with their own short bar, the radial on its own,
     // then D- above the arrow's middle. `s` is px from the far end.
     const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
