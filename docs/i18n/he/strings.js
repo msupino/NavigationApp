@@ -2233,6 +2233,8 @@ window.S = {
   tbSimConnect: 'התחבר לסימולטור',
   // עמדת מדריך (simcontrol.js): שינויים בסימולטור המחובר.
   simCtlOpen: 'עמדת מדריך',
+  simCtlMapClose: 'עמדת המדריך פתוחה — הקישו כדי לסגור',
+  simCtlMapWait: 'הסימולטור עוד לא עונה',
   simCtlOpenTitle: 'שינוי מזג האוויר, השעה, תקלות ומיקום המטוס בסימולטור',
   simCtlTitle: 'עמדת מדריך',
   simCtlNoAnswer: 'אין תשובה מהגשר',

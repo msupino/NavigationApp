@@ -4393,6 +4393,8 @@ window.S = Object.assign({
   tbSimConnect: 'Connect to simulator',
   // Instructor station (simcontrol.js): change the connected simulator.
   simCtlOpen: 'Instructor station',
+  simCtlMapClose: 'Instructor station open — tap to close',
+  simCtlMapWait: 'The simulator is not answering yet',
   simCtlOpenTitle: 'Change the weather, the time, failures and the aircraft’s position in the simulator',
   simCtlTitle: 'Instructor station',
   simCtlNoAnswer: 'No answer from the bridge',

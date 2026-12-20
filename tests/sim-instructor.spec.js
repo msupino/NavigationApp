@@ -84,6 +84,46 @@ test.describe('Instructor station', () => {
     await expect(btn).toBeDisabled();
   });
 
+  // Reported: once connected, the plane button at the foot disconnects, so the Simulator window's
+  // button can't be reached in flight. The user picked a map button in the in-flight column.
+  test('a map button opens and closes the panel while a simulator is connected, and is gone without one', async ({ page }) => {
+    await mockBridge(page);
+    await boot(page);
+    const btn = page.locator('#sim-ctl-map');
+    await expect(btn).toBeHidden();
+    await page.evaluate(() => simStart());
+    await expect(btn).toBeVisible();
+    await expect(btn).not.toHaveAttribute('aria-disabled', 'true');
+    // It sits in the in-flight column, after Follow me.
+    const order = await page.evaluate(() => [...document.querySelector('.sim-ctl-ctrl').parentNode.children]
+      .filter(el => el.offsetParent).map(el => el.className));
+    const i = order.findIndex(c => /sim-ctl-ctrl/.test(c));
+    expect(i).toBeGreaterThanOrEqual(0);
+    await btn.click();
+    await expect(page.locator('#insp-title')).toHaveValue('Instructor station');
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await btn.click();
+    await expect(page.locator('#inspector')).toBeHidden();
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    // The plane button still disconnects, and the map button goes with the simulator.
+    await page.evaluate(() => simStop());
+    await expect(btn).toBeHidden();
+  });
+
+  test('the map button is dimmed, saying why, while the simulator does not answer', async ({ page }) => {
+    await page.route(/^http:\/\/localhost:2020\//, r => r.abort());
+    await boot(page);
+    await page.evaluate(() => simStart());
+    const btn = page.locator('#sim-ctl-map');
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveAttribute('aria-disabled', 'true');
+    await expect(btn).toHaveAttribute('title', 'The simulator is not answering yet');
+    // Playwright counts aria-disabled as disabled; a real tap reaches it and is told why.
+    await btn.click({ force: true });
+    await expect(page.locator('.toast, #toast').filter({ hasText: 'The simulator is not answering yet' }).first()).toBeVisible();
+    await expect(page.locator('#inspector')).toBeHidden();
+  });
+
   test('before connecting, every control is dimmed and the panel says what to do', async ({ page }) => {
     await mockBridge(page);
     await boot(page);

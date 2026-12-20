@@ -1373,6 +1373,7 @@ body.theme-dark #map-crosshair::after {
 .leaflet-control.orient-ctrl button,
 .leaflet-control.follow-ctrl button,
 .leaflet-control.follow-me-ctrl button,
+.leaflet-control.sim-ctl-ctrl button,
 .leaflet-control.editlock-ctrl button,
 .leaflet-control.measure-ctrl button {
   display: flex; align-items: center; justify-content: center;
@@ -1386,12 +1387,14 @@ body.theme-dark #map-crosshair::after {
 }
 .leaflet-control.voice-ctrl button svg,
 .leaflet-control.follow-me-ctrl button svg,
+.leaflet-control.sim-ctl-ctrl button svg,
 .leaflet-control.editlock-ctrl button svg,
 .leaflet-control.measure-ctrl button svg { display: block; }
 .leaflet-control.voice-ctrl button:focus-visible,
 .leaflet-control.orient-ctrl button:focus-visible,
 .leaflet-control.follow-ctrl button:focus-visible,
 .leaflet-control.follow-me-ctrl button:focus-visible,
+.leaflet-control.sim-ctl-ctrl button:focus-visible,
 .leaflet-control.editlock-ctrl button:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
@@ -1399,7 +1402,11 @@ body.theme-dark #map-crosshair::after {
 }
 .leaflet-control.voice-ctrl button.voice-on,
 .leaflet-control.orient-ctrl button.orient-on,
-.leaflet-control.follow-ctrl button.follow-on { background: var(--navaid-mapbtn-on); }
+.leaflet-control.follow-ctrl button.follow-on,
+.leaflet-control.sim-ctl-ctrl button.sim-ctl-on { background: var(--navaid-mapbtn-on); }
+/* The instructor station's map button (simcontrol.js): there while a simulator is connected. */
+.sim-ctl-ctrl { display: flex; justify-content: center; margin-bottom: 3px !important; }
+.leaflet-control.sim-ctl-ctrl button { width: 44px; height: 44px; cursor: pointer; touch-action: manipulation; }
 .leaflet-control.follow-me-ctrl button.follow-me-on { background: var(--navaid-mapbtn-live); }
 /* Connecting / reconnecting: sharing is asked for but not yet reaching anyone. */
 .leaflet-control.follow-me-ctrl button.follow-me-pending {
@@ -1522,7 +1529,8 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 .leaflet-control.voice-ctrl button.is-dim,
 .leaflet-control.orient-ctrl button.is-dim,
 .leaflet-control.follow-ctrl button.is-dim,
-.leaflet-control.follow-me-ctrl button.is-dim { opacity: 0.45; }
+.leaflet-control.follow-me-ctrl button.is-dim,
+.leaflet-control.sim-ctl-ctrl button.is-dim { opacity: 0.45; }
 .leaflet-control.edit-col-ctrl button:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;

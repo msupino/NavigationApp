@@ -630,6 +630,7 @@
   // armed changes; the bridge's own state every few seconds while the panel is open.
   window.simControlOnPose = function (d) {
     sc.pose = d;
+    if (mapBtn && mapBtn.classList.contains('sim-ctl-on') !== !!(state.selected && state.selected.type === 'sim')) refreshMapButton();
     checkArmed();
     if (sc.els) {
       if (Date.now() - sc.statusAt > tn('simCtlStatusEveryS', 4) * 1000) refreshStatus();
@@ -642,12 +643,75 @@
     if (!connected()) { sc.status = null; sc.pose = null; sc.armed = []; renderArmed(); }
     sc.statusAt = 0;
     if (sc.els) refreshStatus();
+    refreshMapButton();
   };
-  window.buildSimControlInspector = build;
+  // The way in while flying: the plane button at the foot disconnects once connected, so the
+  // Simulator window's button is out of reach then (reported). A round button in the in-flight
+  // column, there while a simulator session is on ("Map button", the user's pick), dimmed with
+  // the reason while it is not answering; lit while the panel is open, and a tap closes it.
+  const SLIDERS = '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/>'
+    + '<circle cx="15" cy="7" r="2" fill="currentColor" fill-opacity=".18"/>'
+    + '<circle cx="9" cy="12" r="2" fill="currentColor" fill-opacity=".18"/>'
+    + '<circle cx="17" cy="17" r="2" fill="currentColor" fill-opacity=".18"/>';
+  let mapBtn = null;
+  function ensureMapButton() {
+    if (mapBtn || typeof L === 'undefined' || typeof map !== 'object' || !map) return mapBtn;
+    const ctrl = L.control({ position: 'bottomright' });
+    ctrl.onAdd = function () {
+      const wrap = L.DomUtil.create('div', 'leaflet-control sim-ctl-ctrl');
+      wrap.innerHTML = '<button id="sim-ctl-map" type="button" aria-pressed="false"></button>';
+      L.DomEvent.disableClickPropagation(wrap);
+      L.DomEvent.disableScrollPropagation(wrap);
+      return wrap;
+    };
+    ctrl.addTo(map);
+    mapBtn = document.getElementById('sim-ctl-map');
+    const open = typeof MAP_ICON_OPEN === 'string' ? MAP_ICON_OPEN
+      : '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+    mapBtn.innerHTML = open + SLIDERS + '</svg>';
+    mapBtn.onclick = () => {
+      if (mapBtn.dataset.why) return;                  // dimmed: the shared handler says why
+      if (state.selected && state.selected.type === 'sim') {
+        state.selected = null;
+        if (typeof showInspector === 'function') showInspector();
+      } else {
+        window.openSimControl();
+      }
+      refreshMapButton();
+    };
+    return mapBtn;
+  }
+  function refreshMapButton() {
+    const on = typeof simOn !== 'undefined' && !!simOn;
+    const btn = on ? ensureMapButton() : mapBtn;
+    if (!btn) return;
+    const wrap = btn.parentNode;
+    wrap.style.display = on ? '' : 'none';
+    if (typeof orderMapControls === 'function') orderMapControls(wrap.parentNode);
+    const open = !!(state.selected && state.selected.type === 'sim');
+    btn.classList.toggle('sim-ctl-on', open);
+    btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+    const label = open ? t('simCtlMapClose', 'Instructor station open \u2014 tap to close')
+                       : t('simCtlOpen', 'Instructor station');
+    btn.setAttribute('aria-label', label);
+    if (!btn.dataset.why) btn.title = label;
+    else btn.dataset.whyTitle = label;
+    if (typeof setButtonWhy === 'function') {
+      setButtonWhy(btn, connected() ? null : t('simCtlMapWait', 'The simulator is not answering yet'));
+    }
+  }
+  window.simControlRefreshMapButton = refreshMapButton;
+  window.buildSimControlInspector = function (body, title) {
+    build(body, title);
+    // The panel closes without telling anyone (another selection, its ✕): the button follows.
+    setTimeout(refreshMapButton, 0);
+  };
   window.openSimControl = function () {
     state.selected = { type: 'sim' };
     if (typeof showInspector === 'function') showInspector();
   };
+  // A connection resumed at boot happened before this file loaded.
+  refreshMapButton();
   // For tests.
   window.__simControl = sc;
 })();

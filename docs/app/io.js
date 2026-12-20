@@ -11971,6 +11971,7 @@ function refreshSimTrigger() {
   if (ins) {
     const ready = on && _simLastOk === true;
     ins.disabled = !ready;
+    if (typeof window.simControlRefreshMapButton === 'function') window.simControlRefreshMapButton();
     ins.title = ready ? ((S && S.simCtlOpenTitle) || 'Change the weather, the time, failures and the aircraft\u2019s position in the simulator')
                       : ((S && S.simCtlNotConnected) || 'Connect to a simulator first');
   }

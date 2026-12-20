@@ -957,7 +957,7 @@ try { headingUpOn = lsGet(HEADING_UP_KEY) === '1'; } catch (e) { /* storage unav
 // and never pushes the buttons below it up (asked: "put the radio button on top, not push
 // existing up"). While off the slot is the empty reserved gap that overflows out of sight.
 const MAP_CONTROL_ORDER = ['atc-fab-control', 'voice-ctrl', 'orient-ctrl', 'follow-ctrl', 'follow-me-ctrl',
-  'editlock-ctrl', 'measure-ctrl', 'assistant-fab-control', 'rotate-ctrl'];
+  'sim-ctl-ctrl', 'editlock-ctrl', 'measure-ctrl', 'assistant-fab-control', 'rotate-ctrl'];
 // How far the bottom-right control column reaches in from the right edge, for what sits beside it
 // (coordinates, the Zulu clock, the empty-route hint) -- measured on the phone deck, where a short
 // screen wraps the column into a second one (style.css) and the fixed 52/66 px clearance let the
