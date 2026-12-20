@@ -39,18 +39,25 @@ struct WatchRoot: View {
     @State private var crown = 0.0
 
     var body: some View {
+        // The pages fill the whole screen (a page inside the safe area left black strips above and
+        // below the map); the safe area is read here and handed to them, so the card and the map's
+        // labels and buttons stay clear of the clock.
+        GeometryReader { outer in
+        let inset = outer.safeAreaInsets
         // Re-read every second: the ETE counts down, a quiet phone turns "late" then "no data",
         // and the map's buttons fade.
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let view = store.view(at: ctx.date)
             TabView(selection: $page) {
-                CardView(view: view, magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() }).tag(0)
-                map(view, now: ctx.date).tag(1)
+                CardView(view: view, magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() }).padding(inset).tag(0)
+                map(view, now: ctx.date, inset: inset).tag(1)
             }
             .tabViewStyle(.page)
+            .ignoresSafeArea()
             // The watch's own GPS only while the app is on screen and the phone sends no live
             // position: it costs the watch's battery.
             .onChange(of: gpsWanted(view), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
+        }
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { ownLocation.stop() } }
         .sheet(isPresented: $picking) {
@@ -69,14 +76,14 @@ struct WatchRoot: View {
 
     private func gpsWanted(_ view: WatchView) -> Bool { scenePhase == .active && !phoneLive(view) }
 
-    private func map(_ view: WatchView, now: Date) -> some View {
+    private func map(_ view: WatchView, now: Date, inset: EdgeInsets) -> some View {
         let nowMs = Int64(now.timeIntervalSince1970 * 1000)
         let own = OwnFix.usable(ownLocation.fix, phoneLive: phoneLive(view), now: nowMs) ? ownLocation.fix : nil
         let layer = ChartLayer.effective(choice: layerChoice.isEmpty ? nil : layerChoice, route: store.route)
         let shown = MapProjection.controlsShown(lastTouchAt: Int64(lastTouch.timeIntervalSince1970 * 1000),
                                                 now: Int64(now.timeIntervalSince1970 * 1000), voiceOver: false)
         return MapView(view: view, route: store.route, lastKnown: store.nav, own: own, tiles: tiles, tilesVersion: tiles.version,
-                       rangeNm: rangeNm, pan: pan, northUp: northUp, layer: layer, controlsShown: shown,
+                       rangeNm: rangeNm, pan: pan, northUp: northUp, layer: layer, controlsShown: shown, safeInsets: inset,
                        onTouch: touch,
                        onPan: { pan = $0 },
                        onRecenter: { pan = nil; touch() },
