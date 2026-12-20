@@ -407,6 +407,9 @@ test.describe('VOR overlay + radial/DME (#404)', () => {
     await page.evaluate(t => { state.selected = t; showInspector(); }, hit);
     await expect(page.locator('#insp-title')).toHaveValue(/NAT.*Natania/);
     await expect(page.locator('#insp-body .vor-freq-row .charts-freq-input')).toHaveValue('112.40');
+    // boot() opens every toolbar section at once; the panel's buttons (lower now, under the VOR's
+    // Courses rows) sat beneath the open Settings menu. One menu at a time is the real case.
+    await hideToolbarMenus(page);
     const useBtn = page.locator('#insp-vor-use-ref');     // VOR 1's slot ("Use as VOR 1")
     await expect(useBtn).toBeVisible();
     await useBtn.click();
@@ -765,6 +768,7 @@ test.describe('VOR overlay + radial/DME (#404)', () => {
       state.selected = { type: 'vor', index: idx };
       showInspector();
     });
+    await hideToolbarMenus(page);                          // boot() opened every menu at once
     // "Use as reference" sets vorRef.
     const useBtn = page.locator('#insp-vor-use-ref');     // VOR 1's slot ("Use as VOR 1")
     await useBtn.click();
