@@ -4265,9 +4265,6 @@ function finalizeInspectorActions(body) {
   // fourth row of two on a phone, and the pinned block covered the rows above it. Three across
   // keeps it to three rows (picked from screenshots of the options).
   if (wrap.querySelectorAll('.insp-btn').length > 6) wrap.classList.add('insp-actions-many');
-  // A VOR's four actions two a row: Direct to + Add to route, VOR 1 + VOR 2 (asked: "fix buttons
-  // of vor on desktop, rearrange" -- three across left VOR 2 alone on a full-width row).
-  if (wrap.querySelector('#insp-vor-use-ref')) wrap.classList.add('insp-actions-pairs');
   body.appendChild(wrap);
   // In a wider panel the lines go AFTER the block, outside it. The block is pinned to the panel's
   // foot (sticky) at every width; once the panel reached its full height, a line inside the
