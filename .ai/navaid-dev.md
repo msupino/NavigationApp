@@ -178,14 +178,19 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
     apart from the leg midpoint. `hideDrift: 1` hides that leg even when
     route-wide drift lines are on; `showDrift: 1` shows it when route-wide
     drift lines are off. `hideDrift` wins if both legacy flags are present.
-  - `state.notes[i]` = `{lat, lng, text, color, shape}` — free-text
-    annotation boxes; `shape` is `'rect'`, `'oval'` or `'arrow'`. Arrow notes
-    share `traceArrowBox()` with cumulative-time markers; the pointer uses the
-    cumulative arrow's height/triangle-length tunables and extends beyond the
-    rectangular text body. Existing `rot`, `size`, colour, persistence and
-    print/export drawing apply. Hit-testing excludes the arrowhead's empty
-    corners in the note's rotated frame.
-  - `state.mode` = `'add' | 'note' | null` (null = inspect);
+  - `state.notes[i]` holds free-text annotations and connector lines.
+    Annotation boxes use `{lat, lng, text, color, shape}` with `shape` set to
+    `'rect'`, `'oval'` or `'arrow'`. A connector is
+    `{lat, lng, endLat, endLng, text:'', color:'', shape:'line'}`: it is a
+    chart annotation, not a route leg, and its endpoints round-trip with the
+    existing route document. Arrow notes share `traceArrowBox()` with
+    cumulative-time markers; the pointer uses the cumulative arrow's
+    height/triangle-length tunables and extends beyond the rectangular text
+    body. Existing `rot`, `size`, colour, persistence and print/export drawing
+    apply to annotation boxes. Hit-testing excludes the arrowhead's empty
+    corners in the note's rotated frame; connector hit-testing follows its
+    rendered segment.
+  - `state.mode` = `'add' | 'note' | 'line' | null` (null = inspect);
     `state.selected` = `{type:'wp'|'leg'|'note', index}` or `null`.
   - Top-level globals: `showReturn`, `showMidLeg`, `showCumTime`,
     `highlightDiff`, `showNavWP`, `navWP`, `showHotspots` (stored under
@@ -201,13 +206,17 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   `map.on('click')` in `add` mode drops a waypoint (snapped to a nearby
   nav-waypoint within ~18 px — only while Show Nav Waypoints is on, see
   `applyNavSnap`), in `note` mode drops a note.
+  In `line` mode, dragging connects the press and release positions; two
+  separate taps provide the same interaction without dragging. This creates a
+  connector annotation and never changes route legs.
   Double-clicking an existing leg splits it at the clicked map coordinate
   in both inspect mode and edit modes; the two click events are suppressed
   by the leg hit so add/note mode does not also create a free waypoint or
   note.
 - **Interaction (touch):** single-finger touchstart / touchmove / touchend
   on `mapEl` mirror the mouse path. Multi-finger or empty-space falls
-  through to Leaflet for pan / pinch-zoom.
+  through to Leaflet for pan / pinch-zoom. In line mode, a one-finger drag or
+  two taps creates a connector annotation.
 - **Toolbar:** on phones, tablets and touch screens (`(max-width: 680px), (pointer: coarse)`,
   `app/deck.js`) the app uses the **deck**: a bottom bar (Map, Menu, Plan, Record, Location)
   whose **Menu** opens a sheet that hosts the same `.tb-section` groups (`#toolbar.deck-hosted`
@@ -219,7 +228,9 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
 
 ## Features
 
-- **Modes:** Add / Note (no mode active = inspect).
+- **Modes:** Add / Note / Connect spots (no mode active = inspect). Connector
+  lines are stored with route notes and can be selected, moved as a whole,
+  recolored, or deleted from the inspector.
 - **Inspector:** `#insp-title` is an `<input>` — for waypoints it's
   the editable name (placeholder `WP N`); for legs it's read-only
   `Leg N`; for notes it's read-only and a textarea + color picker

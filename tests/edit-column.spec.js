@@ -1,7 +1,7 @@
 // @ts-check
-// The edit column (phone and desktop): the Build menu's first four commands -- Add waypoint, Add note,
-// Undo, Clear map, in that order -- as round buttons at the top left, the other side from the
-// in-flight column. Requested: "on mobile, I want some edit buttons ... opposite side of the
+// The edit column (phone and desktop): the Build menu's first commands -- Add waypoint,
+// Add note, Connect spots, Undo, Clear map, in that order -- as round buttons at the top left,
+// the other side from the in-flight column. Requested: "on mobile, I want some edit buttons ... opposite side of the
 // live buttons", "in the same order like the edit menu", "each button is activate/deactivate".
 const { test, expect, answerAppDialogs } = require('./_setup');
 
@@ -13,7 +13,7 @@ async function boot(page, size) {
   await page.waitForFunction(() => typeof setMode === 'function' && !!document.getElementById('edit-col-add'));
 }
 
-test('on a phone: quick layers, route check, then the menu\'s four, top left, drawn icons', async ({ page }) => {
+test('on a phone: quick layers, route check, then the menu\'s five, top left, drawn icons', async ({ page }) => {
   await boot(page);
   const out = await page.evaluate(() => {
     const col = document.querySelector('.edit-col-ctrl');
@@ -27,8 +27,8 @@ test('on a phone: quick layers, route check, then the menu\'s four, top left, dr
     };
   });
   expect(out.visible).toBe(true);
-  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
-  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
+  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-line', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
+  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'connector', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
   expect(out.left).toBeLessThan(40);                 // the left edge, opposite the live column
   expect(out.top).toBeGreaterThanOrEqual(out.stripBottom);   // below the top strip, not under it
 });
@@ -71,10 +71,11 @@ test('add mode has no chip over the chart: the lit Add button is the cue and the
   }
 });
 
-test('Add waypoint and Add note each switch on and off, and only one at a time', async ({ page }) => {
+test('map tools switch on and off, and only one mode is active at a time', async ({ page }) => {
   await boot(page);
   const add = page.locator('#edit-col-add');
   const note = page.locator('#edit-col-note');
+  const line = page.locator('#edit-col-line');
   await add.click();
   expect(await page.evaluate(() => state.mode)).toBe('add');
   await expect(add).toHaveClass(/edit-col-on/);
@@ -82,9 +83,13 @@ test('Add waypoint and Add note each switch on and off, and only one at a time',
   expect(await page.evaluate(() => state.mode)).toBe('note');
   await expect(add).not.toHaveClass(/edit-col-on/);
   await expect(note).toHaveClass(/edit-col-on/);
-  await note.click();                                   // again: off
-  expect(await page.evaluate(() => state.mode)).toBe(null);
+  await line.click();
+  expect(await page.evaluate(() => state.mode)).toBe('line');
   await expect(note).not.toHaveClass(/edit-col-on/);
+  await expect(line).toHaveClass(/edit-col-on/);
+  await line.click();                                   // again: off
+  expect(await page.evaluate(() => state.mode)).toBe(null);
+  await expect(line).not.toHaveClass(/edit-col-on/);
 });
 
 // Requested: "add the check route button above add waypoint, a V icon", "dimmed if no route".
@@ -130,11 +135,12 @@ test('Clear map asks first, in the app, then clears', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => state.waypoints.length)).toBe(0);
 });
 
-test('while the route is locked, Add waypoint and Add note are dimmed, not hidden', async ({ page }) => {
+test('while the route is locked, map editing tools are dimmed, not hidden', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => { window.editLocked = true; refreshEditLockControl(); });
   await expect(page.locator('#edit-col-add')).toHaveClass(/is-dim/);
   await expect(page.locator('#edit-col-note')).toHaveClass(/is-dim/);
+  await expect(page.locator('#edit-col-line')).toHaveClass(/is-dim/);
   await expect(page.locator('#edit-col-add')).toBeVisible();
 });
 

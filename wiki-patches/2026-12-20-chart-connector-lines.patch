@@ -1,0 +1,128 @@
+From 8e5e28f5a4395e54c473d54c423773a9aaf00a9c Mon Sep 17 00:00:00 2001
+From: Marco <marco@supino.org>
+Date: Sun, 20 Dec 2026 15:50:00 +0200
+Subject: [PATCH] Connector lines: link chart points without changing route
+ legs
+
+---
+ Features-he.md            | 3 ++-
+ Features.md               | 3 ++-
+ Toolbar-he.md             | 3 ++-
+ Toolbar.md                | 3 ++-
+ Waypoints-and-Notes-he.md | 2 ++
+ Waypoints-and-Notes.md    | 2 ++
+ 6 files changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index ed67f6d..833f491 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -14,7 +14,7 @@
+ 
+ | קטע | מטרה |
+ | --- | --- |
+-| **עריכה** | הוספת נקודה, הוספת הערה, חיפוש, היפוך, **ביטול**, ניקוי, התאמה, **איפוס כל מיקומי הסמנים**, **איפוס כל שמות הנקודות**, **ניתוב אוטומטי דרך נקודות דיווח**, **הצמדה לנקודה הקרובה** |
++| **עריכה** | הוספת נקודה, הוספת הערה, **חבר נקודות**, חיפוש, היפוך, **ביטול**, ניקוי, התאמה, **איפוס כל מיקומי הסמנים**, **איפוס כל שמות הנקודות**, **ניתוב אוטומטי דרך נקודות דיווח**, **הצמדה לנקודה הקרובה** |
+ | **תרשים** | שכבת בסיס, הצגת נקודות ניווט / שדות תעופה / תחנות VOR + ייחוס VOR / הצגת-הוספת שינויי תדר, **הצג זמן מצטבר**, **הצג קווי סחיפה**, **הצג דיווחי חובה**, נקודות חמות, **זכוכית מגדלת**, הצג מרחק קטע, הדגש הפרש |
+ | **מראה** | שקיפות תווית, שקיפות מפה, גודל נקודה, גודל חץ קטע, **עובי קו קטע**, **עובי קו סחיפה** |
+ | **תכנית טיסה** | פותח את טבלת תכנית הטיסה (+ייצוא CSV) — ראו [תוכנית טיסה](Flight-Plan-he) |
+@@ -47,6 +47,7 @@
+ ## הערות
+ 
+ - **הוספת הערה** — מפילים תיבת טקסט חופשי בנקודת הלחיצה.
++- **חבר נקודות** — גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. בחרו **קו מחבר** בחלונית כדי להזיז, לשנות את צבעו או למחוק אותו; הקו נשמר עם המסלול ונכלל בהדפסה ובייצוא.
+ - החוצץ מאפשר לשנות **צורה** (מלבן או אליפסה), **צבע** ו**טקסט**.
+ - ניתן לגרור הערות לכל מקום; צבען עוקב אחר סגנון הצהוב-עם-שקיפות של רקעי תוויות, או שניתן לבחור צבע מותאם.
+ 
+diff --git a/Features.md b/Features.md
+index 2eae3a1..c69eaa4 100644
+--- a/Features.md
++++ b/Features.md
+@@ -12,7 +12,7 @@ The toolbar (a menu bar on a computer, the deck's Menu sheet on a phone) is grou
+ 
+ | Section | Purpose |
+ | --- | --- |
+-| **Edit** | Add waypoint, add note, search, reverse, **undo**, clear, fit, **reset all marker positions**, **reset all waypoint names**, **auto-route through waypoints**, **snap to nearest point** |
++| **Edit** | Add waypoint, add note, **Connect spots**, search, reverse, **undo**, clear, fit, **reset all marker positions**, **reset all waypoint names**, **auto-route through waypoints**, **snap to nearest point** |
+ | **Chart** | Base layer, Show Nav-WP / Show Airfields / Show VOR stations + VOR ref / Show/Add Freq Changes, **Show cumulative time**, **Show drift lines**, **Show mandatory reports**, hotspots, **magnifier**, Show leg dist, Highlight diff |
+ | **Display** | Label transparency, map opacity, waypoint size, leg arrow size, **leg line width**, **drift line width** |
+ | **Flight plan** | Opens the flight plan table (+ CSV export) — see [Flight Plan](Flight-Plan) |
+@@ -46,6 +46,7 @@ Below the sections you'll see live totals — **Waypoints**, **Legs**, **Distanc
+ ## Notes
+ 
+ - **Add Note** — drop a free-text annotation box at the click point.
++- **Connect spots** — drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. Select it to move, recolor, or delete it in the inspector; it is saved with the route and included in print/export.
+ - Inspector lets you change the **shape** (rectangle or oval), **colour**, and **text**.
+ - Notes can be dragged anywhere; their colour follows the same yellow-with-opacity styling as label backgrounds, or you can pick a custom colour.
+ 
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 0709669..4d4d0d6 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -14,7 +14,7 @@
+ 
+ | סדר | קטע | רמז | תוכן |
+ |---|---|---|---|
+-| 1 | **עריכה** | הוספה · ביטול · ניקוי | הוסף ציון דרך, הוסף הערה, חפש, הפוך מסלול, ביטול, נקה מפה, התאם למסך, איפוס כל מיקומי הסמנים, איפוס כל שמות הנקודות, נקה אחסון, ניתוב אוטומטי דרך נקודות דיווח, הצמדה לנקודה הקרובה |
++| 1 | **עריכה** | הוספה · ביטול · ניקוי | הוסף ציון דרך, הוסף הערה, חבר נקודות, חפש, הפוך מסלול, ביטול, נקה מפה, התאם למסך, איפוס כל מיקומי הסמנים, איפוס כל שמות הנקודות, נקה אחסון, ניתוב אוטומטי דרך נקודות דיווח, הצמדה לנקודה הקרובה |
+ | 2 | **תרשים** | מפת בסיס, שכבות, מידע מסלול | בורר שכבת בסיס + מתגי שכבות (ציוני ניווט, שדות תעופה, VOR + תחנת ייחוס, שינויי תדר, שמות נקודות, זמן מצטבר, קווי סחיפה, כיוון המסלול, מרחק קטע, הדגשת הפרש, שמירת עפיפונים בקטע, נקודות חמות, דיווחי חובה), זכוכית מגדלת |
+ | 3 | **מראה** | תוויות, עפיפונים, שקיפות | מחוונים: שקיפות תוויות, בהירות מפה, גודל ציון דרך, גודל חץ קטע, עובי קו רגל, עובי קו סחיפה |
+ | 4 | **תכנית טיסה** | — | כפתור אחד: פותח את [תכנית הטיסה](Flight-Plan-he) |
+@@ -50,6 +50,7 @@
+ |---|---|
+ | **✏️ הוסף ציון דרך** (A) | לחיצה על המפה מציבה ציון דרך (נצמד לציון ניווט מפורסם או לשדה תעופה אם השכבה דלוקה). לחיצה נוספת יוצאת ממצב הוספה. |
+ | **📝 הוסף הערה** (N) | לחיצה על המפה מציבה הערת טקסט חופשי (מלבן או אליפסה, בורר צבע באינספקטור). לחיצה נוספת יוצאת ממצב ההערה. |
++| **חבר נקודות** | גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. בחרו **קו מחבר** בחלונית כדי להזיז, לשנות את צבעו או למחוק אותו. |
+ | **🔍 חפש** (Ctrl-F) | פותח חלון חיפוש צף. הקלידו ICAO של שדה, קוד ציון ניווט, או חלק משם (אנגלית/עברית). שאילתה רב-מילית + Enter בונה מסלול שלם. |
+ | **⇄ הפוך מסלול** (R) | הופך את סדר ציוני הדרך; מחליף גובה נכנס / יוצא בכל קטע ומסובב תוויות שם 180°. מתריע ש**ייתכן שהמסלול ההפוך אינו תואם למסלולים המאושרים** — הרשת המפורסמת היא מכוונת, ומסדרונות יכולים להיות חד-כיווניים. ללא מסלול מצויר הוא אומר זאת במקום. אינו זמין כאשר מסומנת [נקודת חזרה](Route-and-Legs-he#נקודת-חזרה): המסלול כבר טס הלוך וחזור. |
+ | **↶ ביטול** (Ctrl-Z) | חזרה אחורה על העריכה, ההזזה או המחיקה האחרונה. |
+diff --git a/Toolbar.md b/Toolbar.md
+index 66c47cb..428e404 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -12,7 +12,7 @@ Each header is a full-height row (52 px on a phone): a drawn icon, the title, a
+ 
+ | Order | Section | Hint | Contents |
+ |---|---|---|---|
+-| 1 | **Edit** | Add · undo · clear | Add waypoint, Add note, Find, Reverse route, Undo, Clear map, Fit to screen, Reset all marker positions, Reset all waypoint names, Auto-route through waypoints, Snap to nearest point, Clear local store |
++| 1 | **Edit** | Add · undo · clear | Add waypoint, Add note, Connect spots, Find, Reverse route, Undo, Clear map, Fit to screen, Reset all marker positions, Reset all waypoint names, Auto-route through waypoints, Snap to nearest point, Clear local store |
+ | 2 | **Chart** | Base chart, overlays, route info | Base layer + overlay toggles (nav-WP, airfields, VOR + VOR ref, freq changes, waypoint names, cumulative time, drift lines, route direction, mid-leg distance, highlight diff, keep kites inside leg, hotspots, mandatory reports), magnifier |
+ | 3 | **Display** | Labels, kites, opacity | Sliders: label opacity, map opacity, waypoint size, leg arrow size, leg line width, drift line width |
+ | 4 | **Flight plan** | — | One button: opens the [Flight Plan](Flight-Plan) |
+@@ -52,6 +52,7 @@ compact — icon, dot and count, with words from 1440 px wide.
+ |---|---|
+ | **✏️ Add waypoint** (A) | Click the map to drop a waypoint (snaps to a published nav-WP or airfield if the overlay is on). Click the button again to leave Add mode. |
+ | **📝 Add note** (N) | Click the map to drop a free-text note (rectangle or oval shape, color picker in the inspector). Click again to leave Note mode. |
++| **Connect spots** | Drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. Select it to move, recolor, or delete it in the inspector. |
+ | **🔍 Find** (Ctrl-F) | Opens the floating search overlay. Type any airfield ICAO, nav-WP code, or partial name (English or Hebrew). Multi-token query (e.g. `LLHZ BAZRA DEROR SHARO HADRA`) + Enter builds a full route. |
+ | **⇄ Reverse route** (R) | Flips the waypoint order; swaps inbound / outbound altitudes per leg and rotates name labels 180°. Warns that a reversed route **might not match allowed routes** — the published network is directed, so corridors can be one-way. With no route drawn it says so instead. Unavailable once a [turning point](Route-and-Legs#turning-point) is marked: the route already flies out and back. |
+ | **↶ Undo** (Ctrl-Z) | Steps back the last edit, move, or delete. |
+diff --git a/Waypoints-and-Notes-he.md b/Waypoints-and-Notes-he.md
+index 872eae8..d62d482 100644
+--- a/Waypoints-and-Notes-he.md
++++ b/Waypoints-and-Notes-he.md
+@@ -79,6 +79,8 @@
+ 1. לחצו על כפתור **📝 הוסף הערה** בקטע "עריכה".
+ 2. לחצו על המפה במיקום הרצוי.
+ 
++**קווים מחברים** — בחרו **חבר נקודות** בקטע "עריכה". גררו בין שתי נקודות במפה, או הקישו פעמיים כדי לצייר קו ישר. זהו סימון נפרד מקטע טיסה. בחרו בו כדי להזיז, לשנות את צבעו או למחוק אותו בחלונית; הוא נשמר עם המסלול ונכלל בהדפסה ובייצוא.
++
+ ### סוגי הערות
+ 
+ ניתן לבחור צורה להערה בחלונית למידע נוסף:
+diff --git a/Waypoints-and-Notes.md b/Waypoints-and-Notes.md
+index 9a17d66..31d977e 100644
+--- a/Waypoints-and-Notes.md
++++ b/Waypoints-and-Notes.md
+@@ -57,6 +57,8 @@ Notes are free-standing map objects — text you place anywhere, independent of
+ 
+ **Adding** — note mode from the Edit menu, then click where it should go.
+ 
++**Connector lines** — choose **Connect spots** in Edit. Drag between two chart locations, or click/tap twice to draw a straight line. It is an annotation, not a route leg. Select it to move, recolor, or delete it from the inspector; it is saved with the route and included in print/export.
++
+ **Shapes** — rectangle (the default), oval or arrow. Choose **Arrow** in the note inspector for the same pointed outline as a cumulative-time marker. Use the existing **Rotation** control to aim it; text, size and colour remain editable. The shape and direction are saved with the route and included in print/export.
+ 
+ **Editing** — select it and type; drag to move it.
+-- 
+2.56.1.windows.2
+

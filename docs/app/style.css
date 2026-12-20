@@ -38,6 +38,7 @@ html.app-booting .leaflet-control-container { visibility: hidden; }
   background: #e7ebf0;
 }
 #map.add,
+#map.line,
 /* Primed to start a route: a plain click adds the first waypoint, so it gets add mode's
    pointer rather than the pan hand. */
 #map.priming { cursor: crosshair; }
@@ -47,6 +48,8 @@ html.app-booting .leaflet-control-container { visibility: hidden; }
 #map .leaflet-interactive { cursor: default; }
 #map.add .leaflet-grab,
 #map.add .leaflet-interactive,
+#map.line .leaflet-grab,
+#map.line .leaflet-interactive,
 #map.priming .leaflet-grab,
 #map.priming .leaflet-interactive { cursor: crosshair; }
 /* Measuring: a tap picks a point, so the pointer is the crosshair everywhere on the chart --
