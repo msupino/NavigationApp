@@ -154,7 +154,7 @@ test('the inspector offers it on a mid-route point, lights it, and takes it back
   await boot(page);
   await page.evaluate(() => { state.selected = { type: 'wp', index: 2 }; showInspector(); });
   const btn = page.locator('#insp-timer-reset-btn');
-  await expect(btn).toHaveText('Reset the clock here');
+  await expect(btn).toHaveText('Reset clock here');
   await expect(btn).toHaveAttribute('aria-pressed', 'false');
   await btn.click();
   expect(await page.evaluate(() => routeTimerResets())).toEqual([2]);
