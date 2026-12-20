@@ -1,17 +1,17 @@
-From 8690bc78cbd31e1c654c24055b70b05d06f45996 Mon Sep 17 00:00:00 2001
+From 0fbbb17e684a81af02b001c6f7102d9dc339b21f Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Sun, 20 Dec 2026 10:11:04 +0000
 Subject: [PATCH] Simulator Connect: instructor station; the X-Plane bridge is
  now navaid-sim-bridge
 
 ---
- Simulator-Connect-he.md | 30 +++++++++++++++++++++++++++---
- Simulator-Connect.md    | 31 +++++++++++++++++++++++++++++--
+ Simulator-Connect-he.md | 32 +++++++++++++++++++++++++++++---
+ Simulator-Connect.md    | 33 +++++++++++++++++++++++++++++++--
  Toolbar.md              |  2 +-
- 3 files changed, 57 insertions(+), 6 deletions(-)
+ 3 files changed, 61 insertions(+), 6 deletions(-)
 
 diff --git a/Simulator-Connect-he.md b/Simulator-Connect-he.md
-index 8463a1f..d96c57b 100644
+index 8463a1f..f77061e 100644
 --- a/Simulator-Connect-he.md
 +++ b/Simulator-Connect-he.md
 @@ -18,7 +18,7 @@ NavAid יכול להציג את **מיקום המטוס בזמן אמת** על 
@@ -23,7 +23,7 @@ index 8463a1f..d96c57b 100644
  
  1. פתח **Tools → Options → Simulator Aircraft**
  2. הפעל **Fetch Aircraft Data**
-@@ -64,6 +64,30 @@ NavAid יכול להציג את **מיקום המטוס בזמן אמת** על 
+@@ -64,6 +64,32 @@ NavAid יכול להציג את **מיקום המטוס בזמן אמת** על 
  שהתחילה על GPS המכשיר לפני שהסימולטור התחבר ממשיכה מהסימולטור, והמיקום נכבה (מיקום שהדלקתם
  בעצמכם נשאר דלוק, וה-GPS קודם). ניתוק הסימולטור מסיים את ההקלטה שלו ושומר אותה.
  
@@ -33,7 +33,9 @@ index 8463a1f..d96c57b 100644
 +<span dir="ltr">X-Plane 12</span> עם התוסף [navaid-sim-bridge](https://github.com/msupino/navaid-sim-bridge).
 +
 +**איך פותחים:** **סימולטור** בתחתית הדף, **התחבר לסימולטור**, ואז **עמדת מדריך** (מעומעם עד שסימולטור
-+מחובר ועונה). הפאנל נפתח ליד המפה, כמו הפאנל של נקודת ציון.
++מחובר ועונה). בזמן החיבור כפתור המטוס מנתק, ולכן משתמשים ב**כפתור המחוונים** שמופיע בעמודה הימנית של
++המפה, מתחת לכפתור המעקב: הקשה פותחת את הפאנל (מודגש כשהוא פתוח), הקשה נוספת סוגרת. הפאנל נפתח ליד
++המפה, כמו הפאנל של נקודת ציון.
 +
 +**איך מאשרים:** הגשר לא מקבל שינויים עד שמאשרים, כי כל מי שברשת יכול להגיע אליו. ב-<span dir="ltr">X-Plane</span>
 +מסמנים <span dir="ltr"><code>Plugins > navaid-sim-bridge > Allow NavAid to control the sim</code></span> (נשמר בין הפעלות);
@@ -54,7 +56,7 @@ index 8463a1f..d96c57b 100644
  ## אפשרויות
  
  | פקד | תיאור |
-@@ -119,7 +143,7 @@ NavAid יכול להציג את **מיקום המטוס בזמן אמת** על 
+@@ -119,7 +145,7 @@ NavAid יכול להציג את **מיקום המטוס בזמן אמת** על 
  
  ## בדיקה בלי סימולטור
  
@@ -63,7 +65,7 @@ index 8463a1f..d96c57b 100644
  ה-JSON של הגשר בפורט 2020 עם מטוס מדומה, כך שאפשר לנסות את החיבור ואת תכונות הטיסה בלי X-Plane.
  Python עם הספרייה הסטנדרטית בלבד:
  
-@@ -140,7 +164,7 @@ python3 scripts/fake-sim-bridge.py --speed-factor 10 --wind-dir 270 --wind-speed
+@@ -140,7 +166,7 @@ python3 scripts/fake-sim-bridge.py --speed-factor 10 --wind-dir 270 --wind-speed
  ## גשרים תואמים
  
  - **[Little NavMap](https://albar965.github.io/littlenavmap.html)** (MSFS 2020/2024, X-Plane, P3D, FSX) — מומלץ
@@ -73,10 +75,10 @@ index 8463a1f..d96c57b 100644
  - כל שרת HTTP המחזיר <span dir="ltr"><code>{ latitude, longitude, altitude, heading, ias }</code></span>
  
 diff --git a/Simulator-Connect.md b/Simulator-Connect.md
-index 395c572..9e55eb5 100644
+index 395c572..f99d0f2 100644
 --- a/Simulator-Connect.md
 +++ b/Simulator-Connect.md
-@@ -61,6 +61,33 @@ that Record started on the device GPS before the simulator connected carries on
+@@ -61,6 +61,35 @@ that Record started on the device GPS before the simulator connected carries on
  simulator, and Location goes off (one you turned on yourself stays on, and the GPS keeps
  precedence). Disconnecting the simulator ends its recording and saves it.
  
@@ -87,7 +89,9 @@ index 395c572..9e55eb5 100644
 +[navaid-sim-bridge](https://github.com/msupino/navaid-sim-bridge) plugin.
 +
 +**Opening it:** tap **Simulator** at the foot of the page, **Connect to simulator**, then
-+**Instructor station** (dimmed until a simulator is connected and answering). The panel opens beside
++**Instructor station** (dimmed until a simulator is connected and answering). While connected, the
++plane button disconnects instead, so use the **sliders button** that appears in the map's right-hand
++column, below Follow: a tap opens the panel (lit while open), another closes it. The panel opens beside
 +the map, like a waypoint's.
 +
 +**Allowing it:** the bridge takes no changes until you allow them, because anyone on your network can
@@ -110,7 +114,7 @@ index 395c572..9e55eb5 100644
  ## Options
  
  | Control | Description |
-@@ -119,7 +146,7 @@ mixed-content block. Enter the simulator computer's LAN address, for example
+@@ -119,7 +148,7 @@ mixed-content block. Enter the simulator computer's LAN address, for example
  
  ## Testing without a simulator
  
@@ -119,7 +123,7 @@ index 395c572..9e55eb5 100644
  bridge's JSON on port 2020 with a synthetic aircraft, so the connection and the in-flight features
  can be tried without X-Plane. Standard library Python only:
  
-@@ -136,6 +163,6 @@ Then connect to `http://localhost:2020` (or the computer's LAN address from the
+@@ -136,6 +165,6 @@ Then connect to `http://localhost:2020` (or the computer's LAN address from the
  ## Compatible bridges
  
  - **[Little NavMap](https://albar965.github.io/littlenavmap.html)** (MSFS 2020/2024, X-Plane, P3D, FSX) — recommended
