@@ -107,8 +107,8 @@
     if (sc.status.old) return t('simCtlOldBridge', 'This bridge cannot take changes. Update navaid-sim-bridge (the X-Plane plugin) to the latest version.');
     if (!sc.status.control) {
       return sc.status.backend === 'python'
-        ? t('simCtlOffPython', 'Control is off. Start the Python bridge with --allow-control.')
-        : t('simCtlOffPlugin', 'Control is off. In X-Plane: Plugins > navaid-sim-bridge > Allow NavAid to control the sim.');
+        ? t('simCtlOffPython', 'Control is off. Start the Python bridge with:\n--allow-control')
+        : t('simCtlOffPlugin', 'Control is off. In X-Plane, tick:\nPlugins > navaid-sim-bridge > Allow NavAid to control the sim');
     }
     return '';
   }
@@ -151,7 +151,13 @@
     sc.status = keep;
     return r;
   }
+  // A reason on one line (a toast, a title): the menu path / flag isolated left to right.
+  function flat(why) {
+    const cut = (why || '').indexOf('\n');
+    return cut < 0 ? (why || '') : why.slice(0, cut) + ' \u2066' + why.slice(cut + 1).trim() + '\u2069';
+  }
   function toast(msg, warn) {
+    msg = flat(msg);
     if (typeof showToast === 'function') showToast(msg, warn ? { warn: true } : undefined);
   }
 
@@ -314,7 +320,7 @@
   function heading(text) { return el('div', 'sim-ctl-head', text); }
   function dim(node, reason) {
     node.disabled = !!reason;
-    node.title = reason || '';
+    node.title = flat(reason);
     node.classList.toggle('sim-ctl-dim', !!reason);
   }
   function readForm() {
@@ -580,12 +586,26 @@
     }
   }
 
+  // A reason with a line break ends with something to type or tick in the simulator (a menu path,
+  // a flag): that part goes on its own left-to-right line, so in Hebrew it is never broken into
+  // the sentence around it.
+  function setWhy(node, why) {
+    const cut = (why || '').indexOf('\n');
+    if (cut < 0) { node.textContent = why || ''; return; }
+    node.textContent = why.slice(0, cut);
+    const path = document.createElement('span');
+    path.className = 'sim-ctl-path';
+    path.dir = 'ltr';
+    path.textContent = why.slice(cut + 1).trim();
+    node.appendChild(path);
+  }
+
   // Refresh what the open panel shows, without rebuilding it (typing keeps its focus).
   function updatePanel() {
     const e = sc.els;
     if (!e || !e.body || !e.body.isConnected) { sc.els = null; return; }
     const why = blockedReason();
-    e.why.textContent = why;
+    setWhy(e.why, why);
     e.why.hidden = !why;
     const p = sc.pose;
     const parts = [];
@@ -675,8 +695,8 @@
   }
   function refreshMapButton() {
     // Leaflet rebuilds the edit column when it changes corner (placeEditColumn): put the button
-    // back at its top whenever it is missing or out of place.
-    // Not there at all without a simulator: the column is exactly what it was.
+    // back whenever it is missing. It sits beside Quick layers, out of the column's flow (CSS),
+    // so the column never moves; without a simulator it is not there at all.
     const col = document.querySelector('.edit-col-ctrl');
     if (!connected()) { if (mapBtn) mapBtn.remove(); return; }
     if (!col) return;
@@ -705,7 +725,7 @@
     b.id = 'insp-sim-place';
     b.textContent = t('simCtlPlaceHere', 'Put the sim aircraft here');
     if (!sc.status || !sc.statusAt) refreshStatus();
-    const why = sc.status ? cantReason('place') : '';
+    const why = sc.status ? flat(cantReason('place')) : '';
     if (typeof setButtonWhy === 'function') setButtonWhy(b, why || null);
     b.onclick = () => {
       if (b.getAttribute('aria-disabled') === 'true') return;

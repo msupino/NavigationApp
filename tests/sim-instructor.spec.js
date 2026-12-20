@@ -80,14 +80,23 @@ test.describe('Instructor station', () => {
     await boot(page);
     const btn = page.locator('#sim-ctl-map');
     await expect(btn).toHaveCount(0);
+    const layersTopBefore = await page.evaluate(() => document.getElementById('edit-col-layers').getBoundingClientRect().top);
     await page.evaluate(() => simStart());
     await expect(btn).toBeVisible();
     await expect(btn).not.toHaveAttribute('aria-disabled', 'true');
-    // The first in the edit column, right above Quick layers.
-    expect(await page.evaluate(() => {
-      const col = document.querySelector('.edit-col-ctrl');
-      return [col.firstElementChild.id, col.children[1].id];
-    })).toEqual(['sim-ctl-map', 'edit-col-layers']);
+    // Beside Quick layers, on its row; the column does not move when it comes ("the instructor
+    // button pushes down the entire row of icons").
+    const at = () => page.evaluate(() => {
+      const r = id => document.getElementById(id).getBoundingClientRect();
+      const s = document.getElementById('sim-ctl-map');
+      return { layersTop: r('edit-col-layers').top, layersRight: r('edit-col-layers').right,
+        simTop: s ? r('sim-ctl-map').top : null, simLeft: s ? r('sim-ctl-map').left : null };
+    });
+    const pos = await at();
+    expect(pos.simTop).toBeCloseTo(pos.layersTop, 0);
+    expect(pos.simLeft).toBeGreaterThan(pos.layersRight);
+    expect(pos.simLeft - pos.layersRight).toBeLessThan(16);
+    expect(pos.layersTop).toBeCloseTo(layersTopBefore, 0);
     await btn.click();
     await expect(page.locator('#insp-title')).toHaveValue('Instructor station');
     await expect(btn).toHaveAttribute('aria-pressed', 'true');
@@ -168,11 +177,31 @@ test.describe('Instructor station', () => {
     await page.evaluate(() => window.__simControl.statusAt = 0);
     await page.evaluate(() => window.simControlOnConnection());
     await expect(page.locator('#insp-body .sim-ctl-why')).toHaveText(/Plugins > navaid-sim-bridge > Allow NavAid to control the sim/);
+    // The menu path on its own left-to-right line, so it never wraps into the sentence around it.
+    await expect(page.locator('#insp-body .sim-ctl-why .sim-ctl-path')).toHaveText('Plugins > navaid-sim-bridge > Allow NavAid to control the sim');
+    await expect(page.locator('#insp-body .sim-ctl-why .sim-ctl-path')).toHaveAttribute('dir', 'ltr');
     await expect(page.locator('#sim-ctl-fail-engine')).toBeDisabled();
 
     bridge.control.backend = 'python';
     await page.evaluate(() => window.simControlOnConnection());
-    await expect(page.locator('#insp-body .sim-ctl-why')).toHaveText(/--allow-control/);
+    await expect(page.locator('#insp-body .sim-ctl-why .sim-ctl-path')).toHaveText('--allow-control');
+  });
+
+  test('Hebrew: the menu path and the flag are left-to-right lines of their own', async ({ page }) => {
+    const bridge = await mockBridge(page, { control: { control: false } });
+    await boot(page, 'he');
+    await page.evaluate(() => simStart());
+    await page.waitForFunction(() => _simLastOk === true);
+    await page.evaluate(() => window.openSimControl());
+    const path = page.locator('#insp-body .sim-ctl-why .sim-ctl-path');
+    await expect(path).toHaveText('Plugins > navaid-sim-bridge > Allow NavAid to control the sim');
+    await expect(path).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('#insp-body .sim-ctl-why')).toContainText('השליטה כבויה');
+    bridge.control.backend = 'python';
+    await page.evaluate(() => { window.__simControl.statusAt = 0; window.simControlOnConnection(); });
+    await expect(path).toHaveText('--allow-control');
+    // On one line (a button's title, a toast) the flag is isolated left to right.
+    await expect(page.locator('#sim-ctl-fail-engine')).toHaveAttribute('title', /\u2066--allow-control\u2069$/);
   });
 
   test('Set this weather sends the form, wind turned to true north and QNH to hPa', async ({ page }) => {
