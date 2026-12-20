@@ -187,6 +187,35 @@ test.describe('Instructor station', () => {
     await expect(page.locator('#insp-body .sim-ctl-why .sim-ctl-path')).toHaveText('--allow-control');
   });
 
+  test('Hebrew: numbers with their units, times and codes in messages are left-to-right runs', async ({ page }) => {
+    // Reported: the toast read "ft, 107 kt 88 :המטוס הועבר" -- the units ran into the Hebrew.
+    await mockBridge(page);
+    await boot(page, 'he');
+    await page.evaluate(() => {
+      window.__toasts = [];
+      const orig = window.showToast;
+      window.showToast = (m, o) => { window.__toasts.push(m); if (orig) orig(m, o); };
+    });
+    await connectAndOpen(page);
+    const LRI = '\u2066', PDI = '\u2069';
+    // "In the simulator now": each reading its own left-to-right run.
+    await expect.poll(() => page.locator('#insp-body .sim-ctl-now').textContent()).toContain(LRI + '270°M/8 kt' + PDI);
+    // The weather and time toasts.
+    await page.click('#sim-ctl-apply-wx', { force: true });
+    await page.fill('#sim-ctl-time', '14:30');
+    await page.click('#sim-ctl-apply-time', { force: true });
+    // Put the sim aircraft here: the numbers and units in one run.
+    await page.evaluate(() => { state.selected = { type: 'coord', lat: 32.3, lng: 34.9, held: true }; showInspector(); });
+    await page.click('#insp-sim-place');
+    await expect.poll(() => page.evaluate(() => window.__toasts.length)).toBeGreaterThanOrEqual(3);
+    const toasts = await page.evaluate(() => window.__toasts);
+    expect(toasts.find(m => m.includes('3000 ft'))).toContain(LRI + '3000 ft, 100 kt' + PDI);
+    expect(toasts.find(m => m.includes('14:30'))).toContain(LRI + '14:30' + PDI);
+    const wx = toasts.find(m => m.includes('°M/'));
+    expect(wx).toMatch(new RegExp(LRI + '\\d{3}°M/'));
+    expect(wx.endsWith(PDI)).toBe(true);
+  });
+
   test('Hebrew: the menu path and the flag are left-to-right lines of their own', async ({ page }) => {
     const bridge = await mockBridge(page, { control: { control: false } });
     await boot(page, 'he');
@@ -272,7 +301,7 @@ test.describe('Instructor station', () => {
     // FRDIS is no airfield: On the runway is dimmed. LLHZ is.
     await expect(page.locator('#sim-ctl-runway')).toBeDisabled();
     await page.selectOption('#sim-ctl-target', '0');
-    await expect(page.locator('#sim-ctl-runway')).toHaveText('On the runway at LLHZ');
+    await expect(page.locator('#sim-ctl-runway')).toHaveText(/^On the runway at \u2066?LLHZ\u2069?$/);
     await page.click('#sim-ctl-runway');
     await expect.poll(() => bridge.posts.at(-1)).toEqual({ op: 'airport', icao: 'LLHZ' });
   });
