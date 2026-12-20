@@ -144,9 +144,9 @@ function normalizeInspectorSelection(sel) {
     return hex && (window.trafficAircraft || []).some(a => a && a.hex === hex)
       ? { type: 'traffic', hex } : null;
   }
-  // A NavAid pilot sharing their position: named by its public id, like an aircraft by its hex.
   // The instructor station (simcontrol.js): one panel, no index.
   if (sel.type === 'sim') return typeof window.buildSimControlInspector === 'function' ? { type: 'sim' } : null;
+  // A NavAid pilot sharing their position: named by its public id, like an aircraft by its hex.
   if (sel.type === 'pilot') {
     const id = String(sel.id || '');
     const PP = window.NavAid && NavAid.publicPilots;
