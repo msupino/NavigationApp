@@ -517,3 +517,26 @@ test('the arrow colour is dimmed, saying why, while the radial/DME arrows are of
   });
   expect(r).toEqual({ on: false, off: true, back: false, hidden: false });
 });
+
+// Asked: "VOR text should rotate like freq arrow". With "Turn names with the kites" the labels
+// read the way the leg's kite does (the frequency callout's rule), not upright on the screen.
+test('with names turned with the kites, the arrow text turns the way the leg reads', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    window.vorRef = 'NAT';
+    // Flown north to south: the kite's text is turned round on a north-up chart.
+    state.waypoints = [{ name: 'A', lat: 32.5, lng: 34.9 }, { name: 'B', lat: 32.2, lng: 34.9 }];
+    state.legs = []; syncLegs();
+    map.setView([32.35, 34.95], 10, { animate: false });
+    setVorFixTail(1, 32.2, 35.05);                  // the arrow out to the east, level
+    const l = vorFixLines().find(x => x.i === 1);
+    window.autoWpNameAngle = false; draw();
+    const upright = Math.cos(vorFixGeom(l).ang);
+    window.autoWpNameAngle = true; draw();
+    const turned = Math.cos(vorFixGeom(l).ang);
+    window.autoWpNameAngle = false;
+    return { upright, turned };
+  });
+  expect(r.upright).toBeGreaterThan(0.9);   // reads left to right on the screen
+  expect(r.turned).toBeLessThan(-0.9);      // turned round with the kite of the leg flown south
+});

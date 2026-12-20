@@ -4265,6 +4265,9 @@ function finalizeInspectorActions(body) {
   // fourth row of two on a phone, and the pinned block covered the rows above it. Three across
   // keeps it to three rows (picked from screenshots of the options).
   if (wrap.querySelectorAll('.insp-btn').length > 6) wrap.classList.add('insp-actions-many');
+  // A VOR's four actions two a row: Direct to + Add to route, VOR 1 + VOR 2 (asked: "fix buttons
+  // of vor on desktop, rearrange" -- three across left VOR 2 alone on a full-width row).
+  if (wrap.querySelector('#insp-vor-use-ref')) wrap.classList.add('insp-actions-pairs');
   body.appendChild(wrap);
   // In a wider panel the lines go AFTER the block, outside it. The block is pinned to the panel's
   // foot (sticky) at every width; once the panel reached its full height, a line inside the
@@ -4354,6 +4357,88 @@ function noteInspectorRefusedWhileTracking() {
   }
 }
 window.noteInspectorRefusedWhileTracking = noteInspectorRefusedWhileTracking;
+
+// Courses out of this VOR (asked: "For each VOR, add an option to add a course from it, that will
+// draw a line in that direction, until the vor distance circle" -- "Real time display as the user
+// defines it in the vor inspector"). One field per course, and an empty one to add another: the
+// line moves as the digits are typed (draw.js drawVorCourses), and the x removes it. A station
+// with no published range has no length to draw to, so its field is dimmed, saying so.
+function vorCourseValue(s) {
+  const t = String(s || '').trim();
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n <= 360 ? (n % 360 || 360) : null;
+}
+function appendVorCourseRows(body, v) {
+  if (!Array.isArray(state.vorCourses)) state.vorCourses = [];
+  const hasRange = v.coverageNm > 0;
+  const changed = () => { draw(); if (typeof persist === 'function') persist(); };
+  // One inspector row each, laid out like Frequency: the label, then a small field (and its x).
+  const row = (label, cls) => {
+    const r = document.createElement('div');
+    r.className = 'row vor-course-row' + (cls ? ' ' + cls : '');
+    const l = document.createElement('label');
+    l.textContent = label;
+    const val = document.createElement('span');
+    val.className = 'val';
+    val.dir = 'ltr';
+    r.append(l, val);
+    body.appendChild(r);
+    return val;
+  };
+  const field = (value) => {
+    const el = document.createElement('input');
+    el.className = 'charts-freq-input';
+    el.type = 'text'; el.inputMode = 'numeric'; el.maxLength = 3; el.autocomplete = 'off'; el.dir = 'ltr';
+    el.value = value;
+    return el;
+  };
+  state.vorCourses.forEach((c) => {
+    if (!c || c.vor !== v.ident) return;
+    const val = row(S.vorCourse || 'Course (°M)');
+    const el = field(String(c.crs).padStart(3, '0'));
+    el.classList.add('vor-course-input');
+    el.setAttribute('aria-label', (S.vorCourseOf || 'Course from') + ' ' + v.ident);
+    el.oninput = () => { const n = vorCourseValue(el.value); if (n != null) { c.crs = n; changed(); } };
+    el.onchange = () => { el.value = String(c.crs).padStart(3, '0'); };
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'commchange-freq-reset vor-course-del';
+    del.textContent = '\u2715';
+    del.title = S.vorCourseDel || 'Remove this course';
+    del.setAttribute('aria-label', del.title);
+    del.onclick = () => {
+      const k = state.vorCourses.indexOf(c);
+      if (k >= 0) state.vorCourses.splice(k, 1);
+      changed(); showInspector();
+    };
+    val.append(el, del);
+  });
+  // The empty field that adds one: the course exists from the first valid digits typed.
+  const val = row(S.vorCourseAdd || 'Add a course (°M)', 'vor-course-add');
+  const add = field('');
+  add.classList.add('vor-course-new');
+  add.dir = 'auto';                 // the placeholder may be Hebrew; the digits still read LTR
+  add.placeholder = S.vorCourseNew || 'e.g. 042';
+  add.setAttribute('aria-label', S.vorCourseAdd || 'Add a course (°M)');
+  if (!hasRange) {
+    add.disabled = true;
+    const r = val.parentElement;
+    r.classList.add('navtoggle-idle');
+    r.title = S.vorCourseNoRange || 'This station publishes no range, so a course has no length';
+  } else {
+    let made = null;
+    add.oninput = () => {
+      const n = vorCourseValue(add.value);
+      if (n == null) return;
+      if (made) made.crs = n;
+      else { made = { vor: v.ident, crs: n }; state.vorCourses.push(made); }
+      changed();
+    };
+    // Done typing: the new course takes its place in the list, with a fresh empty field below.
+    add.onchange = () => { if (made) showInspector(); };
+  }
+  val.appendChild(add);
+}
 
 function showInspector() {
   const insp = document.getElementById('inspector');
@@ -4809,21 +4894,26 @@ function showInspector() {
       if (typeof refreshFlightPlan === 'function' && refreshFlightPlan) refreshFlightPlan();
       draw(); showInspector();
     };
-    useBtn.textContent = isRef ? (S.vorUse1Active || '✓ VOR 1 (tap to clear)')
+    useBtn.textContent = isRef ? (S.vorUse1Active || '✓ VOR 1')
       : isRef2 ? (S.vorUse1 || 'Use as VOR 1') + (other1 ? swapWith(other1) : '')
       : (S.vorUse1 || 'Use as VOR 1') + (other1 ? replaces(other1) : '');
     // setReferenceVor also drops this station's SELECTION ring when clearing, which is why
     // "tap to clear" used to look like it did nothing until the inspector was closed.
+    // A tuned slot's label stays one line ("✓ VOR 1"); what tapping it does is in its name and tip.
+    const clearHint = ' (' + (S.vorTapToClear || 'tap to clear') + ')';
+    if (isRef) { useBtn.title = useBtn.textContent + clearHint; useBtn.setAttribute('aria-label', useBtn.title); }
     useBtn.onclick = () => tuneSlot(1);
     body.appendChild(useBtn);
     const useBtn2 = document.createElement('button');
     useBtn2.className = 'insp-btn';
     useBtn2.id = 'insp-vor-use-ref-2';
-    useBtn2.textContent = isRef2 ? (S.vorUse2Active || '✓ VOR 2 (tap to clear)')
+    useBtn2.textContent = isRef2 ? (S.vorUse2Active || '✓ VOR 2')
       : isRef ? (S.vorUse2 || 'Use as VOR 2') + (other2 ? swapWith(other2) : '')
       : (S.vorUse2 || 'Use as VOR 2') + (other2 ? replaces(other2) : '');
+    if (isRef2) { useBtn2.title = useBtn2.textContent + clearHint; useBtn2.setAttribute('aria-label', useBtn2.title); }
     useBtn2.onclick = () => tuneSlot(2);
     body.appendChild(useBtn2);
+    appendVorCourseRows(body, v);
   } else if (state.selected.type === 'airfield') {
     const af = airfields && airfields[state.selected.index];
     if (!af) {

@@ -104,7 +104,7 @@ test('a VOR station inspector offers both slots; the VOR2 button toggles vorRef2
   await b2.click();
   expect(await page.evaluate(() => vorRef2)).toBe(ident);
   // The label flipped to the active/clear state, and VOR1 is untouched.
-  await expect(b2).toContainText('tap to clear');
+  await expect(b2).toHaveAttribute('aria-label', /tap to clear/);
   expect(await page.evaluate(() => vorRef)).not.toBe(ident);
   await b2.click();                                   // tap again clears VOR2
   expect(await page.evaluate(() => vorRef2)).toBeNull();
@@ -322,7 +322,7 @@ test('a VOR station inspector names the station each occupied slot would replace
   await expect(page.locator('#insp-vor-use-ref-2')).not.toContainText('replaces');
   // Tuning NAT as VOR 2 now: the VOR 1 button still names BGN, VOR 2 shows active.
   await page.locator('#insp-vor-use-ref-2').click();
-  await expect(page.locator('#insp-vor-use-ref-2')).toContainText('tap to clear');
+  await expect(page.locator('#insp-vor-use-ref-2')).toHaveAttribute('aria-label', /tap to clear/);
 });
 
 test('clearing VOR 2 on the open station hides its ring, like VOR 1', async ({ page }) => {

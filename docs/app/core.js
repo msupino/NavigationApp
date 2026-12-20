@@ -194,6 +194,10 @@ NavAid.tuningDefaults = {
   vorRangeRingColor2: { value: '#8e44ad', type: 'color', label: 'VOR 2 range ring color' },
   vorRangeRingAlpha: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'VOR range ring opacity (0-1)' },
   vorRangeRingWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.5, label: 'VOR range ring width (px)' },
+  // A course out of a station (its inspector's Courses), from the station to its range ring.
+  vorCourseColor: { value: '#1d6fe0', type: 'color', label: 'VOR course line colour' },
+  vorCourseWidthPx: { value: 2, min: 0.5, max: 6, step: 0.5, label: 'VOR course line width (px)' },
+  vorCourseFontPx: { value: 12, min: 8, max: 24, step: 1, label: 'VOR course label size (px)' },
   vorRangeRingDashPx: { value: 7, min: 0, max: 30, step: 1, label: 'VOR range ring dash length (px)' },
   vorRangeRingGapPx: { value: 6, min: 0, max: 30, step: 1, label: 'VOR range ring dash gap (px)' },
   vorRangeRingLabel: { value: 1, min: 0, max: 1, step: 1, label: 'VOR range ring label (0/1)' },
@@ -1445,7 +1449,7 @@ NavAid.tuningGroups = [
   { name: 'Performance defaults', keys: ['profileClimbFpm', 'profileClimbKt', 'defaultGph', 'defaultTaxiGal', 'defaultReserveMin', 'divertListCount'] },
   { name: 'Altitude inference', keys: ['legAltInferMaxHops', 'legAltInferMaxDistRatio', 'legAltInferMaxExtraNm'] },
   { name: 'Plan card', keys: ['planCardBaseRowPx', 'planCardGripPx', 'planCardBgColor', 'planCardHeaderBgColor', 'planCardTotalBgColor', 'planCardStripeBgColor', 'planCardGridColor', 'planCardTextColor', 'planCardGripColor', 'planCardGripLineColor', 'planCardGripLineWidthPx'] },
-  { name: 'VOR range ring', keys: ['vorRangeRingColor', 'vorRangeRingColor2', 'vorRangeRingAlpha', 'vorRangeRingWidthPx', 'vorRangeRingDashPx', 'vorRangeRingGapPx', 'vorRangeRingLabel', 'vorRangeRingSteps', 'vorRangeRingLabelGapPx'] },
+  { name: 'VOR range ring', keys: ['vorRangeRingColor', 'vorRangeRingColor2', 'vorRangeRingAlpha', 'vorRangeRingWidthPx', 'vorRangeRingDashPx', 'vorRangeRingGapPx', 'vorRangeRingLabel', 'vorRangeRingSteps', 'vorRangeRingLabelGapPx', 'vorCourseColor', 'vorCourseWidthPx', 'vorCourseFontPx'] },
   { name: 'Simulator status', keys: ['simStatusOkColor', 'simStatusErrColor'] },
   { name: 'Overlay labels + flash', keys: ['overlayLabelHaloWidthPx', 'liveHeadingTickHaloColor', 'liveHeadingTickHaloAlpha', 'liveHeadingTickHaloWidthPx', 'notamFlashColor', 'notamBadgeTextColor', 'notamBadgeFontPx'] },
   { name: 'Graph legs review (?graphlegs=1)', keys: ['graphLegArmyColor', 'graphLegAtcColor',
@@ -1599,7 +1603,7 @@ const PRINT_BW_TUNES = {
   commChangeTextColor: '#000000', commChangeTextHaloColor: '#ffffff', commChangeTextHaloAlpha: 1,
   airfieldFillColor: '#000000', airfieldCenterColor: '#ffffff', airfieldOutlineColor: '#000000',
   navWaypointDotColor: '#ffffff', vorMarkerColor: '#000000', vorSelectedColor: '#000000',
-  vorRangeRingColor: '#000000', driftLineColor: '#000000', driftLineAlpha: 0.8,
+  vorRangeRingColor: '#000000', vorCourseColor: '#000000', driftLineColor: '#000000', driftLineAlpha: 0.8,
   overlayLabelHaloColor: '#ffffff', overlayLabelHaloAlpha: 1,
   windArrowColor: '#000000', windArrowHaloColor: '#ffffff', windTextHaloColor: '#ffffff',
   gpsTrackStartColor: '#000000', gpsTrackEndColor: '#000000', gpsBreadcrumbColor: '#000000',
@@ -1942,7 +1946,7 @@ window.S = Object.assign({
   tbShowHotspotsTitle: 'Show hotspot highlighting without changing waypoint hotspot settings',
   tbShowWpNames: 'Show waypoint names',             // Display toggle
   tbAutoWpNameAngle: 'Turn labels with the kites',
-  tbAutoWpNameAngleTitle: 'Waypoint names, cumulative times, minute marks, leg distances, identification points and frequency callouts read the way their leg\u2019s kite figures read: turn the printed chart to fly a leg and they all read with its kite. Off: upright on the screen',
+  tbAutoWpNameAngleTitle: 'Waypoint names, cumulative times, minute marks, leg distances, identification points, frequency callouts and radial/DME arrows read the way their leg\u2019s kite figures read: turn the printed chart to fly a leg and they all read with its kite. Off: upright on the screen',
   tbShowWpNamesTitle: 'Show waypoint names (off = empty circle)',
   sliderStandardSuffix: '(standard)',
   tbWpSize: 'Waypoint size',                        // Display slider label
@@ -2486,9 +2490,16 @@ window.S = Object.assign({
   vorUseRef: 'Use as reference VOR',
   vorRefActive: '✓ Reference VOR (tap to clear)',
   vorUse1: 'Use as VOR 1',
-  vorUse1Active: '✓ VOR 1 (tap to clear)',
+  vorUse1Active: '✓ VOR 1',
+  vorTapToClear: 'tap to clear',
   vorUse2: 'Use as VOR 2',
-  vorUse2Active: '✓ VOR 2 (tap to clear)',
+  vorCourse: 'Course (°M)',
+  vorCourseAdd: 'Add a course (°M)',
+  vorCourseOf: 'Course from',
+  vorCourseNew: 'e.g. 042',
+  vorCourseDel: 'Remove this course',
+  vorCourseNoRange: 'This station publishes no range, so a course has no length',
+  vorUse2Active: '✓ VOR 2',
   vorReplaces: function(id) { return ' — replaces ' + id; },
   vorSwapWith: function(id) { return ' — swaps with ' + id; },
   elevation: 'Elevation',
@@ -4581,6 +4592,7 @@ const state = {
   legs: [],                 // per-leg attributes (see newLeg)
   notes: [],                // [{ lat, lng, text }] — free-text annotations
   commChangeSuppressions: [], // canonical comm-change callouts the user deleted
+  vorCourses: [],             // courses out of a VOR, [{ vor: 'NAT', crs: 42 }] (magnetic, 1..360)
   mode: null,               // 'add' | 'note' | null (= inspect)
   selected: null,           // { type:'wp'|'leg'|'note', index }
   wind: { dir: tune('windDir'), speed: tune('windSpeed') }, // route-wide wind: dir °true FROM, kt; 0 = calm; default is tunable

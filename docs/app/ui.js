@@ -3436,6 +3436,7 @@ async function buildRouteFromQuery(raw) {
   state.legs = [];
   state.notes = [];                       // fresh route: drop the previous route's freehand notes (seedCommChangeNotes re-adds comm notes)
   state.commChangeSuppressions = [];
+  state.vorCourses = [];
   state.wind = { dir: 270, speed: 0 };     // search-built route carries no wind — don't inherit the previous route's
   state.selected = null;
   syncLegs();
@@ -5873,6 +5874,7 @@ document.getElementById('clear').onclick = async () => {
   state.legs = [];
   state.notes = [];
   state.commChangeSuppressions = [];
+  state.vorCourses = [];
   state.wind = { dir: 270, speed: 0 };     // cleared route: reset wind so a new hand-built route doesn't inherit it
   state.selected = null;
   // The measurement goes with everything else: Clear map is "start again", and a dashed line
