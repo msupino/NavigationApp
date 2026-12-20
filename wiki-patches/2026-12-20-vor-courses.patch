@@ -1,0 +1,74 @@
+From 8f5c289d573146e28c7e4b0eff8b11f0e931227f Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 20 Dec 2026 07:15:47 +0000
+Subject: [PATCH] VOR: courses from a station, labels turned with the kites,
+ two-a-row buttons
+
+---
+ VOR-and-Radial-DME-he.md | 12 +++++++++++-
+ VOR-and-Radial-DME.md    | 12 +++++++++++-
+ 2 files changed, 22 insertions(+), 2 deletions(-)
+
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index 84e586f..676b7c8 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -27,7 +27,7 @@ NavAid כולל תחנות VOR/DME בישראל כשכבת עזר, ויכול ל
+ אפשר גם ללחוץ על סמן תחנת VOR ולבחור באינספקטור **הגדר כ-VOR 1** או **הגדר כ-VOR 2**.
+ 
+ - תחנה אחת היא ייחוס אחד: הגדרת תחנה כ-<span dir="ltr">VOR 2</span> כשהיא כבר <span dir="ltr">VOR 1</span> **מחליפה** ביניהן, והכפתור אומר זאת לפני הלחיצה (**הגדר כ-VOR 2 — בהחלפה עם ROP**); הגדרת תחנה במקום שתחנה אחרת תופסת אומרת **— במקום NAT**.
+-- כפתור מוגדר מציג **✓ VOR 1 (הקישו לביטול)**; לחיצה נוספת מנקה את המקום.
++- כפתור מוגדר מציג **✓ VOR 1**; לחיצה נוספת מנקה את המקום (הרמז שלו אומר זאת). במחשב ארבעת הכפתורים בשתי שורות: **ישר לשם** ו**הוסף למסלול**, ואחריהם **VOR 1** ו-**VOR 2**.
+ - **טבעת הכיסוי** של התחנה (הטווח המפורסם) מצוירת לכל ייחוס — <span dir="ltr">VOR 1</span> בכחול, <span dir="ltr">VOR 2</span> בסגול — ומופיעה או נמחקת **בלחיצה**, לא בסגירת החלונית. פתיחת החלונית של תחנה אחת משאירה על המפה את הטבעת של הייחוס השני.
+ - כש-VOR עומד במרחק כמה מאות מטרים מנקודת ציון או משדה (ראש פינה: LLIB ו-ROP), הקשה שם מציעה לבחור בין הנקודה לתחנה.
+ 
+@@ -86,6 +86,16 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ **צבע:** **מראה ← צבע חץ רדיאל/DME** צובע את החצים ואת התוויות שלהם (בצבע הדיו של המסלול כברירת מחדל; ↻ מחזיר; מסונכרן). השורה מעומעמת כשהחצים כבויים. המפה המודפסת (**הדפס**) מציירת גם את החצים, בצבע הזה, או בשחור כש**מותאם למדפסת שחור-לבן** מסומן.
+ 
++כש**מראה ← סיבוב התוויות עם החצים** פועל, התוויות של החץ נקראות כמו המספרים שבחץ הניווט של הקטע, כמו תוויות התדר: מסובבים את המפה המודפסת לטיסת הקטע והן נקראות ישר. כבוי: ישר על המסך.
++
++## כיוונים מתחנת VOR
++
++הקישו על תחנה, ובאינספקטור שלה הקלידו כיוון ב**הוספת כיוון (<span dir="ltr">°M</span>)**, למשל <span dir="ltr"><code>042</code></span>. קו יוצא מהתחנה ברדיאל המגנטי הזה עד הטווח המפורסם שלה (המעגל, למשל 40 NM ל-NAT), עם התווית <span dir="ltr">NAT R-042</span>, וזז תוך כדי הקלדה. לכל כיוון שורת **כיוון (<span dir="ltr">°M</span>)** משלו, שבה אפשר לשנות אותו; אפשר להוסיף כמה שצריך, ו-**✕** מסיר.
++
++- לתחנה בלי טווח מפורסם (LOT, RAM) אין אורך לקו, ולכן השדה שלה מעומעם ואומר זאת.
++- הכיוונים שייכים למסלול: נשמרים איתו, משוחזרים, מבוטלים ב-Undo ומודפסים (בשחור עם **מותאם למדפסת שחור-לבן**). **ניקוי המפה** וטעינת מסלול אחר מנקים אותם.
++- Gist: <span dir="ltr"><code>vorCourseColor</code>, <code>vorCourseWidthPx</code>, <code>vorCourseFontPx</code></span>.
++
+ ## שורות באינספקטור
+ 
+ בחירת נקודת מסלול, ציון ניווט או שדה תעופה מציגה שורת רדיאל/DME כאשר יש תחנת ייחוס:
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 2d45e50..30d92a0 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -25,7 +25,7 @@ The two controls are intentionally separate:
+ You can also click a VOR station marker and choose **Use as VOR 1** or **Use as VOR 2** in the inspector.
+ 
+ - One station is one reference: tuning a station as VOR 2 that is already VOR 1 **swaps** the two, and the button says so before you press it (**Use as VOR 2 — swaps with ROP**); tuning a station into a slot another station holds says **— replaces NAT**.
+-- A tuned button reads **✓ VOR 1 (tap to clear)**; pressing it again clears that slot.
++- A tuned button reads **✓ VOR 1**; pressing it again clears that slot (its tooltip says so). On the desktop the four buttons sit two a row: **Direct to** and **Add to route**, then **VOR 1** and **VOR 2**.
+ - The station's **coverage ring** (its published range) is drawn for each reference — VOR 1 in blue, VOR 2 in purple — and appears or clears **on the press**, not when the inspector closes. Opening one station's inspector keeps the other reference's ring on the map.
+ - Where a VOR stands within a few hundred metres of a waypoint or a field (Rosh Pina: LLIB and ROP), tapping there offers a choice of the point or the station.
+ 
+@@ -80,6 +80,16 @@ To turn the arrows off: **Chart → Radial/DME at waypoints** (on by default, sy
+ 
+ **Colour:** **Display → Radial/DME arrow color** colours the arrows and their labels (the route's ink by default; ↻ puts it back; synced). It is dimmed while the arrows are off. The printed chart (**Print**) draws the arrows too, in that colour, or black with **Optimized for a black-and-white printer** ticked.
+ 
++With **Display → Turn labels with the kites** on, the arrow's labels read the way the leg's kite does, as the frequency callouts do: turn the printed chart to fly the leg and they read upright. Off, they read upright on the screen.
++
++## Courses from a VOR
++
++Tap a station and, in its inspector, type a course in **Add a course (°M)**, e.g. `042`. A line runs from the station out on that magnetic radial to its published range (the circle, e.g. 40 NM for NAT), labelled `NAT R-042`, and moves as you type. Each course gets its own **Course (°M)** row, where you can change it; add as many as you need, and **✕** removes one.
++
++- A station that publishes no range (LOT, RAM) has no length to draw to, so its field is dimmed and says so.
++- The courses belong to the route: saved with it, restored, undone, and printed (black with **Optimized for a black-and-white printer**). **Clear map** and loading another route clear them.
++- Gist: `vorCourseColor`, `vorCourseWidthPx`, `vorCourseFontPx`.
++
+ ## Inspector Rows
+ 
+ Selecting a route waypoint, navigation waypoint or airfield shows a radial/DME row when a reference VOR is active:
+-- 
+2.43.0
+

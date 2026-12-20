@@ -11610,6 +11610,8 @@ body.deck-on #deck-sheet .tb-section-body > * { flex-shrink: 0; }
 }
 /* The deck (a touch screen) keeps the 44px touch minimum. */
 body.deck-on #insp-body .insp-actions > .insp-btn { min-height: 44px; }
+/* A VOR's four actions, two a row (interact.js finalizeInspectorActions). */
+:where(html.menubar) #insp-body .insp-actions.insp-actions-pairs > .insp-btn { flex-basis: 45%; min-width: 45%; }
 
 /* The arrow at the Pilot button on app open, while the pilot's name or licence is unset (ui.js
    showPilotNudge). In the selected blue the button blinks to, so the two read as one signal; the
@@ -11688,3 +11690,7 @@ textarea, [contenteditable]:not([contenteditable="false"]),
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* VOR inspector: a station's courses, one Frequency-style row each (interact.js appendVorCourseRows). */
+.vor-course-row > .val { display: inline-flex; align-items: center; gap: 4px; }
+.vor-course-row .charts-freq-input { flex: 0 1 64px; min-width: 56px; font-variant-numeric: tabular-nums; }
