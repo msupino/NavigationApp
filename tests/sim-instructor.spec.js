@@ -79,7 +79,7 @@ test.describe('Instructor station', () => {
     await mockBridge(page);
     await boot(page);
     const btn = page.locator('#sim-ctl-map');
-    await expect(btn).toBeHidden();
+    await expect(btn).toHaveCount(0);
     await page.evaluate(() => simStart());
     await expect(btn).toBeVisible();
     await expect(btn).not.toHaveAttribute('aria-disabled', 'true');
@@ -96,7 +96,7 @@ test.describe('Instructor station', () => {
     await expect(btn).toHaveAttribute('aria-pressed', 'false');
     // The plane button still disconnects, and the map button goes with the simulator.
     await page.evaluate(() => simStop());
-    await expect(btn).toBeHidden();
+    await expect(btn).toHaveCount(0);
   });
 
   test('the map button stays hidden, not dimmed, while the simulator does not answer', async ({ page }) => {
@@ -105,7 +105,7 @@ test.describe('Instructor station', () => {
     await page.evaluate(() => simStart());
     await page.waitForFunction(() => _simLastOk === false);
     await page.evaluate(() => window.simControlRefreshMapButton());
-    await expect(page.locator('#sim-ctl-map')).toBeHidden();
+    await expect(page.locator('#sim-ctl-map')).toHaveCount(0);
   });
 
   // Asked: "how do i place a plane in a specific location ? right click map menu ?"

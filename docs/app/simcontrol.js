@@ -676,13 +676,12 @@
   function refreshMapButton() {
     // Leaflet rebuilds the edit column when it changes corner (placeEditColumn): put the button
     // back at its top whenever it is missing or out of place.
+    // Not there at all without a simulator: the column is exactly what it was.
     const col = document.querySelector('.edit-col-ctrl');
+    if (!connected()) { if (mapBtn) mapBtn.remove(); return; }
     if (!col) return;
     if (!mapBtn) mapBtn = makeMapButton();
     if (col.firstElementChild !== mapBtn) col.insertBefore(mapBtn, col.firstElementChild);
-    const show = connected();
-    mapBtn.hidden = !show;
-    mapBtn.style.display = show ? '' : 'none';
     const open = !!(state.selected && state.selected.type === 'sim');
     mapBtn.classList.toggle('edit-col-on', open);
     mapBtn.setAttribute('aria-pressed', open ? 'true' : 'false');
