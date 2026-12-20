@@ -11752,6 +11752,8 @@ function _simSetStatus(ok) {
   }
   if (ok === _simLastOk) return;
   _simLastOk = ok;
+  refreshSimTrigger();
+  if (typeof window.simControlOnConnection === 'function') window.simControlOnConnection();
   const modal = document.getElementById('sim-modal');
   if ((!modal || modal.classList.contains('hidden')) && typeof showToast === 'function') {
     if (ok) showToast(S.tbSimToastOk || 'Simulator connected: its aircraft is on the map');
@@ -11873,6 +11875,7 @@ async function _simFetch() {
     window.simSpeedFactor = (Number.isFinite(d.speed_factor) && d.speed_factor > 0)
       ? d.speed_factor : 1;
     _simSetStatus(true);
+    if (typeof window.simControlOnPose === 'function') window.simControlOnPose(d);
     // Feed the same watch-alert pipeline the real device-GPS paths do (gpsCheckLegAlerts in
     // gps.js), so flying a planned route in a connected simulator is a real way to test --
     // or use -- the leg-approach / altitude alerts without a phone. altitude/ias assumed
@@ -11962,6 +11965,8 @@ function refreshSimTrigger() {
                    : ((S && S.tbSecSim) || 'Simulator');
   btn.title = label;
   btn.setAttribute('aria-label', label);
+  // The instructor station's map button (simcontrol.js) comes and goes with the simulator.
+  if (typeof window.simControlRefreshMapButton === 'function') window.simControlRefreshMapButton();
 }
 if (typeof window !== 'undefined') window.refreshSimTrigger = refreshSimTrigger;
 
@@ -12024,6 +12029,7 @@ function simStop() {
   }
   simOn = false;
   _simLastOk = null;              // the next connection reports its first state again
+  if (typeof window.simControlOnConnection === 'function') window.simControlOnConnection();
   if (typeof gpsWakeLockWanted === 'function' && !gpsWakeLockWanted() && typeof gpsReleaseWakeLock === 'function') gpsReleaseWakeLock();
   refreshSimTrigger();
   simRefreshFlightControls();          // ...and away again on disconnect

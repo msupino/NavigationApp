@@ -2894,7 +2894,7 @@ var GPS_DRIFT_AFTER_TOP_MS = 30000;
 var _gpsLastTopAt = 0;
 var _gpsDriftTimer = null;
 
-// A connected simulator's own clock can run faster than real time (cvfr-bridge's
+// A connected simulator's own clock can run faster than real time (navaid-sim-bridge's
 // speed_factor field, captured onto window.simSpeedFactor in io.js's _simFetch) -- a fixed
 // REAL-TIME interval has no idea, and a 2-real-minute wait against a 10x-fast aircraft
 // checks 10x too rarely relative to how quickly it's actually covering ground. Real GPS

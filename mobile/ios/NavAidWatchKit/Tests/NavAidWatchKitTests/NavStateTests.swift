@@ -24,7 +24,7 @@ final class NavStateTests: XCTestCase {
         XCTAssertEqual(n.altPlan, 2500)
         XCTAssertEqual(n.legStartAt, 500)
         XCTAssertFalse(n.offRoute)
-        XCTAssertEqual(n.next, NavState.Target(name: "BAZRA", distNm: 5.1, brgMag: 61, eteSec: 187, idx: 1, etaUtc: 188_000))
+        XCTAssertEqual(n.next, NavState.Target(name: "BAZRA", distNm: 5.1, brgMag: 61, eteSec: 187, idx: 1, etaUtc: 188_000, brgTrue: 66))
         XCTAssertEqual(n.dest?.name, "LLHZ")
         XCTAssertNil(n.dest?.brgMag)
     }
