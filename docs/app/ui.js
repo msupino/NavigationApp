@@ -7290,6 +7290,15 @@ document.getElementById('limit-kites-cb').onchange = e => {
   const modal = document.getElementById('sim-modal');
   const closeBtn = document.getElementById('sim-modal-close');
   if (!trigger || !modal) return;
+  // Instructor station: the window closes, the panel opens beside the map.
+  const instructor = document.getElementById('sim-instructor');
+  if (instructor) {
+    instructor.addEventListener('click', () => {
+      if (instructor.disabled || typeof window.openSimControl !== 'function') return;
+      if (closeBtn) closeBtn.click(); else modal.classList.add('hidden');
+      window.openSimControl();
+    });
+  }
   // This panel is hand-rolled rather than built by createDraggableModal, and its
   // markup declares role="dialog" aria-modal="true" -- a promise it was not keeping:
   // focus stayed on the plane icon behind it, Tab walked the page underneath, and

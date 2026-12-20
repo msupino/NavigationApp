@@ -1395,6 +1395,8 @@
               data-i18n="tbSimDiscover" data-i18n-title="tbSimDiscoverTitle"></button>
       <span id="sim-status" role="status" aria-live="polite"></span>
       <button id="sim-connect-cb" type="button" data-i18n-title="tbSimConnectTitle"></button>
+      <!-- The instructor station (simcontrol.js): dimmed, with the reason, until connected. -->
+      <button id="sim-instructor" type="button" data-i18n="simCtlOpen"></button>
     </div>
   </div>
 
@@ -1588,6 +1590,8 @@
       var LATER_MAX_MS = 4000;
       var later = [
         'app/traffic.js' + v,
+        // The instructor station: changes the connected simulator (needs Connect to simulator).
+        'app/simcontrol.js' + v,
         'app/followme.js' + v,
         'app/density-altitude.js' + v,
         'app/airfield-wind.js' + v,

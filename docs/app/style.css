@@ -3538,6 +3538,58 @@ body.theme-light .modal.sim-modal #sim-url { border-color: #c6ccd6; background: 
   background: #2e7d32;
   border-color: #2e7d32;
 }
+/* The instructor station's way in: a secondary action under Connect, dimmed until connected. */
+.modal.sim-modal > #sim-instructor {
+  min-height: 44px;
+  text-align: center;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  border-radius: 8px;
+}
+.modal.sim-modal > #sim-instructor:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* The instructor station panel (simcontrol.js): rows like the other panels, small number fields
+   with their units, actions two a row, and a reason line while nothing can be changed. */
+#insp-body .sim-ctl-why {
+  margin: 2px 0 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #7a4a00;
+  background: #fff3d6;
+  border: 1px solid #f0c66a;
+}
+body.theme-dark #insp-body .sim-ctl-why, html[data-theme="dark"] #insp-body .sim-ctl-why {
+  color: #ffd48a;
+  background: rgba(240, 198, 106, 0.12);
+  border-color: rgba(240, 198, 106, 0.45);
+}
+#insp-body .sim-ctl-head {
+  margin: 10px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+#insp-body .sim-ctl-row > .sim-ctl-val {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+#insp-body .sim-ctl-input { width: 70px; min-width: 0; padding-inline: 4px; text-align: end; }
+#insp-body .sim-ctl-input.sim-ctl-time { width: 116px; }
+#insp-body .sim-ctl-row .sim-ctl-select { width: 170px; max-width: 100%; min-width: 0; padding-inline: 4px; }
+#insp-body .sim-ctl-unit { font-size: 11px; opacity: 0.7; }
+#insp-body .sim-ctl-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+#insp-body .sim-ctl-acts > .insp-btn { flex: 1 1 45%; min-width: 45%; margin: 0; }
+#insp-body .sim-ctl-acts > .insp-btn.sim-ctl-dim { opacity: 0.45; cursor: not-allowed; }
+#insp-body .sim-ctl-armed { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
+#insp-body .sim-ctl-armed-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
+#insp-body .sim-ctl-armed:empty { display: none; }
+
 /* ATC-IL radio page embedded in the native app. */
 .modal.atc-modal {
   display: flex;

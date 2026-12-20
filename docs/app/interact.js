@@ -145,6 +145,8 @@ function normalizeInspectorSelection(sel) {
       ? { type: 'traffic', hex } : null;
   }
   // A NavAid pilot sharing their position: named by its public id, like an aircraft by its hex.
+  // The instructor station (simcontrol.js): one panel, no index.
+  if (sel.type === 'sim') return typeof window.buildSimControlInspector === 'function' ? { type: 'sim' } : null;
   if (sel.type === 'pilot') {
     const id = String(sel.id || '');
     const PP = window.NavAid && NavAid.publicPilots;
@@ -5056,6 +5058,9 @@ function showInspector() {
     body.appendChild(activeRow);
     // NOTAMs that name this bubble (closures, UAV activity): they override the legend's class.
     appendInspNotams(body, bubbleNotams);
+  } else if (state.selected.type === 'sim') {
+    // The instructor station: changes to the connected simulator (simcontrol.js).
+    window.buildSimControlInspector(body, title);
   } else if (state.selected.type === 'traffic') {
     // An aircraft the receiver is hearing right now. Nothing here is editable and none of it
     // is ours: it is a read-out of one transponder, and it disappears when that aeroplane
