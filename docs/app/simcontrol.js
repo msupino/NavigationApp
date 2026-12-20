@@ -107,8 +107,8 @@
     if (sc.status.old) return t('simCtlOldBridge', 'This bridge cannot take changes. Update navaid-sim-bridge (the X-Plane plugin) to the latest version.');
     if (!sc.status.control) {
       return sc.status.backend === 'python'
-        ? t('simCtlOffPython', 'Control is off. Start the Python bridge with --allow-control.')
-        : t('simCtlOffPlugin', 'Control is off. In X-Plane: Plugins > navaid-sim-bridge > Allow NavAid to control the sim.');
+        ? t('simCtlOffPython', 'Control is off. Start the Python bridge with:\n--allow-control')
+        : t('simCtlOffPlugin', 'Control is off. In X-Plane, tick:\nPlugins > navaid-sim-bridge > Allow NavAid to control the sim');
     }
     return '';
   }
@@ -151,7 +151,13 @@
     sc.status = keep;
     return r;
   }
+  // A reason on one line (a toast, a title): the menu path / flag isolated left to right.
+  function flat(why) {
+    const cut = (why || '').indexOf('\n');
+    return cut < 0 ? (why || '') : why.slice(0, cut) + ' \u2066' + why.slice(cut + 1).trim() + '\u2069';
+  }
   function toast(msg, warn) {
+    msg = flat(msg);
     if (typeof showToast === 'function') showToast(msg, warn ? { warn: true } : undefined);
   }
 
@@ -228,11 +234,16 @@
       cloud_base_ft: cover ? f.baseFt : 0, cloud_top_ft: cover ? f.baseFt + (cover >= 0.75 ? 3000 : 2000) : 0,
     };
   }
+  // Readings with units, times and codes are left-to-right runs (U+2066..2069), so in Hebrew
+  // "88 ft, 107 kt" never turns into "ft, 107 kt 88". A name that may be Hebrew or Latin (a
+  // waypoint) gets a first-strong isolate instead.
+  const ltr = x => '\u2066' + x + '\u2069';
+  const iso = x => '\u2068' + x + '\u2069';
   function weatherLabel(f) {
     let s = pad3(f.windDirM) + '°M/' + Math.round(f.windKt) + (f.gustKt > f.windKt ? 'G' + Math.round(f.gustKt) : '') + ' kt';
     s += ' · ' + (f.visKm >= 10 ? '10+ km' : f.visKm + ' km');
     if (f.cover !== 'none') s += ' · ' + f.cover + ' ' + f.baseFt + ' ft';
-    return s;
+    return ltr(s);
   }
 
   // Live weather at the departure field, from the METAR NavAid already reads.
@@ -266,7 +277,7 @@
       const wp = state.waypoints && state.waypoints[a.wp];
       if (!wp || distNm(here, wp) > radius) continue;
       sc.armed = sc.armed.filter(x => x.id !== a.id);
-      const at = (S.simCtlArmFired ? S.simCtlArmFired(wp.name || '', a.label) : 'At ' + (wp.name || '') + ': ' + a.label);
+      const at = (S.simCtlArmFired ? S.simCtlArmFired(iso(wp.name || ''), a.label) : 'At ' + iso(wp.name || '') + ': ' + a.label);
       send(a.payload, at);
       renderArmed();
       updatePanel();
@@ -314,7 +325,7 @@
   function heading(text) { return el('div', 'sim-ctl-head', text); }
   function dim(node, reason) {
     node.disabled = !!reason;
-    node.title = reason || '';
+    node.title = flat(reason);
     node.classList.toggle('sim-ctl-dim', !!reason);
   }
   function readForm() {
@@ -358,7 +369,7 @@
     els.why = el('p', 'sim-ctl-why');
     els.why.setAttribute('role', 'status');
     body.appendChild(els.why);
-    els.now = el('span', 'val', '—');
+    els.now = el('span', 'val sim-ctl-now', '—');
     els.now.dir = 'auto';
     const nowRow = row(t('simCtlNow', 'In the simulator now'));
     nowRow.querySelector('.val').replaceWith(els.now);
@@ -407,7 +418,7 @@
     });
     els.plannedWhy = plannedWind ? '' : t('simCtlNoPlanned', 'The route has no wind set (Flight plan > Wind).');
     const dep = airfieldAt(state && state.waypoints && state.waypoints[0]);
-    els.metar = btn('sim-ctl-metar', (S.simCtlMetar ? S.simCtlMetar(dep ? dep.name : '') : 'Live weather at ' + (dep ? dep.name : '')), async () => {
+    els.metar = btn('sim-ctl-metar', (S.simCtlMetar ? S.simCtlMetar(dep ? ltr(dep.name) : '') : 'Live weather at ' + (dep ? dep.name : '')), async () => {
       const mf = dep ? await metarForm(dep.name) : null;
       if (mf) writeForm(mf);
       else toast(t('simCtlNoMetar', 'No current report for that field'), true);
@@ -431,7 +442,7 @@
       const d = new Date();
       d.setHours(Number(m[1]), Number(m[2]), 0, 0);
       const zulu = d.getUTCHours() * 3600 + d.getUTCMinutes() * 60;
-      send({ op: 'time', zulu_sec: zulu }, t('simCtlSentTime', 'Time sent') + ': ' + time.value);
+      send({ op: 'time', zulu_sec: zulu }, t('simCtlSentTime', 'Time sent') + ': ' + ltr(time.value));
     });
     body.appendChild(row(t('simCtlTimeLocal', 'Local time'), time));
     const timeActs = el('div', 'sim-ctl-acts');
@@ -480,16 +491,16 @@
       const hdgM = Number(hdgI.value);
       send({ op: 'place', lat: d.lat, lon: d.lng, alt_ft: Number(altI.value) || 0,
         hdg_true: tru(Number.isFinite(hdgM) ? hdgM : 0), kt: Number(ktI.value) || 0 },
-      t('simCtlSentPlace', 'Aircraft moved') + ': ' + target.options[target.selectedIndex].textContent);
+      t('simCtlSentPlace', 'Aircraft moved') + ': ' + iso(target.options[target.selectedIndex].textContent));
     });
     els.runway = btn('sim-ctl-runway', '', () => {
       const wp = state.waypoints[Number(target.value)];
       const af = airfieldAt(wp);
-      if (af) send({ op: 'airport', icao: af.name }, (S.simCtlOnRunway ? S.simCtlOnRunway(af.name) : 'On the runway at ' + af.name));
+      if (af) send({ op: 'airport', icao: af.name }, (S.simCtlOnRunway ? S.simCtlOnRunway(ltr(af.name)) : 'On the runway at ' + af.name));
     });
     const syncRunway = () => {
       const af = target.value === 'map' ? null : airfieldAt(state.waypoints[Number(target.value)]);
-      els.runway.textContent = S.simCtlOnRunway ? S.simCtlOnRunway(af ? af.name : '') : 'On the runway at ' + (af ? af.name : '');
+      els.runway.textContent = S.simCtlOnRunway ? S.simCtlOnRunway(af ? ltr(af.name) : '') : 'On the runway at ' + (af ? af.name : '');
       els.runwayWhy = af ? '' : t('simCtlNotAirfield', 'Pick a waypoint at an airfield.');
       updatePanel();
     };
@@ -580,26 +591,40 @@
     }
   }
 
+  // A reason with a line break ends with something to type or tick in the simulator (a menu path,
+  // a flag): that part goes on its own left-to-right line, so in Hebrew it is never broken into
+  // the sentence around it.
+  function setWhy(node, why) {
+    const cut = (why || '').indexOf('\n');
+    if (cut < 0) { node.textContent = why || ''; return; }
+    node.textContent = why.slice(0, cut);
+    const path = document.createElement('span');
+    path.className = 'sim-ctl-path';
+    path.dir = 'ltr';
+    path.textContent = why.slice(cut + 1).trim();
+    node.appendChild(path);
+  }
+
   // Refresh what the open panel shows, without rebuilding it (typing keeps its focus).
   function updatePanel() {
     const e = sc.els;
     if (!e || !e.body || !e.body.isConnected) { sc.els = null; return; }
     const why = blockedReason();
-    e.why.textContent = why;
+    setWhy(e.why, why);
     e.why.hidden = !why;
     const p = sc.pose;
     const parts = [];
     if (connected() && p) {
-      parts.push(pad3(p.wind_dir) + '°M/' + Math.round(p.wind_speed) + ' kt');
+      parts.push(ltr(pad3(p.wind_dir) + '°M/' + Math.round(p.wind_speed) + ' kt'));
       if (Number.isFinite(p.qnh) && p.qnh > 0) {
-        parts.push('QNH ' + (inHgUnit() ? p.qnh.toFixed(2) : Math.round(p.qnh * HPA)));
+        parts.push(ltr('QNH ' + (inHgUnit() ? p.qnh.toFixed(2) + ' inHg' : Math.round(p.qnh * HPA) + ' hPa')));
       }
       const st = sc.status;
       if (st && Number.isFinite(st.zulu_sec)) {
         const d = new Date();
         d.setUTCHours(0, 0, 0, 0);
         d.setUTCSeconds(st.zulu_sec);
-        parts.push(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
+        parts.push(ltr(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')));
       }
       if (st && Array.isArray(st.failed) && st.failed.length) {
         const L = FAIL_LABEL();
@@ -675,8 +700,8 @@
   }
   function refreshMapButton() {
     // Leaflet rebuilds the edit column when it changes corner (placeEditColumn): put the button
-    // back at its top whenever it is missing or out of place.
-    // Not there at all without a simulator: the column is exactly what it was.
+    // back whenever it is missing. It sits beside Quick layers, out of the column's flow (CSS),
+    // so the column never moves; without a simulator it is not there at all.
     const col = document.querySelector('.edit-col-ctrl');
     if (!connected()) { if (mapBtn) mapBtn.remove(); return; }
     if (!col) return;
@@ -705,7 +730,7 @@
     b.id = 'insp-sim-place';
     b.textContent = t('simCtlPlaceHere', 'Put the sim aircraft here');
     if (!sc.status || !sc.statusAt) refreshStatus();
-    const why = sc.status ? cantReason('place') : '';
+    const why = sc.status ? flat(cantReason('place')) : '';
     if (typeof setButtonWhy === 'function') setButtonWhy(b, why || null);
     b.onclick = () => {
       if (b.getAttribute('aria-disabled') === 'true') return;
@@ -715,7 +740,7 @@
       const kt = flying ? Math.round(p.ias) : tn('simPlaceGroundKt', 90);
       const hdgT = Number.isFinite(p.heading) ? tru(p.heading) : 0;
       send({ op: 'place', lat: pt.lat, lon: pt.lng, alt_ft: altFt, hdg_true: hdgT, kt },
-        t('simCtlSentPlace', 'Aircraft moved') + ': ' + altFt + ' ft, ' + kt + ' kt');
+        t('simCtlSentPlace', 'Aircraft moved') + ': ' + ltr(altFt + ' ft, ' + kt + ' kt'));
     };
     body.appendChild(b);
   };

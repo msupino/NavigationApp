@@ -1443,6 +1443,14 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   -webkit-tap-highlight-color: transparent;
 }
 .leaflet-control.edit-col-ctrl button svg { display: block; }
+/* The instructor station (simcontrol.js), only while a simulator answers: beside Quick layers,
+   out of the column's flow, so the column never moves when it comes and goes. */
+.leaflet-control.edit-col-ctrl { position: relative; }
+.leaflet-control.edit-col-ctrl button#sim-ctl-map {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 8px);
+}
 .leaflet-control.edit-col-ctrl button.edit-col-on { background: var(--navaid-mapbtn-on); }
 /* Pilot button, on app open with no pilot name or licence yet: pulse five times to the toolbar's
    selected blue so the pilot notices their details are unset. Removed on animationend (ui.js). */
@@ -3555,6 +3563,15 @@ body.theme-dark #insp-body .sim-ctl-why, html[data-theme="dark"] #insp-body .sim
   color: #ffd48a;
   background: rgba(240, 198, 106, 0.12);
   border-color: rgba(240, 198, 106, 0.45);
+}
+/* The menu path / flag of a reason (simcontrol.js setWhy): its own left-to-right line. */
+#insp-body .sim-ctl-why .sim-ctl-path {
+  display: block;
+  margin-top: 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  text-align: left;
+  unicode-bidi: isolate;
 }
 #insp-body .sim-ctl-head {
   margin: 10px 0 2px;
