@@ -21,8 +21,11 @@ test('footer sim icon opens the simulator panel; Esc closes it', async ({ page }
   // Connecting is all the panel does. Follow and Center were copies of controls that now sit
   // on the map itself, beside the rotation dial, where they work for GPS and sim alike --
   // and while they were duplicated, the panel's copy could countermand the map button.
+  // ...and, under Connect, the way into the instructor station (simcontrol.js), dimmed until a
+  // simulator answers.
   await expect(page.locator(
-    '#sim-modal .modal.sim-modal > button:not(.sim-modal-close):visible')).toHaveCount(1);
+    '#sim-modal .modal.sim-modal > button:not(.sim-modal-close):visible')).toHaveCount(2);
+  await expect(page.locator('#sim-modal #sim-instructor')).toBeDisabled();
   await expect(page.locator('#sim-modal #sim-connect-cb')).toBeVisible();
   await expect(page.locator('#sim-modal #sim-url')).toBeVisible();
   await expect(page.locator('#sim-modal #sim-follow-cb')).toHaveCount(0);
