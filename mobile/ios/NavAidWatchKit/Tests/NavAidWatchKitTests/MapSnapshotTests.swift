@@ -61,6 +61,11 @@ final class MapSnapshotTests: XCTestCase {
         // Track-up with every button showing (just touched), then faded.
         try shoot("map-live", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "en"),
                                       onLayers: {}, onRange: {}, onToggleOrientation: {}))
+        // As on the watch: the chart to the screen's edges, the labels and buttons inside the safe
+        // area (a 31-pt clock strip on top).
+        try shoot("map-safe-area", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "en"),
+                                           safeInsets: EdgeInsets(top: 31, leading: 0, bottom: 0, trailing: 0),
+                                           onLayers: {}, onRange: {}, onToggleOrientation: {}))
         try shoot("map-faded", MapView(view: view, route: route, tiles: cvfr, controlsShown: false, l10n: L10n(lang: "en"),
                                        onLayers: {}, onRange: {}, onToggleOrientation: {}))
         try shoot("map-live-he", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "he"),

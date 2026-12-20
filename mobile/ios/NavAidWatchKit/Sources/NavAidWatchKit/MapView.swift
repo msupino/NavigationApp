@@ -30,6 +30,8 @@ public struct MapView: View {
     let controlsShown: Bool
     let l: L10n
     let tileScale: Double
+    // The screen's safe area, from the app (whose pages ignore it); nil = read it here.
+    let safeInsets: EdgeInsets?
     var onTouch: () -> Void = {}
     var onPan: (LatLng) -> Void = { _ in }
     var onRecenter: () -> Void = {}
@@ -48,7 +50,7 @@ public struct MapView: View {
     // print readable, as the Pixel Watch app's density / 1.25.
     public init(view: WatchView, route: RouteState?, lastKnown: NavState? = nil, own: OwnFix? = nil, tiles: TileSource? = nil,
                 tilesVersion: Int = 0, rangeNm: Double? = nil, pan: LatLng? = nil, northUp: Bool = false,
-                layer: String? = nil, controlsShown: Bool = true, l10n: L10n = .device, tileScale: Double = 0.8,
+                layer: String? = nil, controlsShown: Bool = true, l10n: L10n = .device, tileScale: Double = 0.8, safeInsets: EdgeInsets? = nil,
                 onTouch: @escaping () -> Void = {}, onPan: @escaping (LatLng) -> Void = { _ in },
                 onRecenter: @escaping () -> Void = {}, onCard: @escaping () -> Void = {},
                 onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil, onZoomIn: (() -> Void)? = nil,
@@ -57,7 +59,7 @@ public struct MapView: View {
         self.view = view; self.route = route; self.lastKnown = lastKnown; self.own = own; self.tiles = tiles
         self.tilesVersion = tilesVersion; self.rangeNm = rangeNm; self.pan = pan; self.northUp = northUp
         self.layer = layer ?? route?.layer ?? ChartLayer.defaultLayer
-        self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale
+        self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale; self.safeInsets = safeInsets
         self.onTouch = onTouch; self.onPan = onPan; self.onRecenter = onRecenter; self.onCard = onCard
         self.onLayers = onLayers; self.onRange = onRange; self.onZoomIn = onZoomIn; self.onToggleOrientation = onToggleOrientation
         self.magnetic = magnetic; self.onToggleMagnetic = onToggleMagnetic
@@ -76,7 +78,7 @@ public struct MapView: View {
         // The chart fills the whole screen, under the clock and the page dots; the labels and
         // buttons stay inside the safe area, clear of them.
         GeometryReader { geo in
-            let inset = geo.safeAreaInsets
+            let inset = safeInsets ?? geo.safeAreaInsets
             let radius = min(geo.size.width, geo.size.height) / 2
             let safe = CGSize(width: max(0, geo.size.width - inset.leading - inset.trailing),
                               height: max(0, geo.size.height - inset.top - inset.bottom))
