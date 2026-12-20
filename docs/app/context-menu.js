@@ -182,6 +182,8 @@
       const pt = { lat: latlng.lat, lng: latlng.lng };
       if (typeof appendAddToRouteButton === 'function') appendAddToRouteButton(tmp, pt);
       if (typeof appendDirectToButton === 'function') appendDirectToButton(tmp, pt);
+      // Instructor station: only while a simulator is connected (simcontrol.js).
+      if (typeof window.appendSimPlaceButton === 'function') window.appendSimPlaceButton(tmp, pt);
       const items = [...tmp.querySelectorAll('button')].map(b => mirror(b));
       items.push({
         label: t('ctxAddNoteHere', 'Add note here'), icon: 'addNote', why: lockWhy(),

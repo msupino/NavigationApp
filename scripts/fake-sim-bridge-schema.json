@@ -1,8 +1,8 @@
 {
   "_comment_top": [
-    "Single source of truth for the cvfr-bridge JSON wire format.",
+    "Single source of truth for the navaid-sim-bridge JSON wire format.",
     "Both backends consume this file:",
-    "  - python/cvfrmap-bridge.py reads it at runtime (json.load),",
+    "  - python/navaid-sim-bridge.py reads it at runtime (json.load),",
     "    drives RREF subscriptions, JSON serialization, and the LLBG",
     "    fallback dict from these field definitions.",
     "  - c/ has CMake invoke tools/gen_c_schema.py before building, which",
@@ -13,7 +13,7 @@
     "$schema reference so editors can validate this file."
   ],
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "cvfr-bridge JSON",
+  "title": "navaid-sim-bridge JSON",
   "version": "1.0.0",
   "port": 2020,
   "endpoint": "/",
@@ -141,7 +141,7 @@
       "type": "double",
       "format": "%.1f",
       "unit": "multiplier",
-      "description": "how much faster than real time the reporting aircraft's own clock is running (1 = real time). Real backends (X-Plane) always report 1 -- only tools/cvfrmap-fake.py's --speed-factor can report anything else. A client timing something against WALL-CLOCK time (not a fresh fix on every poll) needs this to scale that timing to match, or its own checks run too slowly relative to a sped-up aircraft.",
+      "description": "how much faster than real time the reporting aircraft's own clock is running (1 = real time). Real backends (X-Plane) always report 1 -- only tools/navaid-sim-fake.py's --speed-factor can report anything else. A client timing something against WALL-CLOCK time (not a fresh fix on every poll) needs this to scale that timing to match, or its own checks run too slowly relative to a sped-up aircraft.",
       "source": { "kind": "computed", "expression": "1.0" },
       "fallback": 1.0
     }

@@ -73,14 +73,20 @@ public struct MapView: View {
     }
 
     public var body: some View {
+        // The chart fills the whole screen, under the clock and the page dots; the labels and
+        // buttons stay inside the safe area, clear of them.
         GeometryReader { geo in
+            let inset = geo.safeAreaInsets
             let radius = min(geo.size.width, geo.size.height) / 2
+            let safe = CGSize(width: max(0, geo.size.width - inset.leading - inset.trailing),
+                              height: max(0, geo.size.height - inset.top - inset.bottom))
             if let subject = mapSubject(live: live, own: own, lastKnown: lastKnown ?? liveOrLate, route: route, pan: pan) {
-                face(subject, size: geo.size, radius: radius)
+                face(subject, size: geo.size, radius: radius, inset: inset, safeRadius: min(safe.width, safe.height) / 2)
             } else {
-                CardView(view: view, l10n: l)
+                CardView(view: view, l10n: l).padding(inset)
             }
         }
+        .ignoresSafeArea()
         .background(Color.black)
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
     }
@@ -95,7 +101,7 @@ public struct MapView: View {
     private var shown: Bool { controlsShown || voiceOver }
 
     @ViewBuilder
-    private func face(_ s: MapSubject, size: CGSize, radius: Double) -> some View {
+    private func face(_ s: MapSubject, size: CGSize, radius: Double, inset: EdgeInsets = EdgeInsets(), safeRadius: Double? = nil) -> some View {
         let pxPerNm = MapProjection.pxPerNmForRange(range, radiusPx: radius)
         let proj = MapProjection(centerLat: s.lat, centerLng: s.lng, trackTrue: s.trackTrue, pxPerNm: pxPerNm,
                                  cx: size.width / 2, cy: size.height / 2, northUp: northUp)
@@ -121,7 +127,7 @@ public struct MapView: View {
                     onPan(proj.panned(dx: dx, dy: dy))
                 }
                 .onEnded { _ in lastDrag = .zero })
-            overlays(s, radius: radius)
+            ZStack { overlays(s, radius: safeRadius ?? radius) }.padding(inset)
         }
         .task(id: inView) { tiles?.want(inView.union(TileMath.fallbacks(inView))) }
     }
