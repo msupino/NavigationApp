@@ -2234,8 +2234,6 @@ window.S = {
   // עמדת מדריך (simcontrol.js): שינויים בסימולטור המחובר.
   simCtlOpen: 'עמדת מדריך',
   simCtlMapClose: 'עמדת המדריך פתוחה — הקישו כדי לסגור',
-  simCtlMapWait: 'הסימולטור עוד לא עונה',
-  simCtlOpenTitle: 'שינוי מזג האוויר, השעה, תקלות ומיקום המטוס בסימולטור',
   simCtlTitle: 'עמדת מדריך',
   simCtlNoAnswer: 'אין תשובה מהגשר',
   simCtlNotConnected: 'קודם יש להתחבר לסימולטור: סימולטור, בתחתית הדף.',
@@ -2289,6 +2287,7 @@ window.S = {
   simCtlSpeed: 'מהירות',
   simCtlAltHdgSpd: 'גובה · כיוון · מהירות',
   simCtlPlace: 'שים את המטוס כאן',
+  simCtlPlaceHere: 'שים את מטוס הסימולטור כאן',
   simCtlSentPlace: 'המטוס הועבר',
   simCtlOnRunway: (icao) => 'על המסלול ב-' + icao,
   simCtlNotAirfield: 'יש לבחור נקודת ציון בשדה תעופה.',

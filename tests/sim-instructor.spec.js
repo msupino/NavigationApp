@@ -66,27 +66,16 @@ async function connectAndOpen(page) {
 }
 
 test.describe('Instructor station', () => {
-  test('its button in the Simulator window is dimmed, saying why, until a simulator answers', async ({ page }) => {
+  // The Simulator window is no way in: once connected, the plane button at the foot disconnects
+  // instead of opening it (reported). The way in is a map button at the top of the edit column,
+  // above Quick layers, there only while a simulator answers -- hidden, never dimmed (asked).
+  test('the Simulator window has no instructor button', async ({ page }) => {
     await mockBridge(page);
     await boot(page);
-    const btn = page.locator('#sim-instructor');
-    await expect(btn).toBeDisabled();
-    await expect(btn).toHaveAttribute('title', /Connect to a simulator first/);
-    await page.evaluate(() => simStart());
-    await expect(btn).toBeEnabled();
-    // Tapping it closes the window and opens the panel beside the map.
-    await page.evaluate(() => document.getElementById('sim-trigger').click());
-    await expect(page.locator('#sim-modal')).toBeVisible();
-    await btn.click();
-    await expect(page.locator('#sim-modal')).toBeHidden();
-    await expect(page.locator('#insp-title')).toHaveValue('Instructor station');
-    await page.evaluate(() => simStop());
-    await expect(btn).toBeDisabled();
+    await expect(page.locator('#sim-instructor')).toHaveCount(0);
   });
 
-  // Reported: once connected, the plane button at the foot disconnects, so the Simulator window's
-  // button can't be reached in flight. The user picked a map button in the in-flight column.
-  test('a map button opens and closes the panel while a simulator is connected, and is gone without one', async ({ page }) => {
+  test('a map button above Quick layers opens and closes the panel while a simulator answers, and is gone without one', async ({ page }) => {
     await mockBridge(page);
     await boot(page);
     const btn = page.locator('#sim-ctl-map');
@@ -94,11 +83,11 @@ test.describe('Instructor station', () => {
     await page.evaluate(() => simStart());
     await expect(btn).toBeVisible();
     await expect(btn).not.toHaveAttribute('aria-disabled', 'true');
-    // It sits in the in-flight column, after Follow me.
-    const order = await page.evaluate(() => [...document.querySelector('.sim-ctl-ctrl').parentNode.children]
-      .filter(el => el.offsetParent).map(el => el.className));
-    const i = order.findIndex(c => /sim-ctl-ctrl/.test(c));
-    expect(i).toBeGreaterThanOrEqual(0);
+    // The first in the edit column, right above Quick layers.
+    expect(await page.evaluate(() => {
+      const col = document.querySelector('.edit-col-ctrl');
+      return [col.firstElementChild.id, col.children[1].id];
+    })).toEqual(['sim-ctl-map', 'edit-col-layers']);
     await btn.click();
     await expect(page.locator('#insp-title')).toHaveValue('Instructor station');
     await expect(btn).toHaveAttribute('aria-pressed', 'true');
@@ -110,18 +99,50 @@ test.describe('Instructor station', () => {
     await expect(btn).toBeHidden();
   });
 
-  test('the map button is dimmed, saying why, while the simulator does not answer', async ({ page }) => {
+  test('the map button stays hidden, not dimmed, while the simulator does not answer', async ({ page }) => {
     await page.route(/^http:\/\/localhost:2020\//, r => r.abort());
     await boot(page);
     await page.evaluate(() => simStart());
-    const btn = page.locator('#sim-ctl-map');
-    await expect(btn).toBeVisible();
-    await expect(btn).toHaveAttribute('aria-disabled', 'true');
-    await expect(btn).toHaveAttribute('title', 'The simulator is not answering yet');
-    // Playwright counts aria-disabled as disabled; a real tap reaches it and is told why.
-    await btn.click({ force: true });
-    await expect(page.locator('.toast, #toast').filter({ hasText: 'The simulator is not answering yet' }).first()).toBeVisible();
-    await expect(page.locator('#inspector')).toBeHidden();
+    await page.waitForFunction(() => _simLastOk === false);
+    await page.evaluate(() => window.simControlRefreshMapButton());
+    await expect(page.locator('#sim-ctl-map')).toBeHidden();
+  });
+
+  // Asked: "how do i place a plane in a specific location ? right click map menu ?"
+  test('Put the sim aircraft here: in the point details and the right-click menu, only while connected', async ({ page }) => {
+    const bridge = await mockBridge(page);
+    await boot(page);
+    // Not connected: no such button in the point details.
+    await page.evaluate(() => { state.selected = { type: 'coord', lat: 32.3, lng: 34.9, held: true }; showInspector(); });
+    await expect(page.locator('#insp-sim-place')).toHaveCount(0);
+    await connectAndOpen(page);
+    // Point details (a long press on a phone): flying, it keeps its altitude and speed.
+    await page.evaluate(() => { state.selected = { type: 'coord', lat: 32.3, lng: 34.9, held: true }; showInspector(); });
+    await page.click('#insp-sim-place');
+    await expect.poll(() => bridge.posts.at(-1)).toMatchObject({ op: 'place', lat: 32.3, lon: 34.9, alt_ft: 3000, kt: 100 });
+    // The right-click menu on open map carries it too.
+    const box = await page.locator('#map').boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.click(x, y, { button: 'right' });
+    const item = page.locator('.ctx-menu .ctx-item', { hasText: 'Put the sim aircraft here' });
+    await expect(item).toBeVisible();
+    const want = await page.evaluate(([cx, cy]) => {
+      const r = document.getElementById('map').getBoundingClientRect();
+      return map.containerPointToLatLng([cx - r.left, cy - r.top]);
+    }, [x, y]);
+    await item.click();
+    await expect.poll(() => bridge.posts.length).toBe(2);
+    expect(bridge.posts[1].lat).toBeCloseTo(want.lat, 3);
+    expect(bridge.posts[1].lon).toBeCloseTo(want.lng, 3);
+  });
+
+  test('Put the sim aircraft here lifts an aircraft that was on the ground into the air', async ({ page }) => {
+    const bridge = await mockBridge(page, { pose: { ias: 0, altitude: 135 } });
+    await boot(page);
+    await connectAndOpen(page);
+    await page.evaluate(() => { state.selected = { type: 'coord', lat: 32.3, lng: 34.9, held: true }; showInspector(); });
+    await page.click('#insp-sim-place');
+    await expect.poll(() => bridge.posts.at(-1)).toMatchObject({ op: 'place', alt_ft: 3000, kt: 90 });
   });
 
   test('before connecting, every control is dimmed and the panel says what to do', async ({ page }) => {

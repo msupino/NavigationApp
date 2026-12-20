@@ -250,7 +250,7 @@ const GLYPH_ICONS = { '🗑': 'trash', '↻': 'reset', '🔥': 'hotspot', '⏱':
   '🖨': 'print', '⊘': 'hide', '✓': 'check', '✔': 'check', '⚠': 'warn', '✅': 'check' };
 // Every button carries an icon ("every button should have an icon, new or existing"). The ones
 // whose label has no glyph to key on are named by their id or class instead.
-const BUTTON_ICONS = { 'insp-direct-to': 'direct', 'insp-add-to-route': 'plus', 'insp-add-rp': 'plus', 'insp-vor-use-ref': 'compass', 'insp-vor-use-ref-2': 'compass',
+const BUTTON_ICONS = { 'insp-direct-to': 'direct', 'insp-sim-place': 'plane', 'insp-add-to-route': 'plus', 'insp-add-rp': 'plus', 'insp-vor-use-ref': 'compass', 'insp-vor-use-ref-2': 'compass',
   'satellite-expand-hint': 'expand', 'insp-charts-btn': 'charts', 'add-freq-change-btn': 'antenna',
   'hours-toggle': 'list' };
 function buttonIconName(btn) {
@@ -957,7 +957,7 @@ try { headingUpOn = lsGet(HEADING_UP_KEY) === '1'; } catch (e) { /* storage unav
 // and never pushes the buttons below it up (asked: "put the radio button on top, not push
 // existing up"). While off the slot is the empty reserved gap that overflows out of sight.
 const MAP_CONTROL_ORDER = ['atc-fab-control', 'voice-ctrl', 'orient-ctrl', 'follow-ctrl', 'follow-me-ctrl',
-  'sim-ctl-ctrl', 'editlock-ctrl', 'measure-ctrl', 'assistant-fab-control', 'rotate-ctrl'];
+  'editlock-ctrl', 'measure-ctrl', 'assistant-fab-control', 'rotate-ctrl'];
 // How far the bottom-right control column reaches in from the right edge, for what sits beside it
 // (coordinates, the Zulu clock, the empty-route hint) -- measured on the phone deck, where a short
 // screen wraps the column into a second one (style.css) and the fixed 52/66 px clearance let the
@@ -7290,15 +7290,6 @@ document.getElementById('limit-kites-cb').onchange = e => {
   const modal = document.getElementById('sim-modal');
   const closeBtn = document.getElementById('sim-modal-close');
   if (!trigger || !modal) return;
-  // Instructor station: the window closes, the panel opens beside the map.
-  const instructor = document.getElementById('sim-instructor');
-  if (instructor) {
-    instructor.addEventListener('click', () => {
-      if (instructor.disabled || typeof window.openSimControl !== 'function') return;
-      if (closeBtn) closeBtn.click(); else modal.classList.add('hidden');
-      window.openSimControl();
-    });
-  }
   // This panel is hand-rolled rather than built by createDraggableModal, and its
   // markup declares role="dialog" aria-modal="true" -- a promise it was not keeping:
   // focus stayed on the plane icon behind it, Tab walked the page underneath, and

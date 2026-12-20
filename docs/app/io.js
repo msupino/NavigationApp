@@ -11965,16 +11965,8 @@ function refreshSimTrigger() {
                    : ((S && S.tbSecSim) || 'Simulator');
   btn.title = label;
   btn.setAttribute('aria-label', label);
-  // The instructor station's button in the Simulator window: dimmed, saying why, until a
-  // simulator is connected and answering.
-  const ins = document.getElementById('sim-instructor');
-  if (ins) {
-    const ready = on && _simLastOk === true;
-    ins.disabled = !ready;
-    if (typeof window.simControlRefreshMapButton === 'function') window.simControlRefreshMapButton();
-    ins.title = ready ? ((S && S.simCtlOpenTitle) || 'Change the weather, the time, failures and the aircraft\u2019s position in the simulator')
-                      : ((S && S.simCtlNotConnected) || 'Connect to a simulator first');
-  }
+  // The instructor station's map button (simcontrol.js) comes and goes with the simulator.
+  if (typeof window.simControlRefreshMapButton === 'function') window.simControlRefreshMapButton();
 }
 if (typeof window !== 'undefined') window.refreshSimTrigger = refreshSimTrigger;
 

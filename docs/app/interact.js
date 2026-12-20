@@ -5186,6 +5186,9 @@ function showInspector() {
     appendVorRadialRow(body, pt.lat, pt.lng); appendVorRadialRow2(body, pt.lat, pt.lng); appendSurfaceWxRow(body, pt.lat, pt.lng);
     appendDirectToButton(body, pt);
     appendAddToRouteButton(body, pt);
+    // Instructor station (simcontrol.js): move the simulator's aircraft to this spot. Only while
+    // a simulator is connected; the right-click menu mirrors it.
+    if (typeof window.appendSimPlaceButton === 'function') window.appendSimPlaceButton(body, pt);
   } else if (state.selected.type === 'navwp') {
     const nw = navWP && navWP[state.selected.index];
     if (!nw) {
