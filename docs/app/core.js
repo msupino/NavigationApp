@@ -505,8 +505,8 @@ NavAid.tuningDefaults = {
   notePrintWidthMm: { value: 21, min: 2, max: 120, step: 0.5, label: 'Note default print width (mm)' },
   notePrintHeightMm: { value: 14, min: 2, max: 120, step: 0.5, label: 'Note default print height (mm)' },
   noteStrokeWidthPx: { value: 1.5, min: 0.25, max: 8, step: 0.25, label: 'Note stroke width (px)' },
-  noteSelectionGapPx: { value: 4, min: 0, max: 20, step: 1, label: 'Selected frameless note: ring gap outside the note (px)' },
-  noteSelectionDashPx: { value: 5, min: 1, max: 20, step: 1, label: 'Selected frameless note: ring dash length (px)' },
+  noteSelectionGapPx: { value: 4, min: 0, max: 20, step: 1, label: 'Selected note without a frame: ring gap outside the note (px)' },
+  noteSelectionDashPx: { value: 5, min: 1, max: 20, step: 1, label: 'Selected note without a frame: ring dash length (px)' },
   noteSelectedStrokeWidthPx: { value: 2.5, min: 0.25, max: 10, step: 0.25, label: 'Selected note stroke width (px)' },
   noteDefaultFillColor: { value: '#fff6aa', type: 'color', label: 'Default note fill color' },
   // Every identification point's oval, from the Display menu (asked: "move the color from the
