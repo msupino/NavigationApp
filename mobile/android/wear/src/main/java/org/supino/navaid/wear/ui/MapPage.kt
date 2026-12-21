@@ -262,11 +262,14 @@ internal fun MapPage(
             }
         }
         // On to the next page (the card), at the bottom corner (the left in Hebrew, where the pages
-        // run the other way). The map is the first page; never faded: a drag on the map pans it,
-        // so this and the dots are the way off it.
+        // run the other way). It fades with the other buttons (asked: "hide the > button like
+        // others are hidden"); a tap on the map brings them all back, and the next-waypoint pill
+        // below also opens the card.
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-        if (onNext != null) PageChevron(forward = true, rtl = rtl, desc = stringResource(R.string.next_page),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 40.dp)) { poke(); onNext() }
+        if (onNext != null) AnimatedVisibility(shown, Modifier.align(Alignment.BottomEnd), enter = fadeIn(), exit = fadeOut()) {
+            PageChevron(forward = true, rtl = rtl, desc = stringResource(R.string.next_page),
+                modifier = Modifier.padding(end = 22.dp, bottom = 40.dp)) { poke(); onNext() }
+        }
         // Bottom: the next waypoint (or off route / no position, or the watch's own GS and
         // altitude); tap for the card.
         val (bottom, warn) = when {

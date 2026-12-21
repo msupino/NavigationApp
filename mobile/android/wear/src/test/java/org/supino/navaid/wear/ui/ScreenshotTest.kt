@@ -161,6 +161,8 @@ class ScreenshotTest {
     // The map's button on to the next page (the card), and in Hebrew, mirrored.
     @Test fun mapNextButton() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun mapNextButtonHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
+    // Faded with the other buttons (asked: "hide the > button like others are hidden").
+    @Test fun mapNextButtonFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}, controlsAtStart = false) }
     @Test fun cdi() = shoot(false) { CdiPage(liveView(extras)) }
     @Test fun cdiHe() = shoot(true) { CdiPage(liveView(extras)) }
     @Test fun cdiFullScale() = shoot(false) { CdiPage(liveView(extras.copy(cdi = NavState.Cdi(53, 58, -3.0), airspace = null))) }

@@ -189,9 +189,9 @@ public struct MapView: View {
         .padding(.horizontal, 2)
         .animation(.easeInOut(duration: 0.25), value: shown)
         // On to the next page (the card), at the bottom corner (the left in Hebrew: the layout
-        // mirrors, and so does the chevron). The map is the first page; never faded: a drag on the
-        // map pans it, so this and the dots are the way off it.
-        if let onNext {
+        // mirrors, and so does the chevron). It fades with the other buttons, as on the Pixel
+        // Watch; a tap on the map brings them back, and the next-waypoint pill opens the card.
+        if let onNext, shown {
             VStack {
                 Spacer()
                 HStack {
