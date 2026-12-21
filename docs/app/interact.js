@@ -1829,6 +1829,20 @@ function vorCourseHereSelects(lat, lng, chosen, cls, withNone) {
   dir.value = chosen.dir === 'from' ? 'from' : 'to';
   return { vor, dir };
 }
+// The warning under a VOR course from a spot (What's here and the right-click menu), or '':
+// beyond the station's published coverage, with both distances; or, for a station that publishes
+// none (Ramon), at any distance -- reception there cannot be judged (asked: "should always warn
+// about ramon, for any distance"). c: vorCourseHere's result.
+function vorCrsRangeText(c) {
+  if (!c) return '';
+  if (!(c.coverageNm > 0)) {
+    return S.vorCrsNoRange ? S.vorCrsNoRange(c.ident) : c.ident + ' publishes no range: reception here is not assured';
+  }
+  if (!c.outOfRange) return '';
+  return S.vorCrsOutOfRange ? S.vorCrsOutOfRange(c.ident, c.coverageNm, c.dme)
+    : 'Out of range: ' + c.ident + ' covers ' + c.coverageNm + ' NM, this spot is ' + c.dme + ' NM away';
+}
+window.vorCrsRangeText = vorCrsRangeText;
 // The station a new course starts from: VOR 1 when it is in reach of the spot, else the nearest.
 function vorCourseHereDefault(lat, lng) {
   const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(lat, lng) : [];
@@ -1865,11 +1879,8 @@ function appendVorCourseHereRow(body, sel) {
     const c = sel.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(sel.vorCrs.vor, sel.vorCrs.dir, sel.lat, sel.lng) : null;
     val.textContent = c ? c.label : '';
     val.hidden = !c;
-    far.textContent = c && c.outOfRange
-      ? (S.vorCrsOutOfRange ? S.vorCrsOutOfRange(c.ident, c.coverageNm, c.dme)
-        : 'Out of range: ' + c.ident + ' covers ' + c.coverageNm + ' NM, this spot is ' + c.dme + ' NM away')
-      : '';
-    far.hidden = !(c && c.outOfRange);
+    far.textContent = vorCrsRangeText(c);
+    far.hidden = !far.textContent;
   };
   const change = () => {
     // The live selection: showInspector may have swapped in a normalised copy since.
@@ -4472,7 +4483,7 @@ function vorCourseValue(s) {
 }
 function appendVorCourseRows(body, v) {
   if (!Array.isArray(state.vorCourses)) state.vorCourses = [];
-  const hasRange = v.coverageNm > 0;
+  const hasRange = typeof vorCourseLenNm === 'function' ? vorCourseLenNm(v) > 0 : v.coverageNm > 0;
   const changed = () => { draw(); if (typeof persist === 'function') persist(); };
   // One inspector row each, laid out like Frequency: the label, then a small field (and its x).
   const row = (label, cls) => {
@@ -4525,7 +4536,7 @@ function appendVorCourseRows(body, v) {
     add.disabled = true;
     const r = val.parentElement;
     r.classList.add('navtoggle-idle');
-    r.title = S.vorCourseNoRange || 'This station publishes no range, so a course has no length';
+    r.title = S.vorCourseNoRadial || 'A DME-only station gives no radial, so no course';
   } else {
     let made = null;
     add.oninput = () => {
@@ -4539,6 +4550,15 @@ function appendVorCourseRows(body, v) {
     add.onchange = () => { if (made) showInspector(); };
   }
   val.appendChild(add);
+  // No published range: the length drawn is the app's default, not the AIP's -- said under the field.
+  if (hasRange && !(v.coverageNm > 0)) {
+    const nm = vorCourseLenNm(v);
+    const note = document.createElement('div');
+    note.className = 'vor-course-default';
+    note.setAttribute('role', 'note');
+    note.textContent = S.vorCourseDefaultLen ? S.vorCourseDefaultLen(nm) : 'Range not published: drawn to ' + nm + ' NM';
+    body.appendChild(note);
+  }
 }
 
 function showInspector() {
