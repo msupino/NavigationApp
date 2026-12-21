@@ -110,9 +110,32 @@ test('the version name follows the code unless typed in, for all three apps', ()
 test('a Play upload Play will not send for review is committed for the Console instead', () => {
   const wf = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
   for (const id of ['play_phone', 'play_wear']) {
-    const first = wf.match(new RegExp(`id: ${id}\\n[\\s\\S]*?status: \\$\\{\\{ inputs\\.status \\}\\}\\n`))[0];
+    const first = wf.match(new RegExp(`id: ${id}\\n[\\s\\S]*?status: [^\\n]*\\n`))[0];
     expect(first).toMatch(/continue-on-error: true/);
     expect(first).not.toMatch(/changesNotSentForReview/);
     expect(wf).toMatch(new RegExp(`steps\\.${id}\\.outcome == 'failure'[\\s\\S]*?changesNotSentForReview: true`));
   }
+});
+
+// By default ("auto") internal testing goes live to testers at once; any other track stays a draft.
+test('internal testing is published at once by default, other tracks are drafts', () => {
+  const path = require('path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', '.github/workflows', f), 'utf8');
+  const play = read('play-release.yml');
+  const rel = read('release.yml');
+  expect(rel).toMatch(/status:\n[^]*?options: \[auto, draft, completed\]\n\s*default: auto/);
+  expect(play).toMatch(/status: \{ type: string, default: auto \}/);
+  const ph = "${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}";
+  const wr = "${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}";
+  const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1);
+  expect(uploads).toHaveLength(4);
+  uploads.forEach((u, i) => expect(u).toContain(`status: ${i < 2 ? ph : wr}`));
+  // The expression as GitHub evaluates it (a && b || c, non-empty strings).
+  const ev = (status, track, internal) => (status !== 'auto' && status) || (track === internal ? 'completed' : 'draft');
+  expect(ev('auto', 'internal', 'internal')).toBe('completed');
+  expect(ev('auto', 'production', 'internal')).toBe('draft');
+  expect(ev('auto', 'wear:internal', 'wear:internal')).toBe('completed');
+  expect(ev('auto', 'wear:beta', 'wear:internal')).toBe('draft');
+  expect(ev('draft', 'internal', 'internal')).toBe('draft');
+  expect(ev('completed', 'production', 'internal')).toBe('completed');
 });

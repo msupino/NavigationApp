@@ -4006,6 +4006,7 @@ window.S = Object.assign({
   trafficGroundSpeed: 'Ground speed',
   trafficSquawk: 'Squawk',
   trafficType: 'Type',
+  trafficReg: 'Registration',
   trafficHelicopter: 'Helicopter',
   trafficViewOn: 'Open on {site}',
   trafficTrack: 'Track',

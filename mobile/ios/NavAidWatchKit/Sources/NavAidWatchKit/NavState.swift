@@ -222,7 +222,8 @@ public enum WatchView: Equatable {
 // own GPS and the last route) -- not a card that only says "No data from phone". Then, opened on
 // the map for want of phone data, the card once the picture comes, unless the pilot moved since.
 public enum Pages {
-    public static let card = 0, map = 1
+    // The map first (the pilot's pick), then the card, the needle, radio / weather, Divert.
+    public static let map = 0, card = 1, cdi = 2, info = 3, nearest = 4
     public static func start(_ v: WatchView) -> Int {
         if case .live = v { return card }
         return map

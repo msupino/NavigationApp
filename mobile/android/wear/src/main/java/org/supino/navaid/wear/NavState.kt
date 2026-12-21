@@ -161,7 +161,9 @@ data class NavState(
 // The route's points (docs/app/wear.js routeMessage), for the watch's little map.
 // layer: the mirror folder of the chart the phone shows (ChartLayer).
 // style: how the map draws it, from the phone (the gist's watch* tunables).
-data class RouteState(val points: List<Point>, val layer: String = ChartLayer.DEFAULT, val style: RouteStyle = RouteStyle()) {
+// nav: what the watch needs to navigate on its own GPS (WatchNav), null from an older phone app.
+data class RouteState(val points: List<Point>, val layer: String = ChartLayer.DEFAULT, val style: RouteStyle = RouteStyle(),
+                      val nav: RouteNav? = null) {
     data class Point(val lat: Double, val lng: Double, val name: String)
 
     companion object {
@@ -174,7 +176,7 @@ data class RouteState(val points: List<Point>, val layer: String = ChartLayer.DE
                     val p = a.getJSONArray(i)
                     Point(p.getDouble(0), p.getDouble(1), p.optString(2, ""))
                 }, ChartLayer.fromPhone(if (o.has("layer")) o.optString("layer") else null),
-                    RouteStyle.parse(o.optJSONObject("style")))
+                    RouteStyle.parse(o.optJSONObject("style")), RouteNav.parse(o))
             }
         } catch (e: Exception) {
             null

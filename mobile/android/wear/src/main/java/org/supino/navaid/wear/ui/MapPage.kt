@@ -87,7 +87,7 @@ internal fun MapPage(
     onPan: (Pair<Double, Double>) -> Unit = {},
     onRecenter: () -> Unit = {},
     onCard: () -> Unit = {},
-    // The next page (the course needle): a sideways drag here moves the map, not the pages.
+    // The next page (the card): a sideways drag here moves the map, not the pages.
     onNext: (() -> Unit)? = null,
     layer: String = route?.layer ?: ChartLayer.DEFAULT,
     onLayers: (() -> Unit)? = null,
@@ -255,30 +255,12 @@ internal fun MapPage(
                 }
             }
         }
-        // On to the next page, at the bottom corner (the left in Hebrew, where the pages run the
-        // other way). Never faded: a drag on the map pans it, so this and the dots are the way on.
-        if (onNext != null) {
-            val nextDesc = stringResource(R.string.next_page)
-            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-            Box(
-                Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 40.dp).size(48.dp)
-                    .clickable { poke(); onNext() }.semantics { contentDescription = nextDesc },
-                contentAlignment = Alignment.Center,
-            ) {
-                Canvas(Modifier.size(34.dp)) {
-                    drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
-                    val w = size.width; val h = size.height
-                    val dir = if (rtl) -1f else 1f
-                    val p = Path().apply {
-                        moveTo(w / 2 - dir * w * 0.1f, h * 0.3f)
-                        lineTo(w / 2 + dir * w * 0.12f, h / 2)
-                        lineTo(w / 2 - dir * w * 0.1f, h * 0.7f)
-                    }
-                    drawPath(p, Color.White, style = Stroke(width = 4f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                        join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                }
-            }
-        }
+        // On to the next page (the card), at the bottom corner (the left in Hebrew, where the pages
+        // run the other way). The map is the first page; never faded: a drag on the map pans it,
+        // so this and the dots are the way off it.
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        if (onNext != null) PageChevron(forward = true, rtl = rtl, desc = stringResource(R.string.next_page),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 40.dp)) { poke(); onNext() }
         // Bottom: the next waypoint (or off route / no position, or the watch's own GS and
         // altitude); tap for the card.
         val (bottom, warn) = when {
@@ -297,6 +279,28 @@ internal fun MapPage(
         if (tiles != null) ChartLayer.credit(layer)?.let {
             Text(it, color = Color(0xCCFFFFFF), fontSize = 8.sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp))
+        }
+    }
+}
+
+// A chevron on a dark disc: forward points the way the pages run (right; left in Hebrew).
+@Composable
+private fun PageChevron(forward: Boolean, rtl: Boolean, desc: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.size(48.dp).clickable(onClick = onClick).semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(34.dp)) {
+            drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
+            val w = size.width; val h = size.height
+            val dir = if (forward != rtl) 1f else -1f
+            val p = Path().apply {
+                moveTo(w / 2 - dir * w * 0.1f, h * 0.3f)
+                lineTo(w / 2 + dir * w * 0.12f, h / 2)
+                lineTo(w / 2 - dir * w * 0.1f, h * 0.7f)
+            }
+            drawPath(p, Color.White, style = Stroke(width = 4f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
     }
 }
