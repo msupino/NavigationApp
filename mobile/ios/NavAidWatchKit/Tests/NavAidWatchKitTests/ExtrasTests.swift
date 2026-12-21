@@ -127,6 +127,9 @@ final class ExtrasTests: XCTestCase {
 // Opened with nothing from the phone: the map, not a card that only says "No data from phone";
 // the card once the picture comes, unless the pilot moved on.
 final class StartPageTests: XCTestCase {
+    func testTheMapIsTheFirstPage() {
+        XCTAssertEqual([Pages.map, Pages.card, Pages.cdi, Pages.info, Pages.nearest], [0, 1, 2, 3, 4])
+    }
     func testOpensOnTheMapWithoutThePhone() {
         XCTAssertEqual(Pages.start(.waiting), Pages.map)
         XCTAssertEqual(Pages.start(.gone), Pages.map)

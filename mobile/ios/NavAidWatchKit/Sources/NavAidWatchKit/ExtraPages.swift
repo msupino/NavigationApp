@@ -16,16 +16,21 @@ struct LiveOnly<Content: View>: View {
             Color.black.ignoresSafeArea()
             switch view {
             case .waiting: msg(l.waiting, WatchColors.dim)
-            case .gone: msg(l.noData, WatchColors.warn)
-            case .noFix: msg(l.noFix, WatchColors.warn)
+            case .gone: msg(l.noData, WatchColors.warn, hint: l.locationHint)
+            case .noFix: msg(l.noFix, WatchColors.warn, hint: l.locationHint)
             case let .live(nav, age, now): content(nav, now).opacity(age == nil ? 1 : 0.5)
             }
         }
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
     }
 
-    private func msg(_ s: String, _ c: Color) -> some View {
-        Text(s).font(.system(size: 16)).foregroundColor(c).multilineTextAlignment(.center).padding(12)
+    // hint: what to do about it -- the pages fill once the phone sends a position.
+    private func msg(_ s: String, _ c: Color, hint: String? = nil) -> some View {
+        VStack(spacing: 6) {
+            Text(s).font(.system(size: 16)).foregroundColor(c)
+            if let hint { Text(hint).font(.system(size: 13)).foregroundColor(WatchColors.dim) }
+        }
+        .multilineTextAlignment(.center).padding(12)
     }
 }
 

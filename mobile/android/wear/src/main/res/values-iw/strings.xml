@@ -12,6 +12,7 @@
     <string name="layer_low_alt">גובה נמוך</string>
     <string name="layer_helicopters">מסוקים</string>
     <string name="no_data">אין נתונים מהטלפון</string>
+    <string name="location_hint">הפעילו מיקום ב-NavAid בטלפון כדי להציג את הפרטים</string>
     <string name="off_route">מחוץ למסלול</string>
     <string name="leg">קטע</string>
     <string name="age">לפני %1$d שנ׳</string>

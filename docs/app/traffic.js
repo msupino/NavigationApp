@@ -251,6 +251,8 @@
       // adsb.lol says alt_baro "ground" for one on the surface; a proxy may say ground: true.
       ground: a.alt_baro === 'ground' || a.ground === true,
       squawk: String(a.squawk || '').trim(),
+      // The registration (readsb "r"), when the feed knows it.
+      reg: String(a.r || a.reg || a.registration || '').trim(),
     };
   }
 

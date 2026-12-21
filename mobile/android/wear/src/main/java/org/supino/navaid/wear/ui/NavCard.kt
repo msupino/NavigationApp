@@ -44,16 +44,21 @@ import org.supino.navaid.wear.R
 internal fun NavCard(view: View, magnetic: Boolean = true, onToggleMagnetic: (() -> Unit)? = null) {
     when (view) {
         View.Waiting -> Message(stringResource(R.string.waiting))
-        View.Gone -> Message(stringResource(R.string.no_data), Warn)
-        View.NoFix -> Message(stringResource(R.string.no_fix), Warn)
+        View.Gone -> Message(stringResource(R.string.no_data), Warn, stringResource(R.string.location_hint))
+        View.NoFix -> Message(stringResource(R.string.no_fix), Warn, stringResource(R.string.location_hint))
         is View.Live -> LiveCard(view, magnetic, onToggleMagnetic)
     }
 }
 
 @Composable
-internal fun Message(text: String, color: Color = Dim) {
+internal fun Message(text: String, color: Color = Dim, hint: String? = null) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = color, fontSize = 16.sp, textAlign = TextAlign.Center)
+        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, color = color, fontSize = 16.sp, textAlign = TextAlign.Center)
+            // What to do about it: the pages fill once the phone sends a position.
+            if (hint != null) Text(hint, color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp))
+        }
     }
 }
 

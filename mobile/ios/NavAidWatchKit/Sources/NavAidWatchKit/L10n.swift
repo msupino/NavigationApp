@@ -16,6 +16,8 @@ public struct L10n {
     public var waiting: String { he ? "פתחו את NavAid בטלפון והפעילו מיקום" : "Open NavAid on your iPhone and turn on Location" }
     public var noFix: String { he ? "אין מיקום" : "No position" }
     public var noData: String { he ? "אין נתונים מהטלפון" : "No data from phone" }
+    // Under "No data from phone" / "No position": what to do for the pages to fill.
+    public var locationHint: String { he ? "הפעילו מיקום ב-NavAid בטלפון כדי להציג את הפרטים" : "Turn on Location in NavAid on your iPhone to show the details" }
     public var offRoute: String { he ? "מחוץ למסלול" : "Off route" }
     public var noRoute: String { he ? "אין מסלול" : "No route" }
     // FMS-style prefixes, like ETE and GS: the full word does not fit the line.

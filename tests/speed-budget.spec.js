@@ -44,7 +44,10 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-20: the instructor station (#3326) adds its EN/HE strings (~70 each, +2.3 KB) and the
 // Simulator window's button and panel CSS at boot; its code (simcontrol.js) loads in the second
 // phase. 546 leaves ~0.1% of room.
-const CRITICAL_PATH_BUDGET_KB = 546;   // +instructor station strings (+2.3 KB); before: +courses out of a VOR (+1.1 KB)
+// 2026-12-21: 546.04 KB with the traffic popup's registration row (#3336: its EN/HE label and the
+// check against the callsign, at boot with the inspector). The watch's own navigation data
+// (watch-extras.js routeExtras) loads in the second phase. 547 leaves ~0.2% of room.
+const CRITICAL_PATH_BUDGET_KB = 547;   // +traffic registration row (+0.1 KB); before: +instructor station strings (+2.3 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.
