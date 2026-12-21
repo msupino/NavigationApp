@@ -539,7 +539,7 @@
       state.selected = null;
       showInspector();
     }
-    const title = (typeof S === 'object' && S && S.deckHereTitle) || 'Point details';
+    const title = (typeof S === 'object' && S && S.deckHereTitle) || 'What\'s here';
     openSheet('here-point', title, (body) => {
       body.classList.add('deck-here');
       hereRow(body, (typeof S === 'object' && S && S.deckHereCoords) || 'Position',
@@ -678,7 +678,7 @@
         timer = 0;
         if (!map.containerPointToLatLng) return;
         // A hold on a waypoint, a note or a kite is a GRAB of it (interact.js: TAP_MAX_MS),
-        // not a question about the chart. Opening Point details here lasted only until the
+        // not a question about the chart. Opening What's here here lasted only until the
         // finger lifted -- the release read as a hold and put the old selection back, so the
         // panel flashed open and shut, and it popped up under a drag that paused first.
         if (grabPending()) return;
