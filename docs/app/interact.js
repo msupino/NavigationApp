@@ -4381,7 +4381,7 @@ const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', '
 // the first movement -- what the touch path used to do for waypoints, and what an earlier
 // pass here did for kites -- flashes the panel across the chart on every drag.
 const KITE_DRAG_KINDS = ['label', 'cumlabel', 'cumlabelret'];
-const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap', 'vorfix'].concat(KITE_DRAG_KINDS);
+const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap', 'vorfix', 'vorcrs'].concat(KITE_DRAG_KINDS);
 // A press on something draggable normally takes the map's drag away, so the gesture moves
 // the thing and not the chart under it. When the route is LOCKED, nothing is going to move
 // -- and taking the pan away anyway left the map stuck under every waypoint, kite, callout
@@ -6490,6 +6490,14 @@ map.on('mousedown', e => {
   // grab of something on the route.
   if (typeof measureOn === 'function' && measureOn()) { downHit = false; return; }
   const p = e.containerPoint;
+  // The spot of a VOR course from the right-click menu (draw.js drawVorCourseHere): its circle
+  // drags the spot, and the course follows. Drawn over everything, so tested first.
+  if (typeof hitVorCourseSpot === 'function' && hitVorCourseSpot(p.x, p.y)) {
+    downHit = true;
+    drag = { kind: 'vorcrs', offLat: state.selected.lat - e.latlng.lat, offLng: state.selected.lng - e.latlng.lng };
+    drag.heldMap = holdMapForDrag('vorcrs');
+    return;
+  }
   // Hit-test priority matches paint order so the topmost element wins:
   // notes are drawn above waypoints (draw.js), so test notes first.
   const includeOverlayChoices = state.mode !== 'add' && state.mode !== 'note';
@@ -6751,10 +6759,13 @@ map.on('mousemove', e => {
     // a tap there picks a measure point, so the crosshair (style.css) stays.
     const measuring = typeof measureOn === 'function' && measureOn();
     if (measuring) map.getContainer().style.cursor = '';
-    else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
+    // A VOR course's spot circle drags: say so on hover.
+    else if (typeof hitVorCourseSpot === 'function' && hitVorCourseSpot(e.containerPoint.x, e.containerPoint.y)) {
+      map.getContainer().style.cursor = 'grab';
+    } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
         typeof notamsAtLatLng === 'function') {
       map.getContainer().style.cursor = notamsAtLatLng(e.latlng).length ? 'pointer' : '';
-    }
+    } else if (map.getContainer().style.cursor === 'grab') map.getContainer().style.cursor = '';
     return;
   }
   const p = e.containerPoint;
@@ -6776,6 +6787,18 @@ map.on('mousemove', e => {
     }
     scheduleDraw();   // move silently — but keep an already-open inspector in sync
     if (!document.getElementById('inspector').classList.contains('hidden')) showInspector();
+  } else if (drag.kind === 'vorcrs') {
+    const s = state.selected;
+    if (!s || s.type !== 'coord') return;
+    drag.moved = true;
+    s.lat = e.latlng.lat + drag.offLat;
+    s.lng = e.latlng.lng + drag.offLng;
+    // The course reads live in the panel; the rest of it (position, nearest field, satellite)
+    // is rebuilt on the release.
+    const val = document.querySelector('#inspector .vor-crs-here-val');
+    const c = val && typeof vorCourseHere === 'function' ? vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng) : null;
+    if (c) val.textContent = c.label;
+    scheduleDraw();
   } else if (drag.kind === 'vorfix') {
     if (!drag.heldMap) return;   // locked route: the map pans instead
     drag.moved = true;

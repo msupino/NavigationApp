@@ -4531,7 +4531,8 @@ function vorCourseHereLine() {
   const c = vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng);
   if (!c) return null;
   const spot = { lat: s.lat, lng: s.lng }, st = { lat: c.v.lat, lng: c.v.lng };
-  return c.dir === 'to' ? { from: spot, to: st, label: c.label } : { from: st, to: spot, label: c.label };
+  return c.dir === 'to' ? { from: spot, to: st, label: c.label, spot: 'from' }
+    : { from: st, to: spot, label: c.label, spot: 'to' };
 }
 window.vorCourseHereLine = vorCourseHereLine;
 // Drawn as the VOR course lines are (their colour, width and label size), dashed so it reads as
@@ -4548,17 +4549,28 @@ function drawVorCourseHere() {
   const col = tune('vorCourseColor');
   const w = tune('vorCourseWidthPx') * sc;
   const ah = Math.max(8, 4 * w);
+  // A circle on the spot (asked: "add a circle in the end of the vor dotted line"): the line's
+  // start for TO, its end for FROM, where the arrowhead then stops at the circle's edge.
+  const cr = Math.max(4, 2.5 * w);
+  const spotAtEnd = l.spot === 'to';
+  const tip = spotAtEnd ? { x: b.x - ux * cr, y: b.y - uy * cr } : b;
+  const tail = spotAtEnd ? a : { x: a.x + ux * cr, y: a.y + uy * cr };
   octx.save();
   octx.strokeStyle = col; octx.fillStyle = col;
   octx.lineWidth = w; octx.lineCap = 'round';
   octx.setLineDash([8 * sc, 6 * sc]);
-  octx.beginPath(); octx.moveTo(a.x, a.y); octx.lineTo(b.x - ux * ah, b.y - uy * ah); octx.stroke();
+  octx.beginPath(); octx.moveTo(tail.x, tail.y); octx.lineTo(tip.x - ux * ah, tip.y - uy * ah); octx.stroke();
   octx.setLineDash([]);
   octx.beginPath();
-  octx.moveTo(b.x, b.y);
-  octx.lineTo(b.x - ux * ah - uy * ah * 0.45, b.y - uy * ah + ux * ah * 0.45);
-  octx.lineTo(b.x - ux * ah + uy * ah * 0.45, b.y - uy * ah - ux * ah * 0.45);
+  octx.moveTo(tip.x, tip.y);
+  octx.lineTo(tip.x - ux * ah - uy * ah * 0.45, tip.y - uy * ah + ux * ah * 0.45);
+  octx.lineTo(tip.x - ux * ah + uy * ah * 0.45, tip.y - uy * ah - ux * ah * 0.45);
   octx.closePath(); octx.fill();
+  const sp = spotAtEnd ? b : a;
+  // Filled, and it drags (interact.js 'vorcrs'): a white ring keeps it apart from the chart.
+  octx.beginPath(); octx.arc(sp.x, sp.y, cr, 0, Math.PI * 2);
+  octx.fill();
+  octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = '#ffffff'; octx.stroke();
   // The label mid-line, turned along it (never upside down), on a halo over the chart.
   let ang = Math.atan2(dy, dx);
   if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
@@ -4576,6 +4588,16 @@ function drawVorCourseHere() {
   octx.restore();
 }
 window.drawVorCourseHere = drawVorCourseHere;
+// The spot's circle under a screen point (a little larger than drawn, to grab with a mouse).
+function hitVorCourseSpot(x, y) {
+  const l = vorCourseHereLine();
+  if (!l) return false;
+  const sp = proj(l.spot === 'to' ? l.to : l.from);
+  const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  const r = Math.max(4, 2.5 * tune('vorCourseWidthPx') * sc) + 5;
+  return Math.hypot(sp.x - x, sp.y - y) <= r;
+}
+window.hitVorCourseSpot = hitVorCourseSpot;
 
 // --- reporting-type overlay -------------------------------------------
 // The CVFR chart's סוג דיווח class lives inline on each nav-waypoint as

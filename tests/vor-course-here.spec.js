@@ -82,10 +82,12 @@ test('TO is the radial -180, the arrow to the station; the panel changes it; the
   const line = await page.evaluate(() => window.vorCourseHereLine());
   expect(line.from).toEqual({ lat: SPOT[0], lng: SPOT[1] });
   expect(line.label).toBe(`${e.to}°M TO ${ident} · ${e.dme} NM`);
+  // The circle marks the spot: TO starts there, FROM ends there.
+  expect(line.spot).toBe('from');
   // Changed in the panel: the row and the line follow.
   await page.selectOption('#inspector select.insp-vor-crs-dir', 'from');
   await expect(row).toHaveText(`${e.from}°M FROM ${ident} · ${e.dme} NM`);
-  expect(await page.evaluate(() => window.vorCourseHereLine().to)).toEqual({ lat: SPOT[0], lng: SPOT[1] });
+  expect(await page.evaluate(() => window.vorCourseHereLine())).toMatchObject({ to: { lat: SPOT[0], lng: SPOT[1] }, spot: 'to' });
   const other = await page.evaluate((id) => vors.find(v => !v.dmeOnly && v.ident !== id).ident, ident);
   await page.selectOption('#inspector select.insp-vor-crs-vor', other);
   expect(await page.evaluate(() => state.selected.vorCrs)).toEqual({ vor: other, dir: 'from' });
@@ -123,4 +125,53 @@ test('Hebrew: the item, the TO/FROM words and the row read right to left', async
   });
   expect(m.items).toContain(await page.evaluate(() => S.ctxVorCourseHere));
   expect(m.dirs.join(' ')).toMatch(/TO.*FROM/);
+});
+
+// Reported: "vor name doesnt fit window" -- in Hebrew the panel's station dropdown shrank and
+// showed "AT · 10.5 NM" for NAT. Every dropdown of the course, in the panel and in the menu, is at
+// least as wide as its chosen text plus the arrow, in both languages and at a narrow panel.
+for (const lang of ['en', 'he']) {
+  test(`${lang}: the course's dropdowns show their whole text`, async ({ page }) => {
+    await boot(page, lang);
+    await rightClick(page, SPOT);
+    const fit = () => page.evaluate(() => [...document.querySelectorAll('.ctx-menu select, #inspector .vor-crs-here-row select')].map(sel => {
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = getComputedStyle(sel).font;
+      const text = sel.options[sel.selectedIndex].textContent;
+      return { text, need: Math.ceil(c.measureText(text).width) + 20, have: sel.clientWidth };
+    }));
+    for (const f of await fit()) expect(f.have, f.text).toBeGreaterThanOrEqual(f.need);
+    await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.nextElementSibling && b.nextElementSibling.classList.contains('ctx-controls')).click());
+    // The panel at its narrowest.
+    await page.evaluate(() => { const i = document.getElementById('inspector'); i.style.width = '260px'; });
+    const panel = await fit();
+    expect(panel.length).toBe(2);
+    for (const f of panel) expect(f.have, f.text).toBeGreaterThanOrEqual(f.need);
+  });
+}
+
+// Asked: "add a circle in the end of the vor dotted line", "filled, that can be dragged". The
+// spot is a filled circle on the line; dragging it moves the spot, and the course follows.
+test('the spot circle drags: the spot moves, the course and the panel follow', async ({ page }) => {
+  await boot(page);
+  const ident = await page.evaluate(() => vors.find(v => !v.dmeOnly).ident);
+  await page.evaluate(([ll, id]) => { state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: id, dir: 'to' } }; showInspector(); draw(); }, [SPOT, ident]);
+  const at = (ll) => page.evaluate((ll) => { const c = map.getContainer().getBoundingClientRect(); const p = map.latLngToContainerPoint(ll); return { x: c.left + p.x, y: c.top + p.y }; }, ll);
+  const from = await at(SPOT);
+  const center0 = await page.evaluate(() => map.getCenter());
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 30, { steps: 5 });
+  await page.mouse.up();
+  const r = await page.evaluate(() => ({ sel: state.selected, center: map.getCenter(),
+    row: document.querySelector('#inspector .vor-crs-here-val').textContent }));
+  // The map did not pan; the spot moved by the drag, its course kept.
+  expect(r.center).toEqual(center0);
+  expect(r.sel.vorCrs).toEqual({ vor: ident, dir: 'to' });
+  const to = await page.evaluate(() => map.containerPointToLatLng(map.latLngToContainerPoint([state.selected.lat, state.selected.lng])));
+  const want = await page.evaluate(([x, y]) => { const c = map.getContainer().getBoundingClientRect(); return map.containerPointToLatLng([x - c.left, y - c.top]); }, [from.x + 40, from.y + 30]);
+  expect(Math.abs(to.lat - want.lat)).toBeLessThan(0.002);
+  expect(Math.abs(to.lng - want.lng)).toBeLessThan(0.002);
+  const e = await expected(page, ident, [r.sel.lat, r.sel.lng]);
+  expect(r.row).toBe(`${e.to}°M TO ${ident} · ${e.dme} NM`);
 });

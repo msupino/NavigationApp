@@ -71,6 +71,13 @@ he and en"). One throwaway spec that loops over the eight and a contact sheet of
 Read them, fix what they show, then move on, and say in the report which combinations were seen. Don't build a loop of repeated screenshots. Delete the throwaway spec
 (`tests/zz-*.spec.js`) afterwards.
 
+**Zoom in on every new control.** A whole-screen or whole-panel shot is too small to show a word
+clipped by a dropdown arrow or a panel edge. Take one more shot of each new text-bearing control
+(dropdown, button, label row) as an element screenshot at `deviceScaleFactor: 2`, in Hebrew and
+in English, at the panel's narrowest width, and read the text letter by letter. (Missed in
+#3337: a Hebrew panel's VOR dropdown showed "AT" for NAT, and its TO/FROM dropdown ran off the
+panel edge; the user, Dec 21: "vor name doesnt fit window, uiux review should see this".)
+
 ## 4. Record it
 
 ```bash
