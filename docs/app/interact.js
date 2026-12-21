@@ -1796,7 +1796,7 @@ function appendVorRadialRow(body, lat, lng) {
   if (ownWp) appendVorFixSwitch(body, ownWp);
 }
 
-// The two dropdowns of a VOR course from a spot (right-click menu, and its Point details row):
+// The two dropdowns of a VOR course from a spot (right-click menu, and its What's here row):
 // the stations with a radial in reach, nearest first, then TO or FROM. `cls` prefixes their
 // classes (ctx- in the menu, insp- in the panel).
 function vorCourseHereSelects(lat, lng, chosen, cls, withNone) {
@@ -1839,7 +1839,7 @@ function vorCourseHereDefault(lat, lng) {
 window.vorCourseHereSelects = vorCourseHereSelects;
 window.vorCourseHereDefault = vorCourseHereDefault;
 
-// Point details of a spot opened for a VOR course: the course, with the two dropdowns to change
+// What's here of a spot opened for a VOR course: the course, with the two dropdowns to change
 // it. The arrow on the map (draw.js drawVorCourseHere) is drawn from the same selection.
 function appendVorCourseHereRow(body, sel) {
   if (vors === null && typeof loadVors === 'function') loadVors().then(() => { refreshInspectorIfVisible(); });
@@ -1856,10 +1856,20 @@ function appendVorCourseHereRow(body, sel) {
   const val = document.createElement('div');
   val.className = 'vor-crs-here-val';
   val.dir = 'ltr';
+  // Asked: "if the VOR ... is out of range of VOR, add comment that its too far, or out of range".
+  // Farther than the station's published coverage: a note under the course, with both distances.
+  const far = document.createElement('div');
+  far.className = 'vor-crs-here-range';
+  far.setAttribute('role', 'note');
   const render = () => {
     const c = sel.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(sel.vorCrs.vor, sel.vorCrs.dir, sel.lat, sel.lng) : null;
     val.textContent = c ? c.label : '';
     val.hidden = !c;
+    far.textContent = c && c.outOfRange
+      ? (S.vorCrsOutOfRange ? S.vorCrsOutOfRange(c.ident, c.coverageNm, c.dme)
+        : 'Out of range: ' + c.ident + ' covers ' + c.coverageNm + ' NM, this spot is ' + c.dme + ' NM away')
+      : '';
+    far.hidden = !(c && c.outOfRange);
   };
   const change = () => {
     // The live selection: showInspector may have swapped in a normalised copy since.
@@ -1875,6 +1885,7 @@ function appendVorCourseHereRow(body, sel) {
   render();
   body.appendChild(row);
   body.appendChild(val);
+  body.appendChild(far);
 }
 
 // A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed, never
@@ -5273,7 +5284,7 @@ function showInspector() {
     // A spot held on the chart lands here too, so it reads like a known point: position,
     // nearest field, terrain, satellite view, VOR radial, and the route buttons.
     const pt = { lat: state.selected.lat, lng: state.selected.lng };
-    title.value = state.selected.held ? (S.deckHereTitle || 'Point details') : (S.coordPointTitle || 'Coordinate');
+    title.value = state.selected.held ? (S.deckHereTitle || 'What\'s here') : (S.coordPointTitle || 'Coordinate');
     title.placeholder = ''; title.readOnly = true; title.oninput = null;
     appendPointCoordinateRows(body, pt);
     appendPlaceRows(body, pt);

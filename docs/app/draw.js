@@ -4495,7 +4495,7 @@ window.drawVorCourses = drawVorCourses;
 // A VOR course from a spot (asked: "add to the right click menu a 'Course to VOR from here', with
 // a dropdown to select a VOR", "with a TO/FROM dropdown", "TO does -180 to the radial"). FROM is
 // the radial the spot is on; TO is that radial -180, the course to fly to the station. Shown while
-// the spot's Point details carry it (state.selected.vorCrs), as an arrow: TO from the spot to the
+// the spot's What's here panel carries it (state.selected.vorCrs), as an arrow: TO from the spot to the
 // station, FROM out of the station through the spot.
 // The stations a course can be read from, nearest the spot first: those with a radial (not
 // DME-only) within the readout range.
@@ -4521,7 +4521,11 @@ function vorCourseHere(ident, dir, lat, lng) {
   const crs = String((to ? (r + 180) % 360 : r) || 360).padStart(3, '0');
   const label = S.vorCrsHereText ? S.vorCrsHereText(crs, to, v.ident, rd.dme)
     : crs + '°M ' + (to ? 'TO' : 'FROM') + ' ' + v.ident + ' · ' + rd.dme + ' NM';
-  return { v, crs, dir: to ? 'to' : 'from', ident: v.ident, dme: rd.dme, label };
+  // Beyond the station's published coverage (AIP ENR 4.1): the course is still given, and the
+  // panel warns that the station may not be received there.
+  const cov = Number(v.coverageNm);
+  const outOfRange = cov > 0 && Number(rd.dme) > cov;
+  return { v, crs, dir: to ? 'to' : 'from', ident: v.ident, dme: rd.dme, label, coverageNm: cov > 0 ? cov : null, outOfRange };
 }
 window.vorCourseHere = vorCourseHere;
 // The arrow on the map for the selected spot's course, or null.
@@ -4538,7 +4542,7 @@ window.vorCourseHereLine = vorCourseHereLine;
 // Drawn as the VOR course lines are (their colour, width and label size), dashed so it reads as
 // a reading rather than something on the route, with an arrowhead the way it is flown and the
 // course mid-line, along it.
-// The spot Point details is open on (a held / right-clicked / typed position), or null. Shown
+// The spot What's here is open on (a held / right-clicked / typed position), or null. Shown
 // as the filled dot whether or not a VOR course is chosen (asked: "show the dot if no VOR was
 // selected"), and it drags either way.
 function pointDetailsSpot() {
