@@ -88,6 +88,8 @@
         for (const el of it.after) row.appendChild(el);
         menu.appendChild(row);
       }
+      // A note that goes with those controls (the VOR course's range warning), under them.
+      if (it.note) menu.appendChild(it.note);
     }
     document.body.appendChild(menu);
     // At the cursor, kept inside the window.
@@ -215,10 +217,26 @@
         ? vorCourseHereSelects(latlng.lat, latlng.lng,
           { vor: typeof vorCourseHereDefault === 'function' ? vorCourseHereDefault(latlng.lat, latlng.lng) : '', dir: 'to' }, 'ctx-')
         : null;
+      // Under the dropdowns, the same range warning as What's here, following the station picked
+      // (asked: "Show the out of range on the right click menu for vor").
+      let rangeNote = null;
+      if (pick && typeof vorCrsRangeText === 'function' && typeof vorCourseHere === 'function') {
+        rangeNote = document.createElement('div');
+        rangeNote.className = 'ctx-vor-crs-range';
+        rangeNote.setAttribute('role', 'note');
+        const show = () => {
+          rangeNote.textContent = pick.vor.value
+            ? vorCrsRangeText(vorCourseHere(pick.vor.value, pick.dir.value, latlng.lat, latlng.lng)) : '';
+          rangeNote.hidden = !rangeNote.textContent;
+        };
+        pick.vor.addEventListener('change', show);
+        show();
+      }
       items.push({
         label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass',
         why: pick && near.length ? null : t('whyVorCourseNone', 'No VOR in reach of this spot'),
         after: pick ? [pick.vor, pick.dir] : null,
+        note: rangeNote,
         run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true,
           vorCrs: { vor: pick.vor.value, dir: pick.dir.value } }),
       });

@@ -10948,6 +10948,13 @@ body.theme-light .ctx-item.ctx-on:hover, body.theme-light .ctx-item.ctx-on:focus
   color: #ffd7a1; background: rgba(196, 127, 23, 0.18); border: 1px solid rgba(196, 127, 23, 0.5);
 }
 .vor-crs-here-range[hidden] { display: none; }
+/* The same warning in the right-click menu, under the VOR course's dropdowns. */
+.ctx-vor-crs-range {
+  font-size: 12px; line-height: 1.35; padding: 4px 6px; margin: 0 8px 6px; border-radius: 4px; max-width: 260px;
+  color: #ffd7a1; background: rgba(196, 127, 23, 0.18); border: 1px solid rgba(196, 127, 23, 0.5);
+}
+.ctx-vor-crs-range[hidden] { display: none; }
+body.theme-light .ctx-vor-crs-range { color: #7a4a00; background: rgba(196, 127, 23, 0.12); }
 /* A VOR with no published range: its course length is a default -- said under the field. */
 .vor-course-default { font-size: 12px; line-height: 1.35; opacity: 0.75; padding: 0 0 6px; text-align: end; }
 body.theme-light .vor-crs-here-range { color: #7a4a00; background: rgba(196, 127, 23, 0.12); }
