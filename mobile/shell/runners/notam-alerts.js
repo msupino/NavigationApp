@@ -5,17 +5,22 @@
 //
 // Two events:
 //   setWatch     from the app (docs/app/notam-alerts.js) whenever it runs: whether alerts are on,
-//                the route, its departure and destination fields, the interface language, and
-//                the NOTAMs the app already had (never announced). Kept in CapacitorKV.
-//   checkNotams  from the system: download the feed, find NOTAMs in force that were not known and
-//                touch the route -- crossing it, or at its first or last field -- and post ONE
-//                notification for them. They join the known list, so each is announced once.
+//                the route, its departure and destination fields, the pilot's home base, the
+//                interface language, and the NOTAMs the app already had (never announced). Kept
+//                in CapacitorKV.
+//   checkNotams  from the system: download the feeds and post at most one notification per kind:
+//                - NOTAMs in force, not known, that touch the route (crossing it, or at its first
+//                  or last field);
+//                - else NOTAMs at the home base (a closure, changed hours), route or no route;
+//                - SIGMETs in force over the route, not announced before.
+//                Each joins its known list, so it is announced once.
 //
 // The route test is a compact copy of the app's own (ui.js notamAffectsPlannedRoute): a circle
 // within its radius of a leg, a polygon that holds a waypoint or crosses a leg, a line that
 // crosses a leg. Ships inside the app (mobile/shell): a change here needs a store build.
 
 var NOTAM_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/notam-data/notam.json';
+var SIGMET_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/sigmet-data/sigmet.json';
 var NOTIFY_DELAY_MS = 5000;  // how far ahead the notification is dated
 var KNOWN_MAX = 3000;        // the oldest ids drop off first; the feed holds a few hundred
 
@@ -23,11 +28,19 @@ var TEXT = {
   en: {
     one: 'New NOTAM on your route',
     many: function (n) { return n + ' new NOTAMs on your route'; },
+    homeOne: 'New NOTAM at your home base',
+    homeMany: function (n) { return n + ' new NOTAMs at your home base'; },
+    sigOne: 'SIGMET on your route',
+    sigMany: function (n) { return n + ' SIGMETs on your route'; },
     more: function (n) { return 'and ' + n + ' more'; },
   },
   he: {
     one: 'NOTAM חדש במסלול שלך',
     many: function (n) { return n + ' הודעות NOTAM חדשות במסלול שלך'; },
+    homeOne: 'NOTAM חדש בשדה הבית שלך',
+    homeMany: function (n) { return n + ' הודעות NOTAM חדשות בשדה הבית שלך'; },
+    sigOne: 'SIGMET במסלול שלך',
+    sigMany: function (n) { return n + ' הודעות SIGMET במסלול שלך'; },
     more: function (n) { return 'ועוד ' + n; },
   },
 };
@@ -118,45 +131,95 @@ addEventListener('setWatch', function (resolve, reject, args) {
     lang: w.lang === 'he' ? 'he' : 'en',
     route: Array.isArray(w.route) ? w.route.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }) : [],
     ends: Array.isArray(w.ends) ? w.ends.map(function (s) { return String(s).toUpperCase(); }) : [],
+    home: w.home ? String(w.home).trim().toUpperCase() : '',
     known: known,
+    sigKnown: Array.isArray(prev.sigKnown) ? prev.sigKnown : [],
   });
   resolve();
 });
 
-addEventListener('checkNotams', function (resolve, reject) {
-  var w = readWatch();
-  if (!w || !w.on || !Array.isArray(w.route) || w.route.length < 2) { resolve(); return; }
-  fetch(NOTAM_URL, { method: 'GET' }).then(function (res) {
+// A SIGMET has no id: its raw text (else its hazard and validity) names it.
+function sigmetKey(s) {
+  return String(s.raw || [s.hazard, s.qualifier, s.validFrom, s.validTo].join('|')).slice(0, 200);
+}
+// NOAA's validity is UNIX seconds; 0 or absent is an open bound (as the app's sigmetActive).
+function sigmetInForce(s, now) {
+  var from = s.validFrom > 0 ? s.validFrom * 1000 : NaN, to = s.validTo > 0 ? s.validTo * 1000 : NaN;
+  if (isFinite(from) && now < from) return false;
+  if (isFinite(to) && now > to) return false;
+  return true;
+}
+function getJson(url) {
+  return fetch(url, { method: 'GET' }).then(function (res) {
     if (!res || !res.ok) throw new Error('feed ' + (res && res.status));
     return res.json();
-  }).then(function (feed) {
+  });
+}
+function notify(id, title, lines, t, now) {
+  var body = lines.slice(0, 3).join(' · ') + (lines.length > 3 ? ' · ' + t.more(lines.length - 3) : '');
+  CapacitorNotifications.schedule([{
+    id: id,
+    title: title,
+    body: body,
+    // Required on iOS, and must lie ahead: a zero delay throws there. Android takes it too.
+    scheduleAt: new Date(now + NOTIFY_DELAY_MS),
+  }]);
+}
+
+addEventListener('checkNotams', function (resolve, reject) {
+  var w = readWatch();
+  var hasRoute = !!w && Array.isArray(w.route) && w.route.length >= 2;
+  if (!w || !w.on || (!hasRoute && !w.home)) { resolve(); return; }
+  if (!Array.isArray(w.sigKnown)) w.sigKnown = [];
+  // The SIGMET feed is a bonus: down, it costs the NOTAM check nothing.
+  var sigs = hasRoute ? getJson(SIGMET_URL).catch(function () { return null; }) : Promise.resolve(null);
+  getJson(NOTAM_URL).then(function (feed) {
+    return sigs.then(function (sf) { return [feed, sf]; });
+  }).then(function (both) {
+    var feed = both[0], sf = both[1];
     var list = feed && Array.isArray(feed.notams) ? feed.notams : [];
     var now = Date.now();
+    var t = TEXT[w.lang] || TEXT.en;
+    var base = Math.floor(now / 1000) % 2147483000;
     var known = {};
     for (var i = 0; i < w.known.length; i++) known[w.known[i]] = true;
     var ends = {};
     for (var j = 0; j < w.ends.length; j++) ends[w.ends[j]] = true;
-    var fresh = [];
+    var fresh = [], home = [];
     for (var k = 0; k < list.length; k++) {
       var n = list[k];
       if (!n || !n.id || known[n.id] || !inForce(n, now)) continue;
-      if (ends[String(n.icao || '').toUpperCase()] || touchesRoute(n, w.route)) fresh.push(n);
+      var at = String(n.icao || '').toUpperCase();
+      if (hasRoute && (ends[at] || touchesRoute(n, w.route))) fresh.push(n);
+      else if (w.home && at === w.home) home.push(n);
     }
-    if (fresh.length) {
-      var t = TEXT[w.lang] || TEXT.en;
-      var shown = fresh.slice(0, 3).map(function (n) { return n.id + ' ' + (n.icao || ''); });
-      var body = shown.join(' · ') + (fresh.length > 3 ? ' · ' + t.more(fresh.length - 3) : '');
-      CapacitorNotifications.schedule([{
-        id: Math.floor(now / 1000) % 2147483647,
-        title: fresh.length === 1 ? t.one : t.many(fresh.length),
-        body: body,
-        // Required on iOS, and must lie ahead: a zero delay throws there. Android takes it too.
-        scheduleAt: new Date(now + NOTIFY_DELAY_MS),
-      }]);
-      for (var m = 0; m < fresh.length; m++) w.known.push(String(fresh[m].id));
-      if (w.known.length > KNOWN_MAX) w.known = w.known.slice(w.known.length - KNOWN_MAX);
-      saveWatch(w);
+    var label = function (n) { return n.id + ' ' + (n.icao || ''); };
+    var changed = false;
+    if (fresh.length) notify(base, fresh.length === 1 ? t.one : t.many(fresh.length), fresh.map(label), t, now);
+    if (home.length) notify(base + 1, home.length === 1 ? t.homeOne : t.homeMany(home.length), home.map(label), t, now);
+    var all = fresh.concat(home);
+    for (var m = 0; m < all.length; m++) { w.known.push(String(all[m].id)); changed = true; }
+    if (w.known.length > KNOWN_MAX) w.known = w.known.slice(w.known.length - KNOWN_MAX);
+    var sl = sf && Array.isArray(sf.sigmets) ? sf.sigmets : [];
+    var sk = {};
+    for (var q = 0; q < w.sigKnown.length; q++) sk[w.sigKnown[q]] = true;
+    var sfresh = [];
+    for (var r = 0; r < sl.length; r++) {
+      var s = sl[r];
+      if (!s || !Array.isArray(s.coords) || s.coords.length < 3 || !sigmetInForce(s, now)) continue;
+      var key = sigmetKey(s);
+      if (sk[key]) continue;
+      if (touchesRoute({ geom: { type: 'polygon', coords: s.coords } }, w.route)) { sfresh.push(s); sk[key] = true; }
     }
+    if (sfresh.length) {
+      notify(base + 2, sfresh.length === 1 ? t.sigOne : t.sigMany(sfresh.length), sfresh.map(function (s) {
+        return [s.qualifier, s.hazard].filter(Boolean).join(' ') || 'SIGMET';
+      }), t, now);
+      for (var u = 0; u < sfresh.length; u++) w.sigKnown.push(sigmetKey(sfresh[u]));
+      if (w.sigKnown.length > 200) w.sigKnown = w.sigKnown.slice(w.sigKnown.length - 200);
+      changed = true;
+    }
+    if (changed) saveWatch(w);
     resolve();
   }).catch(function (e) {
     // Offline or a bad feed: nothing sent, nothing forgotten; the next wake tries again.

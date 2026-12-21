@@ -125,6 +125,47 @@ test('a failed download sends nothing and keeps what it knew', async () => {
   expect(JSON.parse(w.kv.watch).known).toContain('X/26');
 });
 
+// #3225 completed: the home base (Pilot info) is watched too -- its NOTAMs (closures, hours
+// changes) are announced with or without a route -- and SIGMETs in force over the route.
+test('a NOTAM at the home base is announced, even with no route loaded', async () => {
+  const w = runnerWorld({ notams: [notam('H1/26', { icao: 'LLHZ' }), notam('X1/26', { icao: 'LLBG' })] });
+  await w.fire('setWatch', watch({ route: [], ends: [], home: 'llhz' }));
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+  expect(w.sent[0].title).toBe('New NOTAM at your home base');
+  expect(w.sent[0].body).toContain('H1/26');
+  expect(w.sent[0].body).not.toContain('X1/26');
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+});
+
+test('a SIGMET in force over the route is announced once; one elsewhere or expired is not', async () => {
+  const s = Math.floor(NOW / 1000);
+  const over = { hazard: 'TURB', qualifier: 'SEV', validFrom: s - 600, validTo: s + 3600, raw: 'LLLL SIGMET 2 SEV TURB',
+    coords: [[32.4, 35.0], [32.4, 35.4], [32.8, 35.4], [32.8, 35.0]] };
+  const away = { ...over, raw: 'LLLL SIGMET 3 FAR', coords: [[30.0, 34.5], [30.0, 34.9], [30.3, 34.9]] };
+  const gone = { ...over, raw: 'LLLL SIGMET 1 OLD', validTo: s - 60 };
+  const w = runnerWorld({ notams: [], sigmets: [over, away, gone] });
+  await w.fire('setWatch', watch());
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+  expect(w.sent[0].title).toBe('SIGMET on your route');
+  expect(w.sent[0].body).toContain('SEV TURB');
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+});
+
+test('NOTAMs and a SIGMET in the same wake go as one notification each kind, in Hebrew too', async () => {
+  const s = Math.floor(NOW / 1000);
+  const w = runnerWorld({ notams: [notam('H2/26', { icao: 'LLHZ' })],
+    sigmets: [{ hazard: 'TS', qualifier: 'EMBD', validFrom: s - 60, validTo: s + 3600, raw: 'LLLL SIGMET 4 EMBD TS',
+      coords: [[32.4, 35.0], [32.4, 35.4], [32.8, 35.4], [32.8, 35.0]] }] });
+  await w.fire('setWatch', watch({ lang: 'he', home: 'LLHZ' }));
+  await w.fire('checkNotams', {});
+  expect(w.sent.map(n => n.title)).toEqual(['NOTAM חדש במסלול שלך', 'SIGMET במסלול שלך']);
+  expect(new Set(w.sent.map(n => n.id)).size).toBe(2);
+});
+
 // --- the app's side --------------------------------------------------------------------------
 
 async function boot(page, opts = {}) {
@@ -216,6 +257,15 @@ test('app: before the NOTAM list has loaded, the runner stays quiet (it would an
   expect((await page.evaluate(() => window.__runner)).at(-1).details.on).toBe(true);
 });
 
+
+test('app: the home base goes to the runner, and alone is enough to watch', async ({ page }) => {
+  await boot(page, { native: true, on: true });
+  await page.evaluate(() => { window.notams = [{ id: 'K1/26', icao: 'LLLL' }]; localStorage.setItem('navaid.pilot.homeBase', 'LLHZ'); });
+  await page.evaluate(() => NavAid.notamAlerts.sync());
+  const last = (await page.evaluate(() => window.__runner)).at(-1);
+  expect(last.details.home).toBe('LLHZ');
+  expect(last.details.on).toBe(true);           // no route, but a home base
+});
 test('the store builds carry the runner too: embedded config, and the AGP 9 gradle patch', async () => {
   const b = await import(path.join(__dirname, '..', 'mobile/scripts/bundle-web.mjs'));
   for (const c of [b.remoteConfig(), b.embeddedConfig()]) {
