@@ -4579,7 +4579,7 @@ function drawVorCourseHere() {
   octx.save();
   octx.strokeStyle = col; octx.fillStyle = col;
   octx.lineWidth = w; octx.lineCap = 'round';
-  octx.setLineDash([8 * sc, 6 * sc]);
+  octx.setLineDash([tune('vorCourseDashPx') * sc, tune('vorCourseGapPx') * sc]);
   octx.beginPath(); octx.moveTo(tail.x, tail.y); octx.lineTo(tip.x - ux * ah, tip.y - uy * ah); octx.stroke();
   octx.setLineDash([]);
   octx.beginPath();
