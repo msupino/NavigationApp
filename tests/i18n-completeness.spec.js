@@ -27,6 +27,9 @@ const SAME_IN_BOTH = [
   // The density-altitude row names where its temperature came from. A METAR is called a
   // METAR in Hebrew too -- the observation type, not a word to translate.
   'daFromMetar',
+  // A VOR course as the instrument reads it: 087°M TO NAT -- the TO/FROM flag is in English on
+  // every OBS, so the Hebrew line carries the same two words (the dropdown explains them).
+  'vorCrsHereText',
   // Two numbers and a dash. Called with one argument by the sweep above it reads
   // "undefined – 1", which is an artefact of the probe, not English on screen.
   'airspaceLimits',

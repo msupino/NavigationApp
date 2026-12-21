@@ -1,0 +1,55 @@
+From 95e0916fba227dbafaf0e1b1cb5d37ea59862ce4 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 21 Dec 2026 12:59:22 +0000
+Subject: [PATCH] Right-click menu: VOR course from here (TO / FROM a station)
+
+---
+ Keyboard-and-Touch-he.md | 3 ++-
+ Keyboard-and-Touch.md    | 3 ++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/Keyboard-and-Touch-he.md b/Keyboard-and-Touch-he.md
+index 0675ee0..ae5c2bc 100644
+--- a/Keyboard-and-Touch-he.md
++++ b/Keyboard-and-Touch-he.md
+@@ -30,7 +30,7 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ 
+ | מתחת לסמן | תפריט |
+ | --- | --- |
+-| מפה ריקה | הוסף למסלול (*התחל מסלול כאן* כשאין מסלול) · ישר לשם · הוסף הערה כאן · מה יש כאן · מרחק מהמטוס |
++| מפה ריקה | הוסף למסלול (*התחל מסלול כאן* כשאין מסלול) · ישר לשם · הוסף הערה כאן · מה יש כאן · כיוון VOR מכאן · מרחק מהמטוס |
+ | נקודת ציון במסלול | הוסף נקודה אחרי · שנה שם · ואז כפתורי החלונית של הנקודה: איפוס שם, הוספה / מחיקה של שינוי תדר, נקודה חמה, נקודת חזרה, ישר לשם, התחלת השעון, איפוס השעון, מחיקה |
+ | קטע | הוסף נקודה כאן (במקום הלחיצה) · ואז כפתורי הקטע |
+ | עפיפון הקטע (תיבת כיוון / זמן) | התפריט של הקטע, כמו על קו הקטע |
+@@ -39,6 +39,7 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ 
+ - לחיצה ימנית על פריט **בוחרת אותו**, כמו לחיצה רגילה, כך ש[החלונית](Inspector-he) שלו נפתחת ליד התפריט. התפריט מציג את כפתורי החלונית עצמם, עם אותם סמלים, אותו מראה לחוץ (אדום עם מסגרת לבנה) ואותה עמעום — כך שהשניים תמיד מסכימים.
+ - **מעומעם, לא מוסתר:** פריט מעומעם אומר למה כשלוחצים עליו — המסלול נעול, לנקודה האחרונה אין קטע אחריה, אין מיקום עבור *ישר לשם* או המרחק.
++- **כיוון VOR מכאן:** שתי רשימות מתחת לפריט: התחנה (אלה שבטווח, הקרובה ראשונה, עם המרחק; VOR 1 ראשונה כשהיא בטווח) ו-**TO** או **FROM**. לחיצה על הפריט פותחת את *מה יש כאן* לנקודה עם הכיוון — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת.
+ - **מקלדת:** ↑ / ↓, Home / End, Enter. **Esc**, לחיצה במקום אחר, הזזה או התקרבות סוגרים אותו.
+ - עכבר בלבד. במסך מגע לחיצה ארוכה פותחת את *מה יש כאן* ([פריסת טלפון](Phone-Layout-he)).
+ 
+diff --git a/Keyboard-and-Touch.md b/Keyboard-and-Touch.md
+index d9944b8..e47c92e 100644
+--- a/Keyboard-and-Touch.md
++++ b/Keyboard-and-Touch.md
+@@ -27,7 +27,7 @@ On a computer with a mouse, a right-click on the map opens a small menu at the p
+ 
+ | Under the pointer | Menu |
+ | --- | --- |
+-| Open map | Add to route (*Start route here* on an empty route) · Direct to · Add note here · Point details · Distance from the aircraft |
++| Open map | Add to route (*Start route here* on an empty route) · Direct to · Add note here · Point details · VOR course from here · Distance from the aircraft |
+ | Route waypoint | Insert waypoint after · Rename · then the waypoint panel's own buttons: reset name, add / delete frequency change, hotspot, turning point, Direct to, start the clock, reset the clock, Delete |
+ | Leg | Insert waypoint here (where you clicked) · then the leg's own buttons |
+ | Leg kite (heading / time box) | The leg's menu, as on the leg line |
+@@ -36,6 +36,7 @@ On a computer with a mouse, a right-click on the map opens a small menu at the p
+ 
+ - Right-clicking an item **selects it**, as a click does, so its [inspector](Inspector) opens beside the menu. The menu carries that panel's own buttons with the same icons, the same pressed look (red with a white ring) and the same dimming, so the two always agree.
+ - **Dimmed, never hidden:** a dimmed item says why when pressed — the route is locked, the last point has no leg after it, no position for *Direct to* or the distance.
++- **VOR course from here:** two dropdowns under the item: the station (those in reach, nearest first, with their distance; VOR 1 first choice when it is in reach) and **TO** or **FROM**. Press the item and *Point details* opens for the spot with the course — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot. Change the station or TO / FROM in the panel; the arrow goes when the panel closes.
+ - **Keyboard:** ↑ / ↓, Home / End, Enter. **Esc**, a click elsewhere, a pan or a zoom closes it.
+ - Mouse only. On a touch screen a long press opens *Point details* ([Phone Layout](Phone-Layout#press-and-hold-the-chart)).
+ 
+-- 
+2.43.0
+

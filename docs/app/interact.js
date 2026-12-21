@@ -157,7 +157,10 @@ function normalizeInspectorSelection(sel) {
   // below, which would throw it away for having no index.
   if (sel.type === 'coord') {
     return (Number.isFinite(sel.lat) && Number.isFinite(sel.lng))
-      ? Object.assign({ type: 'coord', lat: sel.lat, lng: sel.lng }, sel.held ? { held: true } : {}) : null;
+      ? Object.assign({ type: 'coord', lat: sel.lat, lng: sel.lng }, sel.held ? { held: true } : {},
+        // A VOR course opened from the right-click menu (its station and TO / FROM).
+        sel.vorCrs && typeof sel.vorCrs.vor === 'string'
+          ? { vorCrs: { vor: sel.vorCrs.vor, dir: sel.vorCrs.dir === 'from' ? 'from' : 'to' } } : {}) : null;
   }
   const index = Number(sel.index);
   if (!Number.isInteger(index) || index < 0) return null;
@@ -1791,6 +1794,75 @@ function appendVorRadialRow(body, lat, lng) {
   body.appendChild(row);
   body.appendChild(info);
   if (ownWp) appendVorFixSwitch(body, ownWp);
+}
+
+// The two dropdowns of a VOR course from a spot (right-click menu, and its Point details row):
+// the stations with a radial in reach, nearest first, then TO or FROM. `cls` prefixes their
+// classes (ctx- in the menu, insp- in the panel).
+function vorCourseHereSelects(lat, lng, chosen, cls) {
+  const vor = document.createElement('select');
+  vor.className = cls + 'vor-crs-vor';
+  vor.setAttribute('aria-label', S.vorCrsHereVor || 'VOR');
+  for (const { v, dme } of (typeof vorsNearPoint === 'function' ? vorsNearPoint(lat, lng) : [])) {
+    const o = document.createElement('option');
+    o.value = v.ident;
+    o.textContent = v.ident + ' \u00b7 ' + dme + ' NM';
+    vor.appendChild(o);
+  }
+  if (chosen.vor && [...vor.options].some(o => o.value === chosen.vor)) vor.value = chosen.vor;
+  const dir = document.createElement('select');
+  dir.className = cls + 'vor-crs-dir';
+  dir.setAttribute('aria-label', S.vorCrsHereDir || 'TO / FROM');
+  for (const [k, t] of [['to', S.vorCrsTo || 'TO'], ['from', S.vorCrsFrom || 'FROM']]) {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = t;
+    dir.appendChild(o);
+  }
+  dir.value = chosen.dir === 'from' ? 'from' : 'to';
+  return { vor, dir };
+}
+// The station a new course starts from: VOR 1 when it is in reach of the spot, else the nearest.
+function vorCourseHereDefault(lat, lng) {
+  const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(lat, lng) : [];
+  const v1 = typeof vorRef === 'string' ? vorRef : '';
+  const pick = near.find(x => x.v.ident === v1) || near[0];
+  return pick ? pick.v.ident : '';
+}
+window.vorCourseHereSelects = vorCourseHereSelects;
+window.vorCourseHereDefault = vorCourseHereDefault;
+
+// Point details of a spot opened for a VOR course: the course, with the two dropdowns to change
+// it. The arrow on the map (draw.js drawVorCourseHere) is drawn from the same selection.
+function appendVorCourseHereRow(body, sel) {
+  const row = document.createElement('div');
+  row.className = 'row vor-crs-here-row';
+  const label = document.createElement('label');
+  label.textContent = S.vorCrsHereLabel || 'VOR course';
+  const controls = document.createElement('div');
+  controls.className = 'vor-radial-controls';
+  const { vor, dir } = vorCourseHereSelects(sel.lat, sel.lng, sel.vorCrs, 'insp-');
+  // The course on its own line under the dropdowns: "087°M TO NAT · 23.4 NM" did not fit beside
+  // them in the panel's width.
+  const val = document.createElement('div');
+  val.className = 'vor-crs-here-val';
+  val.dir = 'ltr';
+  const render = () => {
+    const c = typeof vorCourseHere === 'function' ? vorCourseHere(sel.vorCrs.vor, sel.vorCrs.dir, sel.lat, sel.lng) : null;
+    val.textContent = c ? c.label : '—';
+  };
+  const change = () => {
+    // The live selection: showInspector may have swapped in a normalised copy since.
+    const cur = state.selected && state.selected.type === 'coord' ? state.selected : sel;
+    cur.vorCrs = sel.vorCrs = { vor: vor.value, dir: dir.value };
+    render();
+    if (typeof draw === 'function') draw();
+  };
+  vor.onchange = change; dir.onchange = change;
+  controls.append(vor, dir);
+  row.append(label, controls);
+  render();
+  body.appendChild(row);
+  body.appendChild(val);
 }
 
 // A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed, never
@@ -5184,6 +5256,7 @@ function showInspector() {
     appendPlaceRows(body, pt);
     appendSatelliteSnippet(body, pt, title.value);
     appendVorRadialRow(body, pt.lat, pt.lng); appendVorRadialRow2(body, pt.lat, pt.lng); appendSurfaceWxRow(body, pt.lat, pt.lng);
+    if (state.selected.vorCrs) appendVorCourseHereRow(body, state.selected);
     appendDirectToButton(body, pt);
     appendAddToRouteButton(body, pt);
     // Instructor station (simcontrol.js): move the simulator's aircraft to this spot. Only while
