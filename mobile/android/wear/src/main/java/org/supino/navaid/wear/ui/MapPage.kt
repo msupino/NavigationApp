@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import org.supino.navaid.wear.ChartLayer
@@ -194,18 +196,22 @@ internal fun MapPage(
             val rangeDesc = stringResource(R.string.range_desc, rangeText)
             AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = fadeIn(), exit = fadeOut()) {
                 Box(
-                    Modifier.padding(end = 2.dp).size(width = 60.dp, height = 48.dp)
+                    // At least 60 dp to tap, wider when the words need it: a fixed 60 dp wrapped
+                    // "1.5 NM" onto two lines while zooming at the watch's font size (reported:
+                    // "keep it always one").
+                    Modifier.padding(end = 2.dp).widthIn(min = 60.dp).height(48.dp)
                         .clickable { poke(); onRange() }.semantics { contentDescription = rangeDesc },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(rangeText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, softWrap = false,
                         modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(12.dp))
                             .padding(horizontal = 7.dp, vertical = 5.dp))
                 }
             }
         }
         if (rangeNm != null && (onRange == null || !shown)) {
-            Text(rangeText, color = Color.White, fontSize = 11.sp,
+            Text(rangeText, color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate())
         }
         // The chart: which layer the watch draws (LayerPicker).

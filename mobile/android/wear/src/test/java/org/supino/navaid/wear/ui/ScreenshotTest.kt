@@ -108,6 +108,12 @@ class ScreenshotTest {
     @Test fun mapRangeTen() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     // "5.0 NM" wrapped the round range button onto two lines (reported): a whole range reads "5 NM".
     @Test fun mapRangeFive() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 5.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    // A crown zoom between the steps ("1.5 NM"), at the largest font: still one line (reported:
+    // "when zooming the NM sometimes shows 2 lines").
+    @Test fun mapRangeCrownLargeFont() {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
+        paparazzi.snapshot { Face { MapPage(liveView(), route, chart, rangeNm = 1.5, onLayers = {}, onToggleOrientation = {}, onRange = {}) } }
+    }
     @Test fun mapRangeAutoHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapControlsFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
     @Test fun mapControlsFadedZoomed() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }

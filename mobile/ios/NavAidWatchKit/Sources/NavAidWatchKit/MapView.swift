@@ -173,7 +173,9 @@ public struct MapView: View {
             Spacer()
             if let onRange, shown {
                 Button(action: { onTouch(); onRange() }) {
+                    // Always one line ("5.0 NM" / "1.5 NM" wrapped on the Pixel Watch while zooming).
                     Text(rangeText).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                        .lineLimit(1).fixedSize()
                         .padding(.horizontal, 7).padding(.vertical, 5)
                         .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 12))
                         .frame(minWidth: 44, minHeight: 44)
