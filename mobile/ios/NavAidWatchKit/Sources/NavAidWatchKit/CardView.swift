@@ -36,16 +36,21 @@ public struct CardView: View {
             Color.black.ignoresSafeArea()
             switch view {
             case .waiting: message(l.waiting, WatchColors.dim)
-            case .gone: message(l.noData, WatchColors.warn)
-            case .noFix: message(l.noFix, WatchColors.warn)
+            case .gone: message(l.noData, WatchColors.warn, hint: l.locationHint)
+            case .noFix: message(l.noFix, WatchColors.warn, hint: l.locationHint)
             case let .live(nav, age, now): live(nav, age: age, now: now)
             }
         }
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
     }
 
-    private func message(_ s: String, _ c: Color) -> some View {
-        Text(s).font(.system(size: 16)).foregroundColor(c).multilineTextAlignment(.center).padding(12)
+    // hint: what to do about it -- the pages fill once the phone sends a position.
+    private func message(_ s: String, _ c: Color, hint: String? = nil) -> some View {
+        VStack(spacing: 6) {
+            Text(s).font(.system(size: 16)).foregroundColor(c)
+            if let hint { Text(hint).font(.system(size: 13)).foregroundColor(WatchColors.dim) }
+        }
+        .multilineTextAlignment(.center).padding(12)
     }
 
     @ViewBuilder

@@ -73,22 +73,24 @@ internal fun NavAidTheme(content: @Composable () -> Unit) {
     }
 }
 
-// Five pages, swiped sideways: the next-waypoint card, the map, the course needle, the radio /
-// weather / flight times, and the nearest fields (Divert). A new alert from the phone shows over
-// all of them for a few seconds (the buzz is NavListenerService's).
+// Five pages, swiped sideways: the map first (the pilot's pick), then the next-waypoint card, the
+// course needle, the radio / weather / flight times, and the nearest fields (Divert). A new alert
+// from the phone shows over all of them for a few seconds (the buzz is NavListenerService's).
 internal const val PAGES = 5
-internal const val PAGE_MAP = 1
+internal const val PAGE_MAP = 0
+internal const val PAGE_CARD = 1
+internal const val PAGE_CDI = 2
 internal const val PAGE_INFO = 3
 internal const val PAGE_NEAREST = 4
 
 // The page the app opens on: the card while the phone sends a picture, else the map (the watch's
 // own GPS and the last route) -- not a card that only says "No data from phone".
-internal fun startPage(v: View) = if (v is View.Live) 0 else PAGE_MAP
+internal fun startPage(v: View) = if (v is View.Live) PAGE_CARD else PAGE_MAP
 
 // Opened on the map for want of phone data (auto = that page): once the phone's picture comes, the
 // card -- unless the pilot has moved to another page since. Null: stay.
 internal fun followPhone(auto: Int?, current: Int, live: Boolean): Int? =
-    if (live && auto == PAGE_MAP && current == PAGE_MAP) 0 else null
+    if (live && auto == PAGE_MAP && current == PAGE_MAP) PAGE_CARD else null
 @Composable
 fun NavAidWearApp(
     state: StateFlow<Snapshot>,
@@ -108,8 +110,8 @@ fun NavAidWearApp(
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(1000); value = System.currentTimeMillis() }
     }
-    val view = viewOf(snap, now)
-    val phoneLive = view is View.Live
+    val phoneView = viewOf(snap, now)
+    val phoneLive = phoneView is View.Live
 
     // The watch's own GPS, only while the phone sends no position: asked for once, then started.
     fun granted() = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -137,14 +139,33 @@ fun NavAidWearApp(
     // A watch fix older than 10 s is not a position.
     val own = ownFix?.takeIf { !phoneLive && now - it.at < 10_000 }
 
+    // The watch navigating on its own GPS while the phone sends no position (WatchNav): the card,
+    // the needle and the pages from the route the phone sent -- the figures the phone would send.
+    // Worked out once per watch fix; this flight is kept on the watch across restarts.
+    val tracker = androidx.compose.runtime.remember {
+        org.supino.navaid.wear.WatchNav.Tracker().also { it.restoreFlight(prefs.getString("flight", null)) }
+    }
+    val localNav = androidx.compose.runtime.remember(own, snap.route) {
+        val r = snap.route; val rn = r?.nav
+        if (own == null || r == null || rn == null || r.points.size < 2) null
+        else org.supino.navaid.wear.WatchNav.step(r, rn, own, own.at, tracker)
+            .also { prefs.edit().putString("flight", tracker.flightJson()).apply() }
+    }
+    // Its alerts buzz as the phone's do (once per id).
+    androidx.compose.runtime.LaunchedEffect(localNav?.alert?.id) {
+        if (!phoneLive && localNav?.alert != null) org.supino.navaid.wear.Alerts.maybeBuzz(ctx, localNav)
+    }
+    val view = if (!phoneLive && localNav != null) View.Live(localNav, null, now) else phoneView
+    val live = view is View.Live
+
     val manualRangeHolder = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
     NavAidTheme {
         val first = androidx.compose.runtime.remember { startPage(view) }
         val pager = rememberPagerState(initialPage = first, pageCount = { PAGES })
         var auto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(first) }
         androidx.compose.runtime.LaunchedEffect(pager.currentPage) { if (pager.currentPage != auto) auto = null }
-        androidx.compose.runtime.LaunchedEffect(phoneLive) {
-            followPhone(auto, pager.currentPage, phoneLive)?.let { auto = null; pager.animateScrollToPage(it) }
+        androidx.compose.runtime.LaunchedEffect(live) {
+            followPhone(auto, pager.currentPage, live)?.let { auto = null; pager.animateScrollToPage(it) }
         }
         val infoScroll = androidx.compose.foundation.rememberScrollState()
         val nearestScroll = androidx.compose.foundation.rememberScrollState()
@@ -190,8 +211,8 @@ fun NavAidWearApp(
             // map's bottom label (or the page dots) goes back.
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = pager.currentPage != PAGE_MAP) { page ->
                 when (page) {
-                    0 -> NavCard(view, magnetic) { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() }
-                    2 -> CdiPage(view)
+                    PAGE_CARD -> NavCard(view, magnetic) { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() }
+                    PAGE_CDI -> CdiPage(view)
                     PAGE_INFO -> InfoPage(view, infoScroll)
                     PAGE_NEAREST -> NearestPage(view, nearestScroll) { divertTo = it }
                     else -> Box(Modifier.fillMaxSize()) {
@@ -203,8 +224,8 @@ fun NavAidWearApp(
                             magnetic = magnetic,
                             onToggleMagnetic = { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() },
                             onPan = { pan = it }, onRecenter = { pan = null },
-                            onCard = { scope.launch { pager.animateScrollToPage(0) } },
-                            onNext = { scope.launch { pager.animateScrollToPage(PAGE_MAP + 1) } },
+                            onCard = { scope.launch { pager.animateScrollToPage(PAGE_CARD) } },
+                            onNext = { scope.launch { pager.animateScrollToPage(PAGE_CARD) } },
                             layer = layer,
                             onLayers = { picking = true },
                             onRange = { manualRange = org.supino.navaid.wear.MapProjection.nextRange(manualRange) },
@@ -245,7 +266,7 @@ fun NavAidWearApp(
                     scope.launch {
                         val ok = org.supino.navaid.wear.PhoneCommands.send(ctx, org.supino.navaid.wear.PhoneCommands.directJson(f.icao))
                         note = (if (ok) sent else failed) to System.currentTimeMillis()
-                        if (ok) pager.animateScrollToPage(0)
+                        if (ok) pager.animateScrollToPage(PAGE_CARD)
                     }
                 }, onCancel = { divertTo = null })
             }

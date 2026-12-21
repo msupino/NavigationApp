@@ -806,3 +806,22 @@ test('a followed aircraft stays above a bottom sheet taller than half the map', 
   await page.locator('#insp-traffic-follow').click();
   expect(await seen(page, 32.10, 34.90)).toEqual({ onMap: true, underPanel: false });
 });
+
+// Asked (with an aircraft whose callsign "TEST" said nothing of what it was): the popup shows the
+// registration too, when the feed has one (readsb "r") and it is not the name already shown.
+test('the traffic inspector shows the registration when it differs from the name', async ({ page }) => {
+  await boot(page, { body: { ac: [
+    { hex: '73870c', flight: 'TEST    ', r: '4X-DRN', lat: 32.10, lon: 34.90, alt_baro: 7800, track: 264, gs: 85, t: 'DRON', squawk: '0611' },
+    { hex: '738a12', flight: '4XCGM', r: '4X-CGM', lat: 32.02, lon: 34.95, alt_baro: 2000, track: 120, gs: 100, t: 'C172' },
+    { hex: '738a13', flight: 'ELY1', lat: 32.05, lon: 34.92, alt_baro: 3000, track: 0, gs: 200, t: 'B738' },
+  ] } });
+  await fly(page);
+  const regRow = async (hex) => page.evaluate((h) => {
+    state.selected = { type: 'traffic', hex: h }; showInspector();
+    const row = [...document.querySelectorAll('#inspector .row')].find(r => r.querySelector('label').textContent === (S.trafficReg || 'Registration'));
+    return row ? row.querySelector('.val').textContent : null;
+  }, hex);
+  expect(await regRow('73870c')).toBe('4X-DRN');
+  expect(await regRow('738a12')).toBeNull();     // the callsign is the registration (no hyphen)
+  expect(await regRow('738a13')).toBeNull();     // the feed has none
+});

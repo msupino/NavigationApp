@@ -110,9 +110,12 @@
     }
     return out;
   }
+  // Plus what the watch needs to navigate on its own GPS (watch-extras.js routeExtras).
   function routeMessage(wps) {
-    return { v: 1, layer: chartShown(), style: routeStyle(),
-      pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) };
+    const X = window.NavAid && NavAid.watchExtras;
+    return Object.assign({ v: 1, layer: chartShown(), style: routeStyle(),
+      pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) },
+    X && typeof X.routeExtras === 'function' ? X.routeExtras(wps) : {});
   }
 
   function navMessage(wps, now) {
@@ -195,7 +198,8 @@
     try {
       const wps = (typeof state !== 'undefined' && state.waypoints) || [];
       const route = routeMessage(wps);
-      const rKey = route.layer + JSON.stringify(route.style) + JSON.stringify(route.pts);
+      // All of it: a new METAR, a leg's altitude or frequency also go to the watch.
+      const rKey = JSON.stringify(route);
       if (rKey === lastRouteKey) return;
       if (!(await watchConnected(P, Date.now()))) return;
       if (rKey === lastRouteKey) return;            // sent while the check was out
@@ -259,5 +263,5 @@
   }
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.wear = { publish, routeChanged, _navMessage: navMessage, _live: live };
+  window.NavAid.wear = { publish, routeChanged, _navMessage: navMessage, _routeMessage: routeMessage, _live: live };
 })();
