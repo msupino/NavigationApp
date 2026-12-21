@@ -99,7 +99,9 @@ public struct InfoView: View {
 
     public var body: some View {
         LiveOnly(view: view, l: l) { nav, now in
-            let content = VStack(spacing: 2) { lines(nav, now: now) }.frame(maxWidth: .infinity).padding(.horizontal, 8).padding(.vertical, 6)
+            let content = VStack(spacing: 2) { lines(nav, now: now) }
+                // One line each, shrunk a little to fit rather than cut; the two long lines wrap instead.
+                .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.horizontal, 8).padding(.vertical, 6)
             if scrolls { ScrollView { content } } else { content.frame(maxHeight: .infinity, alignment: .top).clipped() }
         }
     }
@@ -115,6 +117,7 @@ public struct InfoView: View {
             let parts = [d.twr.isEmpty ? nil : l.twr + " " + Fmt.ltr(d.twr), d.atis.isEmpty ? nil : l.atis + " " + Fmt.ltr(d.atis)].compactMap { $0 }
             Text(l.dest + " " + (nav.dest.map { Fmt.name($0.name) + " " } ?? "") + parts.joined(separator: " · "))
                 .font(.system(size: 12)).foregroundColor(WatchColors.dim).multilineTextAlignment(.center)
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         Spacer().frame(height: 4)
         if let w = x.wx {
@@ -124,6 +127,7 @@ public struct InfoView: View {
                          w.ceilFt.map { "CIG \($0)" }].compactMap { $0 }.joined(separator: " · ")
             Text(l.wx).font(.system(size: 12)).foregroundColor(WatchColors.dim)
             Text(Fmt.ltr(line1)).font(.system(size: 14)).foregroundColor(col).multilineTextAlignment(.center)
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             if let r = w.rwy {
                 Text(l.rwy + " " + Fmt.ltr(r) + " · " + l.xw + " " +
                      Fmt.ltr(String(w.xwKt ?? 0) + " " + l.kt + (w.xwSide.isEmpty ? "" : " " + w.xwSide)))
