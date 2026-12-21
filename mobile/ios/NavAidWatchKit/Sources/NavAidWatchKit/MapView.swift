@@ -173,7 +173,9 @@ public struct MapView: View {
             Spacer()
             if let onRange, shown {
                 Button(action: { onTouch(); onRange() }) {
+                    // Always one line ("5.0 NM" / "1.5 NM" wrapped on the Pixel Watch while zooming).
                     Text(rangeText).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                        .lineLimit(1).fixedSize()
                         .padding(.horizontal, 7).padding(.vertical, 5)
                         .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 12))
                         .frame(minWidth: 44, minHeight: 44)
@@ -187,9 +189,9 @@ public struct MapView: View {
         .padding(.horizontal, 2)
         .animation(.easeInOut(duration: 0.25), value: shown)
         // On to the next page (the card), at the bottom corner (the left in Hebrew: the layout
-        // mirrors, and so does the chevron). The map is the first page; never faded: a drag on the
-        // map pans it, so this and the dots are the way off it.
-        if let onNext {
+        // mirrors, and so does the chevron). It fades with the other buttons, as on the Pixel
+        // Watch; a tap on the map brings them back, and the next-waypoint pill opens the card.
+        if let onNext, shown {
             VStack {
                 Spacer()
                 HStack {

@@ -196,7 +196,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.track }}
+          tracks: ${{ inputs.track }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}
 
       - name: Upload to Google Play (changes not sent for review)
@@ -206,7 +206,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.track }}
+          tracks: ${{ inputs.track }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}
           changesNotSentForReview: true
 
@@ -232,7 +232,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
-          track: ${{ inputs.wear }}
+          tracks: ${{ inputs.wear }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
 
       - name: Upload the watch app to Google Play (changes not sent for review)
@@ -242,7 +242,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
-          track: ${{ inputs.wear }}
+          tracks: ${{ inputs.wear }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
           changesNotSentForReview: true
 
