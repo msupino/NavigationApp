@@ -592,6 +592,8 @@
 					SwiftUI,
 					"-weak_framework",
 					SwiftUICore,
+					"-weak_framework",
+					WidgetKit,
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = org.supino.navaid;
@@ -624,6 +626,8 @@
 					SwiftUI,
 					"-weak_framework",
 					SwiftUICore,
+					"-weak_framework",
+					WidgetKit,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.supino.navaid;
 				PRODUCT_NAME = "$(TARGET_NAME)";

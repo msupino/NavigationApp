@@ -143,4 +143,6 @@ test('the native widgets are wired: plugin name, widget, App Group, receiver', a
   expect((pbx.match(/HomeWidgetModel\.swift in Sources \*\/,/g) || []).length).toBe(2);
   expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/g) || []).length).toBe(2);
   expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = NavAidWidgets\/NavAidWidgets\.entitlements;/g) || []).length).toBe(2);
+  // The app runs on iOS 15; WidgetKit (the plugin's reload) is linked weak, in Debug and Release.
+  expect((pbx.match(/"-weak_framework",\s*WidgetKit,/g) || []).length).toBe(2);
 });
