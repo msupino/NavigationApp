@@ -132,4 +132,43 @@ class ScreenshotTest {
     @Test fun mapHebrewNames() = shoot(false) { MapPage(liveView(heNames), route) }
     @Test fun cardHebrewNames() = shoot(false) { NavCard(liveView(heNames)) }
     @Test fun mapHe() = shoot(true) { MapPage(liveView(live), route) }
+
+    // The extra pages (docs/app/watch-extras.js).
+    private val extras = live.copy(
+        alt = 2700,
+        cdi = NavState.Cdi(53, 58, 0.42),
+        freq = NavState.Freq("122.20", "120.50", "BAZRA"),
+        destFreq = NavState.DestFreq("118.40", "132.50"),
+        wx = NavState.Wx(275, 12, 22, 8.0, 1200, "26", 6, "L", true, 35),
+        nearest = listOf(
+            NavState.Field("LLHZ", "Herzliya", 245, 3.2, 118),
+            NavState.Field("LLBG", "Ben Gurion", 160, 14.8, 544),
+            NavState.Field("LLMG", "Megiddo", 30, 27.5, 1010),
+        ),
+        flight = NavState.Flight(now - 42 * 60_000L, null),
+        log = listOf(NavState.LogEntry(now - 86_400_000L, now - 82_000_000L, "LLHZ", "LLMG")),
+        fuel = NavState.Fuel(30, now + 18 * 60_000L),
+        airspace = NavState.Airspace("LLP172", "prohibited", 95, true),
+    )
+    @Test fun cdi() = shoot(false) { CdiPage(liveView(extras)) }
+    @Test fun cdiHe() = shoot(true) { CdiPage(liveView(extras)) }
+    @Test fun cdiFullScale() = shoot(false) { CdiPage(liveView(extras.copy(cdi = NavState.Cdi(53, 58, -3.0), airspace = null))) }
+    @Test fun info() = shoot(false) { InfoPage(liveView(extras)) }
+    @Test fun infoHe() = shoot(true) { InfoPage(liveView(extras)) }
+    @Test fun nearest() = shoot(false) { NearestPage(liveView(extras)) }
+    @Test fun nearestHe() = shoot(true) { NearestPage(liveView(extras)) }
+    @Test fun divertConfirm() = shoot(false) { DivertConfirm(extras.nearest[0], {}, {}) }
+    @Test fun divertConfirmHe() = shoot(true) { DivertConfirm(extras.nearest[0], {}, {}) }
+    @Test fun alertBanner() = shoot(false) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            NavCard(liveView(extras))
+            AlertBanner(NavState.Alert(4, now, "airspace", "LLP172", sec = 95), Modifier.align(androidx.compose.ui.Alignment.TopCenter))
+        }
+    }
+    @Test fun alertBannerHe() = shoot(true) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            NavCard(liveView(extras))
+            AlertBanner(NavState.Alert(5, now, "wpSoon", "BAZRA", sec = 55), Modifier.align(androidx.compose.ui.Alignment.TopCenter))
+        }
+    }
 }

@@ -9,6 +9,7 @@
 //   nav   -- position, track, GS, altitude (and the planned one), the next waypoint (name, n of m,
 //            bearing, distance, ETE, ETA), the destination, when the current leg began, or "off
 //            route" when the app cannot tell which leg the aircraft is on.
+//            Plus the watch's extra pages and alerts (watch-extras.js extend).
 //   route -- the route's points and the chart layer shown, only when they change (the watch map).
 //            Sent whether or not Location is on (reported: with the phone's Location off the
 //            watch map had no route): at start-up, the moment the route is created, changed or
@@ -134,7 +135,7 @@
     // pointing at one that may be behind.
     if (wps.length >= 2 && typeof gpsRouteUnknown !== 'undefined' && gpsRouteUnknown) {
       msg.offRoute = true;
-      return msg;
+      return extras(msg, wps, -1, now);
     }
     const i = (typeof gpsAlertLegIndex !== 'undefined' && Number.isInteger(gpsAlertLegIndex)) ? gpsAlertLegIndex : 0;
     if (i !== legIdx) { legIdx = i; legStartAt = now; }
@@ -158,7 +159,13 @@
           etaUtc: dEte == null ? null : msg.t + dEte * 1000 };
       }
     }
-    return msg;
+    return extras(msg, wps, i, now);
+  }
+  // The watch's extra pages and alerts (watch-extras.js): course needle, frequencies, weather,
+  // nearest fields, flight times, fuel, airspace ahead.
+  function extras(msg, wps, i, now) {
+    const X = window.NavAid && NavAid.watchExtras;
+    return X ? X.extend(msg, wps, i, now) : msg;
   }
 
   // What the watch would show differently: the figures, not the fix time (ETA to the minute).
@@ -206,6 +213,19 @@
   // next one (syncRoute returns at once when the route was already sent).
   window.addEventListener('load', () => {
     routeChanged();
+    // Commands from the watch (its Nearest page's "go direct"): the native plugin hands them on.
+    const P = plugin();
+    if (P && typeof P.addListener === 'function') {
+      try {
+        P.addListener('command', (e) => {
+          if (!on()) return;
+          let cmd = null;
+          try { cmd = JSON.parse((e && e.json) || 'null'); } catch (err) { cmd = null; }
+          const X = window.NavAid && NavAid.watchExtras;
+          if (X && X.handle(cmd)) publish(true);
+        });
+      } catch (err) { /* an APK without the listener: no commands */ }
+    }
     if (plugin()) setInterval(routeChanged, NODES_EVERY_MS);
     try { if (typeof map !== 'undefined' && map) map.on('layeradd layerremove', routeChanged); } catch (e) { /* no map */ }
   });

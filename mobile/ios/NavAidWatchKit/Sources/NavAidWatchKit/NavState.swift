@@ -38,15 +38,18 @@ public struct NavState: Equatable {
     public var legStartAt: Int64?   // when this leg began (the leg timer)
     public var offRoute: Bool       // the phone cannot tell which leg the aircraft is on
     public var magVar: Double?      // the phone's magnetic variation (M = T + magVar; -5 = 5°E)
+    // The extra pages and alerts (docs/app/watch-extras.js); nil / empty when the phone did not
+    // send them (an older phone app, or nothing to say). The Pixel Watch app's NavState.kt.
+    public var extras: Extras
 
     public init(fix: Bool, t: Int64, lat: Double? = nil, lng: Double? = nil, trkTrue: Int? = nil,
                 trkMag: Int? = nil, gs: Int? = nil, alt: Int? = nil, next: Target? = nil,
                 dest: Target? = nil, count: Int? = nil, altPlan: Int? = nil, legStartAt: Int64? = nil,
-                offRoute: Bool = false, magVar: Double? = nil) {
+                offRoute: Bool = false, magVar: Double? = nil, extras: Extras = Extras()) {
         self.fix = fix; self.t = t; self.lat = lat; self.lng = lng; self.trkTrue = trkTrue
         self.trkMag = trkMag; self.gs = gs; self.alt = alt; self.next = next; self.dest = dest
         self.count = count; self.altPlan = altPlan; self.legStartAt = legStartAt; self.offRoute = offRoute
-        self.magVar = magVar
+        self.magVar = magVar; self.extras = extras
     }
 
     public static let version = 1
@@ -84,7 +87,8 @@ public struct NavState: Equatable {
             count: int(o["count"]), altPlan: int(o["altPlan"]),
             legStartAt: long(o["legStartAt"]),
             offRoute: (o["offRoute"] as? Bool) ?? false,
-            magVar: dbl(o["magVar"])
+            magVar: dbl(o["magVar"]),
+            extras: Extras.parse(o)
         )
     }
 

@@ -22,7 +22,37 @@ data class NavState(
     val legStartAt: Long? = null,   // when this leg began (the leg timer)
     val offRoute: Boolean = false,  // the phone cannot tell which leg the aircraft is on
     val magVar: Double? = null,     // the phone's magnetic variation (M = T + magVar; -5 = 5°E)
+    // The extra pages and alerts (docs/app/watch-extras.js). Each is null when the phone did not
+    // send it -- an older phone app, or nothing to say.
+    val cdi: Cdi? = null,
+    val freq: Freq? = null,
+    val destFreq: DestFreq? = null,
+    val wx: Wx? = null,
+    val nearest: List<Field> = emptyList(),
+    val flight: Flight? = null,
+    val log: List<LogEntry> = emptyList(),
+    val fuel: Fuel? = null,
+    val airspace: Airspace? = null,
+    val alert: Alert? = null,
 ) {
+    // The course needle: the leg's desired track, and the cross-track distance (+ = right of it).
+    data class Cdi(val crsMag: Int?, val crsTrue: Int?, val xteNm: Double)
+    // This leg's frequency, and the next change ahead with the waypoint it comes at.
+    data class Freq(val now: String, val next: String, val nextAt: String)
+    data class DestFreq(val twr: String, val atis: String)
+    // The destination's METAR, as the phone read it; below = past the pilot's minimums.
+    data class Wx(val dirMag: Int?, val kt: Int?, val gust: Int?, val visKm: Double?, val ceilFt: Int?,
+                  val rwy: String?, val xwKt: Int?, val xwSide: String, val below: Boolean, val ageMin: Int?)
+    data class Field(val icao: String, val name: String, val brgMag: Int?, val distNm: Double, val eteSec: Int?)
+    data class Flight(val offAt: Long, val onAt: Long?)
+    data class LogEntry(val offAt: Long, val onAt: Long, val from: String, val to: String)
+    data class Fuel(val everyMin: Int, val nextAt: Long)
+    // inSec 0: inside it now.
+    data class Airspace(val name: String, val kind: String, val inSec: Int, val h24: Boolean)
+    // kind: wpSoon, wpNext, altDev, offRoute, airspace, fuel. A new id buzzes the watch once.
+    data class Alert(val id: Long, val at: Long, val kind: String, val name: String? = null,
+                     val ft: Int? = null, val sec: Int? = null, val min: Int? = null)
+
     // idx: the waypoint's index in the route the phone sent (null for the destination line).
     data class Target(val name: String, val distNm: Double, val brgMag: Int?, val eteSec: Int?,
                       val idx: Int? = null, val etaUtc: Long? = null, val brgTrue: Int? = null)
@@ -70,10 +100,45 @@ data class NavState(
                 legStartAt = o.dbl("legStartAt")?.toLong(),
                 offRoute = o.optBoolean("offRoute", false),
                 magVar = o.dbl("magVar"),
+                cdi = o.obj("cdi")?.let { c -> c.dbl("xteNm")?.let { Cdi(c.int("crsMag"), c.int("crsTrue"), it) } },
+                freq = o.obj("freq")?.let { Freq(it.str("now"), it.str("next"), it.str("nextAt")) }
+                    ?.takeIf { it.now.isNotEmpty() || it.next.isNotEmpty() },
+                destFreq = o.obj("destFreq")?.let { DestFreq(it.str("twr"), it.str("atis")) }
+                    ?.takeIf { it.twr.isNotEmpty() || it.atis.isNotEmpty() },
+                wx = o.obj("wx")?.let { w ->
+                    Wx(w.int("dirMag"), w.int("kt"), w.int("gust"), w.dbl("visKm"), w.int("ceilFt"),
+                        w.str("rwy").ifEmpty { null }, w.int("xwKt"), w.str("xwSide"), w.optBoolean("below", false), w.int("ageMin"))
+                },
+                nearest = o.objs("nearest").mapNotNull { f ->
+                    f.dbl("distNm")?.let { Field(f.str("icao"), f.str("name"), f.int("brgMag"), it, f.int("eteSec")) }
+                        ?.takeIf { it.icao.isNotEmpty() }
+                },
+                flight = o.obj("flight")?.let { f -> f.long("offAt")?.let { Flight(it, f.long("onAt")) } },
+                log = o.objs("log").mapNotNull { e ->
+                    val off = e.long("offAt"); val on = e.long("onAt")
+                    if (off == null || on == null) null else LogEntry(off, on, e.str("from"), e.str("to"))
+                },
+                fuel = o.obj("fuel")?.let { f -> f.long("nextAt")?.let { Fuel(f.int("everyMin") ?: 0, it) } },
+                airspace = o.obj("airspace")?.let { a ->
+                    Airspace(a.str("name"), a.str("kind"), a.int("inSec") ?: 0, a.optBoolean("h24", false)).takeIf { it.name.isNotEmpty() }
+                },
+                alert = o.obj("alert")?.let { a ->
+                    val id = a.long("id"); val at = a.long("at"); val kind = a.str("kind")
+                    if (id == null || at == null || kind.isEmpty()) null
+                    else Alert(id, at, kind, a.str("name").ifEmpty { null }, a.int("ft"), a.int("sec"), a.int("min"))
+                },
             )
         } catch (e: Exception) {
             null
         }
+
+        private fun JSONObject.obj(k: String): JSONObject? = if (!has(k) || isNull(k)) null else optJSONObject(k)
+        private fun JSONObject.objs(k: String): List<JSONObject> {
+            val a = if (!has(k) || isNull(k)) null else optJSONArray(k)
+            return if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        }
+        private fun JSONObject.str(k: String): String = if (!has(k) || isNull(k)) "" else optString(k, "")
+        private fun JSONObject.long(k: String): Long? = dbl(k)?.toLong()
 
         private fun JSONObject.dbl(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k).takeIf { it.isFinite() }
         private fun JSONObject.int(k: String): Int? = dbl(k)?.roundToInt()
@@ -212,6 +277,47 @@ object Fmt {
         if (ms == null) return "--:--Z"
         val t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC)
         return String.format(Locale.ROOT, "%02d:%02dZ", t.hour, t.minute)
+    }
+
+    // A frequency as the phone sends it ("122.20"); empty stays empty.
+    fun freq(f: String?): String = f?.trim().orEmpty()
+
+    // The cross-track distance, unsigned, with the side the aircraft is on: "0.4 NM R" / "1.2 NM L".
+    fun xte(nm: Double): String {
+        val a = kotlin.math.abs(nm)
+        val v = if (a < 10) String.format(Locale.ROOT, "%.1f", a) else a.roundToInt().toString()
+        return if (a < 0.05) "0.0 NM" else "$v NM " + if (nm > 0) "R" else "L"
+    }
+
+    // A run of figures and Latin codes kept left to right inside a Hebrew line (U+2066 LRI ..
+    // U+2069 PDI): "275°/12G22", "26 · 6 kt L".
+    fun ltr(s: String): String = "\u2066" + s + "\u2069"
+
+    // Visibility in km: "10+ km" from 10 up, whole km above 1, tenths below.
+    fun vis(km: Double): String = when {
+        km >= 10 -> "10+ km"
+        km >= 1 -> km.roundToInt().toString() + " km"
+        else -> String.format(Locale.ROOT, "%.1f km", km)
+    }
+
+    // Where the needle sits, -1 (full left) .. 1 (full right), for a scale of fullNm each side.
+    // The needle shows where the COURSE is: right of the leg, it swings left.
+    fun needle(xteNm: Double, fullNm: Double = CDI_FULL_NM): Float =
+        (-xteNm / fullNm).coerceIn(-1.0, 1.0).toFloat()
+    const val CDI_FULL_NM = 2.0
+
+    // METAR wind, magnetic: "270°/12G22", "VRB/04", "Calm".
+    fun wind(dir: Int?, kt: Int?, gust: Int?): String = when {
+        kt == null -> "--"
+        kt == 0 -> "CALM"
+        else -> (if (dir == null) "VRB" else heading(dir) + "°") + "/" + String.format(Locale.ROOT, "%02d", kt) +
+            (gust?.let { "G$it" } ?: "")
+    }
+
+    // A duration as h:mm ("1:07"), for flight times.
+    fun hm(ms: Long): String {
+        val m = (ms.coerceAtLeast(0) / 60_000).toInt()
+        return String.format(Locale.ROOT, "%d:%02d", m / 60, m % 60)
     }
 
     // Where the waypoint is relative to the track, as the shortest signed turn (-179..180):

@@ -303,5 +303,17 @@
   const btn = document.getElementById('divert-btn');
   if (btn) btn.addEventListener('click', () => { go(false); });
   window.NavAid = window.NavAid || {};
-  NavAid.divert = { go: () => go(false), cancel, isActive: () => !!active };
+  // From the watch's Nearest page (watch-extras.js): straight to the field, from the live
+  // position, as a tap on that field in the list would. No position: nothing to divert from.
+  function toField(af) {
+    const pos = liveFix();
+    if (!pos || !af || !Number.isFinite(af.lat) || !Number.isFinite(af.lng)) return false;
+    const g = geo(pos, af);
+    const cruise = cruiseKt();
+    const timeH = cruise > 0 ? g.dist / cruise : 0;
+    closeCards();
+    divertTo({ af, dist: g.dist, brgTrue: g.brg, timeH, fuel: timeH * gphNow() }, pos, false);
+    return true;
+  }
+  NavAid.divert = { go: () => go(false), cancel, isActive: () => !!active, nearest, toField };
 })();

@@ -39,4 +39,44 @@
     <string name="range_auto">Auto</string>
     <!-- TalkBack: the range button. %1$s = "10 NM" or "Auto". -->
     <string name="range_desc">Range %1$s. Tap to change</string>
+    <!-- The extra pages and alerts (docs/app/watch-extras.js). -->
+    <!-- Course needle page: desired track, cross-track (R/L = the side the aircraft is on). -->
+    <string name="dtk">DTK</string>
+    <string name="xtk">XTK</string>
+    <string name="trk">TRK</string>
+    <string name="alt">ALT</string>
+    <!-- TalkBack: the needle. %1$s = "0.4 R" -->
+    <string name="cdi_desc">Course needle: %1$s NM off the leg</string>
+    <!-- Info page. -->
+    <string name="com">COM</string>
+    <!-- %1$s = frequency, %2$s = waypoint where it changes. -->
+    <string name="freq_next">Then %1$s at %2$s</string>
+    <string name="twr">TWR</string>
+    <string name="atis">ATIS</string>
+    <string name="wx">WX</string>
+    <string name="rwy">RWY</string>
+    <string name="xw">XW</string>
+    <string name="wx_age">%1$d min old</string>
+    <string name="wx_below">Below your minimums</string>
+    <string name="no_wx">No weather for the destination</string>
+    <string name="airborne">Airborne</string>
+    <string name="landed">Landed</string>
+    <string name="fuel_check">Fuel check</string>
+    <string name="flights">Flights</string>
+    <!-- Nearest page: the phone app's Divert. -->
+    <string name="divert">Divert</string>
+    <string name="divert_to">Divert to %1$s?</string>
+    <string name="divert_go">Divert</string>
+    <string name="cancel">Cancel</string>
+    <string name="sent_to_phone">Sent to phone</string>
+    <string name="phone_unreachable">Phone not reachable</string>
+    <string name="no_fields">No airfields</string>
+    <!-- Alerts: a buzz and this line. -->
+    <string name="alert_wp_soon">%1$s in %2$s</string>
+    <string name="alert_wp_next">Next: %1$s</string>
+    <string name="alert_alt_high">%1$d ft above plan</string>
+    <string name="alert_alt_low">%1$d ft below plan</string>
+    <string name="alert_airspace_ahead">%1$s in %2$s</string>
+    <string name="alert_airspace_inside">Inside %1$s</string>
+    <string name="alert_fuel">Fuel check · %1$d min</string>
 </resources>

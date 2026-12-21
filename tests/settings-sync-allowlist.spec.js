@@ -90,6 +90,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.legendPillW$/,       'measured pixel width, recomputed on load'],
   [/^navaid\.bearing$/,           'map rotation, per device'],
   [/^navaid\.view$/,              'last map centre/zoom, per device'],
+  [/^navaid\.flightLog$/,         'this phone\'s takeoff and landing times for the watch (watch-extras.js); not a logbook yet'],
   [/^navaid\.nativeStore$/,       'marks that this installed app keeps a native copy of its own data (native-store.js)'],
   [/^navaid\.nativeSnapshot$/,    'the key of that native copy, in native storage, never in localStorage'],
   [/^navaid\.theme$/,             'light/dark follows the screen you are on (the backup carries it: GDRIVE_BACKUP_ONLY_KEYS)'],

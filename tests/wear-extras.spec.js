@@ -1,0 +1,203 @@
+// @ts-check
+// The watch's extra pages and alerts (watch-extras.js), worked out on the phone and sent with each
+// nav message: course needle, frequencies, destination weather, nearest fields, flight times and
+// log, fuel check, airspace ahead, and the alert events that buzz the wrist. Plus the watch's one
+// command back: "go direct" to a field from its Nearest page.
+const { test, expect } = require('./_setup');
+
+async function boot(page, opts = {}) {
+  await page.addInitScript((o) => {
+    window.__wear = { nav: [], route: [], listeners: {} };
+    const W = {
+      publishNav: async (a) => { window.__wear.nav.push(JSON.parse(a.json)); return { ok: true }; },
+      publishRoute: async (a) => { window.__wear.route.push(JSON.parse(a.json)); return { ok: true }; },
+      nodes: async () => ({ count: 1 }),
+      addListener: (name, fn) => { window.__wear.listeners[name] = fn; return { remove() {} }; },
+    };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { NavAidWear: W } };
+    if (o.tune) window.__navaidTune = Object.assign(window.__navaidTune || {}, o.tune);
+  }, opts);
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.wear && NavAid.watchExtras && NavAid.divert &&
+    typeof airfields !== 'undefined' && Array.isArray(airfields) && airfields.length > 0);
+  await page.evaluate(() => NavAid.watchExtras._reset());
+}
+
+// LLHZ -> MID -> LLBG, the aircraft on the first leg (eastbound along 32.18N).
+async function route(page) {
+  await page.evaluate(() => {
+    state.waypoints = [
+      { lat: 32.18, lng: 34.83, name: 'LLHZ' },
+      { lat: 32.18, lng: 35.00, name: 'MID' },
+      { lat: 32.0114, lng: 34.8867, name: 'LLBG' },
+    ];
+    if (typeof syncLegs === 'function') syncLegs();
+    if (typeof recalc === 'function') recalc();
+  });
+}
+// One nav message at `now`, the aircraft at `at` with this GS / altitude / track / leg.
+function nav(page, o) {
+  return page.evaluate((o) => {
+    new Function('o', `gpsAlertLegIndex = o.leg || 0; gpsLastGS = o.gs; gpsLastAlt = o.alt; gpsLiveOn = true;
+      gpsRouteUnknown = !!o.off; gpsOwn = { lat: o.lat, lng: o.lng, hdg: o.hdg, t: o.now };`)(o);
+    return NavAid.wear._navMessage(state.waypoints, o.now);
+  }, o);
+}
+const T0 = Date.UTC(2026, 11, 21, 8, 0, 0);
+const onLeg = (over = {}) => Object.assign({ lat: 32.18, lng: 34.90, gs: 100, alt: 2500, hdg: 90, now: T0 }, over);
+
+test('the course needle: the leg\'s track, and how far right (+) or left (-) of it', async ({ page }) => {
+  await boot(page);
+  await route(page);
+  const on = await nav(page, onLeg());
+  expect(Math.abs(on.cdi.xteNm)).toBeLessThan(0.05);
+  expect(Math.abs(on.cdi.crsTrue - 90)).toBeLessThan(1);
+  expect(Number.isInteger(on.cdi.crsMag)).toBe(true);
+  // 0.01 deg north of an eastbound leg = 0.6 NM LEFT of it.
+  const left = await nav(page, onLeg({ lat: 32.19 }));
+  expect(left.cdi.xteNm).toBeLessThan(-0.55);
+  expect(left.cdi.xteNm).toBeGreaterThan(-0.65);
+  const right = await nav(page, onLeg({ lat: 32.17 }));
+  expect(right.cdi.xteNm).toBeGreaterThan(0.55);
+  // Off route there is no leg to be off: no needle.
+  const off = await nav(page, onLeg({ off: true }));
+  expect(off.cdi).toBeUndefined();
+});
+
+test('the leg\'s frequency and the next change, from the route\'s own frequency plan', async ({ page }) => {
+  await boot(page);
+  await route(page);
+  await page.evaluate(() => {
+    window.routeFreqSources = () => [{ wpi: 0, freq: '122.20' }, { wpi: 1, freq: '120.50' }];
+  });
+  const m = await nav(page, onLeg());
+  expect(m.freq).toEqual({ now: '122.20', next: '120.50', nextAt: 'MID' });
+  const leg2 = await nav(page, onLeg({ leg: 1, lat: 32.1, lng: 34.95 }));
+  expect(leg2.freq).toEqual({ now: '120.50', next: '', nextAt: '' });
+});
+
+test('destination weather: magnetic wind, ceiling, the favoured runway\'s crosswind, and below minimums', async ({ page }) => {
+  await boot(page, { tune: { watchMinCeilingFt: 1500, watchMinVisKm: 5, watchMaxCrosswindKt: 15 } });
+  await route(page);
+  const good = await page.evaluate(() => NavAid.watchExtras._wxOf(
+    { wdir: 270, wspd: 10, visib: '10+', clouds: [{ cover: 'SCT', base: 3000 }] },
+    { name: 'LLXX', runways: ['09/27'] }, Date.now()));
+  expect(good.kt).toBe(10);
+  expect(good.visKm).toBe(10);
+  expect(good.ceilFt).toBeNull();               // scattered is not a ceiling
+  expect(good.rwy).toBe('27');
+  expect(good.xwKt).toBeLessThanOrEqual(2);
+  expect(good.below).toBe(false);
+  const low = await page.evaluate(() => NavAid.watchExtras._wxOf(
+    { wdir: 270, wspd: 12, visib: '8', clouds: [{ cover: 'FEW', base: 800 }, { cover: 'BKN', base: 1200 }] },
+    { name: 'LLXX', runways: ['09/27'] }, Date.now()));
+  expect(low.ceilFt).toBe(1200);
+  expect(low.below).toBe(true);
+  const windy = await page.evaluate(() => NavAid.watchExtras._wxOf(
+    { wdir: 180, wspd: 20, visib: '10+', clouds: [] }, { name: 'LLXX', runways: ['09/27'] }, Date.now()));
+  expect(windy.xwKt).toBeGreaterThan(15);
+  expect(windy.below).toBe(true);
+  // In the message: the destination airfield's report, from the weather file.
+  await page.evaluate(() => NavAid.watchExtras._setWx({ stations: { LLBG: { metar: { wdir: 300, wspd: 8, visib: '10+', clouds: [] } } } }));
+  const m = await nav(page, onLeg());
+  expect(m.wx).toBeTruthy();
+  expect(m.wx.kt).toBe(8);
+});
+
+test('the three nearest airfields, nearest first, with bearing, distance and time at this GS', async ({ page }) => {
+  await boot(page);
+  await route(page);
+  const m = await nav(page, onLeg({ lat: 32.18, lng: 34.84 }));
+  expect(m.nearest.length).toBe(3);
+  expect(m.nearest[0].icao).toBe('LLHZ');
+  expect(m.nearest[0].distNm).toBeLessThan(m.nearest[1].distNm);
+  expect(m.nearest[1].eteSec).toBeGreaterThan(0);
+  expect(Number.isInteger(m.nearest[0].brgMag)).toBe(true);
+});
+
+test('the flight timer starts at takeoff speed, stops after a while slow, and logs the flight', async ({ page }) => {
+  await boot(page);
+  await route(page);
+  await page.evaluate(() => localStorage.removeItem('navaid.flightLog'));
+  const taxi = await nav(page, onLeg({ lat: 32.18, lng: 34.836, gs: 12 }));
+  expect(taxi.flight).toBeNull();
+  const off = await nav(page, onLeg({ lat: 32.18, lng: 34.836, gs: 60, now: T0 + 60e3 }));
+  expect(off.flight).toEqual({ offAt: T0 + 60e3, onAt: null });
+  // The fuel check is due one interval after takeoff.
+  expect(off.fuel.nextAt).toBe(T0 + 60e3 + 30 * 60e3);
+  // Slow for less than the landing time: still flying.
+  await nav(page, onLeg({ lat: 32.0114, lng: 34.8867, gs: 10, leg: 1, now: T0 + 3600e3 }));
+  const brief = await nav(page, onLeg({ lat: 32.0114, lng: 34.8867, gs: 10, leg: 1, now: T0 + 3610e3 }));
+  expect(brief.flight.onAt).toBeNull();
+  const landed = await nav(page, onLeg({ lat: 32.0114, lng: 34.8867, gs: 5, leg: 1, now: T0 + 3631e3 }));
+  expect(landed.flight.onAt).toBe(T0 + 3600e3);
+  expect(landed.fuel).toBeNull();
+  expect(landed.log[0]).toEqual({ offAt: T0 + 60e3, onAt: T0 + 3600e3, from: 'LLHZ', to: 'LLBG' });
+  // Kept on the phone: a reload keeps the log.
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('navaid.flightLog')).log.length);
+  expect(kept).toBe(1);
+});
+
+test('alerts: before a waypoint, at the next one, off the planned altitude, and the fuel check', async ({ page }) => {
+  await boot(page, { tune: { watchAlertWpAheadSec: 60, watchAlertAltDevFt: 200, watchAlertAltDevSec: 15, watchFuelReminderMin: 30 } });
+  await route(page);
+  // The test route crosses a prohibited area (LLP172): no airspace here, so only these alerts fire.
+  await page.evaluate(() => { localStorage.removeItem('navaid.flightLog'); window.airspace = []; });
+  const first = await nav(page, onLeg());
+  expect(first.alert).toBeNull();
+  // ~1 NM from MID at 100 kt: 36 s to go.
+  const soon = await nav(page, onLeg({ lng: 34.98, now: T0 + 5e3 }));
+  expect(soon.alert).toMatchObject({ kind: 'wpSoon', name: 'MID' });
+  const again = await nav(page, onLeg({ lng: 34.985, now: T0 + 6e3 }));
+  expect(again.alert).toEqual(soon.alert);            // once per waypoint
+  const next = await nav(page, onLeg({ leg: 1, lat: 32.17, lng: 34.99, hdg: 210, now: T0 + 40e3 }));
+  expect(next.alert).toMatchObject({ kind: 'wpNext', name: 'LLBG' });
+  // The planned altitude for the leg, and 400 ft above it for 20 s.
+  await page.evaluate(() => { state.legs[1].inboundAltitude = 2500; });
+  const high = { leg: 1, lat: 32.16, lng: 34.98, hdg: 210, alt: 2900 };
+  await nav(page, onLeg(Object.assign({}, high, { now: T0 + 50e3 })));
+  const stillShort = await nav(page, onLeg(Object.assign({}, high, { now: T0 + 60e3 })));
+  expect(stillShort.alert.kind).toBe('wpNext');
+  const dev = await nav(page, onLeg(Object.assign({}, high, { now: T0 + 70e3 })));
+  expect(dev.alert).toMatchObject({ kind: 'altDev', ft: 400 });
+  // Thirty minutes into the flight (it took off at the first fix, at 100 kt).
+  const fuel = await nav(page, onLeg({ leg: 1, lat: 32.1, lng: 34.95, hdg: 210, now: T0 + 30 * 60e3 + 1e3 }));
+  expect(fuel.alert).toMatchObject({ kind: 'fuel', min: 30 });
+  expect(fuel.alert.id).toBeGreaterThan(dev.alert.id);
+});
+
+test('airspace: inside a prohibited area at its altitude, and one ahead on the track', async ({ page }) => {
+  await boot(page);
+  await route(page);
+  await page.evaluate(() => loadAirspace());
+  // LLP03 (GND-3000), near 32.875N 35.078E.
+  const inside = await nav(page, onLeg({ lat: 32.875, lng: 35.078, alt: 2000, hdg: 0 }));
+  expect(inside.airspace).toMatchObject({ name: 'LLP03', kind: 'prohibited', inSec: 0 });
+  expect(inside.alert).toMatchObject({ kind: 'airspace', name: 'LLP03' });
+  // Above it: no warning.
+  await page.evaluate(() => NavAid.watchExtras._reset());
+  await page.evaluate(() => loadAirspace());
+  const above = await nav(page, onLeg({ lat: 32.875, lng: 35.078, alt: 4500, hdg: 0 }));
+  expect(above.airspace).toBeNull();
+  // 1.5 NM south of it, flying north at 90 kt: inside within the two-minute look-ahead.
+  const ahead = await nav(page, onLeg({ lat: 32.835, lng: 35.078, alt: 2000, hdg: 0, gs: 90 }));
+  expect(ahead.airspace && ahead.airspace.name).toBe('LLP03');
+  expect(ahead.airspace.inSec).toBeGreaterThan(0);
+  expect(ahead.airspace.inSec).toBeLessThanOrEqual(120);
+});
+
+test('"go direct" from the watch re-routes from the live position to the field', async ({ page }) => {
+  await boot(page);
+  await route(page);
+  await nav(page, onLeg());
+  const done = await page.evaluate(() => {
+    window.__wear.listeners.command({ json: JSON.stringify({ cmd: 'direct', icao: 'LLHZ' }) });
+    return state.waypoints.map(w => w.name);
+  });
+  expect(done.length).toBe(2);
+  expect(done[1]).toBe('LLHZ');
+  // Unknown field or command: nothing changes.
+  const same = await page.evaluate(() => [NavAid.watchExtras.handle({ cmd: 'direct', icao: 'XXXX' }),
+    NavAid.watchExtras.handle({ cmd: 'reboot' }), state.waypoints.length]);
+  expect(same).toEqual([false, false, 2]);
+});

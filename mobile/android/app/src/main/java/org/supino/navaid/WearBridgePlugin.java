@@ -2,11 +2,15 @@ package org.supino.navaid;
 
 import android.util.Log;
 
+import java.nio.charset.StandardCharsets;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.gms.wearable.MessageClient;
+import com.google.android.gms.wearable.MessageEvent;
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.PutDataRequest;
 import com.google.android.gms.wearable.Wearable;
@@ -20,11 +24,38 @@ import com.google.android.gms.wearable.Wearable;
 // Without a paired watch (or without Google Play services) the put fails quietly: the phone app
 // never depends on it. A picture left from the last flight shows as stale on the watch: it carries
 // its send time ("at").
+// The other way, the watch sends a command as a message on /navaid/cmd (its Nearest page's "go
+// direct"); it is handed to the page as a "command" event with the JSON (docs/app/wear.js).
 @CapacitorPlugin(name = "NavAidWear")
-public class WearBridgePlugin extends Plugin {
+public class WearBridgePlugin extends Plugin implements MessageClient.OnMessageReceivedListener {
   static final String PATH_NAV = "/navaid/nav";
   static final String PATH_ROUTE = "/navaid/route";
+  static final String PATH_CMD = "/navaid/cmd";
   private static final String TAG = "NavAidWear";
+
+  @Override
+  public void load() {
+    try {
+      Wearable.getMessageClient(getContext()).addListener(this);
+    } catch (Exception e) {
+      Log.d(TAG, "no message client: " + e.getMessage());
+    }
+  }
+
+  @Override
+  protected void handleOnDestroy() {
+    try {
+      Wearable.getMessageClient(getContext()).removeListener(this);
+    } catch (Exception e) { /* never attached */ }
+  }
+
+  @Override
+  public void onMessageReceived(MessageEvent ev) {
+    if (!PATH_CMD.equals(ev.getPath())) return;
+    JSObject d = new JSObject();
+    d.put("json", new String(ev.getData(), StandardCharsets.UTF_8));
+    notifyListeners("command", d);
+  }
 
   @PluginMethod
   public void publishNav(PluginCall call) {

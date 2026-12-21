@@ -20,6 +20,8 @@ class NavListenerService : WearableListenerService() {
             val json = map.getString("json") ?: continue
             val sentAt = if (map.containsKey("at")) map.getLong("at") else null
             NavStore.save(this, json, NavState.receivedAt(sentAt, System.currentTimeMillis()))
+            // A new alert buzzes the wrist, app open or not.
+            Alerts.maybeBuzz(this, NavState.parse(json))
         }
         refreshSurfaces(this)
     }
