@@ -1,0 +1,236 @@
+// @ts-check
+// Asked: "add to the right click menu a 'Course to VOR from here', with a dropdown to select a
+// VOR", "with a TO/FROM dropdown", "TO does -180 to the radial". On open map the menu carries a
+// VOR course item with two dropdowns (the station, nearest first; TO or FROM). Pressing it opens
+// the spot's Point details with a row for that course -- its own two dropdowns to change it --
+// and draws the course on the map: TO, an arrow from the spot to the station; FROM, an arrow out
+// of the station through the spot. The line goes with the panel.
+const { test, expect } = require('./_setup');
+
+test.use({ viewport: { width: 1300, height: 850 } });
+
+const SPOT = [32.30, 34.70];
+
+async function boot(page, lang = 'en') {
+  await page.goto('?lang=' + lang + '&nogist');
+  await page.waitForFunction(() => window.NavAidContextMenu && typeof loadVors === 'function');
+  await page.evaluate(async () => {
+    await loadVors();
+    map.setView([32.3, 34.8], 10, { animate: false }); draw();
+  });
+}
+const rightClick = (page, ll) => page.evaluate((ll) => {
+  const c = map.getContainer().getBoundingClientRect();
+  const p = map.latLngToContainerPoint(ll);
+  map.getContainer().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true,
+    clientX: c.left + p.x, clientY: c.top + p.y }));
+}, ll);
+// What the course should read, from the station's own radial (vorRadialDme): FROM is the radial,
+// TO the radial -180.
+const expected = (page, ident, at = SPOT) => page.evaluate(([ident, ll]) => {
+  const v = vorByIdent(ident);
+  const rd = vorRadialDme(v, ll[0], ll[1]);
+  const r = Number(rd.radial);
+  return { from: String(r).padStart(3, '0'), to: String(((r + 180) % 360) || 360).padStart(3, '0'), dme: rd.dme };
+}, [ident, at]);
+
+test('the menu item: the nearest station first, TO by default; pressing it opens the course', async ({ page }) => {
+  await boot(page);
+  await rightClick(page, SPOT);
+  const menu = await page.evaluate((ll) => {
+    const m = document.querySelector('.ctx-menu');
+    const vor = m.querySelector('select.ctx-vor-crs-vor'), dir = m.querySelector('select.ctx-vor-crs-dir');
+    // Nearest first, by distance from the spot.
+    const want = vors.filter(v => !v.dmeOnly).map(v => ({ id: v.ident, d: vorRadialDme(v, ll[0], ll[1]).dme }))
+      .filter(x => Number(x.d) <= tune('vorReadoutMaxNm')).sort((a, b) => a.d - b.d).map(x => x.id);
+    return { items: [...m.querySelectorAll('.ctx-item')].map(b => b.textContent.trim()),
+      vors: [...vor.options].map(o => o.value), vor: vor.value, dir: dir.value,
+      dirs: [...dir.options].map(o => o.value), want,
+      labelled: !!vor.getAttribute('aria-label') && !!dir.getAttribute('aria-label') };
+  }, SPOT);
+  expect(menu.items).toContain('VOR course from here');
+  expect(menu.vors).toEqual(menu.want);
+  expect(menu.vor).toBe(menu.want[0]);
+  expect(menu.dirs).toEqual(['to', 'from']);
+  expect(menu.dir).toBe('to');
+  expect(menu.labelled).toBe(true);
+  // Pick FROM in the menu, then press the item.
+  await page.selectOption('.ctx-menu select.ctx-vor-crs-dir', 'from');
+  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.includes('VOR course')).click());
+  await expect(page.locator('.ctx-menu')).toHaveCount(0);
+  const got = await page.evaluate(() => ({ sel: state.selected, row: document.querySelector('#inspector .vor-crs-here-val').textContent,
+    line: window.vorCourseHereLine() }));
+  // The spot is where the click landed (to the pixel).
+  expect(got.sel).toMatchObject({ type: 'coord', vorCrs: { vor: menu.want[0], dir: 'from' } });
+  expect(got.sel.lat).toBeCloseTo(SPOT[0], 2);
+  expect(got.sel.lng).toBeCloseTo(SPOT[1], 2);
+  const e = await expected(page, menu.want[0], [got.sel.lat, got.sel.lng]);
+  expect(got.row).toBe(`${e.from}°M FROM ${menu.want[0]} · ${e.dme} NM`);
+  // FROM: out of the station, through the spot.
+  const st = await page.evaluate((id) => { const v = vorByIdent(id); return { lat: v.lat, lng: v.lng }; }, menu.want[0]);
+  expect(got.line.from).toEqual(st);
+  expect(got.line.to).toEqual({ lat: got.sel.lat, lng: got.sel.lng });
+});
+
+test('TO is the radial -180, the arrow to the station; the panel changes it; the line goes with the panel', async ({ page }) => {
+  await boot(page);
+  const ident = await page.evaluate(() => vors.find(v => !v.dmeOnly).ident);
+  await page.evaluate(([ll, id]) => { state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: id, dir: 'to' } }; showInspector(); draw(); }, [SPOT, ident]);
+  const e = await expected(page, ident);
+  const row = page.locator('#inspector .vor-crs-here-val');
+  await expect(row).toHaveText(`${e.to}°M TO ${ident} · ${e.dme} NM`);
+  const line = await page.evaluate(() => window.vorCourseHereLine());
+  expect(line.from).toEqual({ lat: SPOT[0], lng: SPOT[1] });
+  expect(line.label).toBe(`${e.to}°M TO ${ident} · ${e.dme} NM`);
+  // The circle marks the spot: TO starts there, FROM ends there.
+  expect(line.spot).toBe('from');
+  // Changed in the panel: the row and the line follow.
+  await page.selectOption('#inspector select.insp-vor-crs-dir', 'from');
+  await expect(row).toHaveText(`${e.from}°M FROM ${ident} · ${e.dme} NM`);
+  expect(await page.evaluate(() => window.vorCourseHereLine())).toMatchObject({ to: { lat: SPOT[0], lng: SPOT[1] }, spot: 'to' });
+  const other = await page.evaluate((id) => vors.find(v => !v.dmeOnly && v.ident !== id).ident, ident);
+  await page.selectOption('#inspector select.insp-vor-crs-vor', other);
+  expect(await page.evaluate(() => state.selected.vorCrs)).toEqual({ vor: other, dir: 'from' });
+  await expect(row).toContainText(`FROM ${other}`);
+  // Closed: no line.
+  await page.evaluate(() => { state.selected = null; showInspector(); draw(); });
+  expect(await page.evaluate(() => window.vorCourseHereLine())).toBeNull();
+});
+
+test('a TO course 180 off a 180 radial reads 360, not 000', async ({ page }) => {
+  await boot(page);
+  // A spot due south (magnetic) of a station: radial 180.
+  const r = await page.evaluate(() => {
+    const v = vors.find(x => !x.dmeOnly);
+    for (let dLng = -0.3; dLng <= 0.3; dLng += 0.0005) {
+      const rd = vorRadialDme(v, v.lat - 0.3, v.lng + dLng);
+      if (rd && rd.radial === '180') {
+        state.selected = { type: 'coord', lat: v.lat - 0.3, lng: v.lng + dLng, held: true, vorCrs: { vor: v.ident, dir: 'to' } };
+        showInspector();
+        return document.querySelector('#inspector .vor-crs-here-val').textContent;
+      }
+    }
+    return null;
+  });
+  expect(r).toMatch(/^360°M TO /);
+});
+
+test('Hebrew: the item, the TO/FROM words and the row read right to left', async ({ page }) => {
+  await boot(page, 'he');
+  await rightClick(page, SPOT);
+  const m = await page.evaluate(() => {
+    const menu = document.querySelector('.ctx-menu');
+    return { items: [...menu.querySelectorAll('.ctx-item')].map(b => b.textContent.trim()),
+      dirs: [...menu.querySelector('select.ctx-vor-crs-dir').options].map(o => o.textContent) };
+  });
+  expect(m.items).toContain(await page.evaluate(() => S.ctxVorCourseHere));
+  expect(m.dirs.join(' ')).toMatch(/TO.*FROM/);
+});
+
+// Reported: "vor name doesnt fit window" -- in Hebrew the panel's station dropdown shrank and
+// showed "AT · 10.5 NM" for NAT. Every dropdown of the course, in the panel and in the menu, is at
+// least as wide as its chosen text plus the arrow, in both languages and at a narrow panel.
+for (const lang of ['en', 'he']) {
+  test(`${lang}: the course's dropdowns show their whole text`, async ({ page }) => {
+    await boot(page, lang);
+    await rightClick(page, SPOT);
+    const fit = () => page.evaluate(() => [...document.querySelectorAll('.ctx-menu select, #inspector .vor-crs-here-row select')].map(sel => {
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = getComputedStyle(sel).font;
+      const text = sel.options[sel.selectedIndex].textContent;
+      return { text, need: Math.ceil(c.measureText(text).width) + 20, have: sel.clientWidth };
+    }));
+    for (const f of await fit()) expect(f.have, f.text).toBeGreaterThanOrEqual(f.need);
+    await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.nextElementSibling && b.nextElementSibling.classList.contains('ctx-controls')).click());
+    // The panel at its narrowest.
+    await page.evaluate(() => { const i = document.getElementById('inspector'); i.style.width = '260px'; });
+    const panel = await fit();
+    expect(panel.length).toBe(2);
+    for (const f of panel) expect(f.have, f.text).toBeGreaterThanOrEqual(f.need);
+  });
+}
+
+// Asked: "add a circle in the end of the vor dotted line", "filled, that can be dragged". The
+// spot is a filled circle on the line; dragging it moves the spot, and the course follows.
+test('the spot circle drags: the spot moves, the course and the panel follow', async ({ page }) => {
+  await boot(page);
+  const ident = await page.evaluate(() => vors.find(v => !v.dmeOnly).ident);
+  await page.evaluate(([ll, id]) => { state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: id, dir: 'to' } }; showInspector(); draw(); }, [SPOT, ident]);
+  const at = (ll) => page.evaluate((ll) => { const c = map.getContainer().getBoundingClientRect(); const p = map.latLngToContainerPoint(ll); return { x: c.left + p.x, y: c.top + p.y }; }, ll);
+  const from = await at(SPOT);
+  const center0 = await page.evaluate(() => map.getCenter());
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 30, { steps: 5 });
+  // Asked: "can sat image in whats here inspector move with dot": it follows while still held.
+  await page.waitForTimeout(150);
+  await page.mouse.move(from.x + 41, from.y + 30);
+  const held = await page.evaluate(() => { const sn = document.querySelector('#inspector .satellite-snippet');
+    return { lat: Number(sn.dataset.lat), lng: Number(sn.dataset.lng), sel: [state.selected.lat, state.selected.lng] }; });
+  expect(held.lat).toBeCloseTo(held.sel[0], 6);
+  expect(held.lng).toBeCloseTo(held.sel[1], 6);
+  expect(Math.abs(held.lat - SPOT[0]) + Math.abs(held.lng - SPOT[1])).toBeGreaterThan(0.01);
+  await page.mouse.up();
+  const r = await page.evaluate(() => ({ sel: state.selected, center: map.getCenter(),
+    row: document.querySelector('#inspector .vor-crs-here-val').textContent }));
+  // The map did not pan; the spot moved by the drag, its course kept.
+  expect(r.center).toEqual(center0);
+  expect(r.sel.vorCrs).toEqual({ vor: ident, dir: 'to' });
+  const to = await page.evaluate(() => map.containerPointToLatLng(map.latLngToContainerPoint([state.selected.lat, state.selected.lng])));
+  const want = await page.evaluate(([x, y]) => { const c = map.getContainer().getBoundingClientRect(); return map.containerPointToLatLng([x - c.left, y - c.top]); }, [from.x + 40, from.y + 30]);
+  expect(Math.abs(to.lat - want.lat)).toBeLessThan(0.002);
+  expect(Math.abs(to.lng - want.lng)).toBeLessThan(0.002);
+  const e = await expected(page, ident, [r.sel.lat, r.sel.lng]);
+  expect(r.row).toBe(`${e.to}°M TO ${ident} · ${e.dme} NM`);
+});
+
+// Asked: "the vor menu should show up in an inspector of a point when opened from right click
+// 'whats here', we should have consistent inspectors". Point details carries the VOR course row
+// however it was opened: with no station chosen it reads "none" and draws nothing; choosing one
+// draws the course, and "none" takes it away again.
+test('Point details always has the VOR course row; none chosen, nothing drawn', async ({ page }) => {
+  await boot(page);
+  await rightClick(page, SPOT);
+  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.trim() === 'Point details').click());
+  const row = page.locator('#inspector .vor-crs-here-row');
+  await expect(row).toHaveCount(1);
+  expect(await page.evaluate(() => ({ vor: document.querySelector('#inspector select.insp-vor-crs-vor').value,
+    first: document.querySelector('#inspector select.insp-vor-crs-vor').options[0].value,
+    line: window.vorCourseHereLine(), sel: state.selected.vorCrs }))).toEqual({ vor: '', first: '', line: null, sel: undefined });
+  const nearest = await page.evaluate(() => document.querySelector('#inspector select.insp-vor-crs-vor').options[1].value);
+  await page.selectOption('#inspector select.insp-vor-crs-vor', nearest);
+  expect(await page.evaluate(() => state.selected.vorCrs)).toEqual({ vor: nearest, dir: 'to' });
+  expect(await page.evaluate(() => !!window.vorCourseHereLine())).toBe(true);
+  await expect(page.locator('#inspector .vor-crs-here-val')).toContainText(`TO ${nearest}`);
+  await page.selectOption('#inspector select.insp-vor-crs-vor', '');
+  expect(await page.evaluate(() => ({ line: window.vorCourseHereLine(), sel: state.selected.vorCrs }))).toEqual({ line: null, sel: undefined });
+  // The same panel, the same rows, as the menu's VOR course opens (only the course chosen).
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('#insp-body > .row > label')].map(l => l.textContent));
+  const plain = await rows();
+  await page.evaluate(() => { state.selected = null; showInspector(); });
+  await rightClick(page, SPOT);
+  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.includes('VOR course')).click());
+  expect(await rows()).toEqual(plain);
+});
+
+// Asked: "when selecting a place for 'whats here', show the dot if no VOR was selected". The
+// spot is a dot on the map whenever its Point details are open, and it drags with no course too.
+test('Point details with no VOR: the dot is there, and drags', async ({ page }) => {
+  await boot(page);
+  await page.evaluate((ll) => { state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true }; showInspector(); draw(); }, SPOT);
+  const at = await page.evaluate((ll) => { const c = map.getContainer().getBoundingClientRect(); const p = map.latLngToContainerPoint(ll); return { x: c.left + p.x, y: c.top + p.y, px: p.x, py: p.y }; }, SPOT);
+  expect(await page.evaluate(() => ({ line: window.vorCourseHereLine(), spot: window.pointDetailsSpot() }))).toEqual({ line: null, spot: { lat: SPOT[0], lng: SPOT[1] } });
+  expect(await page.evaluate(([x, y]) => hitVorCourseSpot(x, y), [at.px, at.py])).toBe(true);
+  // Drawn: the course colour under the spot on the overlay canvas.
+  const ink = await page.evaluate(([x, y]) => { const cv = document.getElementById('overlay'); const k = cv.width / cv.clientWidth;
+    const d = cv.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data; return [d[0], d[1], d[2], d[3]]; }, [at.px, at.py]);
+  expect(ink[3]).toBeGreaterThan(200);
+  expect(ink[2]).toBeGreaterThan(ink[0]);              // the blue of vorCourseColor
+  await page.mouse.move(at.x, at.y); await page.mouse.down();
+  await page.mouse.move(at.x - 30, at.y + 20, { steps: 4 }); await page.mouse.up();
+  const moved = await page.evaluate(() => [state.selected.lat, state.selected.lng]);
+  expect(Math.abs(moved[0] - SPOT[0]) + Math.abs(moved[1] - SPOT[1])).toBeGreaterThan(0.01);
+  // Closed: no dot.
+  await page.evaluate(() => { state.selected = null; showInspector(); draw(); });
+  expect(await page.evaluate(() => window.pointDetailsSpot())).toBeNull();
+});

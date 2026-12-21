@@ -157,7 +157,10 @@ function normalizeInspectorSelection(sel) {
   // below, which would throw it away for having no index.
   if (sel.type === 'coord') {
     return (Number.isFinite(sel.lat) && Number.isFinite(sel.lng))
-      ? Object.assign({ type: 'coord', lat: sel.lat, lng: sel.lng }, sel.held ? { held: true } : {}) : null;
+      ? Object.assign({ type: 'coord', lat: sel.lat, lng: sel.lng }, sel.held ? { held: true } : {},
+        // A VOR course opened from the right-click menu (its station and TO / FROM).
+        sel.vorCrs && typeof sel.vorCrs.vor === 'string'
+          ? { vorCrs: { vor: sel.vorCrs.vor, dir: sel.vorCrs.dir === 'from' ? 'from' : 'to' } } : {}) : null;
   }
   const index = Number(sel.index);
   if (!Number.isInteger(index) || index < 0) return null;
@@ -1793,6 +1796,87 @@ function appendVorRadialRow(body, lat, lng) {
   if (ownWp) appendVorFixSwitch(body, ownWp);
 }
 
+// The two dropdowns of a VOR course from a spot (right-click menu, and its Point details row):
+// the stations with a radial in reach, nearest first, then TO or FROM. `cls` prefixes their
+// classes (ctx- in the menu, insp- in the panel).
+function vorCourseHereSelects(lat, lng, chosen, cls, withNone) {
+  const vor = document.createElement('select');
+  vor.className = cls + 'vor-crs-vor';
+  vor.setAttribute('aria-label', S.vorCrsHereVor || 'VOR');
+  // In the panel a course can be none at all (nothing drawn); the menu's item always picks one.
+  if (withNone) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = S.vorRefNone || '— none —';
+    vor.appendChild(o);
+  }
+  for (const { v, dme } of (typeof vorsNearPoint === 'function' ? vorsNearPoint(lat, lng) : [])) {
+    const o = document.createElement('option');
+    o.value = v.ident;
+    o.textContent = v.ident + ' \u00b7 ' + dme + ' NM';
+    vor.appendChild(o);
+  }
+  if (chosen.vor && [...vor.options].some(o => o.value === chosen.vor)) vor.value = chosen.vor;
+  else if (withNone) vor.value = '';
+  const dir = document.createElement('select');
+  dir.className = cls + 'vor-crs-dir';
+  dir.setAttribute('aria-label', S.vorCrsHereDir || 'TO / FROM');
+  for (const [k, t] of [['to', S.vorCrsTo || 'TO'], ['from', S.vorCrsFrom || 'FROM']]) {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = t;
+    dir.appendChild(o);
+  }
+  dir.value = chosen.dir === 'from' ? 'from' : 'to';
+  return { vor, dir };
+}
+// The station a new course starts from: VOR 1 when it is in reach of the spot, else the nearest.
+function vorCourseHereDefault(lat, lng) {
+  const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(lat, lng) : [];
+  const v1 = typeof vorRef === 'string' ? vorRef : '';
+  const pick = near.find(x => x.v.ident === v1) || near[0];
+  return pick ? pick.v.ident : '';
+}
+window.vorCourseHereSelects = vorCourseHereSelects;
+window.vorCourseHereDefault = vorCourseHereDefault;
+
+// Point details of a spot opened for a VOR course: the course, with the two dropdowns to change
+// it. The arrow on the map (draw.js drawVorCourseHere) is drawn from the same selection.
+function appendVorCourseHereRow(body, sel) {
+  if (vors === null && typeof loadVors === 'function') loadVors().then(() => { refreshInspectorIfVisible(); });
+  const chosen = sel.vorCrs || { vor: '', dir: 'to' };
+  const row = document.createElement('div');
+  row.className = 'row vor-crs-here-row';
+  const label = document.createElement('label');
+  label.textContent = S.vorCrsHereLabel || 'VOR course';
+  const controls = document.createElement('div');
+  controls.className = 'vor-radial-controls';
+  const { vor, dir } = vorCourseHereSelects(sel.lat, sel.lng, chosen, 'insp-', true);
+  // The course on its own line under the dropdowns: "087°M TO NAT · 23.4 NM" did not fit beside
+  // them in the panel's width.
+  const val = document.createElement('div');
+  val.className = 'vor-crs-here-val';
+  val.dir = 'ltr';
+  const render = () => {
+    const c = sel.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(sel.vorCrs.vor, sel.vorCrs.dir, sel.lat, sel.lng) : null;
+    val.textContent = c ? c.label : '';
+    val.hidden = !c;
+  };
+  const change = () => {
+    // The live selection: showInspector may have swapped in a normalised copy since.
+    const cur = state.selected && state.selected.type === 'coord' ? state.selected : sel;
+    if (vor.value) cur.vorCrs = sel.vorCrs = { vor: vor.value, dir: dir.value };
+    else { delete cur.vorCrs; delete sel.vorCrs; }
+    render();
+    if (typeof draw === 'function') draw();
+  };
+  vor.onchange = change; dir.onchange = change;
+  controls.append(vor, dir);
+  row.append(label, controls);
+  render();
+  body.appendChild(row);
+  body.appendChild(val);
+}
+
 // A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed, never
 // hidden, while the Chart menu has every arrow off -- with the reason on its title.
 function appendVorFixSwitch(body, wp) {
@@ -2678,6 +2762,9 @@ function buildSatelliteSnippet(point, opts = {}) {
   const snippet = document.createElement('div');
   snippet.className = 'satellite-snippet' + (expanded ? ' satellite-expanded' : '');
   snippet.dataset.zoom = String(z);
+  // Where it is centred, for whatever moves it (a VOR course's spot dragged) and the tests.
+  snippet.dataset.lat = String(point.lat);
+  snippet.dataset.lng = String(point.lng);
   snippet.style.setProperty('--sat-width', width + 'px');
   snippet.style.setProperty('--sat-height', height + 'px');
   // Tiles live in their own layer so the preview can rotate to match the main
@@ -3237,7 +3324,10 @@ function appendSatelliteSnippet(body, point, label) {
   // panel's width (up to satellitePreviewMaxWidthPx) at the tunables' aspect ratio; until then,
   // on the desktop, and where nothing can be measured, the tunables' size.
   let fit = null;
-  const build = z => buildSatelliteSnippet(point, Object.assign({ zoom: z }, fit || {}));
+  // The point can move under an open panel (a VOR course's spot dragged): `pt` is where the
+  // picture is centred now, and section.recenter moves it.
+  let pt = point;
+  const build = z => buildSatelliteSnippet(pt, Object.assign({ zoom: z }, fit || {}));
   let snippet = build(snipZoom);
   if (!snippet) return;
   hookSatelliteSnippetRotation();
@@ -3279,7 +3369,7 @@ function appendSatelliteSnippet(body, point, label) {
   expand.textContent = S.satelliteExpand || 'Expand';
   head.appendChild(expand);
   section.appendChild(head);
-  const open = () => showSatellitePreviewModal(point, label);
+  const open = () => showSatellitePreviewModal(pt, label);
 
   // A pinch is two fingers and never raises a click, so tap-to-expand survives it.
   let pinch0 = 0, pinchZ = snipZoom;
@@ -3344,6 +3434,7 @@ function appendSatelliteSnippet(body, point, label) {
 
   wire(snippet);
   expand.onclick = open;
+  section.recenter = (p) => { pt = { lat: p.lat, lng: p.lng }; rerender(snipZoom); };
   section.appendChild(snippet);
   body.appendChild(section);
   // Only on the deck (phone, tablet): the desktop inspector is a narrow side panel where 40 px
@@ -4309,7 +4400,7 @@ const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', '
 // the first movement -- what the touch path used to do for waypoints, and what an earlier
 // pass here did for kites -- flashes the panel across the chart on every drag.
 const KITE_DRAG_KINDS = ['label', 'cumlabel', 'cumlabelret'];
-const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap', 'vorfix'].concat(KITE_DRAG_KINDS);
+const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap', 'vorfix', 'vorcrs'].concat(KITE_DRAG_KINDS);
 // A press on something draggable normally takes the map's drag away, so the gesture moves
 // the thing and not the chart under it. When the route is LOCKED, nothing is going to move
 // -- and taking the pan away anyway left the map stuck under every waypoint, kite, callout
@@ -5188,6 +5279,9 @@ function showInspector() {
     appendPlaceRows(body, pt);
     appendSatelliteSnippet(body, pt, title.value);
     appendVorRadialRow(body, pt.lat, pt.lng); appendVorRadialRow2(body, pt.lat, pt.lng); appendSurfaceWxRow(body, pt.lat, pt.lng);
+    // Always, however the panel was opened (asked: "we should have consistent inspectors"): the
+    // right-click menu's VOR course only opens it with the course chosen.
+    appendVorCourseHereRow(body, state.selected);
     appendDirectToButton(body, pt);
     appendAddToRouteButton(body, pt);
     // Instructor station (simcontrol.js): move the simulator's aircraft to this spot. Only while
@@ -6421,6 +6515,14 @@ map.on('mousedown', e => {
   // grab of something on the route.
   if (typeof measureOn === 'function' && measureOn()) { downHit = false; return; }
   const p = e.containerPoint;
+  // The spot of a VOR course from the right-click menu (draw.js drawVorCourseHere): its circle
+  // drags the spot, and the course follows. Drawn over everything, so tested first.
+  if (typeof hitVorCourseSpot === 'function' && hitVorCourseSpot(p.x, p.y)) {
+    downHit = true;
+    drag = { kind: 'vorcrs', offLat: state.selected.lat - e.latlng.lat, offLng: state.selected.lng - e.latlng.lng };
+    drag.heldMap = holdMapForDrag('vorcrs');
+    return;
+  }
   // Hit-test priority matches paint order so the topmost element wins:
   // notes are drawn above waypoints (draw.js), so test notes first.
   const includeOverlayChoices = state.mode !== 'add' && state.mode !== 'note';
@@ -6682,10 +6784,14 @@ map.on('mousemove', e => {
     // a tap there picks a measure point, so the crosshair (style.css) stays.
     const measuring = typeof measureOn === 'function' && measureOn();
     if (measuring) map.getContainer().style.cursor = '';
-    else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
+    // A VOR course's spot circle drags: say so on hover.
+    else if (typeof hitVorCourseSpot === 'function' && e.containerPoint &&
+        hitVorCourseSpot(e.containerPoint.x, e.containerPoint.y)) {
+      map.getContainer().style.cursor = 'grab';
+    } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
         typeof notamsAtLatLng === 'function') {
       map.getContainer().style.cursor = notamsAtLatLng(e.latlng).length ? 'pointer' : '';
-    }
+    } else if (map.getContainer().style.cursor === 'grab') map.getContainer().style.cursor = '';
     return;
   }
   const p = e.containerPoint;
@@ -6707,6 +6813,26 @@ map.on('mousemove', e => {
     }
     scheduleDraw();   // move silently — but keep an already-open inspector in sync
     if (!document.getElementById('inspector').classList.contains('hidden')) showInspector();
+  } else if (drag.kind === 'vorcrs') {
+    const s = state.selected;
+    if (!s || s.type !== 'coord') return;
+    drag.moved = true;
+    s.lat = e.latlng.lat + drag.offLat;
+    s.lng = e.latlng.lng + drag.offLng;
+    // The course reads live in the panel; the rest of it (position, nearest field, satellite)
+    // is rebuilt on the release.
+    const val = document.querySelector('#inspector .vor-crs-here-val');
+    const c = val && s.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng) : null;
+    if (c) val.textContent = c.label;
+    // The satellite picture follows the dot (asked: "can sat image in whats here inspector move
+    // with dot"), a few times a second: each move rebuilds its tile grid.
+    const now = Date.now();
+    if (!(now - (drag.satAt || 0) < 120)) {
+      drag.satAt = now;
+      const sat = document.querySelector('#inspector .satellite-snippet-section');
+      if (sat && typeof sat.recenter === 'function') sat.recenter(s);
+    }
+    scheduleDraw();
   } else if (drag.kind === 'vorfix') {
     if (!drag.heldMap) return;   // locked route: the map pans instead
     drag.moved = true;

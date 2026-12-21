@@ -81,6 +81,13 @@
       }
       lastDanger = !!it.danger;
       menu.appendChild(itemButton(it));
+      // Controls that go with an item (the VOR course's dropdowns), on a line under it.
+      if (it.after && it.after.length) {
+        const row = document.createElement('div');
+        row.className = 'ctx-controls';
+        for (const el of it.after) row.appendChild(el);
+        menu.appendChild(row);
+      }
     }
     document.body.appendChild(menu);
     // At the cursor, kept inside the window.
@@ -102,6 +109,8 @@
   function onKey(e) {
     const list = menu ? [...menu.querySelectorAll('.ctx-item')] : [];
     const at = list.indexOf(document.activeElement);
+    // In an item's dropdown the arrows and Home/End choose in it.
+    if (e.target && e.target.tagName === 'SELECT' && e.key !== 'Escape') return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); (list[(at + 1) % list.length] || list[0]).focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); (list[(at - 1 + list.length) % list.length] || list[0]).focus(); }
@@ -197,6 +206,21 @@
       items.push({
         label: t('deckHereTitle', 'Point details'), icon: 'location',
         run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true }),
+      });
+      // A VOR course from here, TO or FROM a station picked in the menu's own dropdowns: opens the
+      // spot's Point details with the course, and its arrow on the map.
+      if (typeof vors !== 'undefined' && vors === null && typeof loadVors === 'function') loadVors();
+      const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(latlng.lat, latlng.lng) : [];
+      const pick = typeof vorCourseHereSelects === 'function'
+        ? vorCourseHereSelects(latlng.lat, latlng.lng,
+          { vor: typeof vorCourseHereDefault === 'function' ? vorCourseHereDefault(latlng.lat, latlng.lng) : '', dir: 'to' }, 'ctx-')
+        : null;
+      items.push({
+        label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass',
+        why: pick && near.length ? null : t('whyVorCourseNone', 'No VOR in reach of this spot'),
+        after: pick ? [pick.vor, pick.dir] : null,
+        run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true,
+          vorCrs: { vor: pick.vor.value, dir: pick.dir.value } }),
       });
       const live = typeof measureLiveFrom === 'function' && measureLiveFrom();
       items.push({
