@@ -47,7 +47,10 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-21: 546.04 KB with the traffic popup's registration row (#3336: its EN/HE label and the
 // check against the callsign, at boot with the inspector). The watch's own navigation data
 // (watch-extras.js routeExtras) loads in the second phase. 547 leaves ~0.2% of room.
-const CRITICAL_PATH_BUDGET_KB = 547;   // +traffic registration row (+0.1 KB); before: +instructor station strings (+2.3 KB)
+// 2026-12-21: 548.2 KB with the right-click menu's VOR course from here (#3337: its EN/HE strings,
+// the arrow and spot dot drawn with the map, Point details' course row and the spot drag) -- all
+// at boot with the map and the panel. 549 leaves ~0.15% of room.
+const CRITICAL_PATH_BUDGET_KB = 549;   // +VOR course from here (+1.2 KB); before: +traffic registration row (+0.1 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.
