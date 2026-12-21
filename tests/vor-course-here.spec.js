@@ -175,3 +175,32 @@ test('the spot circle drags: the spot moves, the course and the panel follow', a
   const e = await expected(page, ident, [r.sel.lat, r.sel.lng]);
   expect(r.row).toBe(`${e.to}°M TO ${ident} · ${e.dme} NM`);
 });
+
+// Asked: "the vor menu should show up in an inspector of a point when opened from right click
+// 'whats here', we should have consistent inspectors". Point details carries the VOR course row
+// however it was opened: with no station chosen it reads "none" and draws nothing; choosing one
+// draws the course, and "none" takes it away again.
+test('Point details always has the VOR course row; none chosen, nothing drawn', async ({ page }) => {
+  await boot(page);
+  await rightClick(page, SPOT);
+  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.trim() === 'Point details').click());
+  const row = page.locator('#inspector .vor-crs-here-row');
+  await expect(row).toHaveCount(1);
+  expect(await page.evaluate(() => ({ vor: document.querySelector('#inspector select.insp-vor-crs-vor').value,
+    first: document.querySelector('#inspector select.insp-vor-crs-vor').options[0].value,
+    line: window.vorCourseHereLine(), sel: state.selected.vorCrs }))).toEqual({ vor: '', first: '', line: null, sel: undefined });
+  const nearest = await page.evaluate(() => document.querySelector('#inspector select.insp-vor-crs-vor').options[1].value);
+  await page.selectOption('#inspector select.insp-vor-crs-vor', nearest);
+  expect(await page.evaluate(() => state.selected.vorCrs)).toEqual({ vor: nearest, dir: 'to' });
+  expect(await page.evaluate(() => !!window.vorCourseHereLine())).toBe(true);
+  await expect(page.locator('#inspector .vor-crs-here-val')).toContainText(`TO ${nearest}`);
+  await page.selectOption('#inspector select.insp-vor-crs-vor', '');
+  expect(await page.evaluate(() => ({ line: window.vorCourseHereLine(), sel: state.selected.vorCrs }))).toEqual({ line: null, sel: undefined });
+  // The same panel, the same rows, as the menu's VOR course opens (only the course chosen).
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('#insp-body > .row > label')].map(l => l.textContent));
+  const plain = await rows();
+  await page.evaluate(() => { state.selected = null; showInspector(); });
+  await rightClick(page, SPOT);
+  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.includes('VOR course')).click());
+  expect(await rows()).toEqual(plain);
+});
