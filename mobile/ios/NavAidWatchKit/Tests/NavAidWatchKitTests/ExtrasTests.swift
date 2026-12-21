@@ -70,7 +70,7 @@ final class ExtrasTests: XCTestCase {
         XCTAssertEqual(Alerts.text(Extras.Alert(id: 1, at: 0, kind: "altDev", ft: -300), en), "300 ft below plan")
         XCTAssertEqual(Alerts.text(Extras.Alert(id: 1, at: 0, kind: "fuel", min: 30), L10n(lang: "he")), "בדיקת דלק · 30 דק׳")
         XCTAssertTrue(Alerts.urgent(Extras.Alert(id: 1, at: 0, kind: "airspace")))
-        XCTAssertEqual(Alerts.directJson("LLHZ"), #"{"cmd":"direct","icao":"LLHZ"}"#)
+        XCTAssertEqual(Alerts.directJson("LLHZ", at: 1234), #"{"at":1234,"cmd":"direct","icao":"LLHZ"}"#)
     }
 
     // --- the pages, for the UI review ($SNAPSHOT_DIR, uploaded by CI) ---------------------

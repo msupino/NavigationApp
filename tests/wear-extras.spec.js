@@ -191,13 +191,18 @@ test('"go direct" from the watch re-routes from the live position to the field',
   await route(page);
   await nav(page, onLeg());
   const done = await page.evaluate(() => {
+    const before = state.waypoints.length;
+    // Queued on the iPhone while it was out of reach and delivered late, or from no clock: nothing.
+    window.__wear.listeners.command({ json: JSON.stringify({ cmd: 'direct', icao: 'LLHZ', at: Date.now() - 5 * 60e3 }) });
     window.__wear.listeners.command({ json: JSON.stringify({ cmd: 'direct', icao: 'LLHZ' }) });
+    if (state.waypoints.length !== before) return ['stale command re-routed'];
+    window.__wear.listeners.command({ json: JSON.stringify({ cmd: 'direct', icao: 'LLHZ', at: Date.now() - 2000 }) });
     return state.waypoints.map(w => w.name);
   });
   expect(done.length).toBe(2);
   expect(done[1]).toBe('LLHZ');
   // Unknown field or command: nothing changes.
-  const same = await page.evaluate(() => [NavAid.watchExtras.handle({ cmd: 'direct', icao: 'XXXX' }),
+  const same = await page.evaluate(() => [NavAid.watchExtras.handle({ cmd: 'direct', icao: 'XXXX', at: Date.now() }),
     NavAid.watchExtras.handle({ cmd: 'reboot' }), state.waypoints.length]);
   expect(same).toEqual([false, false, 2]);
 });
@@ -226,4 +231,20 @@ test('a reload mid-flight does not fire an overdue fuel check, and a re-route wa
   });
   const again = await nav(page, onLeg({ lng: 34.985, now: T0 + 23 * 60e3 }));
   expect(again.alert).toMatchObject({ kind: 'wpSoon', name: 'LLXX' });
+});
+
+test('a flight left open (the app closed in the air) is dropped after 12 h, not landed days later', async ({ page }) => {
+  await boot(page, { tune: { watchAlertAltDevFt: 200, watchAlertAltDevSec: 15 } });
+  await route(page);
+  await page.evaluate((t) => {
+    localStorage.setItem('navaid.flightLog', JSON.stringify({ cur: { offAt: t - 3 * 86400e3, onAt: null, from: 'LLHZ', to: '' }, log: [] }));
+    window.airspace = [];
+    NavAid.watchExtras._reset();
+  }, T0);
+  // On the ground, far below the leg's altitude, for a minute.
+  let m;
+  for (let s = 0; s <= 60; s += 5) m = await nav(page, onLeg({ gs: 0, alt: 100, now: T0 + s * 1000 }));
+  expect(m.flight).toBeNull();
+  expect(m.log).toEqual([]);
+  expect(m.alert).toBeNull();
 });

@@ -85,7 +85,8 @@ class ExtrasTest {
         assertEquals("${R.string.alert_fuel}:30", Alerts.text(NavState.Alert(1, 0, "fuel", min = 30), str))
         assertTrue(Alerts.urgent(NavState.Alert(1, 0, "airspace")))
         assertFalse(Alerts.urgent(NavState.Alert(1, 0, "fuel")))
-        val cmd = org.json.JSONObject(PhoneCommands.directJson("LLHZ"))
+        val cmd = org.json.JSONObject(PhoneCommands.directJson("LLHZ", at = 1234L))
+        assertEquals(1234L, cmd.getLong("at"))
         assertEquals("direct", cmd.getString("cmd"))
         assertEquals("LLHZ", cmd.getString("icao"))
     }

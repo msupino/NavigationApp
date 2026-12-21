@@ -139,8 +139,9 @@ public enum Alerts {
     }
 
     // The command the Nearest page sends the phone.
-    public static func directJson(_ icao: String) -> String {
-        let d = try? JSONSerialization.data(withJSONObject: ["cmd": "direct", "icao": icao], options: [.sortedKeys])
+    // at: the watch's time (ms); the phone drops a command over a minute old (delivered late).
+    public static func directJson(_ icao: String, at: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> String {
+        let d = try? JSONSerialization.data(withJSONObject: ["cmd": "direct", "icao": icao, "at": at] as [String: Any], options: [.sortedKeys])
         return d.flatMap { String(data: $0, encoding: .utf8) } ?? ""
     }
 }

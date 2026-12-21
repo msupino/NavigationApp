@@ -73,7 +73,9 @@ object Alerts {
 object PhoneCommands {
     const val PATH_CMD = "/navaid/cmd"
 
-    fun directJson(icao: String): String = JSONObject().put("cmd", "direct").put("icao", icao).toString()
+    // at: the watch's time; the phone drops a command over a minute old (delivered late).
+    fun directJson(icao: String, at: Long = System.currentTimeMillis()): String =
+        JSONObject().put("cmd", "direct").put("icao", icao).put("at", at).toString()
 
     suspend fun send(ctx: Context, json: String): Boolean = try {
         val nodes = Wearable.getNodeClient(ctx).connectedNodes.await()

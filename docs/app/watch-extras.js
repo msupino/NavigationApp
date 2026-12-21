@@ -173,8 +173,12 @@
     try { localStorage.setItem(LOG_KEY, JSON.stringify(book)); } catch (e) { /* full: keep in memory */ }
   }
   let slowSince = null;
+  const FLIGHT_MAX_MS = 12 * 3600e3;
   function trackFlight(own, gs, now) {
     const b = loadBook();
+    // Left open (the app closed in the air): over 12 h is no flight to land now -- dropped, not
+    // logged with a landing days later, and no altitude or fuel alerts on the ground meanwhile.
+    if (b.cur && !b.cur.onAt && now - b.cur.offAt > FLIGHT_MAX_MS) { b.cur = null; saveBook(); }
     if (!finite(gs)) return b;
     if (!b.cur || b.cur.onAt) {
       if (gs >= tn('watchTakeoffKt', 40)) {
@@ -328,8 +332,12 @@
   }
 
   // --- commands from the watch -------------------------------------------------------------
+  // A command carries the watch's time (at, ms): one older than a minute -- queued on the iPhone
+  // while it was out of reach and delivered late -- or with no time is dropped, never acted on.
+  const CMD_MAX_AGE_MS = 60e3;
   function handle(cmd) {
     if (!cmd || typeof cmd !== 'object') return false;
+    if (!finite(cmd.at) || Math.abs(nowMs() - cmd.at) > CMD_MAX_AGE_MS) return false;
     if (cmd.cmd === 'direct' && typeof cmd.icao === 'string') {
       const d = window.NavAid && NavAid.divert;
       const list = typeof airfields !== 'undefined' && Array.isArray(airfields) ? airfields : [];
