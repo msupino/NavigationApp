@@ -4550,7 +4550,7 @@ function vorCourseSpotRadius(sc) { return Math.max(4, 2.5 * tune('vorCourseWidth
 function drawSpotDot(p, r, w) {
   octx.beginPath(); octx.arc(p.x, p.y, r, 0, Math.PI * 2);
   octx.fillStyle = tune('vorCourseColor'); octx.fill();
-  octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = '#ffffff'; octx.stroke();
+  octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = tune('vorCourseSpotRingColor'); octx.stroke();
 }
 function drawVorCourseHere() {
   const l = vorCourseHereLine();
