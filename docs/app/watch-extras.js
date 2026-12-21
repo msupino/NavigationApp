@@ -244,15 +244,20 @@
   // an area), never again on the next fix.
   let al = null;
   function resetAlerts() {
+    // fuelK null: not seen yet -- a reload mid-flight picks up the count instead of firing an
+    // overdue check. route: the route the waypoint alerts refer to.
     al = { id: 0, last: null, soonFor: null, nextIdx: null, altOut: false, altSince: null,
-           offRoute: false, area: '', fuelK: 0 };
+           offRoute: false, area: '', fuelK: null, route: '' };
   }
   resetAlerts();
   function raise(now, a) {
     al.id += 1;
     al.last = Object.assign({ id: al.id, at: now }, a);
   }
-  function checkAlerts(msg, b, now) {
+  function checkAlerts(msg, b, now, routeKey) {
+    // A new route (a Divert, an edit): its waypoints are news again, and moving to its first is
+    // not "the next waypoint".
+    if (routeKey !== al.route) { al.route = routeKey; al.soonFor = null; al.nextIdx = null; }
     // Off route: the moment it starts.
     if (msg.offRoute && !al.offRoute) raise(now, { kind: 'offRoute' });
     al.offRoute = !!msg.offRoute;
@@ -288,9 +293,9 @@
     const every = tn('watchFuelReminderMin', 30);
     if (airborne(b) && every > 0) {
       const k = Math.floor((now - b.cur.offAt) / (every * 60e3));
-      if (k > al.fuelK) raise(now, { kind: 'fuel', min: k * every });
+      if (al.fuelK !== null && k > al.fuelK) raise(now, { kind: 'fuel', min: k * every });
       al.fuelK = k;
-    } else { al.fuelK = 0; }
+    } else { al.fuelK = airborne(b) ? null : 0; }
   }
 
   // --- the message -------------------------------------------------------------------------
@@ -316,7 +321,7 @@
         ? { everyMin: every, nextAt: b.cur.offAt + (Math.floor((now - b.cur.offAt) / (every * 60e3)) + 1) * every * 60e3 }
         : null;
       msg.airspace = airspaceAhead(own, msg.trkTrue, msg.gs, msg.alt);
-      checkAlerts(msg, b, now);
+      checkAlerts(msg, b, now, wps.map(w => w.lat + ',' + w.lng).join(';'));
       msg.alert = al.last;
     } catch (e) { /* a watch extra never breaks the basic picture */ }
     return msg;

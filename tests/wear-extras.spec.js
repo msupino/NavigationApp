@@ -201,3 +201,29 @@ test('"go direct" from the watch re-routes from the live position to the field',
     NavAid.watchExtras.handle({ cmd: 'reboot' }), state.waypoints.length]);
   expect(same).toEqual([false, false, 2]);
 });
+
+test('a reload mid-flight does not fire an overdue fuel check, and a re-route warns of its first waypoint again', async ({ page }) => {
+  await boot(page, { tune: { watchFuelReminderMin: 30, watchAlertWpAheadSec: 60 } });
+  await route(page);
+  // A flight that took off 70 min ago, kept on the phone; the page reloaded since.
+  await page.evaluate((t) => {
+    localStorage.setItem('navaid.flightLog', JSON.stringify({ cur: { offAt: t - 70 * 60e3, onAt: null, from: 'LLHZ', to: '' }, log: [] }));
+    window.airspace = [];
+    NavAid.watchExtras._reset();
+  }, T0);
+  const first = await nav(page, onLeg());
+  expect(first.alert).toBeNull();
+  // ...and the next interval still fires.
+  const due = await nav(page, onLeg({ now: T0 + 21 * 60e3 }));
+  expect(due.alert).toMatchObject({ kind: 'fuel', min: 90 });
+  // Close to MID: warned once.
+  const soon = await nav(page, onLeg({ lng: 34.98, now: T0 + 22 * 60e3 }));
+  expect(soon.alert).toMatchObject({ kind: 'wpSoon', name: 'MID' });
+  // Diverted: a new route whose first waypoint has the same index -- it is warned of again.
+  await page.evaluate(() => {
+    state.waypoints = [{ lat: 32.18, lng: 34.98, name: 'NOW' }, { lat: 32.18, lng: 35.0, name: 'LLXX' }];
+    syncLegs();
+  });
+  const again = await nav(page, onLeg({ lng: 34.985, now: T0 + 23 * 60e3 }));
+  expect(again.alert).toMatchObject({ kind: 'wpSoon', name: 'LLXX' });
+});
