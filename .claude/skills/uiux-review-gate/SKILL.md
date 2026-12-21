@@ -22,6 +22,7 @@ Right after the PR is opened, and again after every push to it -- **not** when t
 "to main". By then the markers should already name the current head, so "to main" is only the
 `gh pr ready` and the watch. (The user, Nov 8: "run UI review and code review after opening pr, not
 when asked to go to main".) Findings are fixed in the same PR before reporting it to the user.
+"To main" always means out of draft **and** auto-merge on, checked (pr-review-gate, "To main").
 
 ## 1. Guidance first
 

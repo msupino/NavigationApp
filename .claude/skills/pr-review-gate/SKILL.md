@@ -20,6 +20,24 @@ Right after the PR is opened, and again after every push to it -- **not** when t
 `gh pr ready` and the watch. (The user, Nov 8: "run UI review and code review after opening pr, not
 when asked to go to main".) Findings are fixed in the same PR before reporting it to the user.
 
+## "To main" = out of draft + auto-merge, every time
+
+When the user says "to main" (or "take X to main"), do both **at once**, then check both:
+
+```bash
+gh pr ready $N                                   # out of draft
+gh pr view $N --json isDraft,autoMergeRequest \
+  -q '"draft=\(.isDraft) auto=\(.autoMergeRequest != null)"'
+# auto=false (draft-auto-merge.yml didn't arm it): arm it yourself
+gh pr merge $N --auto --squash
+```
+
+Expect `draft=false auto=true`. If CI is red, push the fix, post the markers for the new head,
+then ready + auto-merge in the same step -- never leave the PR in draft waiting for a later
+"to main". Then watch it into dev, and the "Dev to main" PR to main (approving its held runs).
+If either step is refused, tell the user straight away. (The user, Dec 21: "when i say to main,
+ALWAYS move to auto merge, and out of draft".)
+
 ## 1. Review the whole PR, at its head
 
 ```bash
