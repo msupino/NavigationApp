@@ -1622,6 +1622,7 @@ function draw() {
   if (typeof drawAirfieldWind === 'function') drawAirfieldWind();
   if (typeof drawAirfieldCeiling === 'function') drawAirfieldCeiling();
   drawVors();
+  drawVorCourseHere();   // a spot's course to / from a station (right-click menu), while its panel is open
   drawVorCourses();   // the pilot's courses out of a station: shown whether or not the stations are
   if (window.showNotam && Array.isArray(notams) && notams.length) drawNotams();
   if (window.showAirmet && typeof activeAirmets === 'function' && activeAirmets().length) drawAirmets();
@@ -4490,6 +4491,132 @@ function drawVorCourses() {
   octx.restore();
 }
 window.drawVorCourses = drawVorCourses;
+
+// A VOR course from a spot (asked: "add to the right click menu a 'Course to VOR from here', with
+// a dropdown to select a VOR", "with a TO/FROM dropdown", "TO does -180 to the radial"). FROM is
+// the radial the spot is on; TO is that radial -180, the course to fly to the station. Shown while
+// the spot's Point details carry it (state.selected.vorCrs), as an arrow: TO from the spot to the
+// station, FROM out of the station through the spot.
+// The stations a course can be read from, nearest the spot first: those with a radial (not
+// DME-only) within the readout range.
+function vorsNearPoint(lat, lng) {
+  const maxNm = Number(tune('vorReadoutMaxNm')) || 200;
+  const out = [];
+  for (const v of (Array.isArray(vors) ? vors : [])) {
+    if (v.dmeOnly) continue;
+    const rd = vorRadialDme(v, lat, lng);
+    if (rd && Number(rd.dme) <= maxNm) out.push({ v, dme: rd.dme });
+  }
+  return out.sort((a, b) => Number(a.dme) - Number(b.dme));
+}
+window.vorsNearPoint = vorsNearPoint;
+// { crs: '087', dir, ident, dme, label } -- the course as the row and the map label read it.
+function vorCourseHere(ident, dir, lat, lng) {
+  const v = typeof vorByIdent === 'function' ? vorByIdent(ident) : null;
+  const rd = v && !v.dmeOnly ? vorRadialDme(v, lat, lng) : null;
+  if (!rd) return null;
+  const r = Number(rd.radial);
+  const to = dir !== 'from';
+  // 1..360, as a course is said: 180 -180 is 360, not 000.
+  const crs = String((to ? (r + 180) % 360 : r) || 360).padStart(3, '0');
+  const label = S.vorCrsHereText ? S.vorCrsHereText(crs, to, v.ident, rd.dme)
+    : crs + '°M ' + (to ? 'TO' : 'FROM') + ' ' + v.ident + ' · ' + rd.dme + ' NM';
+  return { v, crs, dir: to ? 'to' : 'from', ident: v.ident, dme: rd.dme, label };
+}
+window.vorCourseHere = vorCourseHere;
+// The arrow on the map for the selected spot's course, or null.
+function vorCourseHereLine() {
+  const s = state.selected;
+  if (!s || s.type !== 'coord' || !s.vorCrs || !Number.isFinite(s.lat) || !Number.isFinite(s.lng)) return null;
+  const c = vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng);
+  if (!c) return null;
+  const spot = { lat: s.lat, lng: s.lng }, st = { lat: c.v.lat, lng: c.v.lng };
+  return c.dir === 'to' ? { from: spot, to: st, label: c.label, spot: 'from' }
+    : { from: st, to: spot, label: c.label, spot: 'to' };
+}
+window.vorCourseHereLine = vorCourseHereLine;
+// Drawn as the VOR course lines are (their colour, width and label size), dashed so it reads as
+// a reading rather than something on the route, with an arrowhead the way it is flown and the
+// course mid-line, along it.
+// The spot Point details is open on (a held / right-clicked / typed position), or null. Shown
+// as the filled dot whether or not a VOR course is chosen (asked: "show the dot if no VOR was
+// selected"), and it drags either way.
+function pointDetailsSpot() {
+  const s = state.selected;
+  return s && s.type === 'coord' && Number.isFinite(s.lat) && Number.isFinite(s.lng) ? { lat: s.lat, lng: s.lng } : null;
+}
+window.pointDetailsSpot = pointDetailsSpot;
+function vorCourseSpotRadius(sc) { return Math.max(4, 2.5 * tune('vorCourseWidthPx') * sc); }
+function drawSpotDot(p, r, w) {
+  octx.beginPath(); octx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  octx.fillStyle = tune('vorCourseColor'); octx.fill();
+  octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = tune('vorCourseSpotRingColor'); octx.stroke();
+}
+function drawVorCourseHere() {
+  const l = vorCourseHereLine();
+  const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  if (!l) {
+    const sp = pointDetailsSpot();
+    if (!sp) return;
+    octx.save();
+    drawSpotDot(proj(sp), vorCourseSpotRadius(sc), tune('vorCourseWidthPx') * sc);
+    octx.restore();
+    return;
+  }
+  const a = proj(l.from), b = proj(l.to);
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  if (!(len > 1)) return;
+  const ux = dx / len, uy = dy / len;
+  const col = tune('vorCourseColor');
+  const w = tune('vorCourseWidthPx') * sc;
+  const ah = Math.max(8, 4 * w);
+  // A circle on the spot (asked: "add a circle in the end of the vor dotted line"): the line's
+  // start for TO, its end for FROM, where the arrowhead then stops at the circle's edge.
+  const cr = vorCourseSpotRadius(sc);
+  const spotAtEnd = l.spot === 'to';
+  const tip = spotAtEnd ? { x: b.x - ux * cr, y: b.y - uy * cr } : b;
+  const tail = spotAtEnd ? a : { x: a.x + ux * cr, y: a.y + uy * cr };
+  octx.save();
+  octx.strokeStyle = col; octx.fillStyle = col;
+  octx.lineWidth = w; octx.lineCap = 'round';
+  octx.setLineDash([tune('vorCourseDashPx') * sc, tune('vorCourseGapPx') * sc]);
+  octx.beginPath(); octx.moveTo(tail.x, tail.y); octx.lineTo(tip.x - ux * ah, tip.y - uy * ah); octx.stroke();
+  octx.setLineDash([]);
+  octx.beginPath();
+  octx.moveTo(tip.x, tip.y);
+  octx.lineTo(tip.x - ux * ah - uy * ah * 0.45, tip.y - uy * ah + ux * ah * 0.45);
+  octx.lineTo(tip.x - ux * ah + uy * ah * 0.45, tip.y - uy * ah - ux * ah * 0.45);
+  octx.closePath(); octx.fill();
+  const sp = spotAtEnd ? b : a;
+  // Filled, and it drags (interact.js 'vorcrs'): a white ring keeps it apart from the chart.
+  drawSpotDot(sp, cr, w);
+  // The label mid-line, turned along it (never upside down), on a halo over the chart.
+  let ang = Math.atan2(dy, dx);
+  if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+  octx.translate((a.x + b.x) / 2, (a.y + b.y) / 2);
+  octx.rotate(ang);
+  octx.font = `bold ${tune('vorCourseFontPx') * sc}px sans-serif`;
+  octx.textAlign = 'center';
+  octx.textBaseline = 'bottom';
+  octx.direction = 'ltr';
+  const ly = -4 * sc;
+  octx.lineWidth = tune('overlayLabelHaloWidthPx');
+  octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('overlayLabelHaloAlpha'));
+  octx.strokeText(l.label, 0, ly);
+  octx.fillText(l.label, 0, ly);
+  octx.restore();
+}
+window.drawVorCourseHere = drawVorCourseHere;
+// The spot's circle under a screen point (a little larger than drawn, to grab with a mouse).
+function hitVorCourseSpot(x, y) {
+  const spot = pointDetailsSpot();
+  if (!spot) return false;
+  const sp = proj(spot);
+  const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  const r = vorCourseSpotRadius(sc) + 5;
+  return Math.hypot(sp.x - x, sp.y - y) <= r;
+}
+window.hitVorCourseSpot = hitVorCourseSpot;
 
 // --- reporting-type overlay -------------------------------------------
 // The CVFR chart's סוג דיווח class lives inline on each nav-waypoint as

@@ -2388,7 +2388,7 @@ body.theme-light .resize-grip {
   min-width: 0;
   margin-inline-start: auto;
 }
-.vor-radial-row select, .vor-radial-row-2 select {
+.vor-radial-row select, .vor-radial-row-2 select, .vor-crs-here-row select {
   /* A fixed 58px fit the VOR idents (2-3 letters: "BGN", "NAT") this control mostly
      shows, but clipped the "— none —" / "— ללא —" placeholder option, which is much
      longer -- reported live as a stray "א —" (the placeholder's own trailing letters,
@@ -10932,6 +10932,22 @@ body.theme-light .ctx-item.ctx-on:hover, body.theme-light .ctx-item.ctx-on:focus
 .ctx-item.ctx-on .mi-icon { opacity: 1; }
 .ctx-item.is-dim { opacity: 0.48; cursor: default; }   /* as .insp-btn:disabled */
 .ctx-item.ctx-danger { color: #ff8a80; }
+/* Its two dropdowns did not fit beside the label in a narrow panel: the TO/FROM one ran off the
+   edge and the station one shrank, clipping "NAT" to "AT" (reported). The label takes its own line
+   and the dropdowns share the next, the station one taking the spare width. */
+.row.vor-crs-here-row { flex-direction: column; align-items: stretch; gap: 4px; }
+.vor-crs-here-row .vor-radial-controls { margin-inline-start: 0; width: 100%; }
+.vor-crs-here-row .insp-vor-crs-vor { flex: 1 1 auto; }
+/* A spot's VOR course in Point details (interact.js appendVorCourseHereRow): the course on its own
+   line under the station and TO/FROM dropdowns, bold, as the radial readouts read. */
+.vor-crs-here-val { font-weight: 700; padding: 2px 0 6px; text-align: end; unicode-bidi: isolate; }
+/* An item's own controls (the VOR course's station and TO/FROM), on a line under it. */
+.ctx-controls { display: flex; gap: 6px; padding-block: 2px 6px; padding-inline: 34px 10px; }
+.ctx-controls select { font: inherit; min-height: 28px; border-radius: 5px; padding: 2px 4px;
+  background: #3d3737; color: inherit; border: 1px solid #5a5353; }
+.ctx-controls select:first-child { flex: 1 1 auto; min-width: 7.5em; }
+.ctx-controls select:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 1px; }
+body.theme-light .ctx-controls select { background: #fff; border-color: #cfd6e0; }
 .ctx-sep { height: 1px; background: #4a4444; margin: 3px 4px; }
 body.theme-light .ctx-menu { background: #fafcff; color: #1d2430; border-color: #cfd6e0; box-shadow: 0 6px 24px rgba(20, 30, 50, 0.18); }
 body.theme-light .ctx-title { color: #5b6575; border-bottom-color: #dfe4ec; }
