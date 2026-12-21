@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		B17E0A00000000000000000A /* NavAidActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000001 /* NavAidActivityAttributes.swift */; };
 		B17E0A00000000000000000B /* NavAidActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000001 /* NavAidActivityAttributes.swift */; };
+		C0FFEE000000000000000002 /* HomeWidgetModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000001 /* HomeWidgetModel.swift */; };
+		C0FFEE000000000000000003 /* HomeWidgetModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000001 /* HomeWidgetModel.swift */; };
 		B17E0A00000000000000000C /* NavAidWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000003 /* NavAidWidgetsBundle.swift */; };
 		B17E0A00000000000000000D /* NavAidLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000004 /* NavAidLiveActivity.swift */; };
 		B17E0A00000000000000000E /* NavAidWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B17E0A000000000000000006 /* NavAidWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -30,6 +32,9 @@
 
 /* Begin PBXFileReference section */
 		B17E0A000000000000000001 /* NavAidActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAidActivityAttributes.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000001 /* HomeWidgetModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetModel.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000004 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		C0FFEE000000000000000005 /* NavAidWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NavAidWidgets.entitlements; sourceTree = "<group>"; };
 		B17E0A000000000000000003 /* NavAidWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAidWidgetsBundle.swift; sourceTree = "<group>"; };
 		B17E0A000000000000000004 /* NavAidLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAidLiveActivity.swift; sourceTree = "<group>"; };
 		B17E0A000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -125,6 +130,7 @@
 			isa = PBXGroup;
 			children = (
 				B17E0A000000000000000003 /* NavAidWidgetsBundle.swift */,
+				C0FFEE000000000000000005 /* NavAidWidgets.entitlements */,
 				B17E0A000000000000000004 /* NavAidLiveActivity.swift */,
 				B17E0A000000000000000005 /* Info.plist */,
 			);
@@ -135,6 +141,7 @@
 			isa = PBXGroup;
 			children = (
 				B17E0A000000000000000001 /* NavAidActivityAttributes.swift */,
+				C0FFEE000000000000000001 /* HomeWidgetModel.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -171,6 +178,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				C0FFEE000000000000000004 /* App.entitlements */,
 				AA2288000000000000000002 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
@@ -338,6 +346,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B17E0A00000000000000000B /* NavAidActivityAttributes.swift in Sources */,
+				C0FFEE000000000000000003 /* HomeWidgetModel.swift in Sources */,
 				B17E0A00000000000000000C /* NavAidWidgetsBundle.swift in Sources */,
 				B17E0A00000000000000000D /* NavAidLiveActivity.swift in Sources */,
 			);
@@ -350,6 +359,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				5C0E1A012F00000100A1B2C3 /* SceneDelegate.swift in Sources */,
 				B17E0A00000000000000000A /* NavAidActivityAttributes.swift in Sources */,
+				C0FFEE000000000000000002 /* HomeWidgetModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -403,6 +413,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = NavAidWidgets/NavAidWidgets.entitlements;
 				INFOPLIST_FILE = NavAidWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = NavAid;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
@@ -429,6 +440,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = NavAidWidgets/NavAidWidgets.entitlements;
 				INFOPLIST_FILE = NavAidWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = NavAid;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
@@ -564,6 +576,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -595,6 +608,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (

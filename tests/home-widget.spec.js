@@ -114,3 +114,33 @@ test('in a browser nothing is sent and nothing breaks', async ({ page }) => {
   const r = await page.evaluate(async () => { await NavAid.homeWidget.sync(true); return window.__widget.length; });
   expect(r).toBe(0);
 });
+
+// The native halves, wired the same way on both platforms: the plugin the page calls
+// ("HomeWidget"), the widget it feeds, and (iOS) the App Group both the app and the widget read.
+test('the native widgets are wired: plugin name, widget, App Group, receiver', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const r = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  const and = 'mobile/android/app/src/main/';
+  expect(r(and + 'java/org/supino/navaid/HomeWidgetPlugin.java')).toContain('@CapacitorPlugin(name = "HomeWidget")');
+  expect(r(and + 'java/org/supino/navaid/MainActivity.java')).toContain('registerPlugin(HomeWidgetPlugin.class)');
+  const man = r(and + 'AndroidManifest.xml');
+  expect(man).toContain('android:name=".HomeWidgetProvider"');
+  expect(man).toContain('@xml/home_widget_info');
+  const ios = 'mobile/ios/App/';
+  const app = r(ios + 'App/AppDelegate.swift');
+  expect(app).toContain('public let jsName = "HomeWidget"');
+  expect(app).toContain('registerPluginInstance(NavAidHomeWidgetPlugin())');
+  expect(r(ios + 'NavAidWidgets/NavAidWidgetsBundle.swift')).toMatch(/NavAidLiveActivity\(\)\s*\n\s*NavAidHomeWidget\(\)/);
+  const group = 'group.org.supino.navaid';
+  expect(r(ios + 'Shared/HomeWidgetModel.swift')).toContain(`"${group}"`);
+  for (const e of ['App/App.entitlements', 'NavAidWidgets/NavAidWidgets.entitlements']) {
+    expect(r(ios + e)).toContain('com.apple.security.application-groups');
+    expect(r(ios + e)).toContain(group);
+  }
+  const pbx = r(ios + 'App.xcodeproj/project.pbxproj');
+  // The shared model compiles into both the app and the widget extension.
+  expect((pbx.match(/HomeWidgetModel\.swift in Sources \*\/,/g) || []).length).toBe(2);
+  expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/g) || []).length).toBe(2);
+  expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = NavAidWidgets\/NavAidWidgets\.entitlements;/g) || []).length).toBe(2);
+});
