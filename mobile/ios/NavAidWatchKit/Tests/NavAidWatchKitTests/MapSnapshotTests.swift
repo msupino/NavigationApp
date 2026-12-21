@@ -66,6 +66,11 @@ final class MapSnapshotTests: XCTestCase {
         try shoot("map-safe-area", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "en"),
                                            safeInsets: EdgeInsets(top: 31, leading: 0, bottom: 0, trailing: 0),
                                            onLayers: {}, onRange: {}, onToggleOrientation: {}))
+        // The button on to the next page (the course needle), bottom corner; mirrored in Hebrew.
+        try shoot("map-next", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "en"),
+                                      onLayers: {}, onRange: {}, onToggleOrientation: {}, onNext: {}))
+        try shoot("map-next-he", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "he"),
+                                         onLayers: {}, onRange: {}, onToggleOrientation: {}, onNext: {}))
         try shoot("map-faded", MapView(view: view, route: route, tiles: cvfr, controlsShown: false, l10n: L10n(lang: "en"),
                                        onLayers: {}, onRange: {}, onToggleOrientation: {}))
         try shoot("map-live-he", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "he"),

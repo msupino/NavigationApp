@@ -40,6 +40,42 @@ public struct L10n {
     public var trackToMagnetic: String { he ? "הצגת הכיוון במעלות מגנטיות" : "Show the track in magnetic degrees" }
     public var recenter: String { he ? "חזרה למטוס" : "Back to the aircraft" }
     public var layerFollow: String { he ? "כמו בטלפון" : "As on phone" }
+    // The extra pages and alerts (the Pixel Watch app's strings).
+    public var dtk: String { "DTK" }
+    public var xtk: String { "XTK" }
+    public var trk: String { "TRK" }
+    public var alt: String { "ALT" }
+    public func cdiDesc(_ x: String) -> String { he ? "מחוון מסלול: \(x) NM מהקטע" : "Course needle: \(x) NM off the leg" }
+    public var com: String { he ? "תדר" : "COM" }
+    public func freqNext(_ f: String, _ at: String) -> String { he ? "אחר כך \(f) ב-\(at)" : "Then \(f) at \(at)" }
+    public var twr: String { he ? "מגדל" : "TWR" }
+    public var atis: String { "ATIS" }
+    public var wx: String { he ? "מזג אוויר" : "WX" }
+    public var rwy: String { he ? "מסלול" : "RWY" }
+    public var xw: String { he ? "רוח צד" : "XW" }
+    public func wxAge(_ m: Int) -> String { he ? "לפני \(m) דק׳" : "\(m) min old" }
+    public var wxBelow: String { he ? "מתחת למינימום שלך" : "Below your minimums" }
+    public var noWx: String { he ? "אין מזג אוויר ליעד" : "No weather for the destination" }
+    public var airborne: String { he ? "באוויר" : "Airborne" }
+    public var landed: String { he ? "נחת" : "Landed" }
+    public var fuelCheck: String { he ? "בדיקת דלק" : "Fuel check" }
+    public var flights: String { he ? "טיסות" : "Flights" }
+    // The phone app's Divert (he strings.js divert).
+    public var nextPage: String { he ? "לעמוד הבא" : "Next page" }
+    public var divert: String { he ? "הסטה" : "Divert" }
+    public func divertTo(_ f: String) -> String { he ? "הסטה ל-\(f)?" : "Divert to \(f)?" }
+    public var cancel: String { he ? "ביטול" : "Cancel" }
+    public var sentToPhone: String { he ? "נשלח לטלפון" : "Sent to phone" }
+    public var phoneUnreachable: String { he ? "הטלפון לא זמין" : "Phone not reachable" }
+    public var noFields: String { he ? "אין שדות תעופה" : "No airfields" }
+    public func alertWpSoon(_ n: String, _ t: String) -> String { he ? "\(n) בעוד \(t)" : "\(n) in \(t)" }
+    public func alertWpNext(_ n: String) -> String { he ? "הבא: \(n)" : "Next: \(n)" }
+    public func alertAltHigh(_ ft: Int) -> String { he ? "\(ft) רגל מעל התכנון" : "\(ft) ft above plan" }
+    public func alertAltLow(_ ft: Int) -> String { he ? "\(ft) רגל מתחת לתכנון" : "\(ft) ft below plan" }
+    public func alertAirspaceAhead(_ n: String, _ t: String) -> String { he ? "\(n) בעוד \(t)" : "\(n) in \(t)" }
+    public func alertAirspaceInside(_ n: String) -> String { he ? "בתוך \(n)" : "Inside \(n)" }
+    public func alertFuel(_ m: Int) -> String { he ? "בדיקת דלק · \(m) דק׳" : "Fuel check · \(m) min" }
+
     // The app's own labels for its charts (core.js / he strings.js layerLabels).
     public func layerLabel(_ phoneName: String) -> String {
         switch phoneName {

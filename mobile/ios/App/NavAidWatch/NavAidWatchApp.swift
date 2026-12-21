@@ -1,12 +1,14 @@
 import SwiftUI
+import WatchKit
 import WatchConnectivity
 import CoreLocation
 import NavAidWatchKit
 
 // NavAid on the Apple Watch, fed by NavAid on the paired iPhone (the NavAidWear plugin in
 // App/AppDelegate.swift, sending what docs/app/wear.js works out). The watch works nothing out
-// itself. A port of the Pixel Watch app (mobile/android/wear): two pages, the next-waypoint card
-// and the map.
+// itself. A port of the Pixel Watch app (mobile/android/wear): five pages -- the next-waypoint
+// card, the map, the course needle, the radio / weather / flight times, and the nearest fields
+// (Divert) -- with the phone's alerts as a buzz and a banner over them.
 @main
 struct NavAidWatchApp: App {
     @StateObject private var store = NavStore()
@@ -26,7 +28,8 @@ struct WatchRoot: View {
     @ObservedObject var tiles: TileStore
     @ObservedObject var ownLocation: OwnLocation
     @Environment(\.scenePhase) private var scenePhase
-    @State private var page = 0
+    @State private var page = -1          // -1: not placed yet (Pages.start on the first frame)
+    @State private var autoPage: Int?
     @State private var rangeNm: Double?
     @State private var pan: LatLng?
     @AppStorage("northUp") private var northUp = false
@@ -37,6 +40,8 @@ struct WatchRoot: View {
     @State private var picking = false
     @State private var lastTouch = Date()
     @State private var crown = 0.0
+    @State private var divertTo: Extras.Field?
+    @State private var note: (text: String, at: Date)?
 
     var body: some View {
         // The pages fill the whole screen (a page inside the safe area left black strips above and
@@ -51,9 +56,43 @@ struct WatchRoot: View {
             TabView(selection: $page) {
                 CardView(view: view, magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() }).padding(inset).tag(0)
                 map(view, now: ctx.date, inset: inset).tag(1)
+                CdiView(view: view).padding(inset).tag(2)
+                InfoView(view: view).padding(inset).tag(3)
+                NearestView(view: view, onPick: { divertTo = $0 }).padding(inset).tag(4)
             }
             .tabViewStyle(.page)
             .ignoresSafeArea()
+            .onAppear { if page < 0 { page = Pages.start(view); autoPage = page } }
+            .onChange(of: page) { if page != autoPage { autoPage = nil } }
+            .onChange(of: view.liveNav != nil) {
+                if let p = Pages.followPhone(auto: autoPage, current: page, live: view.liveNav != nil) {
+                    autoPage = nil; withAnimation { page = p }
+                }
+            }
+            .overlay(alignment: .top) {
+                // The phone's latest alert, for a few seconds after it came.
+                let nowMs = Int64(ctx.date.timeIntervalSince1970 * 1000)
+                if let a = view.liveNav?.extras.alert, Alerts.bannerShown(a, now: nowMs), divertTo == nil {
+                    AlertBanner(alert: a).padding(.top, inset.top + 2).padding(.horizontal, 10)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if let n = note, ctx.date.timeIntervalSince(n.at) < 4 {
+                    Text(n.text).font(.system(size: 13)).foregroundColor(.white).padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(white: 0.18)))
+                        .padding(.bottom, inset.bottom + 4)
+                }
+            }
+            .overlay {
+                if let f = divertTo {
+                    DivertConfirm(field: f, onGo: {
+                        divertTo = nil
+                        let l = L10n.device
+                        note = (store.sendCommand(Alerts.directJson(f.icao)) ? l.sentToPhone : l.phoneUnreachable, Date())
+                        withAnimation { page = 0 }
+                    }, onCancel: { divertTo = nil })
+                }
+            }
             // The watch's own GPS only while the app is on screen and the phone sends no live
             // position: it costs the watch's battery.
             .onChange(of: gpsWanted(view), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
@@ -95,7 +134,8 @@ struct WatchRoot: View {
                            rangeNm = MapProjection.doubleTapZoom(base, layer: layer)
                        },
                        onToggleOrientation: { northUp.toggle() },
-                       magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() })
+                       magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() },
+                       onNext: { withAnimation { page = 2 } })
             // The crown zooms: up in, down out, from whatever range is showing.
             .focusable(page == 1)
             .digitalCrownRotation($crown, from: -1_000_000, through: 1_000_000, sensitivity: .medium,
@@ -175,6 +215,11 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
     @Published private(set) var receivedAt: Int64 = 0
     @Published private(set) var route: RouteState?
     var onRoute: ((RouteState) -> Void)?
+    // The last alert buzzed, so each buzzes once (kept across launches).
+    private var lastAlertId: Int64? {
+        get { saved.object(forKey: "lastAlertId") as? Int64 }
+        set { saved.set(newValue, forKey: "lastAlertId") }
+    }
     private var routeJson: String?
     private let saved = UserDefaults.standard
 
@@ -231,6 +276,33 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
             self.receivedAt = at
             self.saved.set(json, forKey: "nav")
             self.saved.set(Double(at), forKey: "navAt")
+            self.buzz(n.extras.alert, now: now)
         }
+    }
+
+    // A new alert from the phone (docs/app/watch-extras.js): warnings tap harder than reminders.
+    private func buzz(_ a: Extras.Alert?, now: Int64) {
+        guard let a = a, Alerts.shouldBuzz(a, lastId: lastAlertId, now: now) else { return }
+        lastAlertId = a.id
+        let d = WKInterfaceDevice.current()
+        if Alerts.urgent(a) {
+            d.play(.failure)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { d.play(.failure) }
+        } else {
+            d.play(.notification)
+        }
+    }
+
+    // A command for the phone (the Nearest page's Divert): at once while the iPhone is reachable,
+    // else queued for when it is. false: no session at all.
+    func sendCommand(_ json: String) -> Bool {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, !json.isEmpty else { return false }
+        let s = WCSession.default
+        if s.isReachable {
+            s.sendMessage(["cmd": json], replyHandler: nil, errorHandler: { _ in s.transferUserInfo(["cmd": json]) })
+        } else {
+            s.transferUserInfo(["cmd": json])
+        }
+        return true
     }
 }

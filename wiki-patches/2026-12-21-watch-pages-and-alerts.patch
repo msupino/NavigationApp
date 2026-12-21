@@ -1,0 +1,154 @@
+From 98480a955925b433483f52354c7c9e13435b88fa Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 21 Dec 2026 09:01:03 +0000
+Subject: [PATCH] Watch App: course needle, radio and weather, Divert, and
+ alerts on the wrist
+
+---
+ Watch-App-he.md | 42 ++++++++++++++++++++++++++++++++++++++++--
+ Watch-App.md    | 44 ++++++++++++++++++++++++++++++++++++++++++--
+ 2 files changed, 82 insertions(+), 4 deletions(-)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index b717e43..457b1d6 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -16,7 +16,8 @@
+ 
+ ## הכרטיס
+ 
+-העמוד הראשון: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
++כשאין שום דבר מהטלפון, השעון נפתח על המפה במקום (ה-GPS שלו והמסלול האחרון), ועובר לכרטיס כשהטלפון
++מתחיל לשלוח. הכרטיס, בדרך כלל העמוד הראשון: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
+ (סופר לאחור בעצמו) וה-ETA (Z), GS וגובה מול התוכנית, והיעד. נתונים בני יותר מ-20 שניות מעומעמים עם
+ גילם; אחרי 60 שניות הכרטיס מציג **אין נתונים מהטלפון**. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
+ 
+@@ -42,9 +43,39 @@
+   הופך למגנטי לפי הסטייה האחרונה שהטלפון שלח (Pixel Watch: מודל מגנטי משלו אם הטלפון עוד לא שלח);
+   עד אז הוא מוצג באמיתי.
+ 
++## עמודים נוספים
++
++ממשיכים להחליק אחרי המפה; במפה עצמה (שם גרירה מזיזה את המפה) מקישים על כפתור **‹** בפינה התחתונה,
++או על נקודות העמודים.
++
++- **מחוון מסלול.** הכיוון הרצוי של הקטע (<span dir="ltr">DTK</span>), מחוג על פני חמש נקודות לכל צד
++  (<span dir="ltr">2 NM</span> בסוף הסקאלה) שמראה איפה הקטע — טסים לכיוונו — והמרחק מהקטע עם הצד שבו אתם
++  (<span dir="ltr">XTK 0.4 NM R</span>). מתחת: כיוון הטיסה וכמה אתם מעל או מתחת לגובה המתוכנן, ושטח אסור
++  או מוגבל שאתם בתוכו או בדרך אליו.
++- **תדר, מזג אוויר, זמנים.** התדר לקטע הזה והחלפת התדר הבאה (**אחר כך <span dir="ltr">120.50</span>
++  ב-BAZRA**), המגדל וה-ATIS של היעד; ה-METAR של היעד (רוח במגנטי, ראות, תקרה), המסלול שהרוח מעדיפה ורוח
++  הצד עליו — בכתום כשזה מתחת למינימום שלכם; מתי המראתם וכמה זמן אתם באוויר, מתי בדיקת הדלק הבאה, והטיסות
++  האחרונות.
++- **הסטה.** שלושת שדות התעופה הקרובים, עם כיוון, מרחק וזמן במהירות הקרקע שלכם. הקשה על שדה, אישור,
++  והטלפון מסיט את המסלול ישירות אליו, בדיוק כמו כפתור **הסטה** שלו.
++
++הטלפון מחשב את כל זה ושולח עם כל מיקום; השעון רק מציג.
++
++## התראות
++
++השעון רוטט, עם שורת טקסט מעל העמוד שמוצג:
++
++- כדקה לפני כל נקודת ציון, ושוב כשהנקודה הבאה נעשית פעילה;
++- כשאתם יותר מ-<span dir="ltr">200 ft</span> מהגובה המתוכנן במשך 15 שניות (באוויר);
++- כשאתם יוצאים מהמסלול;
++- לפני כניסה לשטח אסור או מוגבל בגובה שלכם (שתי דקות קדימה בכיוון הטיסה), או כשאתם בתוכו;
++- כל 30 דקות באוויר, לבדוק דלק או להחליף מכל.
++
++אזהרות (שטח אווירי, גובה, יציאה מהמסלול) רוטטות חזק יותר מתזכורות. כל התראה מגיעה פעם אחת.
++
+ ## המראה, מה-gist
+ 
+-מראה המסלול בשעון הוא קבוצת הגדרות ב-gist, כך ששינוי מגיע לשעון בלי גרסה חדשה בחנות:
++מראה המסלול בשעון, והספים של ההתראות, הם הגדרות ב-gist, כך ששינוי מגיע לשעון בלי גרסה חדשה בחנות:
+ 
+ | הגדרה | ברירת מחדל |
+ | --- | --- |
+@@ -54,6 +85,13 @@
+ | <span dir="ltr"><code>watchNextWaypointColor</code></span>, <span dir="ltr"><code>watchNextWaypointRadiusPx</code></span>, <span dir="ltr"><code>watchNextRingColor</code></span> | <span dir="ltr"><code>#ffffff</code></span>, 9, <span dir="ltr"><code>#00ff00</code></span> |
+ | <span dir="ltr"><code>watchOwnshipColor</code></span> | <span dir="ltr"><code>#0b62d6</code></span> |
+ | <span dir="ltr"><code>watchChartDim</code></span> | 0.25 (0 = בלי) |
++| <span dir="ltr"><code>watchAlertWpAheadSec</code></span> | 60 שניות לפני נקודת ציון (0 = כבוי) |
++| <span dir="ltr"><code>watchAlertAltDevFt</code></span>, <span dir="ltr"><code>watchAlertAltDevSec</code></span> | <span dir="ltr">200 ft</span>, במשך 15 שניות (0 = כבוי) |
++| <span dir="ltr"><code>watchFuelReminderMin</code></span> | 30 דקות (0 = כבוי) |
++| <span dir="ltr"><code>watchAirspaceLookaheadSec</code></span> | 120 שניות קדימה (0 = רק בתוכו) |
++| <span dir="ltr"><code>watchMinCeilingFt</code></span>, <span dir="ltr"><code>watchMinVisKm</code></span>, <span dir="ltr"><code>watchMaxCrosswindKt</code></span> | <span dir="ltr">1500 ft</span>, <span dir="ltr">5 km</span>, <span dir="ltr">15 kt</span>: מזג האוויר ביעד בכתום |
++| <span dir="ltr"><code>watchTakeoffKt</code></span>, <span dir="ltr"><code>watchLandingKt</code></span>, <span dir="ltr"><code>watchLandingSec</code></span> | שעון הטיסה: מתחיל מעל <span dir="ltr">40 kt</span>, נעצר מתחת ל-<span dir="ltr">30 kt</span> במשך 30 שניות |
++| <span dir="ltr"><code>watchLogFieldNm</code></span> | <span dir="ltr">3 NM</span>: המראה או נחיתה קרוב כל כך לשדה נרשמות בו |
+ 
+ <span dir="ltr"><code>featureWear</code></span> מכבה את השליחה מהטלפון לשעון.
+ 
+diff --git a/Watch-App.md b/Watch-App.md
+index db8600f..3993fd2 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -16,7 +16,8 @@ it on your wrist.
+ 
+ ## The card
+ 
+-The first page: an arrow to the next waypoint relative to your track, its name and n of m, the
++With nothing from the phone, the watch opens on the map instead (its own GPS and the last route),
++and turns to the card once the phone starts sending. The card, otherwise the first page: an arrow to the next waypoint relative to your track, its name and n of m, the
+ distance and bearing, the time to go (it counts down by itself) and the ETA (Z), GS and altitude
+ against the plan, and the destination. Data more than 20 s old is dimmed with its age; after 60 s
+ the card says **No data from phone**. Off the route, it says so. English and Hebrew.
+@@ -45,9 +46,41 @@ ringed. Top: track and leg timer. Bottom: the next waypoint (tap it for the card
+   GPS the track is made magnetic with the phone's last variation (Pixel Watch: its own magnetic
+   model if the phone has never sent one); until there is one, it shows true.
+ 
++## More pages
++
++Swipe on past the map; on the map itself (where a drag moves the chart) tap the **›** button at the
++bottom corner, or the page dots.
++
++- **Course needle.** The leg's desired track (DTK), a needle across five dots each side (2 NM at
++  full scale) that shows where the leg is -- fly toward it -- and the cross-track distance with the
++  side you are on (**XTK 0.4 NM R**). Below: your track and how far you are above or below the
++  planned altitude, and a prohibited or restricted area you are in or heading into.
++- **Radio, weather, times.** The frequency for this leg and the next change ahead (**Then 120.50 at
++  BAZRA**), the destination's tower and ATIS; the destination's METAR (wind in magnetic, visibility,
++  ceiling), the runway the wind favours and its crosswind -- in orange when it is below your
++  minimums; when you took off and how long you have been airborne, when the next fuel check is due,
++  and your last flights.
++- **Divert.** The three nearest airfields with bearing, distance and time at your ground speed. Tap
++  one, confirm, and the phone re-routes straight there, exactly like its **Divert** button.
++
++The phone works all of this out and sends it with each position; the watch only shows it.
++
++## Alerts
++
++The watch vibrates, with a line of text over whatever page is showing:
++
++- about a minute before each waypoint, and again when the next one becomes active;
++- when you have been more than 200 ft off the planned altitude for 15 s (in the air);
++- when you go off the route;
++- before you enter a prohibited or restricted area at your altitude (two minutes ahead on your
++  track), or when you are inside one;
++- every 30 minutes in the air, to check the fuel or switch tanks.
++
++Warnings (airspace, altitude, off route) vibrate harder than reminders. Each alert comes once.
++
+ ## The look, from the gist
+ 
+-The route's look on the watch is a set of gist settings, so a change reaches the watch with no new
++The route's look on the watch, and the alerts' thresholds, are gist settings, so a change reaches the watch with no new
+ store build:
+ 
+ | Setting | Default |
+@@ -58,6 +91,13 @@ store build:
+ | `watchNextWaypointColor`, `watchNextWaypointRadiusPx`, `watchNextRingColor` | `#ffffff`, 9, `#00ff00` |
+ | `watchOwnshipColor` | `#0b62d6` |
+ | `watchChartDim` | 0.25 (0 = none) |
++| `watchAlertWpAheadSec` | 60 s before a waypoint (0 = off) |
++| `watchAlertAltDevFt`, `watchAlertAltDevSec` | 200 ft, for 15 s (0 = off) |
++| `watchFuelReminderMin` | 30 min (0 = off) |
++| `watchAirspaceLookaheadSec` | 120 s ahead (0 = only inside) |
++| `watchMinCeilingFt`, `watchMinVisKm`, `watchMaxCrosswindKt` | 1500 ft, 5 km, 15 kt: the destination weather in orange |
++| `watchTakeoffKt`, `watchLandingKt`, `watchLandingSec` | the flight timer: starts above 40 kt, stops below 30 kt held 30 s |
++| `watchLogFieldNm` | 3 NM: a takeoff or landing this close to an airfield is logged at it |
+ 
+ `featureWear` turns the phone's feed to the watch off.
+ 
+-- 
+2.43.0
+

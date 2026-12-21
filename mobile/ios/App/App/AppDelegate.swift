@@ -692,6 +692,16 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         if s.isReachable { s.sendMessage(part, replyHandler: nil, errorHandler: nil) }
     }
 
+    // A command from the watch (its Nearest page's "go direct"), as a message while the iPhone is
+    // reachable or as user info queued for later: handed to the page as a "command" event with
+    // the JSON (docs/app/wear.js).
+    public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { command(message) }
+    public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { command(userInfo) }
+    private func command(_ d: [String: Any]) {
+        guard let json = d["cmd"] as? String else { return }
+        DispatchQueue.main.async { self.notifyListeners("command", data: ["json": json]) }
+    }
+
     public func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
     public func sessionDidBecomeInactive(_ session: WCSession) {}
     // A switch to another paired watch: start again with the new one.
