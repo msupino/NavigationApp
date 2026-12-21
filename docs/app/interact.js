@@ -5194,6 +5194,10 @@ function showInspector() {
     const heli = typeof window.trafficIsRotorcraft === 'function' && window.trafficIsRotorcraft(ac);
     const typeText = [ac.type, heli ? (S.trafficHelicopter || 'Helicopter') : ''].filter(Boolean).join(' · ');
     if (typeText) body.appendChild(textRow(S.trafficType || 'Type', typeText));
+    // The registration, unless it is the name already shown (a callsign is often the
+    // registration without its hyphen: 4XCGM for 4X-CGM).
+    const bare = s => String(s || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+    if (ac.reg && bare(ac.reg) !== bare(ac.flight)) body.appendChild(textRow(S.trafficReg || 'Registration', ac.reg));
     if (ac.squawk) body.appendChild(textRow(S.trafficSquawk || 'Squawk', ac.squawk));
     body.appendChild(coordRow(fmtLatLng(ac.lat, 'N', 'S'), fmtLatLng(ac.lon, 'E', 'W')));
     // The same aircraft on the web, on the map of the site the feed comes from.

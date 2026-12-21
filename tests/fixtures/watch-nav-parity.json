@@ -1,0 +1,424 @@
+{
+ "route": {
+  "v": 1,
+  "pts": [
+   [
+    32.18,
+    34.83,
+    "LLHZ"
+   ],
+   [
+    32.18,
+    35,
+    "MID"
+   ],
+   [
+    32.4,
+    35.1,
+    "NTH"
+   ],
+   [
+    32.5975,
+    35.2286,
+    "LLMG"
+   ]
+  ],
+  "magVar": -5,
+  "legs": [
+   {
+    "alt": 1500,
+    "freq": "122.20"
+   },
+   {
+    "alt": 2500,
+    "freq": "122.20"
+   },
+   {
+    "alt": 3000,
+    "freq": "124.40"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "fix": {
+    "lat": 32.18,
+    "lng": 34.84,
+    "trkTrue": 90,
+    "gs": 0,
+    "alt": 0
+   },
+   "inCone": true,
+   "leg": 0,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 1,
+     "name": "MID",
+     "distNm": 8.1,
+     "brgMag": 85,
+     "eteSec": null
+    },
+    "dest": {
+     "distNm": 35.8,
+     "eteSec": null
+    },
+    "altPlan": 1500,
+    "trkMag": 85,
+    "cdi": {
+     "crsMag": 85,
+     "xteNm": 0
+    },
+    "freq": {
+     "now": "122.20",
+     "next": "124.40",
+     "nextAt": "NTH"
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.18,
+    "lng": 34.9,
+    "trkTrue": 90,
+    "gs": 95,
+    "alt": 1400
+   },
+   "inCone": true,
+   "leg": 0,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 1,
+     "name": "MID",
+     "distNm": 5.1,
+     "brgMag": 85,
+     "eteSec": 193
+    },
+    "dest": {
+     "distNm": 32.8,
+     "eteSec": 1241
+    },
+    "altPlan": 1500,
+    "trkMag": 85,
+    "cdi": {
+     "crsMag": 85,
+     "xteNm": 0
+    },
+    "freq": {
+     "now": "122.20",
+     "next": "124.40",
+     "nextAt": "NTH"
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.183,
+    "lng": 34.95,
+    "trkTrue": 88,
+    "gs": 100,
+    "alt": 1500
+   },
+   "inCone": true,
+   "leg": 0,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 1,
+     "name": "MID",
+     "distNm": 2.5,
+     "brgMag": 89,
+     "eteSec": 92
+    },
+    "dest": {
+     "distNm": 30.2,
+     "eteSec": 1088
+    },
+    "altPlan": 1500,
+    "trkMag": 83,
+    "cdi": {
+     "crsMag": 85,
+     "xteNm": -0.18
+    },
+    "freq": {
+     "now": "122.20",
+     "next": "124.40",
+     "nextAt": "NTH"
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.178,
+    "lng": 34.99,
+    "trkTrue": 92,
+    "gs": 100,
+    "alt": 1520
+   },
+   "inCone": true,
+   "leg": 0,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 1,
+     "name": "MID",
+     "distNm": 0.5,
+     "brgMag": 72,
+     "eteSec": 19
+    },
+    "dest": {
+     "distNm": 28.2,
+     "eteSec": 1015
+    },
+    "altPlan": 1500,
+    "trkMag": 87,
+    "cdi": {
+     "crsMag": 85,
+     "xteNm": 0.12
+    },
+    "freq": {
+     "now": "122.20",
+     "next": "124.40",
+     "nextAt": "NTH"
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.2,
+    "lng": 35.01,
+    "trkTrue": 20,
+    "gs": 105,
+    "alt": 2000
+   },
+   "inCone": true,
+   "leg": 1,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 2,
+     "name": "NTH",
+     "distNm": 12.8,
+     "brgMag": 16,
+     "eteSec": 440
+    },
+    "dest": {
+     "distNm": 26.4,
+     "eteSec": 904
+    },
+    "altPlan": 2500,
+    "trkMag": 15,
+    "cdi": {
+     "crsMag": 16,
+     "xteNm": 0.04
+    },
+    "freq": {
+     "now": "122.20",
+     "next": "124.40",
+     "nextAt": "NTH"
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.28,
+    "lng": 35.05,
+    "trkTrue": 25,
+    "gs": 100,
+    "alt": 2500
+   },
+   "inCone": true,
+   "leg": 1,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 2,
+     "name": "NTH",
+     "distNm": 7.6,
+     "brgMag": 14,
+     "eteSec": 275
+    },
+    "dest": {
+     "distNm": 21.2,
+     "eteSec": 762
+    },
+    "altPlan": 2500,
+    "trkMag": 20,
+    "cdi": {
+     "crsMag": 16,
+     "xteNm": 0.22
+    },
+    "freq": {
+     "now": "122.20",
+     "next": "124.40",
+     "nextAt": "NTH"
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.3,
+    "lng": 34.85,
+    "trkTrue": 300,
+    "gs": 90,
+    "alt": 2600
+   },
+   "inCone": false,
+   "leg": 1,
+   "expect": {
+    "offRoute": true,
+    "next": null,
+    "dest": null,
+    "altPlan": null,
+    "trkMag": 295,
+    "cdi": null,
+    "freq": null
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.39,
+    "lng": 35.1,
+    "trkTrue": 30,
+    "gs": 100,
+    "alt": 2900
+   },
+   "inCone": true,
+   "leg": 1,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 2,
+     "name": "NTH",
+     "distNm": 0.6,
+     "brgMag": 355,
+     "eteSec": 22
+    },
+    "dest": {
+     "distNm": 14.1,
+     "eteSec": 509
+    },
+    "altPlan": 2500,
+    "trkMag": 25,
+    "cdi": {
+     "crsMag": 16,
+     "xteNm": 0.22
+    },
+    "freq": {
+     "now": "122.20",
+     "next": "124.40",
+     "nextAt": "NTH"
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.45,
+    "lng": 35.14,
+    "trkTrue": 35,
+    "gs": 100,
+    "alt": 3000
+   },
+   "inCone": true,
+   "leg": 2,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 3,
+     "name": "LLMG",
+     "distNm": 9.9,
+     "brgMag": 22,
+     "eteSec": 357
+    },
+    "dest": {
+     "distNm": 9.9,
+     "eteSec": 357
+    },
+    "altPlan": 3000,
+    "trkMag": 30,
+    "cdi": {
+     "crsMag": 24,
+     "xteNm": 0.33
+    },
+    "freq": {
+     "now": "124.40",
+     "next": "",
+     "nextAt": ""
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.55,
+    "lng": 35.2,
+    "trkTrue": 35,
+    "gs": 95,
+    "alt": 3000
+   },
+   "inCone": true,
+   "leg": 2,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 3,
+     "name": "LLMG",
+     "distNm": 3.2,
+     "brgMag": 22,
+     "eteSec": 121
+    },
+    "dest": {
+     "distNm": 3.2,
+     "eteSec": 121
+    },
+    "altPlan": 3000,
+    "trkMag": 30,
+    "cdi": {
+     "crsMag": 24,
+     "xteNm": 0.11
+    },
+    "freq": {
+     "now": "124.40",
+     "next": "",
+     "nextAt": ""
+    }
+   }
+  },
+  {
+   "fix": {
+    "lat": 32.59,
+    "lng": 35.225,
+    "trkTrue": 35,
+    "gs": 60,
+    "alt": 2200
+   },
+   "inCone": true,
+   "leg": 2,
+   "expect": {
+    "offRoute": false,
+    "next": {
+     "idx": 3,
+     "name": "LLMG",
+     "distNm": 0.5,
+     "brgMag": 17,
+     "eteSec": 29
+    },
+    "dest": {
+     "distNm": 0.5,
+     "eteSec": 29
+    },
+    "altPlan": 3000,
+    "trkMag": 30,
+    "cdi": {
+     "crsMag": 24,
+     "xteNm": 0.06
+    },
+    "freq": {
+     "now": "124.40",
+     "next": "",
+     "nextAt": ""
+    }
+   }
+  }
+ ]
+}

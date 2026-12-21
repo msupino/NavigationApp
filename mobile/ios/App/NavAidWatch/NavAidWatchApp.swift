@@ -52,13 +52,15 @@ struct WatchRoot: View {
         // Re-read every second: the ETE counts down, a quiet phone turns "late" then "no data",
         // and the map's buttons fade.
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let view = store.view(at: ctx.date)
+            let phoneView = store.view(at: ctx.date)
+            // The phone's picture, else the watch's own on its GPS (WatchNav), else the message.
+            let view = shown(phoneView, at: ctx.date)
             TabView(selection: $page) {
-                CardView(view: view, magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() }).padding(inset).tag(0)
-                map(view, now: ctx.date, inset: inset).tag(1)
-                CdiView(view: view).padding(inset).tag(2)
-                InfoView(view: view).padding(inset).tag(3)
-                NearestView(view: view, onPick: { divertTo = $0 }).padding(inset).tag(4)
+                map(view, phoneView: phoneView, now: ctx.date, inset: inset).tag(Pages.map)
+                CardView(view: view, magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() }).padding(inset).tag(Pages.card)
+                CdiView(view: view).padding(inset).tag(Pages.cdi)
+                InfoView(view: view).padding(inset).tag(Pages.info)
+                NearestView(view: view, onPick: { divertTo = $0 }).padding(inset).tag(Pages.nearest)
             }
             .tabViewStyle(.page)
             .ignoresSafeArea()
@@ -89,13 +91,13 @@ struct WatchRoot: View {
                         divertTo = nil
                         let l = L10n.device
                         note = (store.sendCommand(Alerts.directJson(f.icao)) ? l.sentToPhone : l.phoneUnreachable, Date())
-                        withAnimation { page = 0 }
+                        withAnimation { page = Pages.card }
                     }, onCancel: { divertTo = nil })
                 }
             }
             // The watch's own GPS only while the app is on screen and the phone sends no live
             // position: it costs the watch's battery.
-            .onChange(of: gpsWanted(view), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
+            .onChange(of: gpsWanted(phoneView), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
         }
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { ownLocation.stop() } }
@@ -115,9 +117,18 @@ struct WatchRoot: View {
 
     private func gpsWanted(_ view: WatchView) -> Bool { scenePhase == .active && !phoneLive(view) }
 
-    private func map(_ view: WatchView, now: Date, inset: EdgeInsets) -> some View {
+    // The watch navigating on its own GPS while the phone sends no position: the card, the needle and
+    // the pages from the route the phone sent -- the figures the phone would send.
+    private func shown(_ phoneView: WatchView, at date: Date) -> WatchView {
+        let nowMs = Int64(date.timeIntervalSince1970 * 1000)
+        guard !phoneLive(phoneView), OwnFix.usable(ownLocation.fix, phoneLive: false, now: nowMs),
+              let n = store.local(own: ownLocation.fix) else { return phoneView }
+        return .live(n, ageSec: nil, now: nowMs)
+    }
+
+    private func map(_ view: WatchView, phoneView: WatchView, now: Date, inset: EdgeInsets) -> some View {
         let nowMs = Int64(now.timeIntervalSince1970 * 1000)
-        let own = OwnFix.usable(ownLocation.fix, phoneLive: phoneLive(view), now: nowMs) ? ownLocation.fix : nil
+        let own = OwnFix.usable(ownLocation.fix, phoneLive: phoneLive(phoneView), now: nowMs) ? ownLocation.fix : nil
         let layer = ChartLayer.effective(choice: layerChoice.isEmpty ? nil : layerChoice, route: store.route)
         let shown = MapProjection.controlsShown(lastTouchAt: Int64(lastTouch.timeIntervalSince1970 * 1000),
                                                 now: Int64(now.timeIntervalSince1970 * 1000), voiceOver: false)
@@ -126,7 +137,7 @@ struct WatchRoot: View {
                        onTouch: touch,
                        onPan: { pan = $0 },
                        onRecenter: { pan = nil; touch() },
-                       onCard: { withAnimation { page = 0 } },
+                       onCard: { withAnimation { page = Pages.card } },
                        onLayers: { picking = true },
                        onRange: { rangeNm = MapProjection.nextRange(rangeNm) },
                        onZoomIn: {
@@ -135,9 +146,9 @@ struct WatchRoot: View {
                        },
                        onToggleOrientation: { northUp.toggle() },
                        magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() },
-                       onNext: { withAnimation { page = 2 } })
+                       onNext: { withAnimation { page = Pages.card } })
             // The crown zooms: up in, down out, from whatever range is showing.
-            .focusable(page == 1)
+            .focusable(page == Pages.map)
             .digitalCrownRotation($crown, from: -1_000_000, through: 1_000_000, sensitivity: .medium,
                                   isContinuous: true, isHapticFeedbackEnabled: false)
             .onChange(of: crown) { old, new in
@@ -241,6 +252,25 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
 
     func view(at date: Date) -> WatchView {
         viewOf(nav, receivedAt: receivedAt, now: Int64(date.timeIntervalSince1970 * 1000))
+    }
+
+    // The watch's own navigation (WatchNav), worked out once per watch fix; this flight is kept
+    // across launches. Its alerts buzz as the phone's do (once per id).
+    private let tracker: WatchNav.Tracker = {
+        let t = WatchNav.Tracker()
+        t.restoreFlight(UserDefaults.standard.string(forKey: "flight"))
+        return t
+    }()
+    private var localCache: (at: Int64, nav: NavState)?
+    func local(own: OwnFix?) -> NavState? {
+        guard let own, let r = route, let rn = r.nav, r.points.count >= 2 else { return nil }
+        if let c = localCache, c.at == own.at { return c.nav }
+        let n = WatchNav.step(r, rn, own, now: own.at, tracker)
+        localCache = (own.at, n)
+        saved.set(tracker.flightJson(), forKey: "flight")
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        DispatchQueue.main.async { self.buzz(n.extras.alert, now: now) }
+        return n
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {

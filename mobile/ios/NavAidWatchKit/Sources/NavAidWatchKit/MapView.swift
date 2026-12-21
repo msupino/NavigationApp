@@ -36,7 +36,7 @@ public struct MapView: View {
     var onPan: (LatLng) -> Void = { _ in }
     var onRecenter: () -> Void = {}
     var onCard: () -> Void = {}
-    // The next page (the course needle): a sideways drag here moves the map, not the pages.
+    // The next page (the card): a sideways drag here moves the map, not the pages.
     var onNext: (() -> Void)?
     var onLayers: (() -> Void)?
     var onRange: (() -> Void)?
@@ -186,8 +186,9 @@ public struct MapView: View {
         }
         .padding(.horizontal, 2)
         .animation(.easeInOut(duration: 0.25), value: shown)
-        // On to the next page, at the bottom corner (the left in Hebrew: the chevron mirrors).
-        // Never faded: a drag on the map pans it, so this and the dots are the way on.
+        // On to the next page (the card), at the bottom corner (the left in Hebrew: the layout
+        // mirrors, and so does the chevron). The map is the first page; never faded: a drag on the
+        // map pans it, so this and the dots are the way off it.
         if let onNext {
             VStack {
                 Spacer()

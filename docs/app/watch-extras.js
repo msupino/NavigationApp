@@ -331,6 +331,114 @@
     return msg;
   }
 
+  // --- with the route: what the watch needs to navigate on its own GPS ---------------------
+  // The phone's screen off, NavAid in the background, Location off: the watch still has the
+  // route and its own GPS, and works out the card, the needle and the alerts itself
+  // (WatchNav.kt / WatchNav.swift) from these -- the same figures the phone would send. Only
+  // what needs no position, so it goes with the route (resent when any of it changes):
+  //   magVar  -- M = T + magVar, the phone's convention.
+  //   legs    -- per leg i (wps[i] -> wps[i+1]): its planned altitude and active frequency.
+  //   destFreq, wx -- the destination's tower / ATIS and its METAR (as on the Info page).
+  //   fields  -- airfields within FIELD_NM of the route, for the Divert list (FIELD_MAX nearest).
+  //   areas   -- prohibited / restricted areas within AREA_NM of the route, outline thinned to
+  //              AREA_PTS points (the airspace warning).
+  //   tune    -- the alert thresholds (the gist's watch* tunables).
+  //   log     -- the last flights.
+  const FIELD_NM = 30, FIELD_MAX = 40, AREA_NM = 15, AREA_MAX = 40, AREA_PTS = 48;
+  const r4 = (x) => Math.round(x * 1e4) / 1e4;
+  function nearRoute(p, wps, nm) {
+    if (typeof geo !== 'function') return false;
+    for (let k = 0; k < wps.length; k++) {
+      if (geo(wps[k], p).dist <= nm) return true;
+      const b = wps[k + 1];
+      if (b) {
+        // Mid-leg: within nm of the leg's track (flat over one leg), between its ends.
+        const leg = geo(wps[k], b), to = geo(wps[k], p);
+        const off = (to.brg - leg.brg) * Math.PI / 180;
+        const along = to.dist * Math.cos(off);
+        if (along >= 0 && along <= leg.dist && Math.abs(to.dist * Math.sin(off)) <= nm) return true;
+      }
+    }
+    return false;
+  }
+  function routeFields(wps) {
+    const list = typeof airfields !== 'undefined' && Array.isArray(airfields) ? airfields : [];
+    const key = (typeof S === 'object' && S && S.airfieldLabelField) || 'en';
+    const out = [];
+    for (const af of list) {
+      if (!af || !finite(af.lat) || !finite(af.lng) || !af.name) continue;
+      if (!nearRoute(af, wps, FIELD_NM)) continue;
+      const d = Math.min(...wps.map(w => geo(w, af).dist));
+      out.push({ d, f: { icao: String(af.name), name: String(af[key] || af.en || af.name), lat: r4(af.lat), lng: r4(af.lng) } });
+    }
+    // The closest to the route's waypoints first, when there are more than FIELD_MAX.
+    return out.sort((a, b) => a.d - b.d).slice(0, FIELD_MAX).map(x => x.f);
+  }
+  function thin(ring) {
+    if (ring.length <= AREA_PTS) return ring;
+    const step = ring.length / AREA_PTS, out = [];
+    for (let k = 0; k < AREA_PTS; k++) out.push(ring[Math.floor(k * step)]);
+    return out;
+  }
+  function routeAreas(wps) {
+    const areas = loadAreas();
+    if (!areas) return [];
+    const out = [];
+    for (const a of areas) {
+      if (!a || !WARN_KINDS[a.kind] || !Array.isArray(a.ring) || a.ring.length < 3) continue;
+      const near = a.ring.some(c => nearRoute({ lat: c[0], lng: c[1] }, wps, AREA_NM)) ||
+        wps.some(w => typeof airspaceContains === 'function' && airspaceContains(a, w));
+      if (!near) continue;
+      out.push({ name: String(a.name || a.id || ''), kind: a.kind,
+        lo: finite(a.lowerFt) ? a.lowerFt : null, hi: finite(a.upperFt) ? a.upperFt : null,
+        h24: (a.hours || []).includes('H24'), ring: thin(a.ring).map(c => [r4(c[0]), r4(c[1])]) });
+      if (out.length >= AREA_MAX) break;
+    }
+    return out;
+  }
+  function routeExtras(wps, now) {
+    now = now || nowMs();
+    const out = {};
+    try {
+      if (wps.length < 2) return out;
+      out.magVar = typeof currentMagVar === 'function' ? Number(currentMagVar()) || 0 : 0;
+      let src = [];
+      try { src = typeof routeFreqSources === 'function' ? routeFreqSources() : []; } catch (e) { src = []; }
+      const legs = (typeof state !== 'undefined' && state.legs) || [];
+      out.legs = [];
+      for (let i = 0; i < wps.length - 1; i++) {
+        out.legs.push({
+          alt: legs[i] && finite(legs[i].inboundAltitude) ? Math.round(legs[i].inboundAltitude) : null,
+          freq: typeof legActiveFreq === 'function' ? (legActiveFreq(i, src) || '') : '',
+        });
+      }
+      const last = wps.length - 1;
+      const destAf = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wps[last]) : null;
+      out.destFreq = destFreq(destAf);
+      out.wx = destAf ? destWx(destAf, now) : null;
+      if (out.wx) out.wx.ageMin = null;       // the watch works the age out from wxAt
+      out.wxAt = out.wx && wxFile ? wxIssued(destAf) : null;
+      out.fields = routeFields(wps);
+      out.areas = routeAreas(wps);
+      out.tune = {
+        wpAheadSec: tn('watchAlertWpAheadSec', 60), altDevFt: tn('watchAlertAltDevFt', 200),
+        altDevSec: tn('watchAlertAltDevSec', 15), fuelMin: tn('watchFuelReminderMin', 30),
+        lookSec: tn('watchAirspaceLookaheadSec', 120), takeoffKt: tn('watchTakeoffKt', 40),
+        landingKt: tn('watchLandingKt', 30), landingSec: tn('watchLandingSec', 30),
+        minCeilFt: tn('watchMinCeilingFt', 1500), minVisKm: tn('watchMinVisKm', 5),
+        maxXwKt: tn('watchMaxCrosswindKt', 15),
+      };
+      out.log = loadBook().log.slice(0, 5);
+    } catch (e) { /* the route goes anyway */ }
+    return out;
+  }
+  function wxIssued(af) {
+    const icao = af && String(af.name || '').toUpperCase();
+    const st = icao && wxFile && wxFile.stations && wxFile.stations[icao];
+    const at = st && st.metar && typeof wxIssuedAt === 'function' ? wxIssuedAt(st.metar) : null;
+    return finite(at) ? at : null;
+  }
+
   // --- commands from the watch -------------------------------------------------------------
   // A command carries the watch's time (at, ms): one older than a minute -- queued on the iPhone
   // while it was out of reach and delivered late -- or with no time is dropped, never acted on.
@@ -350,7 +458,7 @@
 
   window.NavAid = window.NavAid || {};
   NavAid.watchExtras = {
-    extend, handle,
+    extend, handle, routeExtras,
     _cdi: cdi, _wxOf: wxOf, _reset: () => { resetAlerts(); book = null; slowSince = null; wxFile = null; wxAt = 0; },
     _setWx: (f) => { wxFile = f; wxAt = nowMs(); },
   };
