@@ -1324,6 +1324,8 @@ window.S = {
   vorCrsTo: 'TO (אל)',
   vorCrsFrom: 'FROM (מ)',
   vorCrsHereText: function(crs, to, ident, dme) { return crs + '°M ' + (to ? 'TO' : 'FROM') + ' ' + ident + ' · ' + dme + ' NM'; },
+  // \u2066..\u2069 isolate the Latin runs (the station, the distances) in the right-to-left line.
+  vorCrsOutOfRange: function(ident, cov, dme) { return 'מחוץ לטווח: ' + '\u2066' + ident + '\u2069' + ' מכסה ' + '\u2066' + cov + ' NM\u2069' + ', הנקודה במרחק ' + '\u2066' + dme + ' NM\u2069'; },
   ctxDistanceHere: 'מרחק מהמטוס',
   ctxInsertAfter: 'הוסף נקודה אחרי',
   ctxInsertHere: 'הוסף נקודה כאן',

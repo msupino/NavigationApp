@@ -125,7 +125,7 @@ test.describe('Instructor station', () => {
     await page.evaluate(() => { state.selected = { type: 'coord', lat: 32.3, lng: 34.9, held: true }; showInspector(); });
     await expect(page.locator('#insp-sim-place')).toHaveCount(0);
     await connectAndOpen(page);
-    // Point details (a long press on a phone): flying, it keeps its altitude and speed.
+    // What's here (a long press on a phone): flying, it keeps its altitude and speed.
     await page.evaluate(() => { state.selected = { type: 'coord', lat: 32.3, lng: 34.9, held: true }; showInspector(); });
     await page.click('#insp-sim-place');
     await expect.poll(() => bridge.posts.at(-1)).toMatchObject({ op: 'place', lat: 32.3, lon: 34.9, alt_ft: 3000, kt: 100 });
