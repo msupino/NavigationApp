@@ -93,13 +93,14 @@ struct NeedleView: View {
 public struct InfoView: View {
     let view: WatchView
     let l: L10n
-    public init(view: WatchView, l10n: L10n = .device) { self.view = view; self.l = l10n }
+    // scrolls: false only for the snapshots (ImageRenderer draws no ScrollView), as LayerPicker.
+    let scrolls: Bool
+    public init(view: WatchView, l10n: L10n = .device, scrolls: Bool = true) { self.view = view; self.l = l10n; self.scrolls = scrolls }
 
     public var body: some View {
         LiveOnly(view: view, l: l) { nav, now in
-            ScrollView {
-                VStack(spacing: 2) { lines(nav, now: now) }.frame(maxWidth: .infinity).padding(.horizontal, 8).padding(.vertical, 6)
-            }
+            let content = VStack(spacing: 2) { lines(nav, now: now) }.frame(maxWidth: .infinity).padding(.horizontal, 8).padding(.vertical, 6)
+            if scrolls { ScrollView { content } } else { content.frame(maxHeight: .infinity, alignment: .top).clipped() }
         }
     }
 
@@ -162,13 +163,18 @@ public struct NearestView: View {
     let view: WatchView
     let l: L10n
     var onPick: (Extras.Field) -> Void
-    public init(view: WatchView, l10n: L10n = .device, onPick: @escaping (Extras.Field) -> Void = { _ in }) {
-        self.view = view; self.l = l10n; self.onPick = onPick
+    let scrolls: Bool
+    public init(view: WatchView, l10n: L10n = .device, scrolls: Bool = true, onPick: @escaping (Extras.Field) -> Void = { _ in }) {
+        self.view = view; self.l = l10n; self.scrolls = scrolls; self.onPick = onPick
     }
 
     public var body: some View {
         LiveOnly(view: view, l: l) { nav, _ in
-            ScrollView {
+            if scrolls { ScrollView { list(nav) } } else { list(nav).frame(maxHeight: .infinity, alignment: .top).clipped() }
+        }
+    }
+
+    private func list(_ nav: NavState) -> some View {
                 VStack(spacing: 4) {
                     Text(l.divert).font(.system(size: 13, weight: .semibold)).foregroundColor(WatchColors.dim)
                     if nav.extras.nearest.isEmpty {
@@ -189,8 +195,6 @@ public struct NearestView: View {
                     }
                 }
                 .padding(.horizontal, 6).padding(.vertical, 6)
-            }
-        }
     }
 }
 

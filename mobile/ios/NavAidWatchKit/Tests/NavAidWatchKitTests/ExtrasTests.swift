@@ -111,8 +111,8 @@ final class ExtrasTests: XCTestCase {
         for (lang, sfx) in [("en", ""), ("he", "-he")] {
             let l = L10n(lang: lang)
             try shoot("cdi" + sfx, CdiView(view: v, l10n: l))
-            try shoot("info" + sfx, InfoView(view: v, l10n: l))
-            try shoot("nearest" + sfx, NearestView(view: v, l10n: l))
+            try shoot("info" + sfx, InfoView(view: v, l10n: l, scrolls: false))
+            try shoot("nearest" + sfx, NearestView(view: v, l10n: l, scrolls: false))
             try shoot("divert" + sfx, DivertConfirm(field: extrasNav.extras.nearest[0], l10n: l))
             try shoot("alert" + sfx, ZStack(alignment: .top) {
                 CardView(view: v, l10n: l)
