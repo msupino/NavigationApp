@@ -145,7 +145,10 @@ public enum Fmt {
     // Tenths while close (the number that changes as you approach), whole miles further out.
     public static func distNm(_ nm: Double?) -> String {
         guard let n = nm else { return "--" }
-        return n < 10 ? String(format: "%.1f", n) : String(Int(n.rounded()))
+        // A whole number has no ".0" ("5.0 NM" wrapped the Pixel Watch's range button).
+        guard n < 10 else { return String(Int(n.rounded())) }
+        let s = String(format: "%.1f", n)
+        return s.hasSuffix(".0") ? String(s.dropLast(2)) : s
     }
 
     // m:ss under an hour; h:mm with an "h" beyond, so 1:02h cannot be misread as a minute.

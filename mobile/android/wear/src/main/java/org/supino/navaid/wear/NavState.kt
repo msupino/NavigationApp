@@ -256,10 +256,11 @@ object Fmt {
         }
     }
 
-    // Tenths while close (the number that changes as you approach), whole miles further out.
+    // Tenths while close (the number that changes as you approach), whole miles further out. A
+    // whole number has no ".0": "5.0 NM" wrapped the round range button onto a second line.
     fun distNm(nm: Double?): String = when {
         nm == null -> "--"
-        nm < 10 -> String.format(Locale.ROOT, "%.1f", nm)
+        nm < 10 -> String.format(Locale.ROOT, "%.1f", nm).removeSuffix(".0")
         else -> nm.roundToInt().toString()
     }
 

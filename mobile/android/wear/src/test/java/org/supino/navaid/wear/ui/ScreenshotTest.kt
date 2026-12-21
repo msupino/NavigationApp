@@ -106,6 +106,8 @@ class ScreenshotTest {
     // The range button (Auto, then a step), the buttons faded, and the credit OSM / Esri ask for.
     @Test fun mapRangeAuto() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapRangeTen() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    // "5.0 NM" wrapped the round range button onto two lines (reported): a whole range reads "5 NM".
+    @Test fun mapRangeFive() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 5.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapRangeAutoHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapControlsFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
     @Test fun mapControlsFadedZoomed() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }

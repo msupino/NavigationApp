@@ -103,6 +103,12 @@ class NavStateTest {
         assertEquals("0.4", Fmt.distNm(0.36))
         assertEquals("17", Fmt.distNm(17.4))
         assertEquals("--", Fmt.distNm(null))
+        // A whole number has no ".0": "5.0 NM" wrapped onto a second line on the Pixel Watch's
+        // range button (reported). Tenths stay where they say something.
+        assertEquals("5", Fmt.distNm(5.0))
+        assertEquals("5", Fmt.distNm(4.97))
+        assertEquals("0", Fmt.distNm(0.02))
+        assertEquals("2.5", Fmt.distNm(2.5))
     }
 
     @Test fun eteMinutesSecondsThenHoursMinutes() {

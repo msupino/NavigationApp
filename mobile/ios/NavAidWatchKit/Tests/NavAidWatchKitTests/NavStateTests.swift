@@ -69,6 +69,11 @@ final class FmtTests: XCTestCase {
         XCTAssertEqual(Fmt.distNm(5.14), "5.1")
         XCTAssertEqual(Fmt.distNm(25.6), "26")
         XCTAssertEqual(Fmt.distNm(nil), "--")
+        // A whole number has no ".0" (as on the Pixel Watch, where "5.0 NM" wrapped the range button).
+        XCTAssertEqual(Fmt.distNm(5.0), "5")
+        XCTAssertEqual(Fmt.distNm(4.97), "5")
+        XCTAssertEqual(Fmt.distNm(0.02), "0")
+        XCTAssertEqual(Fmt.distNm(2.5), "2.5")
         XCTAssertEqual(Fmt.ete(187), "3:07")
         XCTAssertEqual(Fmt.ete(3720), "1:02h")
         XCTAssertEqual(Fmt.ete(nil), "--:--")
