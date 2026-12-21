@@ -30,10 +30,10 @@ on:
         type: boolean
         default: true
       status:
-        description: 'Play release status (draft = never auto-goes-live)'
+        description: 'Play release status (auto = internal testing goes live at once, other tracks draft; draft = never auto-goes-live)'
         type: choice
-        options: [draft, completed]
-        default: draft
+        options: [auto, draft, completed]
+        default: auto
       charts:
         description: 'Bundle the CVFR chart tiles (z7-z12, ~32 MB)'
         type: boolean
