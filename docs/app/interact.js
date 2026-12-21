@@ -2762,6 +2762,9 @@ function buildSatelliteSnippet(point, opts = {}) {
   const snippet = document.createElement('div');
   snippet.className = 'satellite-snippet' + (expanded ? ' satellite-expanded' : '');
   snippet.dataset.zoom = String(z);
+  // Where it is centred, for whatever moves it (a VOR course's spot dragged) and the tests.
+  snippet.dataset.lat = String(point.lat);
+  snippet.dataset.lng = String(point.lng);
   snippet.style.setProperty('--sat-width', width + 'px');
   snippet.style.setProperty('--sat-height', height + 'px');
   // Tiles live in their own layer so the preview can rotate to match the main
@@ -3321,7 +3324,10 @@ function appendSatelliteSnippet(body, point, label) {
   // panel's width (up to satellitePreviewMaxWidthPx) at the tunables' aspect ratio; until then,
   // on the desktop, and where nothing can be measured, the tunables' size.
   let fit = null;
-  const build = z => buildSatelliteSnippet(point, Object.assign({ zoom: z }, fit || {}));
+  // The point can move under an open panel (a VOR course's spot dragged): `pt` is where the
+  // picture is centred now, and section.recenter moves it.
+  let pt = point;
+  const build = z => buildSatelliteSnippet(pt, Object.assign({ zoom: z }, fit || {}));
   let snippet = build(snipZoom);
   if (!snippet) return;
   hookSatelliteSnippetRotation();
@@ -3363,7 +3369,7 @@ function appendSatelliteSnippet(body, point, label) {
   expand.textContent = S.satelliteExpand || 'Expand';
   head.appendChild(expand);
   section.appendChild(head);
-  const open = () => showSatellitePreviewModal(point, label);
+  const open = () => showSatellitePreviewModal(pt, label);
 
   // A pinch is two fingers and never raises a click, so tap-to-expand survives it.
   let pinch0 = 0, pinchZ = snipZoom;
@@ -3428,6 +3434,7 @@ function appendSatelliteSnippet(body, point, label) {
 
   wire(snippet);
   expand.onclick = open;
+  section.recenter = (p) => { pt = { lat: p.lat, lng: p.lng }; rerender(snipZoom); };
   section.appendChild(snippet);
   body.appendChild(section);
   // Only on the deck (phone, tablet): the desktop inspector is a narrow side panel where 40 px
@@ -6774,7 +6781,8 @@ map.on('mousemove', e => {
     const measuring = typeof measureOn === 'function' && measureOn();
     if (measuring) map.getContainer().style.cursor = '';
     // A VOR course's spot circle drags: say so on hover.
-    else if (typeof hitVorCourseSpot === 'function' && hitVorCourseSpot(e.containerPoint.x, e.containerPoint.y)) {
+    else if (typeof hitVorCourseSpot === 'function' && e.containerPoint &&
+        hitVorCourseSpot(e.containerPoint.x, e.containerPoint.y)) {
       map.getContainer().style.cursor = 'grab';
     } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
         typeof notamsAtLatLng === 'function') {
@@ -6810,8 +6818,16 @@ map.on('mousemove', e => {
     // The course reads live in the panel; the rest of it (position, nearest field, satellite)
     // is rebuilt on the release.
     const val = document.querySelector('#inspector .vor-crs-here-val');
-    const c = val && typeof vorCourseHere === 'function' ? vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng) : null;
+    const c = val && s.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng) : null;
     if (c) val.textContent = c.label;
+    // The satellite picture follows the dot (asked: "can sat image in whats here inspector move
+    // with dot"), a few times a second: each move rebuilds its tile grid.
+    const now = Date.now();
+    if (!(now - (drag.satAt || 0) < 120)) {
+      drag.satAt = now;
+      const sat = document.querySelector('#inspector .satellite-snippet-section');
+      if (sat && typeof sat.recenter === 'function') sat.recenter(s);
+    }
     scheduleDraw();
   } else if (drag.kind === 'vorfix') {
     if (!drag.heldMap) return;   // locked route: the map pans instead

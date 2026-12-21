@@ -162,6 +162,14 @@ test('the spot circle drags: the spot moves, the course and the panel follow', a
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + 30, { steps: 5 });
+  // Asked: "can sat image in whats here inspector move with dot": it follows while still held.
+  await page.waitForTimeout(150);
+  await page.mouse.move(from.x + 41, from.y + 30);
+  const held = await page.evaluate(() => { const sn = document.querySelector('#inspector .satellite-snippet');
+    return { lat: Number(sn.dataset.lat), lng: Number(sn.dataset.lng), sel: [state.selected.lat, state.selected.lng] }; });
+  expect(held.lat).toBeCloseTo(held.sel[0], 6);
+  expect(held.lng).toBeCloseTo(held.sel[1], 6);
+  expect(Math.abs(held.lat - SPOT[0]) + Math.abs(held.lng - SPOT[1])).toBeGreaterThan(0.01);
   await page.mouse.up();
   const r = await page.evaluate(() => ({ sel: state.selected, center: map.getCenter(),
     row: document.querySelector('#inspector .vor-crs-here-val').textContent }));
@@ -203,4 +211,26 @@ test('Point details always has the VOR course row; none chosen, nothing drawn', 
   await rightClick(page, SPOT);
   await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.includes('VOR course')).click());
   expect(await rows()).toEqual(plain);
+});
+
+// Asked: "when selecting a place for 'whats here', show the dot if no VOR was selected". The
+// spot is a dot on the map whenever its Point details are open, and it drags with no course too.
+test('Point details with no VOR: the dot is there, and drags', async ({ page }) => {
+  await boot(page);
+  await page.evaluate((ll) => { state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true }; showInspector(); draw(); }, SPOT);
+  const at = await page.evaluate((ll) => { const c = map.getContainer().getBoundingClientRect(); const p = map.latLngToContainerPoint(ll); return { x: c.left + p.x, y: c.top + p.y, px: p.x, py: p.y }; }, SPOT);
+  expect(await page.evaluate(() => ({ line: window.vorCourseHereLine(), spot: window.pointDetailsSpot() }))).toEqual({ line: null, spot: { lat: SPOT[0], lng: SPOT[1] } });
+  expect(await page.evaluate(([x, y]) => hitVorCourseSpot(x, y), [at.px, at.py])).toBe(true);
+  // Drawn: the course colour under the spot on the overlay canvas.
+  const ink = await page.evaluate(([x, y]) => { const cv = document.getElementById('overlay'); const k = cv.width / cv.clientWidth;
+    const d = cv.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data; return [d[0], d[1], d[2], d[3]]; }, [at.px, at.py]);
+  expect(ink[3]).toBeGreaterThan(200);
+  expect(ink[2]).toBeGreaterThan(ink[0]);              // the blue of vorCourseColor
+  await page.mouse.move(at.x, at.y); await page.mouse.down();
+  await page.mouse.move(at.x - 30, at.y + 20, { steps: 4 }); await page.mouse.up();
+  const moved = await page.evaluate(() => [state.selected.lat, state.selected.lng]);
+  expect(Math.abs(moved[0] - SPOT[0]) + Math.abs(moved[1] - SPOT[1])).toBeGreaterThan(0.01);
+  // Closed: no dot.
+  await page.evaluate(() => { state.selected = null; showInspector(); draw(); });
+  expect(await page.evaluate(() => window.pointDetailsSpot())).toBeNull();
 });

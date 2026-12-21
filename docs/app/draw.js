@@ -4538,10 +4538,31 @@ window.vorCourseHereLine = vorCourseHereLine;
 // Drawn as the VOR course lines are (their colour, width and label size), dashed so it reads as
 // a reading rather than something on the route, with an arrowhead the way it is flown and the
 // course mid-line, along it.
+// The spot Point details is open on (a held / right-clicked / typed position), or null. Shown
+// as the filled dot whether or not a VOR course is chosen (asked: "show the dot if no VOR was
+// selected"), and it drags either way.
+function pointDetailsSpot() {
+  const s = state.selected;
+  return s && s.type === 'coord' && Number.isFinite(s.lat) && Number.isFinite(s.lng) ? { lat: s.lat, lng: s.lng } : null;
+}
+window.pointDetailsSpot = pointDetailsSpot;
+function vorCourseSpotRadius(sc) { return Math.max(4, 2.5 * tune('vorCourseWidthPx') * sc); }
+function drawSpotDot(p, r, w) {
+  octx.beginPath(); octx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  octx.fillStyle = tune('vorCourseColor'); octx.fill();
+  octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = '#ffffff'; octx.stroke();
+}
 function drawVorCourseHere() {
   const l = vorCourseHereLine();
-  if (!l) return;
   const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  if (!l) {
+    const sp = pointDetailsSpot();
+    if (!sp) return;
+    octx.save();
+    drawSpotDot(proj(sp), vorCourseSpotRadius(sc), tune('vorCourseWidthPx') * sc);
+    octx.restore();
+    return;
+  }
   const a = proj(l.from), b = proj(l.to);
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
   if (!(len > 1)) return;
@@ -4551,7 +4572,7 @@ function drawVorCourseHere() {
   const ah = Math.max(8, 4 * w);
   // A circle on the spot (asked: "add a circle in the end of the vor dotted line"): the line's
   // start for TO, its end for FROM, where the arrowhead then stops at the circle's edge.
-  const cr = Math.max(4, 2.5 * w);
+  const cr = vorCourseSpotRadius(sc);
   const spotAtEnd = l.spot === 'to';
   const tip = spotAtEnd ? { x: b.x - ux * cr, y: b.y - uy * cr } : b;
   const tail = spotAtEnd ? a : { x: a.x + ux * cr, y: a.y + uy * cr };
@@ -4568,9 +4589,7 @@ function drawVorCourseHere() {
   octx.closePath(); octx.fill();
   const sp = spotAtEnd ? b : a;
   // Filled, and it drags (interact.js 'vorcrs'): a white ring keeps it apart from the chart.
-  octx.beginPath(); octx.arc(sp.x, sp.y, cr, 0, Math.PI * 2);
-  octx.fill();
-  octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = '#ffffff'; octx.stroke();
+  drawSpotDot(sp, cr, w);
   // The label mid-line, turned along it (never upside down), on a halo over the chart.
   let ang = Math.atan2(dy, dx);
   if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
@@ -4590,11 +4609,11 @@ function drawVorCourseHere() {
 window.drawVorCourseHere = drawVorCourseHere;
 // The spot's circle under a screen point (a little larger than drawn, to grab with a mouse).
 function hitVorCourseSpot(x, y) {
-  const l = vorCourseHereLine();
-  if (!l) return false;
-  const sp = proj(l.spot === 'to' ? l.to : l.from);
+  const spot = pointDetailsSpot();
+  if (!spot) return false;
+  const sp = proj(spot);
   const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
-  const r = Math.max(4, 2.5 * tune('vorCourseWidthPx') * sc) + 5;
+  const r = vorCourseSpotRadius(sc) + 5;
   return Math.hypot(sp.x - x, sp.y - y) <= r;
 }
 window.hitVorCourseSpot = hitVorCourseSpot;
