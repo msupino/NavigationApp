@@ -106,6 +106,14 @@ class ScreenshotTest {
     // The range button (Auto, then a step), the buttons faded, and the credit OSM / Esri ask for.
     @Test fun mapRangeAuto() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapRangeTen() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    // "5.0 NM" wrapped the round range button onto two lines (reported): a whole range reads "5 NM".
+    @Test fun mapRangeFive() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 5.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    // A crown zoom between the steps ("1.5 NM"), at the largest font: still one line (reported:
+    // "when zooming the NM sometimes shows 2 lines").
+    @Test fun mapRangeCrownLargeFont() {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
+        paparazzi.snapshot { Face { MapPage(liveView(), route, chart, rangeNm = 1.5, onLayers = {}, onToggleOrientation = {}, onRange = {}) } }
+    }
     @Test fun mapRangeAutoHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapControlsFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
     @Test fun mapControlsFadedZoomed() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
@@ -153,6 +161,8 @@ class ScreenshotTest {
     // The map's button on to the next page (the card), and in Hebrew, mirrored.
     @Test fun mapNextButton() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun mapNextButtonHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
+    // Faded with the other buttons (asked: "hide the > button like others are hidden").
+    @Test fun mapNextButtonFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}, controlsAtStart = false) }
     @Test fun cdi() = shoot(false) { CdiPage(liveView(extras)) }
     @Test fun cdiHe() = shoot(true) { CdiPage(liveView(extras)) }
     @Test fun cdiFullScale() = shoot(false) { CdiPage(liveView(extras.copy(cdi = NavState.Cdi(53, 58, -3.0), airspace = null))) }

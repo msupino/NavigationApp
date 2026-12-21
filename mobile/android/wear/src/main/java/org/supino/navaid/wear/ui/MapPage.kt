@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import org.supino.navaid.wear.ChartLayer
@@ -194,18 +196,22 @@ internal fun MapPage(
             val rangeDesc = stringResource(R.string.range_desc, rangeText)
             AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = fadeIn(), exit = fadeOut()) {
                 Box(
-                    Modifier.padding(end = 2.dp).size(width = 60.dp, height = 48.dp)
+                    // At least 60 dp to tap, wider when the words need it: a fixed 60 dp wrapped
+                    // "1.5 NM" onto two lines while zooming at the watch's font size (reported:
+                    // "keep it always one").
+                    Modifier.padding(end = 2.dp).widthIn(min = 60.dp).height(48.dp)
                         .clickable { poke(); onRange() }.semantics { contentDescription = rangeDesc },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(rangeText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, softWrap = false,
                         modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(12.dp))
                             .padding(horizontal = 7.dp, vertical = 5.dp))
                 }
             }
         }
         if (rangeNm != null && (onRange == null || !shown)) {
-            Text(rangeText, color = Color.White, fontSize = 11.sp,
+            Text(rangeText, color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate())
         }
         // The chart: which layer the watch draws (LayerPicker).
@@ -256,11 +262,14 @@ internal fun MapPage(
             }
         }
         // On to the next page (the card), at the bottom corner (the left in Hebrew, where the pages
-        // run the other way). The map is the first page; never faded: a drag on the map pans it,
-        // so this and the dots are the way off it.
+        // run the other way). It fades with the other buttons (asked: "hide the > button like
+        // others are hidden"); a tap on the map brings them all back, and the next-waypoint pill
+        // below also opens the card.
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-        if (onNext != null) PageChevron(forward = true, rtl = rtl, desc = stringResource(R.string.next_page),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 40.dp)) { poke(); onNext() }
+        if (onNext != null) AnimatedVisibility(shown, Modifier.align(Alignment.BottomEnd), enter = fadeIn(), exit = fadeOut()) {
+            PageChevron(forward = true, rtl = rtl, desc = stringResource(R.string.next_page),
+                modifier = Modifier.padding(end = 22.dp, bottom = 40.dp)) { poke(); onNext() }
+        }
         // Bottom: the next waypoint (or off route / no position, or the watch's own GS and
         // altitude); tap for the card.
         val (bottom, warn) = when {
