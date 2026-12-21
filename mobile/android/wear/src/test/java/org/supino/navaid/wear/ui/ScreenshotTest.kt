@@ -150,7 +150,7 @@ class ScreenshotTest {
         fuel = NavState.Fuel(30, now + 18 * 60_000L),
         airspace = NavState.Airspace("LLP172", "prohibited", 95, true),
     )
-    // The map's button on to the next page (the course needle), and in Hebrew, mirrored.
+    // The map's button on to the next page (the card), and in Hebrew, mirrored.
     @Test fun mapNextButton() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun mapNextButtonHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun cdi() = shoot(false) { CdiPage(liveView(extras)) }

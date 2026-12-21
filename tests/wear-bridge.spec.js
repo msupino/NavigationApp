@@ -19,6 +19,12 @@ async function boot(page, opts = {}) {
   }, opts);
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => window.NavAid && NavAid.wear && typeof onLivePosition === 'function');
+  // The airspace and the weather load after start-up and go to the watch (its own airspace warning,
+  // the destination's METAR): let them land first, so a count of sends is not raced by them.
+  await page.evaluate(async () => {
+    if (typeof loadAirspace === 'function') { try { await loadAirspace(); } catch (e) { /* none */ } }
+    if (typeof loadWxFile === 'function') { try { await loadWxFile(); } catch (e) { /* none */ } }
+  });
 }
 
 // A three-point route LLHZ -> mid -> LLBG-ish, and the aircraft on the first leg, heading east.
@@ -64,17 +70,26 @@ test('the route goes once, and again only when it changes', async ({ page }) => 
   await boot(page, { native: true });
   // Start-up sends the route as it is (here: none), so the watch drops one left from before.
   await page.waitForFunction(() => window.__wear.route.length > 0);
-  const base = (await wear(page)).route.length;
+  // Counted by what the watch draws: the route also goes again when its navigation data changes
+  // (the airspace loading, a new METAR), with the same points.
+  const shapes = (w) => w.route.map(r => JSON.stringify(r.pts)).filter((s, i, a) => i === 0 || s !== a[i - 1]).length;
+  const base = shapes(await wear(page));
   await flyFirstLeg(page);
   await page.evaluate(() => NavAid.wear.publish(true));
   await page.evaluate(() => new Promise(r => setTimeout(r, 50)));
   let w = await wear(page);
-  expect(w.route.length).toBe(base + 1);
+  expect(shapes(w)).toBe(base + 1);
   expect(w.route.at(-1).pts.map(p => p[2])).toEqual(['LLHZ', 'MID', 'LLBG']);
+  // Sent again with nothing changed: not sent.
+  const n = w.route.length;
+  await page.evaluate(() => NavAid.wear.publish(true));
+  await page.evaluate(() => new Promise(r => setTimeout(r, 50)));
+  const again = (await wear(page)).route;
+  expect(again.slice(n).every(r => JSON.stringify(r) !== JSON.stringify(again[n - 1]))).toBe(true);
   await page.evaluate(() => { state.waypoints.push({ lat: 31.9, lng: 34.8, name: 'END' }); return NavAid.wear.publish(true); });
   await page.evaluate(() => new Promise(r => setTimeout(r, 50)));
   w = await wear(page);
-  expect(w.route.length).toBe(base + 2);
+  expect(shapes(w)).toBe(base + 2);
   expect(w.route.at(-1).pts.length).toBe(4);
 });
 

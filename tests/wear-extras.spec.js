@@ -248,3 +248,37 @@ test('a flight left open (the app closed in the air) is dropped after 12 h, not 
   expect(m.log).toEqual([]);
   expect(m.alert).toBeNull();
 });
+
+test('the route carries what the watch needs to navigate on its own GPS', async ({ page }) => {
+  await boot(page, { tune: { watchFuelReminderMin: 25 } });
+  await route(page);
+  const r = await page.evaluate(() => {
+    state.legs.forEach((l, i) => { l.inboundAltitude = [1500, 2500][i]; });
+    // An area the route crosses, and one far away.
+    window.airspace = [
+      { name: 'NEAR', kind: 'prohibited', lowerFt: 0, upperFt: 5000, hours: ['H24'],
+        ring: Array.from({ length: 120 }, (_, k) => [32.18 + 0.02 * Math.cos(k / 19.1), 34.95 + 0.02 * Math.sin(k / 19.1)]) },
+      { name: 'FAR', kind: 'restricted', lowerFt: 0, upperFt: 5000, ring: [[29.5, 34.9], [29.5, 35.0], [29.6, 35.0]] },
+      { name: 'TMA', kind: 'tma', lowerFt: 0, upperFt: 5000, ring: [[32.1, 34.9], [32.1, 35.0], [32.2, 35.0]] },
+    ];
+    return NavAid.wear._routeMessage(state.waypoints);
+  });
+  expect(r.pts.length).toBe(3);
+  expect(r.legs).toHaveLength(2);
+  expect(r.legs.map(l => l.alt)).toEqual([1500, 2500]);
+  expect(typeof r.magVar).toBe('number');
+  expect(r.tune.fuelMin).toBe(25);
+  expect(r.tune.wpAheadSec).toBe(60);
+  // Only warning areas near the route; outlines thinned to at most 48 points.
+  expect(r.areas.map(a => a.name)).toEqual(['NEAR']);
+  expect(r.areas[0].ring.length).toBeLessThanOrEqual(48);
+  expect(r.areas[0]).toMatchObject({ kind: 'prohibited', lo: 0, hi: 5000, h24: true });
+  // Fields along the route (Herzliya, Ben Gurion are on it), none far away (Eilat).
+  const icaos = r.fields.map(f => f.icao);
+  expect(icaos).toEqual(expect.arrayContaining(['LLHZ', 'LLBG']));
+  expect(icaos).not.toContain('LLER');
+  expect(r.fields.length).toBeLessThanOrEqual(40);
+  // An empty route sends none of it.
+  const empty = await page.evaluate(() => NavAid.wear._routeMessage([]));
+  expect(empty.legs).toBeUndefined();
+});

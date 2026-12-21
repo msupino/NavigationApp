@@ -23,9 +23,11 @@ public struct RouteState: Equatable {
     public var layer: String
     // How the map draws it, from the phone (the gist's watch* tunables).
     public var style: RouteStyle
+    // What the watch needs to navigate on its own GPS (WatchNav); nil from an older phone app.
+    public var nav: RouteNav?
 
-    public init(points: [Point], layer: String = ChartLayer.defaultLayer, style: RouteStyle = RouteStyle()) {
-        self.points = points; self.layer = layer; self.style = style
+    public init(points: [Point], layer: String = ChartLayer.defaultLayer, style: RouteStyle = RouteStyle(), nav: RouteNav? = nil) {
+        self.points = points; self.layer = layer; self.style = style; self.nav = nav
     }
 
     // nil for anything this build cannot read (garbage, a newer message version).
@@ -41,7 +43,7 @@ public struct RouteState: Equatable {
             out.append(Point(lat: lat, lng: lng, name: (a.count > 2 ? a[2] as? String : nil) ?? ""))
         }
         return RouteState(points: out, layer: ChartLayer.fromPhone(o["layer"] as? String),
-                          style: RouteStyle.parse(o["style"] as? [String: Any]))
+                          style: RouteStyle.parse(o["style"] as? [String: Any]), nav: RouteNav.parse(o))
     }
 }
 
