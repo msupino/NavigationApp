@@ -221,19 +221,12 @@ public enum WatchView: Equatable {
     case live(NavState, ageSec: Int?, now: Int64)
 }
 
-// The page the app opens on: the card while the phone sends a picture, else the map (the watch's
-// own GPS and the last route) -- not a card that only says "No data from phone". Then, opened on
-// the map for want of phone data, the card once the picture comes, unless the pilot moved since.
+// The pages. The app always opens on the map: it draws from the watch's own GPS and the last
+// route, so it needs nothing from the phone, and it stays put when the phone's picture comes.
 public enum Pages {
     // The map first (the pilot's pick), then the card, the needle, radio / weather, Divert.
     public static let map = 0, card = 1, cdi = 2, info = 3, nearest = 4
-    public static func start(_ v: WatchView) -> Int {
-        if case .live = v { return card }
-        return map
-    }
-    public static func followPhone(auto: Int?, current: Int, live: Bool) -> Int? {
-        live && auto == map && current == map ? card : nil
-    }
+    public static let start = map
 }
 
 public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> WatchView {

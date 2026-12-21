@@ -28,8 +28,7 @@ struct WatchRoot: View {
     @ObservedObject var tiles: TileStore
     @ObservedObject var ownLocation: OwnLocation
     @Environment(\.scenePhase) private var scenePhase
-    @State private var page = -1          // -1: not placed yet (Pages.start on the first frame)
-    @State private var autoPage: Int?
+    @State private var page = Pages.start
     @State private var rangeNm: Double?
     @State private var pan: LatLng?
     @AppStorage("northUp") private var northUp = false
@@ -64,13 +63,6 @@ struct WatchRoot: View {
             }
             .tabViewStyle(.page)
             .ignoresSafeArea()
-            .onAppear { if page < 0 { page = Pages.start(view); autoPage = page } }
-            .onChange(of: page) { if page != autoPage { autoPage = nil } }
-            .onChange(of: view.liveNav != nil) {
-                if let p = Pages.followPhone(auto: autoPage, current: page, live: view.liveNav != nil) {
-                    autoPage = nil; withAnimation { page = p }
-                }
-            }
             .overlay(alignment: .top) {
                 // The phone's latest alert, for a few seconds after it came.
                 let nowMs = Int64(ctx.date.timeIntervalSince1970 * 1000)
