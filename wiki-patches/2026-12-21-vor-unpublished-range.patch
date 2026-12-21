@@ -1,0 +1,68 @@
+From 0f0acf1298f17302663c22bea216633c739229b1 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 21 Dec 2026 18:52:16 +0000
+Subject: [PATCH] VOR courses: Ramon (no published range) drawn to a default
+ length, and warned in What's here
+
+---
+ Keyboard-and-Touch-he.md | 2 +-
+ Keyboard-and-Touch.md    | 2 +-
+ VOR-and-Radial-DME-he.md | 2 +-
+ VOR-and-Radial-DME.md    | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/Keyboard-and-Touch-he.md b/Keyboard-and-Touch-he.md
+index 045656c..dbc31e3 100644
+--- a/Keyboard-and-Touch-he.md
++++ b/Keyboard-and-Touch-he.md
+@@ -39,7 +39,7 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ 
+ - לחיצה ימנית על פריט **בוחרת אותו**, כמו לחיצה רגילה, כך ש[החלונית](Inspector-he) שלו נפתחת ליד התפריט. התפריט מציג את כפתורי החלונית עצמם, עם אותם סמלים, אותו מראה לחוץ (אדום עם מסגרת לבנה) ואותה עמעום — כך שהשניים תמיד מסכימים.
+ - **מעומעם, לא מוסתר:** פריט מעומעם אומר למה כשלוחצים עליו — המסלול נעול, לנקודה האחרונה אין קטע אחריה, אין מיקום עבור *ישר לשם* או המרחק.
+-- **כיוון VOR מכאן:** שתי רשימות מתחת לפריט: התחנה (אלה שבטווח, הקרובה ראשונה, עם המרחק; VOR 1 ראשונה כשהיא בטווח) ו-**TO** או **FROM**. לחיצה על הפריט פותחת את *מה יש כאן* לנקודה עם הכיוון — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה, עם עיגול מלא על הנקודה — גוררים את העיגול כדי להזיז את הנקודה, והכיוון מתעדכן. כשהנקודה רחוקה יותר מהכיסוי המפורסם של התחנה, הערה בכתום מתחת לכיוון אומרת שהיא מחוץ לטווח, עם שני המרחקים (למשל *מחוץ לטווח: <span dir="ltr">BGN</span> מכסה <span dir="ltr">40 NM</span>, הנקודה במרחק <span dir="ltr">50.0 NM</span>*); הכיוון עדיין מוצג. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת. ל*מה יש כאן* שנפתח בכל דרך אחרת (התפריט, לחיצה ארוכה, קואורדינטה שהוקלדה) יש אותה שורת **כיוון VOR**, על *ללא* עד שבוחרים תחנה. הנקודה מוצגת במפה כעיגול מלא בכל מקרה; גוררים אותו כדי להזיז את הנקודה, ותמונת הלוויין בחלונית זזה איתו.
++- **כיוון VOR מכאן:** שתי רשימות מתחת לפריט: התחנה (אלה שבטווח, הקרובה ראשונה, עם המרחק; VOR 1 ראשונה כשהיא בטווח) ו-**TO** או **FROM**. לחיצה על הפריט פותחת את *מה יש כאן* לנקודה עם הכיוון — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה, עם עיגול מלא על הנקודה — גוררים את העיגול כדי להזיז את הנקודה, והכיוון מתעדכן. כשהנקודה רחוקה יותר מהכיסוי המפורסם של התחנה, הערה בכתום מתחת לכיוון אומרת שהיא מחוץ לטווח, עם שני המרחקים (למשל *מחוץ לטווח: <span dir="ltr">BGN</span> מכסה <span dir="ltr">40 NM</span>, הנקודה במרחק <span dir="ltr">50.0 NM</span>*); הכיוון עדיין מוצג. תחנה בלי טווח מפורסם (רמון) מקבלת הערה בכל מרחק: *<span dir="ltr">RAM</span> — טווח לא פורסם: הקליטה כאן אינה מובטחת*. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת. ל*מה יש כאן* שנפתח בכל דרך אחרת (התפריט, לחיצה ארוכה, קואורדינטה שהוקלדה) יש אותה שורת **כיוון VOR**, על *ללא* עד שבוחרים תחנה. הנקודה מוצגת במפה כעיגול מלא בכל מקרה; גוררים אותו כדי להזיז את הנקודה, ותמונת הלוויין בחלונית זזה איתו.
+ - **מקלדת:** ↑ / ↓, Home / End, Enter. **Esc**, לחיצה במקום אחר, הזזה או התקרבות סוגרים אותו.
+ - עכבר בלבד. במסך מגע לחיצה ארוכה פותחת את *מה יש כאן* ([פריסת טלפון](Phone-Layout-he)).
+ 
+diff --git a/Keyboard-and-Touch.md b/Keyboard-and-Touch.md
+index a9c5c35..873b3d7 100644
+--- a/Keyboard-and-Touch.md
++++ b/Keyboard-and-Touch.md
+@@ -36,7 +36,7 @@ On a computer with a mouse, a right-click on the map opens a small menu at the p
+ 
+ - Right-clicking an item **selects it**, as a click does, so its [inspector](Inspector) opens beside the menu. The menu carries that panel's own buttons with the same icons, the same pressed look (red with a white ring) and the same dimming, so the two always agree.
+ - **Dimmed, never hidden:** a dimmed item says why when pressed — the route is locked, the last point has no leg after it, no position for *Direct to* or the distance.
+-- **VOR course from here:** two dropdowns under the item: the station (those in reach, nearest first, with their distance; VOR 1 first choice when it is in reach) and **TO** or **FROM**. Press the item and *What's here* opens for the spot with the course — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot, with a filled circle on the spot — drag the circle to move the spot, and the course follows. When the spot is farther than the station's published coverage, an amber note under the course says it is out of range, with both distances (e.g. *Out of range: BGN covers 40 NM, this spot is 50.0 NM away*); the course is still given. Change the station or TO / FROM in the panel; the arrow goes when the panel closes. *What's here* opened any other way (the menu, a long press, a typed coordinate) has the same **VOR course** row, set to *none* until you pick a station. Its spot is a filled dot on the map either way; drag it to move the spot, and the panel's satellite picture follows.
++- **VOR course from here:** two dropdowns under the item: the station (those in reach, nearest first, with their distance; VOR 1 first choice when it is in reach) and **TO** or **FROM**. Press the item and *What's here* opens for the spot with the course — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot, with a filled circle on the spot — drag the circle to move the spot, and the course follows. When the spot is farther than the station's published coverage, an amber note under the course says it is out of range, with both distances (e.g. *Out of range: BGN covers 40 NM, this spot is 50.0 NM away*); the course is still given. A station that publishes no range (Ramon) gets a note at any distance: *RAM publishes no range: reception here is not assured*. Change the station or TO / FROM in the panel; the arrow goes when the panel closes. *What's here* opened any other way (the menu, a long press, a typed coordinate) has the same **VOR course** row, set to *none* until you pick a station. Its spot is a filled dot on the map either way; drag it to move the spot, and the panel's satellite picture follows.
+ - **Keyboard:** ↑ / ↓, Home / End, Enter. **Esc**, a click elsewhere, a pan or a zoom closes it.
+ - Mouse only. On a touch screen a long press opens *What's here* ([Phone Layout](Phone-Layout#press-and-hold-the-chart)).
+ 
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index 676b7c8..f6922f2 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -92,7 +92,7 @@ ROP R-118° / 46.2 NM  ⚠
+ 
+ הקישו על תחנה, ובאינספקטור שלה הקלידו כיוון ב**הוספת כיוון (<span dir="ltr">°M</span>)**, למשל <span dir="ltr"><code>042</code></span>. קו יוצא מהתחנה ברדיאל המגנטי הזה עד הטווח המפורסם שלה (המעגל, למשל 40 NM ל-NAT), עם התווית <span dir="ltr">NAT R-042</span>, וזז תוך כדי הקלדה. לכל כיוון שורת **כיוון (<span dir="ltr">°M</span>)** משלו, שבה אפשר לשנות אותו; אפשר להוסיף כמה שצריך, ו-**✕** מסיר.
+ 
+-- לתחנה בלי טווח מפורסם (LOT, RAM) אין אורך לקו, ולכן השדה שלה מעומעם ואומר זאת.
++- לרמון (<span dir="ltr">RAM</span>) אין טווח מפורסם ב-<span dir="ltr">AIP</span>, ולכן הכיוונים שלה משורטטים לאורך ברירת מחדל של <span dir="ltr">40 NM</span>, והחלונית אומרת זאת. תחנת <span dir="ltr">DME</span> בלבד (<span dir="ltr">LOT</span>) אינה נותנת רדיאל, ולכן השדה שלה מעומעם ואומר למה.
+ - הכיוונים שייכים למסלול: נשמרים איתו, משוחזרים, מבוטלים ב-Undo ומודפסים (בשחור עם **מותאם למדפסת שחור-לבן**). **ניקוי המפה** וטעינת מסלול אחר מנקים אותם.
+ - Gist: <span dir="ltr"><code>vorCourseColor</code>, <code>vorCourseWidthPx</code>, <code>vorCourseFontPx</code></span>.
+ 
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index 30d92a0..688e6e7 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -86,7 +86,7 @@ With **Display → Turn labels with the kites** on, the arrow's labels read the
+ 
+ Tap a station and, in its inspector, type a course in **Add a course (°M)**, e.g. `042`. A line runs from the station out on that magnetic radial to its published range (the circle, e.g. 40 NM for NAT), labelled `NAT R-042`, and moves as you type. Each course gets its own **Course (°M)** row, where you can change it; add as many as you need, and **✕** removes one.
+ 
+-- A station that publishes no range (LOT, RAM) has no length to draw to, so its field is dimmed and says so.
++- Ramon (RAM) publishes no range in the AIP, so its courses are drawn to a default length, 40 NM, and the panel says so (*Range not published: drawn to 40 NM*). A DME-only station (LOT) gives no radial, so its field is dimmed and says why.
+ - The courses belong to the route: saved with it, restored, undone, and printed (black with **Optimized for a black-and-white printer**). **Clear map** and loading another route clear them.
+ - Gist: `vorCourseColor`, `vorCourseWidthPx`, `vorCourseFontPx`.
+ 
+-- 
+2.43.0
+

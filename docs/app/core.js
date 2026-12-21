@@ -3299,6 +3299,7 @@ window.S = Object.assign({
   vorCrsTo: 'TO',
   vorCrsFrom: 'FROM',
   vorCrsHereText: function(crs, to, ident, dme) { return crs + '°M ' + (to ? 'TO' : 'FROM') + ' ' + ident + ' · ' + dme + ' NM'; },
+  vorCrsNoRange: function(ident) { return ident + ' publishes no range: reception here is not assured'; },
   vorCrsOutOfRange: function(ident, cov, dme) { return 'Out of range: ' + ident + ' covers ' + cov + ' NM, this spot is ' + dme + ' NM away'; },
   ctxDistanceHere: 'Distance from the aircraft',
   ctxInsertAfter: 'Insert waypoint after',
