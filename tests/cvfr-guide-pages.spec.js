@@ -59,3 +59,13 @@ test('the guide is linked from About, the app header and the sitemap', () => {
   const xml = read('sitemap.xml');
   for (const g of GUIDES) expect(xml).toContain(`<loc>${url(g.file)}</loc>`);
 });
+
+// There are no public APKs (Play only), so the Android app is linked to its Play Store page;
+// the GitHub releases page has no Android download to offer.
+test('the guides send Android users to the Play Store, not GitHub releases', () => {
+  for (const g of GUIDES) {
+    const html = read(g.file);
+    expect(html).toContain('href="https://play.google.com/store/apps/details?id=org.supino.navaid"');
+    expect(html).not.toContain('github.com/msupino/NavigationApp/releases');
+  }
+});
