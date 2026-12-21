@@ -83,14 +83,10 @@ internal const val PAGE_CDI = 2
 internal const val PAGE_INFO = 3
 internal const val PAGE_NEAREST = 4
 
-// The page the app opens on: the card while the phone sends a picture, else the map (the watch's
-// own GPS and the last route) -- not a card that only says "No data from phone".
-internal fun startPage(v: View) = if (v is View.Live) PAGE_CARD else PAGE_MAP
-
-// Opened on the map for want of phone data (auto = that page): once the phone's picture comes, the
-// card -- unless the pilot has moved to another page since. Null: stay.
-internal fun followPhone(auto: Int?, current: Int, live: Boolean): Int? =
-    if (live && auto == PAGE_MAP && current == PAGE_MAP) PAGE_CARD else null
+// The page the app opens on: always the map. It draws from the watch's own GPS and the last route,
+// so it needs nothing from the phone; choosing by the phone's picture opened on the empty first
+// moment's answer and jumped a second later, once the phone's data had loaded.
+internal const val START_PAGE = PAGE_MAP
 @Composable
 fun NavAidWearApp(
     state: StateFlow<Snapshot>,
@@ -156,17 +152,10 @@ fun NavAidWearApp(
         if (!phoneLive && localNav?.alert != null) org.supino.navaid.wear.Alerts.maybeBuzz(ctx, localNav)
     }
     val view = if (!phoneLive && localNav != null) View.Live(localNav, null, now) else phoneView
-    val live = view is View.Live
 
     val manualRangeHolder = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
     NavAidTheme {
-        val first = androidx.compose.runtime.remember { startPage(view) }
-        val pager = rememberPagerState(initialPage = first, pageCount = { PAGES })
-        var auto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(first) }
-        androidx.compose.runtime.LaunchedEffect(pager.currentPage) { if (pager.currentPage != auto) auto = null }
-        androidx.compose.runtime.LaunchedEffect(live) {
-            followPhone(auto, pager.currentPage, live)?.let { auto = null; pager.animateScrollToPage(it) }
-        }
+        val pager = rememberPagerState(initialPage = START_PAGE, pageCount = { PAGES })
         val infoScroll = androidx.compose.foundation.rememberScrollState()
         val nearestScroll = androidx.compose.foundation.rememberScrollState()
         var divertTo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<NavState.Field?>(null) }

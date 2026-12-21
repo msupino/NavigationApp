@@ -124,24 +124,13 @@ final class ExtrasTests: XCTestCase {
     }
 }
 
-// Opened with nothing from the phone: the map, not a card that only says "No data from phone";
-// the card once the picture comes, unless the pilot moved on.
+// The app always opens on the map: it draws from the watch's own GPS and the last route, so it
+// needs nothing from the phone, and it stays put when the phone's picture comes.
 final class StartPageTests: XCTestCase {
     func testTheMapIsTheFirstPage() {
         XCTAssertEqual([Pages.map, Pages.card, Pages.cdi, Pages.info, Pages.nearest], [0, 1, 2, 3, 4])
     }
-    func testOpensOnTheMapWithoutThePhone() {
-        XCTAssertEqual(Pages.start(.waiting), Pages.map)
-        XCTAssertEqual(Pages.start(.gone), Pages.map)
-        XCTAssertEqual(Pages.start(.noFix), Pages.map)
-        let nav = NavState(fix: true, t: 1)
-        XCTAssertEqual(Pages.start(.live(nav, ageSec: nil, now: 1)), Pages.card)
-        XCTAssertEqual(Pages.start(.live(nav, ageSec: 30, now: 1)), Pages.card)
-    }
-    func testTheCardOnceThePhoneStarts() {
-        XCTAssertEqual(Pages.followPhone(auto: Pages.map, current: Pages.map, live: true), Pages.card)
-        XCTAssertNil(Pages.followPhone(auto: Pages.map, current: Pages.map, live: false))
-        XCTAssertNil(Pages.followPhone(auto: nil, current: Pages.map, live: true))     // the pilot chose the map
-        XCTAssertNil(Pages.followPhone(auto: Pages.card, current: Pages.card, live: true))
+    func testOpensOnTheMapWhateverThePhoneSends() {
+        XCTAssertEqual(Pages.start, Pages.map)
     }
 }
