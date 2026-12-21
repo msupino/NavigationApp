@@ -204,11 +204,11 @@
         },
       });
       items.push({
-        label: t('deckHereTitle', 'Point details'), icon: 'location',
+        label: t('deckHereTitle', 'What\'s here'), icon: 'location',
         run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true }),
       });
       // A VOR course from here, TO or FROM a station picked in the menu's own dropdowns: opens the
-      // spot's Point details with the course, and its arrow on the map.
+      // spot's What's here with the course, and its arrow on the map.
       if (typeof vors !== 'undefined' && vors === null && typeof loadVors === 'function') loadVors();
       const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(latlng.lat, latlng.lng) : [];
       const pick = typeof vorCourseHereSelects === 'function'
