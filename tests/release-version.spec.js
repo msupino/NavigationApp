@@ -139,3 +139,16 @@ test('internal testing is published at once by default, other tracks are drafts'
   expect(ev('draft', 'internal', 'internal')).toBe('draft');
   expect(ev('completed', 'production', 'internal')).toBe('completed');
 });
+
+// The upload action deprecated its single `track` input ("'track' is deprecated and will be
+// removed in a future release. Please migrate to 'tracks'", seen on the 1.48 run): every upload
+// names its track through `tracks`, so the release keeps working when the old input goes.
+test('every Play upload names its track with tracks, not the deprecated track', () => {
+  const play = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
+  const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1).map(u => u.split('\n      - ')[0]);
+  expect(uploads).toHaveLength(4);
+  uploads.forEach((u, i) => {
+    expect(u).not.toMatch(/^\s+track:/m);
+    expect(u).toContain(`tracks: \${{ inputs.${i < 2 ? 'track' : 'wear'} }}`);
+  });
+});
