@@ -9,7 +9,7 @@ final class WatchNavTests: XCTestCase {
 
     func fixture() throws -> [String: Any] {
         var u = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { u.deleteLastPathComponent() }
+        for _ in 0..<6 { u.deleteLastPathComponent() }   // the file, NavAidWatchKitTests, Tests, NavAidWatchKit, ios, mobile
         let data = try Data(contentsOf: u.appendingPathComponent("tests/fixtures/watch-nav-parity.json"))
         return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
