@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">NavAid</string>
-    <string name="title_activity_main">NavAid</string>
-    <string name="package_name">org.supino.navaid</string>
-    <string name="custom_url_scheme">org.supino.navaid</string>
+    <string name="app_name" translatable="false">NavAid</string>
+    <string name="title_activity_main" translatable="false">NavAid</string>
+    <string name="package_name" translatable="false">org.supino.navaid</string>
+    <string name="custom_url_scheme" translatable="false">org.supino.navaid</string>
+    <string name="home_widget_desc">Home base hours, wind and NOTAMs, and your loaded route</string>
 </resources>
