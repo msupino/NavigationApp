@@ -50,6 +50,7 @@
     <string name="landed">נחת</string>
     <string name="fuel_check">בדיקת דלק</string>
     <string name="flights">טיסות</string>
+    <string name="next_page">לעמוד הבא</string>
     <string name="divert">הסטה</string>
     <string name="divert_to">הסטה ל-%1$s?</string>
     <string name="divert_go">הסטה</string>

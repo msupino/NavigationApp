@@ -61,6 +61,7 @@ public struct L10n {
     public var fuelCheck: String { he ? "בדיקת דלק" : "Fuel check" }
     public var flights: String { he ? "טיסות" : "Flights" }
     // The phone app's Divert (he strings.js divert).
+    public var nextPage: String { he ? "לעמוד הבא" : "Next page" }
     public var divert: String { he ? "הסטה" : "Divert" }
     public func divertTo(_ f: String) -> String { he ? "הסטה ל-\(f)?" : "Divert to \(f)?" }
     public var cancel: String { he ? "ביטול" : "Cancel" }

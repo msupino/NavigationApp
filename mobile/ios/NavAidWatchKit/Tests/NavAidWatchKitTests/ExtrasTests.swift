@@ -123,3 +123,22 @@ final class ExtrasTests: XCTestCase {
         try shoot("cdi-full-scale", CdiView(view: .live(full, ageSec: nil, now: 2_000), l10n: L10n(lang: "en")))
     }
 }
+
+// Opened with nothing from the phone: the map, not a card that only says "No data from phone";
+// the card once the picture comes, unless the pilot moved on.
+final class StartPageTests: XCTestCase {
+    func testOpensOnTheMapWithoutThePhone() {
+        XCTAssertEqual(Pages.start(.waiting), Pages.map)
+        XCTAssertEqual(Pages.start(.gone), Pages.map)
+        XCTAssertEqual(Pages.start(.noFix), Pages.map)
+        let nav = NavState(fix: true, t: 1)
+        XCTAssertEqual(Pages.start(.live(nav, ageSec: nil, now: 1)), Pages.card)
+        XCTAssertEqual(Pages.start(.live(nav, ageSec: 30, now: 1)), Pages.card)
+    }
+    func testTheCardOnceThePhoneStarts() {
+        XCTAssertEqual(Pages.followPhone(auto: Pages.map, current: Pages.map, live: true), Pages.card)
+        XCTAssertNil(Pages.followPhone(auto: Pages.map, current: Pages.map, live: false))
+        XCTAssertNil(Pages.followPhone(auto: nil, current: Pages.map, live: true))     // the pilot chose the map
+        XCTAssertNil(Pages.followPhone(auto: Pages.card, current: Pages.card, live: true))
+    }
+}

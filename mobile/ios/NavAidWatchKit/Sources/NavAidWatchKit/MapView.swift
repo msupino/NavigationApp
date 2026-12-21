@@ -36,6 +36,8 @@ public struct MapView: View {
     var onPan: (LatLng) -> Void = { _ in }
     var onRecenter: () -> Void = {}
     var onCard: () -> Void = {}
+    // The next page (the course needle): a sideways drag here moves the map, not the pages.
+    var onNext: (() -> Void)?
     var onLayers: (() -> Void)?
     var onRange: (() -> Void)?
     var onZoomIn: (() -> Void)?
@@ -55,14 +57,14 @@ public struct MapView: View {
                 onRecenter: @escaping () -> Void = {}, onCard: @escaping () -> Void = {},
                 onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil, onZoomIn: (() -> Void)? = nil,
                 onToggleOrientation: (() -> Void)? = nil,
-                magnetic: Bool = true, onToggleMagnetic: (() -> Void)? = nil) {
+                magnetic: Bool = true, onToggleMagnetic: (() -> Void)? = nil, onNext: (() -> Void)? = nil) {
         self.view = view; self.route = route; self.lastKnown = lastKnown; self.own = own; self.tiles = tiles
         self.tilesVersion = tilesVersion; self.rangeNm = rangeNm; self.pan = pan; self.northUp = northUp
         self.layer = layer ?? route?.layer ?? ChartLayer.defaultLayer
         self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale; self.safeInsets = safeInsets
         self.onTouch = onTouch; self.onPan = onPan; self.onRecenter = onRecenter; self.onCard = onCard
         self.onLayers = onLayers; self.onRange = onRange; self.onZoomIn = onZoomIn; self.onToggleOrientation = onToggleOrientation
-        self.magnetic = magnetic; self.onToggleMagnetic = onToggleMagnetic
+        self.magnetic = magnetic; self.onToggleMagnetic = onToggleMagnetic; self.onNext = onNext
     }
 
     private var live: NavState? {
@@ -184,6 +186,21 @@ public struct MapView: View {
         }
         .padding(.horizontal, 2)
         .animation(.easeInOut(duration: 0.25), value: shown)
+        // On to the next page, at the bottom corner (the left in Hebrew: the chevron mirrors).
+        // Never faded: a drag on the map pans it, so this and the dots are the way on.
+        if let onNext {
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    circleButton(l.nextPage, action: { onTouch(); onNext() }) {
+                        Image(systemName: "chevron.forward").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                    }
+                }
+                .padding(.trailing, radius * 0.2)
+                .padding(.bottom, radius * 0.36)
+            }
+        }
         VStack {
             HStack {
                 // North-up / track-up, opposite the layers button. North-up shows an "N" on the selected blue.

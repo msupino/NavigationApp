@@ -80,6 +80,15 @@ internal const val PAGES = 5
 internal const val PAGE_MAP = 1
 internal const val PAGE_INFO = 3
 internal const val PAGE_NEAREST = 4
+
+// The page the app opens on: the card while the phone sends a picture, else the map (the watch's
+// own GPS and the last route) -- not a card that only says "No data from phone".
+internal fun startPage(v: View) = if (v is View.Live) 0 else PAGE_MAP
+
+// Opened on the map for want of phone data (auto = that page): once the phone's picture comes, the
+// card -- unless the pilot has moved to another page since. Null: stay.
+internal fun followPhone(auto: Int?, current: Int, live: Boolean): Int? =
+    if (live && auto == PAGE_MAP && current == PAGE_MAP) 0 else null
 @Composable
 fun NavAidWearApp(
     state: StateFlow<Snapshot>,
@@ -130,7 +139,13 @@ fun NavAidWearApp(
 
     val manualRangeHolder = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
     NavAidTheme {
-        val pager = rememberPagerState(pageCount = { PAGES })
+        val first = androidx.compose.runtime.remember { startPage(view) }
+        val pager = rememberPagerState(initialPage = first, pageCount = { PAGES })
+        var auto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(first) }
+        androidx.compose.runtime.LaunchedEffect(pager.currentPage) { if (pager.currentPage != auto) auto = null }
+        androidx.compose.runtime.LaunchedEffect(phoneLive) {
+            followPhone(auto, pager.currentPage, phoneLive)?.let { auto = null; pager.animateScrollToPage(it) }
+        }
         val infoScroll = androidx.compose.foundation.rememberScrollState()
         val nearestScroll = androidx.compose.foundation.rememberScrollState()
         var divertTo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<NavState.Field?>(null) }
@@ -189,6 +204,7 @@ fun NavAidWearApp(
                             onToggleMagnetic = { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() },
                             onPan = { pan = it }, onRecenter = { pan = null },
                             onCard = { scope.launch { pager.animateScrollToPage(0) } },
+                            onNext = { scope.launch { pager.animateScrollToPage(PAGE_MAP + 1) } },
                             layer = layer,
                             onLayers = { picking = true },
                             onRange = { manualRange = org.supino.navaid.wear.MapProjection.nextRange(manualRange) },

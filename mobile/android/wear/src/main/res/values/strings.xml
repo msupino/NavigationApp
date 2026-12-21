@@ -64,6 +64,8 @@
     <string name="fuel_check">Fuel check</string>
     <string name="flights">Flights</string>
     <!-- Nearest page: the phone app's Divert. -->
+    <!-- TalkBack: the map's button to the next page (the course needle). -->
+    <string name="next_page">Next page</string>
     <string name="divert">Divert</string>
     <string name="divert_to">Divert to %1$s?</string>
     <string name="divert_go">Divert</string>

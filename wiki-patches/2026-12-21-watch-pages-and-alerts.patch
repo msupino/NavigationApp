@@ -1,25 +1,36 @@
-From 083589aa44c31754f65af5222014f35cfa627573 Mon Sep 17 00:00:00 2001
+From 98480a955925b433483f52354c7c9e13435b88fa Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Mon, 21 Dec 2026 09:01:03 +0000
 Subject: [PATCH] Watch App: course needle, radio and weather, Divert, and
  alerts on the wrist
 
 ---
- Watch-App-he.md | 38 +++++++++++++++++++++++++++++++++++++-
- Watch-App.md    | 40 +++++++++++++++++++++++++++++++++++++++-
- 2 files changed, 76 insertions(+), 2 deletions(-)
+ Watch-App-he.md | 42 ++++++++++++++++++++++++++++++++++++++++--
+ Watch-App.md    | 44 ++++++++++++++++++++++++++++++++++++++++++--
+ 2 files changed, 82 insertions(+), 4 deletions(-)
 
 diff --git a/Watch-App-he.md b/Watch-App-he.md
-index b717e43..ee252ce 100644
+index b717e43..457b1d6 100644
 --- a/Watch-App-he.md
 +++ b/Watch-App-he.md
-@@ -42,9 +42,38 @@
+@@ -16,7 +16,8 @@
+ 
+ ## הכרטיס
+ 
+-העמוד הראשון: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
++כשאין שום דבר מהטלפון, השעון נפתח על המפה במקום (ה-GPS שלו והמסלול האחרון), ועובר לכרטיס כשהטלפון
++מתחיל לשלוח. הכרטיס, בדרך כלל העמוד הראשון: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
+ (סופר לאחור בעצמו) וה-ETA (Z), GS וגובה מול התוכנית, והיעד. נתונים בני יותר מ-20 שניות מעומעמים עם
+ גילם; אחרי 60 שניות הכרטיס מציג **אין נתונים מהטלפון**. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
+ 
+@@ -42,9 +43,39 @@
    הופך למגנטי לפי הסטייה האחרונה שהטלפון שלח (Pixel Watch: מודל מגנטי משלו אם הטלפון עוד לא שלח);
    עד אז הוא מוצג באמיתי.
  
 +## עמודים נוספים
 +
-+ממשיכים להחליק אחרי המפה (גם נקודות העמודים עוברות ביניהם):
++ממשיכים להחליק אחרי המפה; במפה עצמה (שם גרירה מזיזה את המפה) מקישים על כפתור **‹** בפינה התחתונה,
++או על נקודות העמודים.
 +
 +- **מחוון מסלול.** הכיוון הרצוי של הקטע (<span dir="ltr">DTK</span>), מחוג על פני חמש נקודות לכל צד
 +  (<span dir="ltr">2 NM</span> בסוף הסקאלה) שמראה איפה הקטע — טסים לכיוונו — והמרחק מהקטע עם הצד שבו אתם
@@ -53,7 +64,7 @@ index b717e43..ee252ce 100644
  
  | הגדרה | ברירת מחדל |
  | --- | --- |
-@@ -54,6 +83,13 @@
+@@ -54,6 +85,13 @@
  | <span dir="ltr"><code>watchNextWaypointColor</code></span>, <span dir="ltr"><code>watchNextWaypointRadiusPx</code></span>, <span dir="ltr"><code>watchNextRingColor</code></span> | <span dir="ltr"><code>#ffffff</code></span>, 9, <span dir="ltr"><code>#00ff00</code></span> |
  | <span dir="ltr"><code>watchOwnshipColor</code></span> | <span dir="ltr"><code>#0b62d6</code></span> |
  | <span dir="ltr"><code>watchChartDim</code></span> | 0.25 (0 = בלי) |
@@ -68,16 +79,27 @@ index b717e43..ee252ce 100644
  <span dir="ltr"><code>featureWear</code></span> מכבה את השליחה מהטלפון לשעון.
  
 diff --git a/Watch-App.md b/Watch-App.md
-index db8600f..6d1fc4c 100644
+index db8600f..3993fd2 100644
 --- a/Watch-App.md
 +++ b/Watch-App.md
-@@ -45,9 +45,40 @@ ringed. Top: track and leg timer. Bottom: the next waypoint (tap it for the card
+@@ -16,7 +16,8 @@ it on your wrist.
+ 
+ ## The card
+ 
+-The first page: an arrow to the next waypoint relative to your track, its name and n of m, the
++With nothing from the phone, the watch opens on the map instead (its own GPS and the last route),
++and turns to the card once the phone starts sending. The card, otherwise the first page: an arrow to the next waypoint relative to your track, its name and n of m, the
+ distance and bearing, the time to go (it counts down by itself) and the ETA (Z), GS and altitude
+ against the plan, and the destination. Data more than 20 s old is dimmed with its age; after 60 s
+ the card says **No data from phone**. Off the route, it says so. English and Hebrew.
+@@ -45,9 +46,41 @@ ringed. Top: track and leg timer. Bottom: the next waypoint (tap it for the card
    GPS the track is made magnetic with the phone's last variation (Pixel Watch: its own magnetic
    model if the phone has never sent one); until there is one, it shows true.
  
 +## More pages
 +
-+Swipe on past the map (the page dots also step through them):
++Swipe on past the map; on the map itself (where a drag moves the chart) tap the **›** button at the
++bottom corner, or the page dots.
 +
 +- **Course needle.** The leg's desired track (DTK), a needle across five dots each side (2 NM at
 +  full scale) that shows where the leg is -- fly toward it -- and the cross-track distance with the
@@ -113,7 +135,7 @@ index db8600f..6d1fc4c 100644
  store build:
  
  | Setting | Default |
-@@ -58,6 +89,13 @@ store build:
+@@ -58,6 +91,13 @@ store build:
  | `watchNextWaypointColor`, `watchNextWaypointRadiusPx`, `watchNextRingColor` | `#ffffff`, 9, `#00ff00` |
  | `watchOwnshipColor` | `#0b62d6` |
  | `watchChartDim` | 0.25 (0 = none) |
