@@ -48,7 +48,7 @@ const DOCS = path.join(ROOT, 'docs');
 // check against the callsign, at boot with the inspector). The watch's own navigation data
 // (watch-extras.js routeExtras) loads in the second phase. 547 leaves ~0.2% of room.
 // 2026-12-21: 548.2 KB with the right-click menu's VOR course from here (#3337: its EN/HE strings,
-// the arrow and spot dot drawn with the map, Point details' course row and the spot drag) -- all
+// the arrow and spot dot drawn with the map, What's here course row and the spot drag) -- all
 // at boot with the map and the panel. 549 leaves ~0.15% of room.
 const CRITICAL_PATH_BUDGET_KB = 549;   // +VOR course from here (+1.2 KB); before: +traffic registration row (+0.1 KB)
 

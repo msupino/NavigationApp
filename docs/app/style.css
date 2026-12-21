@@ -10941,6 +10941,14 @@ body.theme-light .ctx-item.ctx-on:hover, body.theme-light .ctx-item.ctx-on:focus
 /* A spot's VOR course in Point details (interact.js appendVorCourseHereRow): the course on its own
    line under the station and TO/FROM dropdowns, bold, as the radial readouts read. */
 .vor-crs-here-val { font-weight: 700; padding: 2px 0 6px; text-align: end; unicode-bidi: isolate; }
+/* Farther than the station's published coverage: an amber note under the course (the print
+   warning's colours, in both themes). */
+.vor-crs-here-range {
+  font-size: 12px; line-height: 1.35; padding: 4px 6px; margin: 0 0 6px; border-radius: 4px;
+  color: #ffd7a1; background: rgba(196, 127, 23, 0.18); border: 1px solid rgba(196, 127, 23, 0.5);
+}
+.vor-crs-here-range[hidden] { display: none; }
+body.theme-light .vor-crs-here-range { color: #7a4a00; background: rgba(196, 127, 23, 0.12); }
 /* An item's own controls (the VOR course's station and TO/FROM), on a line under it. */
 .ctx-controls { display: flex; gap: 6px; padding-block: 2px 6px; padding-inline: 34px 10px; }
 .ctx-controls select { font: inherit; min-height: 28px; border-radius: 5px; padding: 2px 4px;

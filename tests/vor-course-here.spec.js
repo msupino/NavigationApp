@@ -2,7 +2,7 @@
 // Asked: "add to the right click menu a 'Course to VOR from here', with a dropdown to select a
 // VOR", "with a TO/FROM dropdown", "TO does -180 to the radial". On open map the menu carries a
 // VOR course item with two dropdowns (the station, nearest first; TO or FROM). Pressing it opens
-// the spot's Point details with a row for that course -- its own two dropdowns to change it --
+// the spot's What's here with a row for that course -- its own two dropdowns to change it --
 // and draws the course on the map: TO, an arrow from the spot to the station; FROM, an arrow out
 // of the station through the spot. The line goes with the panel.
 const { test, expect } = require('./_setup');
@@ -185,13 +185,13 @@ test('the spot circle drags: the spot moves, the course and the panel follow', a
 });
 
 // Asked: "the vor menu should show up in an inspector of a point when opened from right click
-// 'whats here', we should have consistent inspectors". Point details carries the VOR course row
+// 'whats here', we should have consistent inspectors". What's here carries the VOR course row
 // however it was opened: with no station chosen it reads "none" and draws nothing; choosing one
 // draws the course, and "none" takes it away again.
-test('Point details always has the VOR course row; none chosen, nothing drawn', async ({ page }) => {
+test('What\'s here always has the VOR course row; none chosen, nothing drawn', async ({ page }) => {
   await boot(page);
   await rightClick(page, SPOT);
-  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.trim() === 'Point details').click());
+  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.trim() === 'What\'s here').click());
   const row = page.locator('#inspector .vor-crs-here-row');
   await expect(row).toHaveCount(1);
   expect(await page.evaluate(() => ({ vor: document.querySelector('#inspector select.insp-vor-crs-vor').value,
@@ -214,8 +214,8 @@ test('Point details always has the VOR course row; none chosen, nothing drawn', 
 });
 
 // Asked: "when selecting a place for 'whats here', show the dot if no VOR was selected". The
-// spot is a dot on the map whenever its Point details are open, and it drags with no course too.
-test('Point details with no VOR: the dot is there, and drags', async ({ page }) => {
+// spot is a dot on the map whenever its What's here is open, and it drags with no course too.
+test('What\'s here with no VOR: the dot is there, and drags', async ({ page }) => {
   await boot(page);
   await page.evaluate((ll) => { state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true }; showInspector(); draw(); }, SPOT);
   const at = await page.evaluate((ll) => { const c = map.getContainer().getBoundingClientRect(); const p = map.latLngToContainerPoint(ll); return { x: c.left + p.x, y: c.top + p.y, px: p.x, py: p.y }; }, SPOT);
@@ -233,4 +233,42 @@ test('Point details with no VOR: the dot is there, and drags', async ({ page }) 
   // Closed: no dot.
   await page.evaluate(() => { state.selected = null; showInspector(); draw(); });
   expect(await page.evaluate(() => window.pointDetailsSpot())).toBeNull();
+});
+
+// Asked: "if the VOR from Whats here inspector is out of range of VOR, add comment that its too
+// far, or out of range". Out of range = farther than the station's published coverage (AIP ENR
+// 4.1, coverageNm): the panel says so under the course, with both distances. In range, or a
+// station with no published coverage: no note.
+test('a spot beyond the station\'s published coverage: the panel says it is out of range', async ({ page }) => {
+  await boot(page);
+  // A station with a published coverage, and a spot due north of it 10 NM past that coverage.
+  const c = await page.evaluate(() => {
+    const v = vors.find(x => !x.dmeOnly && x.coverageNm > 0 && x.coverageNm < 150);
+    return { id: v.ident, cov: v.coverageNm, lat: v.lat, lng: v.lng };
+  });
+  const far = [c.lat + (c.cov + 10) / 60, c.lng];
+  const open = (ll) => page.evaluate(([ll, id]) => {
+    state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: id, dir: 'to' } };
+    showInspector(); draw();
+  }, [ll, c.id]);
+  await open(far);
+  const note = page.locator('#inspector .vor-crs-here-range');
+  await expect(note).toBeVisible();
+  const dme = await page.evaluate(([ll, id]) => vorRadialDme(vorByIdent(id), ll[0], ll[1]).dme, [far, c.id]);
+  await expect(note).toHaveText(`Out of range: ${c.id} covers ${c.cov} NM, this spot is ${dme} NM away`);
+  // The course is still given (and drawn): the note warns, it does not take it away.
+  await expect(page.locator('#inspector .vor-crs-here-val')).toBeVisible();
+  // Inside the coverage: no note.
+  await open([c.lat + (c.cov - 10) / 60, c.lng]);
+  await expect(page.locator('#inspector .vor-crs-here-range')).toBeHidden();
+  // Hebrew: its own words, read right to left with the Latin runs isolated.
+  await boot(page, 'he');
+  await open(far);
+  const he = await page.evaluate(() => {
+    const n = document.querySelector('#inspector .vor-crs-here-range');
+    return { text: n.textContent, dir: getComputedStyle(n).direction };
+  });
+  expect(he.text).toContain('מחוץ לטווח');
+  expect(he.text).toContain(c.id);
+  expect(he.dir).toBe('rtl');
 });
