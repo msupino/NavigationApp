@@ -2030,6 +2030,7 @@ window.S = {
   trafficGroundSpeed: 'מהירות קרקע',
   trafficSquawk: 'משדר',
   trafficType: 'סוג',
+  trafficReg: 'רישום',
   trafficHelicopter: 'מסוק',
   trafficViewOn: 'פתיחה ב-{site}',
   // The direction of flight of the aircraft (asked): כיוון, not מסלול, which in this app is the route.
