@@ -234,3 +234,28 @@ test('Point details with no VOR: the dot is there, and drags', async ({ page }) 
   await page.evaluate(() => { state.selected = null; showInspector(); draw(); });
   expect(await page.evaluate(() => window.pointDetailsSpot())).toBeNull();
 });
+
+// Asked: "if not found, the radial to/from in 'whats here' inspector should always warn about
+// ramon, for any distance". A station whose AIP row gives no coverage (Ramon): reception at the
+// spot cannot be judged, so the panel warns at any distance, near or far.
+test('a station with no published range: the panel warns at any distance', async ({ page }) => {
+  await boot(page);
+  const ram = await page.evaluate(() => { const v = vorByIdent('RAM'); return { lat: v.lat, lng: v.lng, cov: v.coverageNm }; });
+  expect(ram.cov).toBeFalsy();
+  for (const nm of [5, 60]) {
+    await page.evaluate(([ll]) => {
+      state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: 'RAM', dir: 'to' } };
+      showInspector(); draw();
+    }, [[ram.lat - nm / 60, ram.lng]]);
+    await expect(page.locator('#inspector .vor-crs-here-range')).toHaveText('RAM publishes no range: reception here is not assured');
+    await expect(page.locator('#inspector .vor-crs-here-val')).toBeVisible();
+  }
+  await boot(page, 'he');
+  await page.evaluate(([ll]) => {
+    state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: 'RAM', dir: 'to' } };
+    showInspector(); draw();
+  }, [[ram.lat - 5 / 60, ram.lng]]);
+  const he = await page.locator('#inspector .vor-crs-here-range').textContent();
+  expect(he).toContain('RAM');
+  expect(he).toContain('לא פורסם');
+});
