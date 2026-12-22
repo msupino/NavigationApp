@@ -35,7 +35,8 @@ function fakeAsc(o = {}) {
     const p = u.pathname, q = u.searchParams;
     if (method === 'GET' && p === '/v1/apps') return ok(q.get('filter[bundleId]') === 'org.supino.navaid' ? [{ id: 'APP' }] : []);
     if (method === 'GET' && p === '/v1/apps/APP/appStoreVersions') {
-      return ok(s.versions.filter(v => v.versionString === q.get('filter[versionString]'))
+      const vs = q.get('filter[versionString]');
+      return ok(s.versions.filter(v => !vs || v.versionString === vs)
         .map(v => ({ id: v.id, attributes: { versionString: v.versionString, appStoreState: v.state } })));
     }
     if (method === 'POST' && p === '/v1/appStoreVersions') {
@@ -45,6 +46,10 @@ function fakeAsc(o = {}) {
       return ok({ id: v.id, attributes: { versionString: v.versionString, appStoreState: v.state } });
     }
     let m;
+    if (method === 'PATCH' && (m = p.match(/^\/v1\/appStoreVersions\/(\w+)$/))) {
+      const v = s.versions.find(x => x.id === m[1]); v.versionString = body.data.attributes.versionString;
+      return ok({ id: v.id, attributes: { versionString: v.versionString, appStoreState: v.state } });
+    }
     if (method === 'GET' && (m = p.match(/^\/v1\/appStoreVersions\/(\w+)\/appStoreVersionLocalizations$/))) {
       return ok(s.locs.filter(l => l.version === m[1]).map(l => ({ id: l.id, attributes: { locale: l.locale, whatsNew: l.whatsNew } })));
     }
@@ -140,6 +145,30 @@ test('refuses: stale What\'s New, a version not editable, no processed build, an
   expect(raw.submitted).toEqual([]);
   // Apple will not open a new version while the previous one is in review.
   await expect(run(fakeAsc({ createConflict: true }))).rejects.toThrow(/previous version.*review/i);
+});
+
+test('an editable version under another number (App Store Connect\'s first "1.0") is renumbered and used, not a second one', async () => {
+  const { prepare } = await import(SCRIPT);
+  const asc = fakeAsc({
+    versions: [{ id: 'V149', versionString: '1.49', state: 'READY_FOR_SALE' }, { id: 'V10', versionString: '1.0', state: 'PREPARE_FOR_SUBMISSION' }],
+    locs: [{ id: 'L-he', version: 'V10', locale: 'he', whatsNew: null }],
+    review: { id: 'R1', version: 'V10', notes: 'Demo account: none.' },
+  });
+  await prepare({ api: asc.api, release: RELEASE, version: '1.50', submit: false, log: () => {} });
+  expect(asc.calls).not.toContain('POST /v1/appStoreVersions');
+  expect(asc.versions.find(v => v.id === 'V10').versionString).toBe('1.50');
+  // The version on sale is left alone.
+  expect(asc.versions.find(v => v.id === 'V149').versionString).toBe('1.49');
+  expect(asc.locs[0].whatsNew).toBe('שדה הבית במבט');
+  expect(asc.attached).toBe('B7');
+});
+
+test('another version still with Apple is named, and nothing is changed', async () => {
+  const { prepare } = await import(SCRIPT);
+  const asc = fakeAsc({ versions: [{ id: 'V149', versionString: '1.49', state: 'WAITING_FOR_REVIEW' }] });
+  await expect(prepare({ api: asc.api, release: RELEASE, version: '1.50', submit: false, log: () => {} }))
+    .rejects.toThrow(/1\.49 is WAITING_FOR_REVIEW/);
+  expect(asc.calls.filter(c => !c.startsWith('GET'))).toEqual([]);
 });
 
 test('notes over Apple\'s 4000-character limit are refused, not cut', async () => {
