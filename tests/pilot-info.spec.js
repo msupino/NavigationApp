@@ -201,27 +201,37 @@ async function withRoute(page) {
   });
 }
 
-test('route check: expired documents and a night arrival without a night rating', async ({ page }) => {
+test('route check: expired documents and an arrival after the last landing without a night rating', async ({ page }) => {
   await boot(page, { pilot: { medicalUntil: '2027-06-01', medicalClass: '2', ratingUntil: '2027-06-20', licenceType: 'PPL' } });
   await withRoute(page);
-  const f = await page.evaluate(() => {
+  // The destination: Haifa, whose published hours give a last landing (22:00 on weekdays).
+  await page.evaluate(async () => {
+    await NavAid.airfieldHours.load();
+    const ha = airfields.find(a => a.name === 'LLHA');
+    state.waypoints[state.waypoints.length - 1] = { lat: ha.lat, lng: ha.lng, name: 'LLHA' };
+  });
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHA'));
+  const after = () => page.evaluate(() => {
     const last = state.waypoints[state.waypoints.length - 1];
-    const ll = lastLightAt(last.lat, last.lng, '2027-06-15');
-    const to = ll.lastLight.getTime() + 20 * 60000;
+    const to = lastLandingAt(last, new Date('2027-06-15T12:00')).at.getTime() + 20 * 60000;
     return pilotRouteFindings(to - 3600000, to);
   });
+  const f = await after();
   const kinds = f.map(x => x.item + ':' + x.severity);
   expect(kinds).toContain('medical:stop');
   expect(kinds).toContain('rating:warn');
   expect(kinds).toContain('night:stop');
-  // With the night rating ticked, no night finding.
-  const f2 = await page.evaluate(() => {
-    localStorage.setItem('navaid.pilot.ratingNight', '1');
+  expect(f.find(x => x.item === 'night').detail).toMatch(/after the last landing \(\d\d:\d\d/);
+  // Before the last landing, nothing -- however late in the evening.
+  const before = await page.evaluate(() => {
     const last = state.waypoints[state.waypoints.length - 1];
-    const to = lastLightAt(last.lat, last.lng, '2027-06-15').lastLight.getTime() + 20 * 60000;
+    const to = lastLandingAt(last, new Date('2027-06-15T12:00')).at.getTime() - 20 * 60000;
     return pilotRouteFindings(to - 3600000, to);
   });
-  expect(f2.some(x => x.item === 'night')).toBe(false);
+  expect(before.some(x => x.item === 'night')).toBe(false);
+  // With the night rating ticked, no night finding.
+  await page.evaluate(() => localStorage.setItem('navaid.pilot.ratingNight', '1'));
+  expect((await after()).some(x => x.item === 'night')).toBe(false);
 });
 
 test('route check: a pilot with nothing filled in gets no Pilot group', async ({ page }) => {

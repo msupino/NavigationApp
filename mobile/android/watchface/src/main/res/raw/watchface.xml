@@ -3,8 +3,9 @@
   The NavAid watch face (Watch Face Format, no code). Layout as proposed in the PR: a dashed route
   round the bezel with a plane flying it as the seconds hand (the flown part solid), the logo, the
   date, the local time large and the time in UTC (Zulu) under it; three complication slots that
-  start on NavAid's own complication (left: home base / next waypoint, bottom: one line) and the
-  battery (right), all changeable by the pilot. Always-on: outlines only, no plane, no fills.
+  start on NavAid's own complications (left: home base / next waypoint, right: QNH of the nearest
+  METAR, bottom: one line), all changeable by the pilot; the right one falls back to the battery.
+  Always-on: outlines only, no plane, no fills.
 -->
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
@@ -125,17 +126,22 @@
         <Font family="SYNC_TO_DEVICE" size="88" weight="LIGHT" color="#fff4f1ec"/>
       </TimeText>
     </DigitalClock>
-    <!-- Zulu: the same clock in UTC, as pilots give times. -->
-    <Group name="zulu" x="125" y="226" width="200" height="34">
+    <!-- Zulu: the same clock in UTC, as pilots give times. A DigitalClock localized to UTC (the
+         documented home of Localization; on a Group it is ignored and the time stays local), then
+         the "Z" beside it. The two boxes meet at x=255 so "13:45Z" sits about centred. -->
+    <DigitalClock x="125" y="226" width="130" height="34">
       <Localization timeZone="UTC"/>
-      <PartText x="0" y="0" width="200" height="34">
-        <Text align="CENTER">
-          <Font family="SYNC_TO_DEVICE" size="26" color="#ff7fb2e5">
-            <Template>%s:%sZ<Parameter expression="[HOUR_0_23_Z]"/><Parameter expression="[MINUTE_Z]"/></Template>
-          </Font>
-        </Text>
-      </PartText>
-    </Group>
+      <TimeText x="0" y="0" width="130" height="34" format="hh:mm" hourFormat="24" align="END">
+        <Font family="SYNC_TO_DEVICE" size="26" color="#ff7fb2e5"/>
+      </TimeText>
+    </DigitalClock>
+    <PartText x="256" y="226" width="40" height="34" name="zulu-z">
+      <Text align="START">
+        <Font family="SYNC_TO_DEVICE" size="26" color="#ff7fb2e5">
+          <Template>Z</Template>
+        </Font>
+      </Text>
+    </PartText>
 
     <ComplicationSlot slotId="0" name="NavAid" displayName="NavAid" x="40" y="216" width="86" height="86"
         supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
@@ -174,10 +180,10 @@
       </Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" name="Right" displayName="Right" x="324" y="216" width="86" height="86"
+    <ComplicationSlot slotId="1" name="QNH" displayName="QNH" x="324" y="216" width="86" height="86"
         supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <BoundingOval x="0" y="0" width="86" height="86"/>
-      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT"/>
+      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="org.supino.navaid/org.supino.navaid.wear.QnhComplicationService" primaryProviderType="SHORT_TEXT"/>
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="86" height="86">
           <Ellipse x="1" y="1" width="84" height="84">

@@ -8,6 +8,7 @@
     <!-- The phone's last message is too old to trust. -->
     <string name="tile_label">NavAid: next waypoint or home base</string>
     <string name="complication_label">NavAid: next waypoint or home base</string>
+    <string name="complication_qnh_label">NavAid: QNH (nearest METAR)</string>
     <string name="recenter">Back to the aircraft</string>
     <string name="layers">Chart</string>
     <string name="layer_follow">As on phone</string>

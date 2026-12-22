@@ -3189,7 +3189,7 @@ body.theme-light .shortcuts-help-keys kbd {
   body.printing-plan .fp-columns,
   body.printing-plan .fp-when,
 body.printing-plan .ac-custom { display: none !important; }
-  body.printing-plan .fp-last-light-short,
+  body.printing-plan .fp-last-landing-short,
   body.printing-plan .fp-dest-closed { color: #111 !important; }
   body.printing-plan .modal.wide .fp-scroll {
     display: block;
@@ -4355,7 +4355,7 @@ body.theme-light .route-library-row { border-color: #c6ccd6; }
   border-radius: 4px;
   padding: 2px 5px;
 }
-/* Columns, the departure popover (#667) and last light: one row. */
+/* Columns, the departure popover (#667) and the last landing: one row. */
 .fp-tools {
   display: flex;
   flex-wrap: wrap;
@@ -4393,9 +4393,9 @@ body.theme-light .route-library-row { border-color: #c6ccd6; }
 body.deck-on .fp-when-close,
 body.deck-on .ac-close { min-width: 30px; min-height: 30px; }
 /* The one findings line: amber with a moon for night, red with a warning sign for a shut field. */
-.fp-dest-closed.fp-finding-night { color: #ffcc80; }
-.fp-dest-closed.fp-finding-night::before { content: '\263E  '; }
-body.theme-light .fp-dest-closed.fp-finding-night { color: #8a5300; }
+.fp-dest-closed.fp-finding-late { color: #ffcc80; }
+.fp-dest-closed.fp-finding-late::before { content: '\263E  '; }
+body.theme-light .fp-dest-closed.fp-finding-late { color: #8a5300; }
 /* Now + 60 min: the soonest filable departure, in one tap. */
 .fp-etd-soon {
   font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
@@ -4436,8 +4436,8 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
   gap: 6px;
 }
 .fp-etd-utc,
-.fp-last-light,
-.fp-last-light-short { font-variant-numeric: tabular-nums; }
+.fp-last-landing,
+.fp-last-landing-short { font-variant-numeric: tabular-nums; }
 /* Times in UTC adds a Z to every clock: the room for it is kept in local time too, so the
    switch changes the text and nothing moves (it re-flowed the table and the row above it). */
 .flight-table th.fp-col-eta,
@@ -4446,26 +4446,23 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
 .ac-custom summary { font-variant-numeric: tabular-nums; }
 .fp-z-ghost { visibility: hidden; }
 .fp-etd-utc { display: inline-block; min-width: 9ch; }
-.fp-last-light {
+.fp-last-landing {
   color: #b9b3b3;
   white-space: normal;
 }
-.fp-last-light:empty,
-.fp-last-light-short:empty { display: none; }
-.fp-last-light-short { font-size: 13px; color: #b9b3b3; }
-/* The destination's closing time beside last light (io.js): wraps as one phrase, never "closes"
-   on one line and its time on the next. */
-.fp-field-closes { white-space: nowrap; }
-/* After last light: night, a caution (amber, a moon). Outside the destination's published
+.fp-last-landing:empty,
+.fp-last-landing-short:empty { display: none; }
+.fp-last-landing-short { font-size: 13px; color: #b9b3b3; }
+/* Close to the destination's last landing: a caution (amber, a moon). Outside the destination's published
    hours: the plan does not work (red, a warning sign). Never colour alone: each has its mark,
    generated in the cells so the CSV still gets a plain clock. */
-.fp-last-light.fp-last-light-late,
-.fp-last-light-short.fp-last-light-late,
-.flight-table td.fp-eta-night { color: #ffcc80; font-weight: 600; }
-.flight-table td.fp-eta-night::after { content: ' \263E'; }
+.fp-last-landing.fp-last-landing-late,
+.fp-last-landing-short.fp-last-landing-late,
+.flight-table td.fp-eta-late { color: #ffcc80; font-weight: 600; }
+.flight-table td.fp-eta-late::after { content: ' \263E'; }
 .fp-dest-closed:empty { display: none; }
-.fp-last-light.fp-last-light-closed { color: #ff8a80; font-weight: 600; }
-body.theme-light .fp-last-light.fp-last-light-closed { color: #b3261e; }
+.fp-last-landing.fp-last-landing-closed { color: #ff8a80; font-weight: 600; }
+body.theme-light .fp-last-landing.fp-last-landing-closed { color: #b3261e; }
 .fp-dest-closed,
 .flight-table td.fp-eta-closed { color: #ff8a80; font-weight: 600; }
 .fp-dest-closed { font-size: 13px; }
@@ -4475,11 +4472,11 @@ body.theme-light .fp-last-light.fp-last-light-closed { color: #b3261e; }
 .fp-dest-closed.fp-ceiling-finding { color: #ffcc80; font-weight: 600; }
 body.theme-light .fp-dest-closed.fp-ceiling-finding { color: #8a5300; }
 body.theme-light .fp-when-fields input { color: #1f252c; background: #fff; border-color: #b8c0cc; }
-body.theme-light .fp-last-light,
-body.theme-light .fp-last-light-short { color: #4a5360; }
-body.theme-light .fp-last-light.fp-last-light-late,
-body.theme-light .fp-last-light-short.fp-last-light-late,
-body.theme-light .flight-table td.fp-eta-night { color: #8a5300; }
+body.theme-light .fp-last-landing,
+body.theme-light .fp-last-landing-short { color: #4a5360; }
+body.theme-light .fp-last-landing.fp-last-landing-late,
+body.theme-light .fp-last-landing-short.fp-last-landing-late,
+body.theme-light .flight-table td.fp-eta-late { color: #8a5300; }
 body.theme-light .fp-dest-closed,
 body.theme-light .flight-table td.fp-eta-closed { color: #b3261e; }
 body.deck-on .fp-when-fields input { min-height: 30px; font-size: 16px; }

@@ -1847,11 +1847,11 @@ var _gpsAlertConfirmed = false;
 // The ATIS reminder fires once per arrival: a hold, a go-around or a lap of the circuit must
 // not repeat it, and it is reset with the rest of the alert state when tracking restarts.
 var _gpsAtisAlerted = false;
-// The last-light warning (#667), once per flight like the ATIS reminder.
-var _gpsLastLightAlerted = false;
+// The last-landing warning, once per flight like the ATIS reminder.
+var _gpsLastLandingAlerted = false;
 var _gpsDestClosedAlerted = false;
-function gpsLastLightMarginMin() {
-  return (typeof tune === 'function') ? tune('lastLightMarginMin') : 15;
+function gpsLastLandingMarginMin() {
+  return (typeof tune === 'function') ? tune('lastLandingMarginMin') : 15;
 }
 
 // Called whenever tracking (re)starts, so a pointer left over from a previous flight or
@@ -1865,7 +1865,7 @@ function gpsResetLegAlerts() {
   _gpsAlertAltCount = 0;
   _gpsAlertConfirmed = false;
   _gpsAtisAlerted = false;
-  _gpsLastLightAlerted = false;
+  _gpsLastLandingAlerted = false;
   _gpsDestClosedAlerted = false;
   _gpsTopCapturePoint = null;
   _gpsLastTopAt = 0;
@@ -2305,13 +2305,13 @@ function gpsCheckLegAlerts() {
   }
 
   // The arrival, at the planned speed like every alert here (#667), against the destination's
-  // published hours and against last light. Two findings, each said once per flight:
+  // published hours. Two findings, each said once per flight:
   //   - outside the field's published hours at the arrival: the plan does not work;
-  //   - near or after last light: a caution -- night VFR is legal for some pilots, and some
-  //     fields are open after dark -- said a margin early, while turning back is still by day.
+  //   - near or after the field's last landing of the day: said a margin early
+  //     (lastLandingMarginMin), while there is still time to make it or to turn back.
   // (window.__navaidNoDayAlerts: the test suite, whose other alert specs must not depend on the
   // hour they happen to run at -- see tests/_setup.js.)
-  if (_gpsAlertConfirmed && planSpeed && (!_gpsLastLightAlerted || !_gpsDestClosedAlerted)
+  if (_gpsAlertConfirmed && planSpeed && (!_gpsLastLandingAlerted || !_gpsDestClosedAlerted)
       && !(typeof window !== 'undefined' && window.__navaidNoDayAlerts)) {
     const wps = state.waypoints;
     const dest = wps[wps.length - 1];
@@ -2337,17 +2337,15 @@ function gpsCheckLegAlerts() {
             (S && S.speakAlertDestClosed) ? S.speakAlertDestClosed(spoken, etaC) : null);
         }
       }
-      if (!_gpsLastLightAlerted && typeof lastLightAt === 'function') {
-        const day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' +
-          String(now.getDate()).padStart(2, '0');
-        const ll = lastLightAt(dest.lat, dest.lng, day);
-        if (ll && eta.getTime() > ll.lastLight.getTime() - gpsLastLightMarginMin() * 60000) {
-          _gpsLastLightAlerted = true;
-          const llClock = etaClock(ll.lastLight, false);
-          gpsSendWatchAlert((S && S.watchAlertLastLightTitle) || 'Last light',
-            (S && S.watchAlertLastLightBody) ? S.watchAlertLastLightBody(label, llClock, etaC)
-              : (label + ' last light ' + llClock + ' ETA ' + etaC),
-            (S && S.speakAlertLastLight) ? S.speakAlertLastLight(spoken, llClock, etaC) : null);
+      if (!_gpsLastLandingAlerted && typeof lastLandingAt === 'function') {
+        const ll = lastLandingAt(dest, now);
+        if (ll && eta.getTime() > ll.at.getTime() - gpsLastLandingMarginMin() * 60000) {
+          _gpsLastLandingAlerted = true;
+          const llClock = (ll.approx ? '~' : '') + etaClock(ll.at, false);
+          gpsSendWatchAlert((S && S.watchAlertLastLandingTitle) || 'Last landing',
+            (S && S.watchAlertLastLandingBody) ? S.watchAlertLastLandingBody(label, llClock, etaC)
+              : (label + ' last landing ' + llClock + ' ETA ' + etaC),
+            (S && S.speakAlertLastLanding) ? S.speakAlertLastLanding(spoken, etaClock(ll.at, false), etaC) : null);
         }
       }
     }

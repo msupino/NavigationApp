@@ -11,8 +11,11 @@ The user, Dec 18: release iOS and Android **together**, so versions stay aligned
 `release.yml` run ("Release (Android, watch, iOS)"):
 
 ```bash
-gh workflow run release.yml --ref main -f android=internal -f wear=wear:internal -f ios=true
+gh workflow run release.yml --ref main -f android=internal -f wear=wear:internal -f face=internal -f ios=true
 ```
+
+The NavAid watch face (`org.supino.navaid.watchface`, its own Play app) goes with every release
+at the phone's version code (`face`, default internal since Dec 22).
 
 - One version name (from `mobile/android/app/build.gradle`); the Play version code is automatic
   (Play max + 1, `mobile/scripts/play-version-code.mjs`, override input `version_code`). Watch
@@ -28,6 +31,13 @@ gh workflow run release.yml --ref main -f android=internal -f wear=wear:internal
 and production stay **draft**. `draft` / `completed` force either. Never `completed` for
 production without an explicit OK. The Wear draft lives under the Wear OS form factor in Play
 Console, which is why drafts were easy to miss.
+
+## 2b. Production: drafts only, sent by hand
+
+The user, Dec 22: "only automatic to internal tests". "Store submit" (`store-submit.yml`) only
+prepares: the App Store version with What's New, notes and build, and the Play production /
+Wear production draft. It has no submit switch. Sending for App Review or Play review is done
+by the user in the consoles. Never send a production release yourself.
 
 ## 3. Play upload gotchas (`play-release.yml`)
 

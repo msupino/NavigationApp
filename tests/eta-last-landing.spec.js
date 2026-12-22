@@ -1,7 +1,8 @@
 // @ts-check
 // #667: a departure time (ETD) on the flight plan, a clock-time ETA per waypoint, and the
-// last-light check -- sunset and the end of civil twilight at the destination, with an
-// arrival after it flagged. The ETD is the one the filing dialog uses too.
+// destination's last landing (its published hours) -- said for an arrival near sunset, with an
+// arrival close to it flagged. Last light is not said anywhere. The ETD is the one the filing
+// dialog uses too.
 const { test, expect } = require('./_setup');
 const { pairLLHZ_LLHA } = require('./_airfieldArp');
 
@@ -22,7 +23,7 @@ async function boot(page, etd) {
   }, etd || null);
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => typeof state !== 'undefined' && typeof syncLegs === 'function'
-    && typeof lastLightAt === 'function');
+    && typeof lastLandingAt === 'function');
   await page.evaluate(wps => {
     state.waypoints = wps.map(w => ({ lat: w.lat, lng: w.lng, name: w.name }));
     syncLegs();
@@ -57,38 +58,29 @@ async function setEtd(page, date, time) {
 const etaCell = page => page.locator('.flight-table tbody tr').first().locator('td.fp-col-eta');
 const cumTimeCell = page => page.locator('.flight-table tbody tr').first().locator('td.fp-col-cumTime');
 
-test('last light is civil twilight after sunset, both from the sun, in UTC', async ({ page }) => {
+test('sunset comes from the sun, in UTC', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(() => {
     // Haifa, the longest day and the shortest.
-    const june = lastLightAt(32.81, 35.04, '2026-06-21');
-    const dec = lastLightAt(32.81, 35.04, '2026-12-21');
     const mins = d => d.getUTCHours() * 60 + d.getUTCMinutes();
-    return {
-      juneSunset: mins(june.sunset), juneGap: (june.lastLight - june.sunset) / 60000,
-      decSunset: mins(dec.sunset), decGap: (dec.lastLight - dec.sunset) / 60000,
-    };
+    return { june: mins(sunsetAt(32.81, 35.04, '2026-06-21')), dec: mins(sunsetAt(32.81, 35.04, '2026-12-21')) };
   });
   // Published: 19:51 IDT (16:51Z) and 16:41 IST (14:41Z). NOAA is good to a couple of minutes.
-  expect(Math.abs(r.juneSunset - (16 * 60 + 51))).toBeLessThanOrEqual(3);
-  expect(Math.abs(r.decSunset - (14 * 60 + 41))).toBeLessThanOrEqual(3);
-  // Civil twilight at this latitude: about 28 minutes in June, 25 in December.
-  expect(r.juneGap).toBeGreaterThan(20);
-  expect(r.juneGap).toBeLessThan(35);
-  expect(r.decGap).toBeGreaterThan(20);
-  expect(r.decGap).toBeLessThan(35);
+  expect(Math.abs(r.june - (16 * 60 + 51))).toBeLessThanOrEqual(3);
+  expect(Math.abs(r.dec - (14 * 60 + 41))).toBeLessThanOrEqual(3);
 });
 
-test('no departure: the ETA column says so and last light is still shown', async ({ page }) => {
+test('no departure: the ETA column says so, and the destination\'s last landing of the day is shown', async ({ page }) => {
   await boot(page);
   await openFlightPlan(page);
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHA'));
+  await page.evaluate(() => showFlightPlan());
   await expect(etaCell(page)).toHaveText('--');
-  await expect(page.locator('#fp-last-light')).toContainText('Last light at');
-  await expect(page.locator('#fp-last-light')).toContainText('sunset');
-  // Closed, the popover's row still says the two things that matter.
   await expect(page.locator('details.fp-when summary')).toHaveText('ETD --:--', { useInnerText: true });
-  // ...and, for a destination with published hours, its last landing of the day.
-  await expect(page.locator('#fp-last-light-short')).toHaveText(/^Last light \d\d:\d\d( · Last landing ~?\d\d:\d\d)?$/, { useInnerText: true });
+  await expect(page.locator('#fp-last-landing')).toContainText('Last landing at LLHA');
+  await expect(page.locator('#fp-last-landing-short')).toHaveText(/^Last landing ~?\d\d:\d\d$/, { useInnerText: true });
+  // Last light is said nowhere.
+  await expect(page.locator('.modal-back.flight-plan')).not.toContainText(/last light|sunset/i);
 });
 
 test('ETA is the departure plus the cumulative time, and is remembered', async ({ page }) => {
@@ -106,7 +98,9 @@ test('ETA is the departure plus the cumulative time, and is remembered', async (
   expect(Math.abs(Number(eta.slice(3)) - cumMin)).toBeLessThanOrEqual(1);
   // The departure's UTC is shown beside it (IDT is UTC+3).
   await expect(page.locator('.fp-etd-utc')).toHaveText('07:00Z');
-  await expect(page.locator('#fp-last-light')).toContainText('Arrival ' + eta);
+  // A midday arrival: the last landing is not relevant, so nothing is said.
+  await expect(page.locator('#fp-last-landing')).toHaveText('');
+  await expect(page.locator('#fp-last-landing-short')).toHaveText('');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('navaid.etd'))))
     .toEqual({ date: '2026-06-21', time: '10:00' });
   // Reopened, the departure is still there.
@@ -116,30 +110,49 @@ test('ETA is the departure plus the cumulative time, and is remembered', async (
   await expect(etaCell(page)).toHaveText(eta);
 });
 
-test('an arrival after last light is flagged, one before it is not', async ({ page }) => {
+test('an arrival close to the last landing is flagged, one earlier is not', async ({ page }) => {
   // The plan's date picker starts at today: a summer date is today's here.
   await page.clock.setFixedTime(new Date('2026-06-21T06:00:00'));
   await boot(page);
-  // Haifa (open until 22:00 on a Sunday) to a plain point with no published hours: night alone.
-  await page.evaluate(() => {
-    const ha = airfields.find(a => a.name === 'LLHA');
-    state.waypoints = [{ lat: ha.lat, lng: ha.lng, name: 'LLHA' }, { lat: ha.lat - 0.25, lng: ha.lng - 0.05, name: 'POINT' }];
-    syncLegs(); draw();
-  });
+  // From a plain point beside Herzliya (no hours of its own: Herzliya itself is shut by then).
+  await page.evaluate(() => { state.waypoints[0] = { lat: state.waypoints[0].lat + 0.02, lng: state.waypoints[0].lng, name: 'POINT' };
+    syncLegs(); draw(); });
   await openFlightPlan(page);
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHA'));
+  // Sunday 21 June 2026: Haifa is open until 22:00, its last landing; sunset about 19:50.
   await setEtd(page, '2026-06-21', '10:00');
-  await expect(etaCell(page)).not.toHaveClass(/fp-eta-night/);
-  await expect(page.locator('#fp-dest-closed')).not.toHaveClass(/fp-finding-night/);
-  // Last light there that evening is about 20:20 local.
-  await setEtd(page, '2026-06-21', '20:30');
-  await expect(etaCell(page)).toHaveClass(/fp-eta-night/);
-  await expect(etaCell(page)).toHaveAttribute('title', /After last light.*night/);
+  await expect(etaCell(page)).not.toHaveClass(/fp-eta-late/);
+  await expect(page.locator('#fp-dest-closed')).not.toHaveClass(/fp-finding-late/);
+  // The quarter whose arrival lands in the 15 minutes before 22:00.
+  const cum = String(await cumTimeCell(page).textContent()).split(':').map(Number);
+  const cumMin = cum.length === 3 ? cum[0] * 60 + cum[1] + cum[2] / 60 : cum[0] + cum[1] / 60;
+  const q = Math.ceil((22 * 60 - 15 - cumMin) / 15) * 15;
+  test.skip(q + cumMin >= 22 * 60, 'no quarter lands inside the margin for this leg time');
+  const hhmm = String(Math.floor(q / 60)).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0');
+  await setEtd(page, '2026-06-21', hhmm);
+  await expect(etaCell(page)).toHaveClass(/fp-eta-late/);
+  await expect(etaCell(page)).toHaveAttribute('title', 'Close to the last landing (22:00)');
   // Said once, in the findings line beside the departure; the popover gives the times.
-  await expect(page.locator('#fp-dest-closed')).toHaveClass(/fp-finding-night/);
-  await expect(page.locator('#fp-dest-closed')).toContainText('after last light');
-  await expect(page.locator('#fp-last-light')).not.toContainText('after last light');
+  await expect(page.locator('#fp-dest-closed')).toHaveClass(/fp-finding-late/);
+  await expect(page.locator('#fp-dest-closed')).toHaveText('Arrival close to the last landing at LLHA (22:00)');
+  await expect(page.locator('#fp-last-landing')).toContainText('Last landing at LLHA: 22:00');
+  await expect(page.locator('#fp-last-landing-short')).toHaveText('Last landing 22:00', { useInnerText: true });
   await expect(page.locator('.flight-table tfoot td.fp-col-eta')).not.toHaveClass(/fp-eta-closed/);
-  await expect(page.locator('details.fp-when summary')).toHaveText('ETD 20:30', { useInnerText: true });
+});
+
+test('the last landing is said for an arrival near sunset, not at midday', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-21T06:00:00'));
+  await boot(page);
+  await openFlightPlan(page);
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHA'));
+  await setEtd(page, '2026-06-21', '15:00');
+  await expect(page.locator('#fp-last-landing-short')).toHaveText('');
+  // Sunset at Haifa is about 19:50: an arrival from 18:50 on hears it.
+  await setEtd(page, '2026-06-21', '19:00');
+  await expect(page.locator('#fp-last-landing-short')).toHaveText('Last landing 22:00', { useInnerText: true });
+  await expect(page.locator('#fp-last-landing')).toContainText(/^Arrival 19:\d\d · Last landing at LLHA: 22:00/);
+  // Not close to it: no caution.
+  await expect(page.locator('#fp-dest-closed')).toHaveText('');
 });
 
 test('UTC toggle writes every clock with a Z', async ({ page }) => {
@@ -147,11 +160,13 @@ test('UTC toggle writes every clock with a Z', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-06-21T06:00:00'));
   await boot(page);
   await openFlightPlan(page);
-  await setEtd(page, '2026-06-21', '10:00');
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHA'));
+  await setEtd(page, '2026-06-21', '19:00');
   await openWhen(page);
   await page.locator('#fp-eta-zulu').check();
-  await expect(etaCell(page)).toHaveText(/^07:\d\dZ$/);
-  await expect(page.locator('#fp-last-light')).toContainText(/1[67]:\d\dZ/);
+  await expect(etaCell(page)).toHaveText(/^16:\d\dZ$/);
+  // Haifa's last landing, 22:00 local, is 19:00Z.
+  await expect(page.locator('#fp-last-landing')).toContainText('19:00Z');
   expect(await page.evaluate(() => localStorage.getItem('navaid.etaZulu'))).toBe('1');
 });
 
@@ -266,7 +281,7 @@ test('a departure still ahead is the one offered, even inside the filing hour', 
   await expect(page.locator('#fpl-etd-passed')).toHaveCount(0);
 });
 
-test('Hebrew: last light reads with its times isolated', async ({ page }) => {
+test('Hebrew: the last landing reads with its times isolated', async ({ page }) => {
   // The plan's date picker starts at today: a summer date is today's here.
   await page.clock.setFixedTime(new Date('2026-06-21T06:00:00'));
   await boot(page);
@@ -278,9 +293,11 @@ test('Hebrew: last light reads with its times isolated', async ({ page }) => {
     draw();
   }, TWO_WP);
   await openFlightPlan(page);
-  await setEtd(page, '2026-06-21', '10:00');
-  const text = String(await page.locator('#fp-last-light').textContent());
-  expect(text).toContain('אור אחרון');
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHA'));
+  await setEtd(page, '2026-06-21', '19:00');
+  const text = String(await page.locator('#fp-last-landing').textContent());
+  expect(text).toContain('נחיתה אחרונה');
+  expect(text).not.toContain('אור אחרון');
   expect(text).toMatch(/\u2066\d\d:\d\d\u2069/);
 });
 
@@ -319,7 +336,7 @@ test('with Times in UTC on, the departure is shown and typed in UTC', async ({ p
   await expect(page.locator('#fp-etd-date')).toHaveValue('2026-06-22');
 });
 
-// In flight: one warning when the planned arrival is after last light at the destination, or
+// In flight: one warning when the planned arrival is after the destination's last landing, or
 // within the margin of it. Planned speed, like every in-flight alert.
 async function flyAt(page, localIso, nmOut) {
   return page.evaluate(([iso, out]) => {
@@ -335,17 +352,21 @@ async function flyAt(page, localIso, nmOut) {
     _gpsAlertConfirmed = true;
     gpsCheckLegAlerts();
     gpsCheckLegAlerts();                              // still inbound: must not repeat
-    return window.__alerts.filter(a => a.title === 'Last light');
+    return window.__alerts.filter(a => a.title === 'Last landing');
   }, [localIso, nmOut]);
 }
 
-test('in flight: an arrival near or after last light is warned once', async ({ page }) => {
+test('in flight: an arrival near or after the last landing is warned once', async ({ page }) => {
   await boot(page);
-  // Last light at Haifa on 21 June is about 20:21 local; 10 NM at 100 kt is 6 minutes.
-  const late = await flyAt(page, '2026-06-21T20:05:00', 10);
+  await page.evaluate(() => NavAid.airfieldHours.load());
+  await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHA'));
+  // Haifa's last landing on Sunday 21 June is 22:00; 10 NM at 100 kt is 6 minutes.
+  const late = await flyAt(page, '2026-06-21T21:45:00', 10);
   expect(late).toHaveLength(1);
-  expect(late[0].body).toMatch(/last light 20:\d\d · ETA 20:1\d/);
-  expect(late[0].speech).toMatch(/^Last light at .+Planned arrival 20:1\d\.$/);
+  expect(late[0].body).toMatch(/last landing 22:00 · ETA 21:5\d/);
+  expect(late[0].speech).toMatch(/^Last landing at .+, 22:00\. Planned arrival 21:5\d\.$/);
+  // An evening arrival well before it says nothing: last light is not a warning any more.
+  expect(await flyAt(page, '2026-06-21T20:15:00', 10)).toHaveLength(0);
 });
 
 test('in flight: a daytime arrival says nothing', async ({ page }) => {
@@ -363,10 +384,10 @@ test('an arrival outside the destination\'s published hours is the red finding',
   await setEtd(page, '2026-06-21', '22:00');
   await expect(page.locator('#fp-dest-closed')).toContainText('outside its published hours');
   await expect(page.locator('.flight-table tfoot td.fp-col-eta')).toHaveClass(/fp-eta-closed/);
-  // Said once: not repeated in the popover, and no "night landing" at a shut field; the last
+  // Said once: not repeated in the popover, and no last-landing caution at a shut field; the last
   // leg's ETA carries the same mark as the total.
-  await expect(page.locator('#fp-last-light')).not.toContainText('outside its published hours');
-  await expect(page.locator('#fp-dest-closed')).not.toContainText('night landing');
+  await expect(page.locator('#fp-last-landing')).not.toContainText('outside its published hours');
+  await expect(page.locator('#fp-dest-closed')).not.toContainText('close to the last landing');
   await expect(page.locator('.flight-table tbody tr').last().locator('td.fp-col-eta')).toHaveClass(/fp-eta-closed/);
   // The morning: open, and in daylight -- nothing to say.
   await setEtd(page, '2026-06-21', '10:00');
@@ -392,7 +413,7 @@ test('in flight: a destination closed at the arrival is its own alert', async ({
     return window.__alerts.map(a => a.title);
   });
   expect(alerts.filter(t => t === 'Destination hours')).toHaveLength(1);
-  expect(alerts.filter(t => t === 'Last light')).toHaveLength(1);
+  expect(alerts.filter(t => t === 'Last landing')).toHaveLength(1);
 });
 
 test('the departure field at the departure time: Herzliya is shut to fixed wing 14:00-16:00', async ({ page }) => {
@@ -543,7 +564,7 @@ test('the UTC switch moves nothing (' + lang + ')', async ({ page }) => {
   // Positions within the panel's content: opening the departure popover scrolls the panel to
   // bring it into view, which moves everything on screen and is not the switch's doing.
   const geo = () => page.evaluate(() => { const box = document.querySelector('.modal-back.flight-plan .modal'); const st = box.scrollTop;
-    return [...document.querySelectorAll('.flight-table thead th, details.fp-when summary, #fp-last-light-short, .fp-tools')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + (r.width || r.height ? st : 0)), Math.round(r.width), Math.round(r.height)]; }); });
+    return [...document.querySelectorAll('.flight-table thead th, details.fp-when summary, #fp-last-landing-short, .fp-tools')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + (r.width || r.height ? st : 0)), Math.round(r.width), Math.round(r.height)]; }); });
   const before = await geo();
   await page.locator('details.fp-when summary').click();
   await page.locator('#fp-eta-zulu').check();
@@ -595,29 +616,27 @@ for (const [season, date, local, zulu] of [['summer', '2027-06-21', '10:00', '07
   });
 }
 
-// Asked: "where can I see LLHZ's last landing today (16:53 local)? In the flight plan I see last
-// light, not the last landing allowed". Beside last light, the destination's published closing
-// time at the arrival -- Herzliya on Sunday 29 Nov 2026: twilight end minus 10 min, about 16:53.
-test('the destination\'s published closing time sits beside last light', async ({ page }) => {
+// Asked: "where can I see LLHZ's last landing today (16:53 local)?". An arrival near sunset says
+// the destination's last landing -- Herzliya on Sunday 29 Nov 2026: twilight end minus 10 min,
+// about 16:53.
+test('an arrival near sunset says the destination\'s last landing', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => { state.waypoints.reverse(); syncLegs(); draw(); });   // LLHA -> LLHZ
   await openFlightPlan(page);
   await page.waitForFunction(() => NavAid.airfieldHours.entryFor('LLHZ'));
   await setEtd(page, '2026-11-29', '16:00');
-  const short = page.locator('#fp-last-light-short');
-  await expect(short).toContainText('Last light');
-  await expect(short.locator('.fp-field-closes')).toContainText(/Last landing ~?16:5\d/);
-  await expect(page.locator('#fp-last-light')).toContainText(/Last landing at LLHZ: ~?16:5\d/);
-  // Outside its hours it is the red finding instead, and no closing time is offered.
+  const short = page.locator('#fp-last-landing-short');
+  await expect(short).toHaveText(/^Last landing ~?16:5\d$/, { useInnerText: true });
+  await expect(page.locator('#fp-last-landing')).toContainText(/Last landing at LLHZ: ~?16:5\d/);
+  // Outside its hours it is the red finding.
   await setEtd(page, '2026-11-29', '17:30');
   await expect(page.locator('#fp-dest-closed')).toContainText('outside its published hours');
-  await expect(short.locator('.fp-field-closes')).toHaveCount(0);
 });
 
 // With no departure time there is no arrival to judge, and the plan said nothing about the
 // destination's hours (asked: "I don't see the last landing time in the flight plan, dest is
 // LLHZ"). It now gives the day's last published landing: Herzliya on 29 Nov 2026, about 16:53.
-test('no departure time: the destination\'s last landing of the day beside last light', async ({ page }) => {
+test('no departure time: the destination\'s last landing of the day', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-29T10:00:00'));    // the date below is "today"
   await boot(page);
   await page.evaluate(() => { state.waypoints.reverse(); syncLegs(); draw(); });   // LLHA -> LLHZ
@@ -626,14 +645,14 @@ test('no departure time: the destination\'s last landing of the day beside last 
   await openWhen(page);
   await page.locator('#fp-etd-date').fill('2026-11-29');
   await page.locator('#fp-etd-date').dispatchEvent('change');
-  const short = page.locator('#fp-last-light-short');
-  await expect(short.locator('.fp-field-closes')).toContainText(/Last landing ~?16:5\d/);
-  await expect(page.locator('#fp-last-light')).toContainText(/Last landing at LLHZ: ~?16:5\d/);
+  const short = page.locator('#fp-last-landing-short');
+  await expect(short).toHaveText(/^Last landing ~?16:5\d$/, { useInnerText: true });
+  await expect(page.locator('#fp-last-landing')).toContainText(/Last landing at LLHZ: ~?16:5\d/);
   // An H24 destination has no last landing to give.
   await page.evaluate(() => { const b = airfields.find(a => a.name === 'LLBG'); const w = state.waypoints;
     w[w.length - 1] = { lat: b.lat, lng: b.lng, name: 'LLBG' }; syncLegs(); draw(); });
   await page.evaluate(() => showFlightPlan());
-  await expect(page.locator('#fp-last-light-short .fp-field-closes')).toHaveCount(0);
+  await expect(page.locator('#fp-last-landing-short')).toHaveText('');
 });
 
 // Asked: "date in form had 11/11/26, not sure why". An ETD saved on an earlier day kept its old

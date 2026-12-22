@@ -38,6 +38,14 @@ internal const val ORBIT_MS = 1_500L
 internal fun openingShown(elapsedMs: Long, loaded: Boolean): Boolean =
     elapsedMs < OPENING_MIN_MS || (!loaded && elapsedMs < OPENING_MAX_MS)
 
+// Just NavAid's logo, on black: the screen while the phone's first message is on its way.
+@Composable
+internal fun LogoOnly() {
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.ic_navaid_logo), contentDescription = "NavAid", modifier = Modifier.size(64.dp))
+    }
+}
+
 // The plane's place on its circle, clockwise from the top.
 internal fun orbitDegrees(elapsedMs: Long): Float = (elapsedMs % ORBIT_MS) * 360f / ORBIT_MS
 

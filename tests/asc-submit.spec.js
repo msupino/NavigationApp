@@ -188,18 +188,21 @@ test('the release file in the repo is valid for its version, both languages', as
   expect(rel.reviewNotes.length).toBeGreaterThan(20);
 });
 
-test('the workflow: by hand only, submit off by default, both stores, keys from secrets and removed after', () => {
+test('the workflow: by hand only, drafts only -- nothing goes for review or to production by itself', () => {
+  // The user, Dec 22: "only automatic to internal tests". Store submit prepares the App Store
+  // version and the Play production draft; sending either is done by hand in the consoles.
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/store-submit.yml'), 'utf8');
   expect(wf).toMatch(/on:\s*\n\s*workflow_dispatch:/);
   expect(wf).not.toMatch(/^\s*(push|pull_request|schedule|workflow_run|workflow_call):/m);
-  expect(wf).toMatch(/submit:[\s\S]{0,200}type: boolean[\s\S]{0,40}default: false/);
+  expect(wf).not.toMatch(/^\s*(submit|rollout):/m);
+  expect(wf).not.toContain('--submit');
+  expect(wf).not.toContain('--rollout');
   expect(wf).toContain('${{ secrets.ASC_KEY_P8 }}');
   expect(wf).toMatch(/if: always\(\)[\s\S]{0,80}rm -rf ~\/private_keys/);
   // Inputs reach the script through the environment, never pasted into the shell.
   expect(wf).not.toMatch(/run:[^\n]*\$\{\{\s*inputs\./);
-  expect(wf).toContain('node mobile/scripts/asc-submit.mjs');
-  // Play: the same run, the same submit switch, the release service account.
-  expect(wf).toContain('node mobile/scripts/play-promote.mjs "$INPUT_VERSION" $flag');
+  expect(wf).toContain('node mobile/scripts/asc-submit.mjs "$INPUT_VERSION"');
+  expect(wf).toContain('node mobile/scripts/play-promote.mjs "$INPUT_VERSION"');
   expect(wf).toContain('${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}');
   expect(wf).toMatch(/ios:[\s\S]{0,120}default: true[\s\S]*android:[\s\S]{0,120}default: true/);
 });

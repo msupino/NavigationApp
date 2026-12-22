@@ -121,6 +121,6 @@ object HomeStore {
     fun save(ctx: Context, json: String) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
     }
-    fun read(ctx: Context): HomeGlance.Home? =
-        HomeGlance.parse(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
+    fun raw(ctx: Context): String? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+    fun read(ctx: Context): HomeGlance.Home? = HomeGlance.parse(raw(ctx))
 }
