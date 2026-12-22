@@ -92,6 +92,7 @@ fun NavAidWearApp(
     state: StateFlow<Snapshot>,
     tiles: org.supino.navaid.wear.TileStore? = null,
     ownLocation: org.supino.navaid.wear.OwnLocation? = null,
+    loaded: StateFlow<Boolean>? = null,
 ) {
     val snap by state.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -259,6 +260,8 @@ fun NavAidWearApp(
                     }
                 }, onCancel = { divertTo = null })
             }
+            // NavAid's logo while the watch reads what it keeps; the map is already drawn beneath.
+            OpeningOverlay(loaded?.collectAsStateWithLifecycle()?.value ?: true)
         }
     }
 }
