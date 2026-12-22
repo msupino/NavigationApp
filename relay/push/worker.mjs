@@ -13,6 +13,7 @@
 
 import { alerts } from './match.mjs';
 import * as store from './store.mjs';
+import { send } from './send.mjs';
 
 export const NOTAM_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/notam-data/notam.json';
 export const SIGMET_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/sigmet-data/sigmet.json';
@@ -117,6 +118,53 @@ async function unregister(req, deps) {
   return json(200, { ok: true });
 }
 
+// HMAC-SHA256 of the raw body with HOOK_SECRET, hex, compared in constant time.
+async function signatureOk(text, header, secret) {
+  if (!secret || !header || !header.startsWith('sha256=')) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
+  const want = Array.from(mac, b => b.toString(16).padStart(2, '0')).join('');
+  const got = header.slice(7).toLowerCase();
+  if (got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+
+const FEEDS = { notam: [NOTAM_URL, 'notams'], sigmet: [SIGMET_URL, 'sigmets'] };
+
+async function publish(req, deps) {
+  const body = await readBody(req);
+  if (body.error) return json(body.error, { error: 'bad body' });
+  if (!(await signatureOk(body.text, req.headers.get('X-NavAid-Signature'), deps.env && deps.env.HOOK_SECRET))) {
+    return json(401, { error: 'signature' });
+  }
+  const kind = body.value && body.value.kind;
+  if (!FEEDS[kind]) return json(400, { error: 'kind' });
+  let feed;
+  try { feed = await getFeed(deps, FEEDS[kind][0], FEEDS[kind][1]); } catch (e) {
+    deps.log('[publish ' + kind + '] feed failed: ' + e.message);
+    return json(502, { error: 'feed' });
+  }
+  // Clean-up first: a route past its departure must not match.
+  await store.cleanup(deps.db, deps.now);
+  const ctx = { env: deps.env, fetch: deps.fetch, now: deps.now };
+  const tally = { devices: 0, sent: 0, gone: 0, errors: 0 };
+  for (const dev of await store.listDevices(deps.db)) {
+    tally.devices++;
+    const seen = await store.announcedSet(deps.db, dev.token);
+    const list = alerts(dev, kind === 'notam' ? feed : null, kind === 'sigmet' ? feed : null, deps.now, seen);
+    for (const a of list) {
+      const r = await deps.send(dev, { kind: a.kind, title: a.title, body: a.body }, ctx).catch(() => 'error');
+      if (r === 'ok') { tally.sent++; await store.markAnnounced(deps.db, dev.token, a.ids, deps.now); }
+      else if (r === 'gone') { tally.gone++; await store.deleteDevice(deps.db, dev.token); break; }
+      else tally.errors++;   // not marked: the next publish tries again
+    }
+  }
+  deps.log('[publish ' + kind + '] ' + JSON.stringify(tally));
+  return json(200, tally);
+}
+
 export async function handle(req, deps) {
   const url = new URL(req.url);
   const h = cors(req);
@@ -127,11 +175,12 @@ export async function handle(req, deps) {
     if (req.method === 'DELETE') return withCors(await unregister(req, deps));
     return withCors(json(405, { error: 'method' }));
   }
+  if (url.pathname === '/v1/publish' && req.method === 'POST') return publish(req, deps);
   return new Response('Not found', { status: 404 });
 }
 
 export default {
   async fetch(req, env) {
-    return handle(req, { db: env.DB, env, fetch: (u, o) => fetch(u, o), now: Date.now(), log: (s) => console.log(s) });
+    return handle(req, { db: env.DB, env, fetch: (u, o) => fetch(u, o), now: Date.now(), send, log: (s) => console.log(s) });
   },
 };

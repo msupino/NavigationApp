@@ -236,3 +236,114 @@ test.describe('push worker: devices', () => {
     expect((await handle(req('GET', '/'), d)).status).toBe(404);
   });
 });
+
+test.describe('push worker: publish', () => {
+  const crypto = require('crypto');
+  const signed = (kind, secret = 'hook-secret') => {
+    const body = JSON.stringify({ kind });
+    const sig = 'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex');
+    return req('POST', '/v1/publish', body, { 'X-NavAid-Signature': sig });
+  };
+  // A device registered while the feeds were empty: everything in the fixture is new to it.
+  async function registered(d, over = {}) {
+    const { handle } = await loadWorker();
+    const empty = d.fetch;
+    d.fetch = feeds({ notams: [], sigmets: [] });
+    await handle(req('POST', '/v1/devices', device(over), { 'CF-Connecting-IP': '198.51.100.' + Math.floor(Math.random() * 200) }), d);
+    d.fetch = empty;
+  }
+
+  test('publish: missing or wrong signature -> 401, nothing sent', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await registered(d);
+    expect((await handle(req('POST', '/v1/publish', { kind: 'notam' }), d)).status).toBe(401);
+    expect((await handle(signed('notam', 'wrong'), d)).status).toBe(401);
+    expect(d.sent).toEqual([]);
+  });
+
+  test('publish: one push per kind per device, route before home', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await registered(d);
+    await registered(d, { token: TOKEN + 'ios', platform: 'ios', route: [], ends: [] });
+    const res = await handle(signed('notam'), d);
+    expect(res.status).toBe(200);
+    const mine = d.sent.filter(s => s.token === TOKEN);
+    expect(mine.map(s => s.kind)).toEqual(['route', 'home']);
+    expect(mine[0].title).toBe('5 new NOTAMs on your route');
+    expect(mine[1].title).toBe('New NOTAM at your home base');
+    expect(mine[1].body).toBe('A8/26 LLBG');
+    expect(d.sent.filter(s => s.token === TOKEN + 'ios').map(s => s.kind)).toEqual(['home']);
+    expect(d.sent.some(s => s.kind === 'sigmet')).toBe(false);   // a NOTAM publish sends no SIGMET
+    await handle(signed('sigmet'), d);
+    expect(d.sent.filter(s => s.kind === 'sigmet').map(s => s.token)).toEqual([TOKEN]);
+  });
+
+  test('publish: the same feed again sends nothing', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await registered(d);
+    await handle(signed('notam'), d);
+    const n = d.sent.length;
+    expect(n).toBeGreaterThan(0);
+    await handle(signed('notam'), d);
+    expect(d.sent.length).toBe(n);
+  });
+
+  test('publish: a Hebrew device gets Hebrew words', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await registered(d, { lang: 'he' });
+    await handle(signed('notam'), d);
+    expect(d.sent[0].title).toBe('5 הודעות NOTAM חדשות במסלול שלך');
+    expect(d.sent[1].title).toBe('NOTAM חדש בשדה הבית שלך');
+  });
+
+  test('publish: a token the push service calls gone deletes the device', async () => {
+    const { handle } = await loadWorker();
+    const d = deps({ send: async () => 'gone' });
+    await registered(d);
+    await handle(signed('notam'), d);
+    expect(rows(d, 'SELECT * FROM devices')).toEqual([]);
+    expect(rows(d, 'SELECT * FROM announced')).toEqual([]);
+  });
+
+  test('publish: a failed send is not marked announced, so the next publish retries', async () => {
+    const { handle } = await loadWorker();
+    let result = 'error';
+    const tried = [];
+    const d = deps({ send: async (dev, msg) => { tried.push(msg.kind); return result; } });
+    await registered(d);
+    await handle(signed('notam'), d);
+    result = 'ok';
+    await handle(signed('notam'), d);
+    expect(tried).toEqual(['route', 'home', 'route', 'home']);
+  });
+
+  test('publish: feed fetch fails -> 502, nothing announced, no device deleted', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await registered(d);
+    d.fetch = feeds({ fail: true });
+    const before = rows(d, 'SELECT * FROM announced').length;
+    expect((await handle(signed('notam'), d)).status).toBe(502);
+    expect(d.sent).toEqual([]);
+    expect(rows(d, 'SELECT * FROM announced').length).toBe(before);
+    expect(rows(d, 'SELECT * FROM devices').length).toBe(1);
+  });
+
+  test('publish: cleans up first, so a route past its departure gets no route alert', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await registered(d, { etd: NOW - 13 * 3600e3 });
+    await handle(signed('notam'), d);
+    expect(d.sent.map(s => s.kind)).toEqual(['home']);
+  });
+
+  test('publish: unknown kind -> 400', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    expect((await handle(signed('metar'), d)).status).toBe(400);
+  });
+});
