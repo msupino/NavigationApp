@@ -1,0 +1,56 @@
+package org.supino.navaid.wear
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.TimeZone
+
+// The home-base summary the tile and the complication show when there is no flight: the phone
+// widget's lines (HomeWidgetText.java), in the app's language, with Hebrew laid out right to left.
+class HomeGlanceTest {
+    private val utc = TimeZone.getTimeZone("UTC")
+    private fun json(lang: String = "en", state: String = "open", below: Boolean = false, notams: Int = 2) = """
+        {"v":1,"at":1766390400000,"lang":"$lang",
+         "home":{"icao":"LLHZ","name":"${if (lang == "he") "הרצליה" else "Herzliya"}","state":"$state",
+                 "until":"17:30","opens":"06:00","wind":{"dir":290,"kt":12,"gust":22},"ceilFt":1800,
+                 "below":$below,"notams":$notams},
+         "route":null}
+    """.trimIndent()
+
+    @Test fun noHomeBaseIsNothing() {
+        assertNull(HomeGlance.parse("""{"v":1,"at":1,"lang":"en","home":null}"""))
+        assertNull(HomeGlance.parse("not json"))
+        assertNull(HomeGlance.parse(null))
+    }
+
+    @Test fun englishLines() {
+        val h = HomeGlance.parse(json())!!
+        // Wind and ceiling on lines of their own: one line does not fit a round face.
+        assertEquals(listOf("LLHZ · Herzliya", "Open until 17:30", "Wind 290° 12G22 kt", "Ceiling 1800 ft", "2 new NOTAMs", "Updated 08:00"),
+            HomeGlance.lines(h, utc).map { it.text })
+        assertEquals(HomeGlance.Tone.OPEN, HomeGlance.lines(h, utc)[1].tone)
+        assertEquals("OPEN", HomeGlance.short(h))
+        assertEquals("LLHZ · Open until 17:30", HomeGlance.long(h))
+    }
+
+    @Test fun closedAndBelowMinimaWarnsInsteadOfNotams() {
+        val h = HomeGlance.parse(json(state = "closed", below = true))!!
+        val l = HomeGlance.lines(h, utc)
+        assertEquals("Closed · opens 06:00", l[1].text)
+        assertEquals(HomeGlance.Tone.CLOSED, l[1].tone)
+        assertTrue(l.any { it.text == "Below minima" && it.tone == HomeGlance.Tone.WARN })
+        assertEquals("CLSD", HomeGlance.short(h))
+    }
+
+    @Test fun hebrewIsRightToLeftWithCodesAndNumbersIsolated() {
+        val h = HomeGlance.parse(json(lang = "he"))!!
+        val l = HomeGlance.lines(h, utc).map { it.text }
+        assertEquals("\u200F\u2066LLHZ\u2069 · הרצליה", l[0])
+        assertEquals("\u200Fפתוח עד \u206617:30\u2069", l[1])
+        assertEquals("\u200Fרוח \u2066290° 12G22 kt\u2069", l[2])
+        assertEquals("\u200Fתקרה \u20661800 ft\u2069", l[3])
+        assertEquals("\u200F2 הודעות \u2066NOTAM\u2069 חדשות", l[4])
+        assertEquals("פתוח", HomeGlance.short(h))
+    }
+}

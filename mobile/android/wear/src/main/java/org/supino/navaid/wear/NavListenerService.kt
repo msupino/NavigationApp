@@ -14,6 +14,12 @@ import com.google.android.gms.wearable.WearableListenerService
 class NavListenerService : WearableListenerService() {
     override fun onDataChanged(events: DataEventBuffer) {
         for (e in events) {
+            when (e.dataItem.uri.path) {
+                // The home-base summary, shown when there is no flight.
+                NavRepository.PATH_HOME -> HomeStore.save(this, if (e.type == DataEvent.TYPE_DELETED) "" else
+                    DataMapItem.fromDataItem(e.dataItem).dataMap.getString("json") ?: "")
+                else -> {}
+            }
             if (e.dataItem.uri.path != NavRepository.PATH_NAV) continue
             if (e.type == DataEvent.TYPE_DELETED) { NavStore.clear(this); continue }
             val map = DataMapItem.fromDataItem(e.dataItem).dataMap
