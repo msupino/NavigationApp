@@ -3,6 +3,7 @@ package org.supino.navaid.wear
 import androidx.concurrent.futures.CallbackToFutureAdapter
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
+import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.sp
 import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
@@ -16,7 +17,7 @@ import com.google.common.util.concurrent.ListenableFuture
 // One swipe from the watch face: the next waypoint, distance and bearing, ETE and ETA, GS and
 // altitude -- or "Off route". With no flight, the home base at a glance (HomeGlance: open or
 // closed, wind and ceiling, new NOTAMs) -- or "No data from phone" before the phone has sent one.
-// A late picture is dimmed under its age.
+// A late picture is dimmed under its age. NavAid's logo on top (ic_navaid_logo), as on its face.
 // Redrawn on every picture (NavListenerService); tap opens the app.
 class NavTileService : TileService() {
     override fun onTileRequest(request: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> =
@@ -32,7 +33,12 @@ class NavTileService : TileService() {
 
     override fun onTileResourcesRequest(request: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> =
         CallbackToFutureAdapter.getFuture { c ->
-            c.set(ResourceBuilders.Resources.Builder().setVersion(RES).build())
+            c.set(ResourceBuilders.Resources.Builder().setVersion(RES)
+                .addIdToImageMapping(LOGO, ResourceBuilders.ImageResource.Builder()
+                    .setAndroidResourceByResId(ResourceBuilders.AndroidImageResourceByResId.Builder()
+                        .setResourceId(R.drawable.ic_navaid_logo).build())
+                    .build())
+                .build())
             "navaid-tile-res"
         }
 
@@ -89,6 +95,9 @@ class NavTileService : TileService() {
             }
             Triple(text, size, color)
         }
+        col.addContent(LayoutElementBuilders.Image.Builder()
+            .setResourceId(LOGO).setWidth(dp(24f)).setHeight(dp(24f)).build())
+        col.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(4f)).build())
         rows.forEach { (text, size, color) ->
             col.addContent(LayoutElementBuilders.Text.Builder()
                 .setText(text)
@@ -103,5 +112,6 @@ class NavTileService : TileService() {
             .build()
     }
 
-    private companion object { const val RES = "1" }
+    // RES changes whenever the images do, so the watch fetches them again.
+    private companion object { const val RES = "2"; const val LOGO = "logo" }
 }

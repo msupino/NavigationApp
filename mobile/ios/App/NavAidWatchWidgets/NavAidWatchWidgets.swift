@@ -59,12 +59,16 @@ struct WatchHomeView: View {
                 if let eta { Text(name + " · ") + Text(eta, style: .timer) } else { Text(name) }
             case .accessoryCircular:
                 VStack(spacing: 0) {
+                    mark(10)
                     Text(f.off ? "--" : name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
                     if let eta { Text(eta, style: .timer).font(.system(size: 11)).multilineTextAlignment(.center).minimumScaleFactor(0.5) }
                 }
             default:
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(name).font(.headline).lineLimit(1).foregroundStyle(f.off ? amber : .primary)
+                    HStack(spacing: 4) {
+                        mark(14)
+                        Text(name).font(.headline).lineLimit(1).foregroundStyle(f.off ? amber : .primary)
+                    }
                     if let eta {
                         (Text(l.ete + " ") + Text(eta, style: .timer)).font(.caption)
                         Text(Fmt.ltr("ETA " + Fmt.zulu(f.eta))).font(.caption2)
@@ -90,16 +94,20 @@ struct WatchHomeView: View {
                     Text(t.inline)
                 case .accessoryCircular:
                     VStack(spacing: 0) {
+                        mark(10)
                         Text(entry.snap.home?.icao ?? "--").font(.system(size: 12, weight: .bold)).minimumScaleFactor(0.6)
                         Text(t.short).font(.system(size: 10, weight: .semibold)).foregroundStyle(col).minimumScaleFactor(0.6)
                     }
                 default:
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(t.watchLines, id: \.self) { l in
-                            Text(l.text)
-                                .font(l.tone == .title ? .system(size: 14, weight: .semibold) : .system(size: 12))
-                                .foregroundStyle(color(l.tone))
-                                .lineLimit(1).minimumScaleFactor(0.7)
+                            HStack(spacing: 4) {
+                                if l.tone == .title { mark(13) }
+                                Text(l.text)
+                                    .font(l.tone == .title ? .system(size: 14, weight: .semibold) : .system(size: 12))
+                                    .foregroundStyle(color(l.tone))
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,6 +116,12 @@ struct WatchHomeView: View {
         }
         .environment(\.layoutDirection, entry.snap.lang == "he" ? .rightToLeft : .leftToRight)
         .containerBackground(for: .widget) { Color.clear }
+    }
+
+    // NavAid's mark in one colour, tinted with the face (as the Pixel complications'
+    // ic_navaid_mono). Inline complications take only text and system symbols, so they go without.
+    private func mark(_ size: CGFloat) -> some View {
+        NavAidMarkView().frame(width: size, height: size).foregroundStyle(Color(red: 0.498, green: 0.698, blue: 0.898)).widgetAccentable()
     }
 
     // The Pixel tile's colours (NavTileService.homeLines).
