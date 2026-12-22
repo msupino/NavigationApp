@@ -459,6 +459,8 @@
   window.NavAid = window.NavAid || {};
   NavAid.watchExtras = {
     extend, handle, routeExtras,
+    // A field's METAR as the watch shows it (also the home-screen widget's, home-widget.js).
+    wxOf,
     _cdi: cdi, _wxOf: wxOf, _reset: () => { resetAlerts(); book = null; slowSince = null; wxFile = null; wxAt = 0; },
     _setWx: (f) => { wxFile = f; wxAt = nowMs(); },
   };

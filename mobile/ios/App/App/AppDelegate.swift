@@ -8,6 +8,7 @@ import CoreMotion
 import CoreLocation
 import WebKit
 import WatchConnectivity
+import WidgetKit
 import ActivityKit
 
 @objc(XPlaneDiscoveryPlugin)
@@ -713,6 +714,23 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
 // every few seconds while a position shows, with the watch's nav message and the route, and
 // end() when it stops. iOS 16.2+ with Live Activities allowed; otherwise every call does nothing.
 @objc(NavAidLiveActivityPlugin)
+// The home-screen widget's data (#3226): docs/app/home-widget.js hands its snapshot here whenever
+// the app runs. Saved in the App Group (Shared/HomeWidgetModel.swift), then the widget is
+// reloaded to draw it.
+public class NavAidHomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NavAidHomeWidgetPlugin"
+    public let jsName = "HomeWidget"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func update(_ call: CAPPluginCall) {
+        HomeWidgetStore.write(call.getString("json") ?? "")
+        WidgetCenter.shared.reloadTimelines(ofKind: HomeWidgetStore.kind)
+        call.resolve()
+    }
+}
+
 public class NavAidLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NavAidLiveActivityPlugin"
     public let jsName = "NavAidLiveActivity"
@@ -849,6 +867,7 @@ class NavAidBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(CompassHeadingPlugin())
         bridge?.registerPluginInstance(NavAidWearPlugin())
         bridge?.registerPluginInstance(NavAidLiveActivityPlugin())
+        bridge?.registerPluginInstance(NavAidHomeWidgetPlugin())
     }
 }
 
