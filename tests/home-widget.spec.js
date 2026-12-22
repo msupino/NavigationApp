@@ -230,7 +230,7 @@ test('the watch halves are wired: Wear OS path and tile/complication, Apple Watc
   // Pixel long one (ICAO · status), and both are empty when there is nothing to show.
   const model = r('mobile/ios/App/Shared/HomeWidgetModel.swift');
   expect(model).toMatch(/var watchLines: \[WatchLine\]/);
-  expect(model).toMatch(/watchLines[\s\S]{0,900}wind[\s\S]{0,200}ceiling[\s\S]{0,400}updated/);
+  expect(model).toMatch(/watchLines[\s\S]{0,900}h\.wind[\s\S]{0,400}h\.ceilFt[\s\S]{0,500}updated/);
   expect(model).toMatch(/var inline: String \{[\s\S]{0,200}iso\(h\.icao\) \+ " · "/);
   expect(ext).toContain('t.watchLines');
   expect(ext).toMatch(/entry\.snap\.home == nil[\s\S]{0,80}Color\.clear/);
