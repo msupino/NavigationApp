@@ -306,6 +306,15 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
             self.saved.set(json, forKey: "nav")
             self.saved.set(Double(at), forKey: "navAt")
             self.buzz(n.extras.alert, now: now)
+            // The complication's in-flight view (NavAidWatchWidgets), reloaded only when what it
+            // shows changes: watchOS rations reloads, and it counts the ETE down by itself.
+            let group = UserDefaults(suiteName: HomeWidgetStore.group)
+            let shown = WatchFlight.parse(group?.string(forKey: WatchFlight.key))
+            let flight = WatchFlight.of(n, receivedAt: at, now: now)
+            if WatchFlight.needsReload(from: shown, to: flight) {
+                group?.set(flight?.json, forKey: WatchFlight.key)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
     }
 

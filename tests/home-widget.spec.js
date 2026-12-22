@@ -218,6 +218,13 @@ test('the watch halves are wired: Wear OS path and tile/complication, Apple Watc
   expect(pbx).toMatch(/NavAidWatchWidgets\.appex in Embed Foundation Extensions \*\/,/);
   expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = NavAidWatch\/NavAidWatch\.entitlements;/g) || []).length).toBe(2);
   expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = NavAidWatchWidgets\/NavAidWatchWidgets\.entitlements;/g) || []).length).toBe(2);
+  // Parity with the Pixel Watch complication: in flight the Apple Watch one shows the next
+  // waypoint (NavAidWatchKit WatchFlight, tested on CI by swift test), written by the watch app.
+  expect(pbx).toMatch(/D0A7C4000000000000000041 \/\* NavAidWatchKit in Frameworks \*\/,/);
+  expect(watch).toMatch(/WatchFlight\.needsReload\(from: shown, to: flight\)[\s\S]{0,200}reloadAllTimelines/);
+  expect(ext).toContain('entry.flight');
+  expect(ext).toContain('Text(eta, style: .timer)');
+  expect(r('mobile/ios/NavAidWatchKit/Tests/NavAidWatchKitTests/WatchFlightTests.swift')).toContain('testReloadsOnlyWhenWhatItShowsChanges');
   // Balanced braces: a hand-edited project that Xcode cannot open fails here, not on CI.
   expect((pbx.match(/\{/g) || []).length).toBe((pbx.match(/\}/g) || []).length);
 });

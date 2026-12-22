@@ -1,9 +1,12 @@
-// The Apple Watch complication (Smart Stack and watch faces): the home base at a glance -- open
-// or closed, wind and ceiling, new NOTAMs -- the same lines as the phone's home-screen widget
+// The Apple Watch complication (Smart Stack and watch faces), as the Pixel Watch's
+// (NavComplicationService.kt): in flight the next waypoint with its ETE counting down and its ETA,
+// or "Off route" (NavAidWatchKit WatchFlight); otherwise the home base at a glance -- open or
+// closed, wind and ceiling, new NOTAMs -- the same lines as the phone's home-screen widget
 // (Shared/HomeWidgetModel.swift). The iPhone sends the snapshot in the watch's application
-// context; the watch app keeps it in the App Group (NavAidWatchApp.swift), where this reads it.
+// context; the watch app keeps both in the App Group (NavAidWatchApp.swift), where this reads them.
 import SwiftUI
 import WidgetKit
+import NavAidWatchKit
 
 @main
 struct NavAidWatchWidgets: WidgetBundle {
@@ -13,6 +16,7 @@ struct NavAidWatchWidgets: WidgetBundle {
 struct WatchHomeEntry: TimelineEntry {
     let date: Date
     let snap: HomeWidgetSnapshot
+    var flight: WatchFlight? = nil
 }
 
 struct WatchHomeProvider: TimelineProvider {
@@ -20,9 +24,18 @@ struct WatchHomeProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (WatchHomeEntry) -> Void) {
         completion(WatchHomeEntry(date: Date(), snap: HomeWidgetStore.read()))
     }
-    // Redrawn when the watch app gets a new snapshot (reloadAllTimelines); nothing to schedule.
+    // Redrawn when the watch app reloads it. In flight: the flight now, the home base once the
+    // flight's time is up (two minutes past the ETA) unless a reload comes first.
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchHomeEntry>) -> Void) {
-        completion(Timeline(entries: [WatchHomeEntry(date: Date(), snap: HomeWidgetStore.read())], policy: .never))
+        let now = Date()
+        let snap = HomeWidgetStore.read()
+        let f = WatchFlight.parse(UserDefaults(suiteName: HomeWidgetStore.group)?.string(forKey: WatchFlight.key))
+        var entries = [WatchHomeEntry(date: now, snap: snap)]
+        if let f, Int64(now.timeIntervalSince1970 * 1000) < f.until {
+            entries = [WatchHomeEntry(date: now, snap: snap, flight: f),
+                       WatchHomeEntry(date: Date(timeIntervalSince1970: Double(f.until) / 1000), snap: snap)]
+        }
+        completion(Timeline(entries: entries, policy: .never))
     }
 }
 
@@ -32,6 +45,38 @@ struct WatchHomeView: View {
     private let amber = Color(red: 1, green: 0.70, blue: 0)
 
     var body: some View {
+        if let f = entry.flight { flight(f) } else { home }
+    }
+
+    // In flight, the watch's language (L10n.device) as on the rest of the watch.
+    @ViewBuilder private func flight(_ f: WatchFlight) -> some View {
+        let l = L10n.device
+        let name = f.off ? l.offRoute : (f.name ?? "--")
+        let eta = f.eta.map { Date(timeIntervalSince1970: Double($0) / 1000) }
+        Group {
+            switch family {
+            case .accessoryInline:
+                if let eta { Text(name + " · ") + Text(eta, style: .timer) } else { Text(name) }
+            case .accessoryCircular:
+                VStack(spacing: 0) {
+                    Text(f.off ? "--" : name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
+                    if let eta { Text(eta, style: .timer).font(.system(size: 11)).multilineTextAlignment(.center).minimumScaleFactor(0.5) }
+                }
+            default:
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name).font(.headline).lineLimit(1).foregroundStyle(f.off ? amber : .primary)
+                    if let eta {
+                        (Text(l.ete + " ") + Text(eta, style: .timer)).font(.caption)
+                        Text(Fmt.ltr("ETA " + Fmt.zulu(f.eta))).font(.caption2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .containerBackground(for: .widget) { Color.clear }
+    }
+
+    @ViewBuilder private var home: some View {
         let t = HomeWidgetText(s: entry.snap)
         let col: Color = t.isOpen == true ? .green : t.isOpen == false ? Color(red: 1, green: 0.54, blue: 0.5) : .gray
         Group {

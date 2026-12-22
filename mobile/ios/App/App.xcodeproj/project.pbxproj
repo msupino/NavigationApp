@@ -32,6 +32,7 @@
 		D0A7C4000000000000000002 /* HomeWidgetModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000001 /* HomeWidgetModel.swift */; };
 		D0A7C4000000000000000003 /* NavAidWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A7C4000000000000000011 /* NavAidWatchWidgets.swift */; };
 		D0A7C4000000000000000004 /* NavAidWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D0A7C4000000000000000014 /* NavAidWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D0A7C4000000000000000041 /* NavAidWatchKit in Frameworks */ = {isa = PBXBuildFile; productRef = D0A7C4000000000000000040 /* NavAidWatchKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -154,6 +155,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D0A7C4000000000000000041 /* NavAidWatchKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -322,6 +324,9 @@
 			dependencies = (
 			);
 			name = NavAidWatchWidgets;
+			packageProductDependencies = (
+				D0A7C4000000000000000040 /* NavAidWatchKit */,
+			);
 			productName = NavAidWatchWidgets;
 			productReference = D0A7C4000000000000000014 /* NavAidWatchWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -912,6 +917,11 @@
 			productName = "CapApp-SPM";
 		};
 		A7C0DE00000000000000000A /* NavAidWatchKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A7C0DE00000000000000000B /* XCLocalSwiftPackageReference "NavAidWatchKit" */;
+			productName = NavAidWatchKit;
+		};
+		D0A7C4000000000000000040 /* NavAidWatchKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A7C0DE00000000000000000B /* XCLocalSwiftPackageReference "NavAidWatchKit" */;
 			productName = NavAidWatchKit;
