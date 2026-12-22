@@ -253,10 +253,10 @@ jobs:
           changesNotSentForReview: true
 
       # The NavAid watch face (mobile/android/watchface): its own Play app,
-      # org.supino.navaid.watchface, a Wear OS-only app on the standard tracks. Same upload key and
-      # the phone's version. A Play app that has never been published takes only draft releases,
-      # so a refused upload is retried as a draft, not sent for review: roll it out by hand in
-      # the Play Console the first time. The release service account needs access to this app too.
+      # org.supino.navaid.watchface, Wear OS only, so on the Wear form factor's tracks
+      # (wear:internal ...). Same upload key and the phone's version. A Play app that has never
+      # been published takes only draft releases, so a refused upload is retried as a draft:
+      # roll it out by hand in the Play Console the first time. The release service account needs access to this app too.
       - name: Build the watch face bundle (.aab)
         if: ${{ inputs.face != 'none' }}
         run: |
@@ -274,7 +274,8 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid.watchface
           releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
-          tracks: ${{ inputs.face }}
+          # A watch-only app: Play takes it on the Wear form factor's tracks (wear:internal).
+          tracks: wear:${{ inputs.face }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}
 
       - name: Upload the watch face to Google Play (as a draft)
@@ -284,13 +285,14 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid.watchface
           releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
-          tracks: ${{ inputs.face }}
+          tracks: wear:${{ inputs.face }}
+          # No changesNotSentForReview: Play sends this app's changes for review by itself and
+          # refuses an upload that sets it.
           status: draft
-          changesNotSentForReview: true
 
       - name: Summary
         run: |
-          if [ "${{ inputs.face }}" != "none" ]; then echo "Watch face uploaded to **${{ inputs.face }}** as **${{ steps.play_face.outcome == 'failure' && 'draft' || (inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft')) }}**." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "${{ inputs.face }}" != "none" ]; then echo "Watch face uploaded to **wear:${{ inputs.face }}** as **${{ steps.play_face.outcome == 'failure' && 'draft' || (inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft')) }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.track }}" != "none" ]; then echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}** as **${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           echo "A draft is finished in the Play Console (Start rollout); completed is live to that track's testers already." >> "$GITHUB_STEP_SUMMARY"

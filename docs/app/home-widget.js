@@ -95,9 +95,25 @@
     };
   }
 
+  // The QNH for the watch faces: the nearest current METAR to the phone's own position while it
+  // has a recent fix (in flight), to the home base otherwise (watch-extras.js qnhNear).
+  const FIX_FRESH_MS = 10 * 60000;
+  function qnhPart(now) {
+    const we = window.NavAid && NavAid.watchExtras;
+    if (!we || typeof we.qnhNear !== 'function') return null;
+    const own = typeof gpsOwn !== 'undefined' ? gpsOwn : null;
+    let pos = own && Number.isFinite(own.lat) && Number.isFinite(own.lng) &&
+      (!Number.isFinite(own.t) || now - own.t < FIX_FRESH_MS) ? own : null;
+    if (!pos) {
+      const icao = (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
+      pos = icao ? fieldOf(icao) : null;
+    }
+    try { return we.qnhNear(wx, pos, now); } catch (e) { return null; }
+  }
+
   function snapshot(now) {
     const t = Number.isFinite(now) ? now : Date.now();
-    return { v: 1, at: t, lang: lang(), home: homePart(t), route: routePart() };
+    return { v: 1, at: t, lang: lang(), home: homePart(t), route: routePart(), qnh: qnhPart(t) };
   }
 
   let lastBody = null;    // the snapshot last sent, without its time, to send only changes

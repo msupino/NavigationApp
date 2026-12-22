@@ -16,6 +16,7 @@ struct LiveOnly<Content: View>: View {
             Color.black.ignoresSafeArea()
             switch view {
             case .waiting: msg(l.waiting, WatchColors.dim)
+            case .connecting: NavAidLogo().frame(width: 64, height: 64).accessibilityLabel("NavAid")
             case .gone: msg(l.noData, WatchColors.warn, hint: l.locationHint)
             case .noFix: msg(l.noFix, WatchColors.warn, hint: l.locationHint)
             case let .live(nav, age, now): content(nav, now).opacity(age == nil ? 1 : 0.5)

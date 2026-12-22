@@ -84,7 +84,12 @@ NavAid.tuningDefaults = {
   // to have enough of it to tune, listen through a full cycle and copy the numbers before the
   // arrival gets busy, and that is a duration regardless of groundspeed.
   atisLeadSec: { value: 600, min: 60, max: 1800, step: 30, label: 'ATIS reminder lead (s)' },
-  lastLightMarginMin: { value: 15, min: 0, max: 60, step: 5, label: 'Last-light alert: warn when the planned arrival is this close to it, or after (min)' },
+  // The destination's last landing (its published hours): the flight plan marks an arrival this
+  // close to it, and the in-flight alert says it this early.
+  lastLandingMarginMin: { value: 15, min: 0, max: 60, step: 5, label: 'Last landing: warn when the planned arrival is this close to it, or after (min)' },
+  // The last landing is said only for an arrival this close to sunset or later: at midday it
+  // is not relevant.
+  lastLandingSunsetWindowMin: { value: 60, min: 0, max: 240, step: 15, label: 'Last landing: show it for arrivals from this long before sunset (min)' },
   atisMarkerColor: { value: '#1f6fd0', type: 'color', label: 'ATIS reminder marker colour' },
   atisMarkerFillAlpha: { value: 0.25, min: 0, max: 1, step: 0.05, label: 'ATIS marker fill opacity' },
   atisMarkerWidthPx: { value: 2, min: 0.5, max: 6, step: 0.5, label: 'ATIS marker line width (px)' },
@@ -1468,7 +1473,7 @@ NavAid.tuningDefaults = {
 // interaction (hit testing), tools (alt pairs, export), and finally the
 // global colour palette.
 NavAid.tuningGroups = [
-  { name: 'Navigation', keys: ['magVarAuto', 'magneticVariationDeg', 'msaBufferFt', 'altimetryCorrection', 'geoidUndulationFt', 'followResumeMs', 'followZoomFloor', 'followZoomCeiling', 'followZoomCtrFloor', 'followZoomCtrCeiling', 'gpsReadoutFontPx', 'gpsReadoutRefitPx', 'routeSummaryFontPx', 'alertNotifyTtlSec', 'alertIconColor', 'altToleranceFt', 'altMaxAlertsPerLeg', 'legEtaLeadSec', 'legClockMapGround', 'topChecklist', 'atisLeadSec', 'lastLightMarginMin', 'atisMarkerColor', 'atisMarkerRadiusPx', 'atisMarkerFontPx', 'liveHeadingEndLabel', 'legCaptureNm', 'driftTrackErrorDeg', 'driftCheckSec', 'coneUnknownSec', 'gpsMaxAccuracyM', 'gpsMinMoveM', 'gpsGlide', 'gpsGlideMinKt', 'gpsGlideMaxHz', 'vorReadoutMaxNm', 'measureLineColor', 'measureDotFill', 'measureLabelBg', 'measureLabelText', 'gpsStaleSec', 'qnhMaxAgeMin', 'qnhMoveNm', 'compassMaxKt', 'compassFallback', 'headingUpMinDeltaDeg', 'crosshairSizePx', 'crosshairWidthPx', 'crosshairColor', 'crosshairHaloColor', 'crosshairAlpha', 'atisMarkerFillAlpha', 'atisMarkerWidthPx'] },
+  { name: 'Navigation', keys: ['magVarAuto', 'magneticVariationDeg', 'msaBufferFt', 'altimetryCorrection', 'geoidUndulationFt', 'followResumeMs', 'followZoomFloor', 'followZoomCeiling', 'followZoomCtrFloor', 'followZoomCtrCeiling', 'gpsReadoutFontPx', 'gpsReadoutRefitPx', 'routeSummaryFontPx', 'alertNotifyTtlSec', 'alertIconColor', 'altToleranceFt', 'altMaxAlertsPerLeg', 'legEtaLeadSec', 'legClockMapGround', 'topChecklist', 'atisLeadSec', 'lastLandingMarginMin', 'lastLandingSunsetWindowMin', 'atisMarkerColor', 'atisMarkerRadiusPx', 'atisMarkerFontPx', 'liveHeadingEndLabel', 'legCaptureNm', 'driftTrackErrorDeg', 'driftCheckSec', 'coneUnknownSec', 'gpsMaxAccuracyM', 'gpsMinMoveM', 'gpsGlide', 'gpsGlideMinKt', 'gpsGlideMaxHz', 'vorReadoutMaxNm', 'measureLineColor', 'measureDotFill', 'measureLabelBg', 'measureLabelText', 'gpsStaleSec', 'qnhMaxAgeMin', 'qnhMoveNm', 'compassMaxKt', 'compassFallback', 'headingUpMinDeltaDeg', 'crosshairSizePx', 'crosshairWidthPx', 'crosshairColor', 'crosshairHaloColor', 'crosshairAlpha', 'atisMarkerFillAlpha', 'atisMarkerWidthPx'] },
   { name: 'Performance defaults', keys: ['profileClimbFpm', 'profileClimbKt', 'defaultGph', 'defaultTaxiGal', 'defaultReserveMin', 'divertListCount'] },
   { name: 'Altitude inference', keys: ['legAltInferMaxHops', 'legAltInferMaxDistRatio', 'legAltInferMaxExtraNm'] },
   { name: 'Plan card', keys: ['planCardBaseRowPx', 'planCardGripPx', 'planCardBgColor', 'planCardHeaderBgColor', 'planCardTotalBgColor', 'planCardStripeBgColor', 'planCardGridColor', 'planCardTextColor', 'planCardGripColor', 'planCardGripLineColor', 'planCardGripLineWidthPx'] },
@@ -2278,29 +2283,23 @@ window.S = Object.assign({
   fpEtdTimeUtc: 'Departure time (UTC)',
   fpLocalShort: function (t) { return t + ' local'; },
   qtimeMinute: 'Minutes',
-  fpLastLightShort: function (t) { return 'Last light ' + t; },
-  // The destination's published closing time at the arrival (airfield-hours.js): the last
-  // landing the AIP allows, beside last light -- they are different times (Herzliya: twilight
-  // end minus 10 minutes, or 19:30).
-  fpFieldClosesShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
-  // No departure time set, so no arrival to judge: the destination's last published landing on
-  // the plan's date instead (asked: "I don't see the last landing time; dest is LLHZ").
+  // The destination's last landing (airfield-hours.js): the last one its published hours allow
+  // that day (Herzliya: twilight end minus 10 minutes, or 19:30). Said for an arrival near
+  // sunset, or with no departure time for the plan's date (asked: "I don't see the last
+  // landing time; dest is LLHZ").
   // "~": worked out from the sun (twilight, sunset), good to a couple of minutes.
   fpFieldLastLandingShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
   fpFieldLastLanding: function (name, t, approx) {
     return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
   },
-  fpFieldCloses: function (name, t, approx) {
-    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
-  },
-  fpEtdTitle: 'Planned take-off time. The ETA column and the last-light check count from it; the flight-plan filing dialog uses the same departure.',
+  fpEtdTitle: 'Planned take-off time. The ETA column and the last-landing check count from it; the flight-plan filing dialog uses the same departure.',
   fpEtdDate: 'Departure date',
   fpEtdTime: 'Departure time (local)',
   fpEtaZulu: 'Times in UTC',
-  fpEtaZuluTitle: 'Show the ETAs and last light in UTC (Z) instead of local time',
+  fpEtaZuluTitle: 'Show the ETAs and the last landing in UTC (Z) instead of local time',
   fpEta: 'ETA',
   fpEtaTitle: 'Clock time over the leg\u2019s To point: departure + cumulative time, at the planned speeds (no wind)',
-  fpEtaDarkTitle: function (lastLight) { return 'After last light (' + lastLight + ') \u2014 night'; },
+  fpEtaLateTitle: function (t) { return 'Close to the last landing (' + t + ')'; },
   fpEtaClosedTitle: function (name) { return name + ' is outside its published hours at this time'; },
   fpDepClosed: function (name, opens) {
     return name + ' is outside its published hours at the departure' + (opens ? ' (opens ' + opens + ')' : '');
@@ -2309,11 +2308,7 @@ window.S = Object.assign({
     return name + ' is outside its published hours at the arrival' + (opens ? ' (opens ' + opens + ')' : '');
   },
   fpArrival: function (eta) { return 'Arrival ' + eta; },
-  fpLastLight: function (name, sunset, lastLight) {
-    return 'Last light at ' + name + ': ' + lastLight + ' (sunset ' + sunset + ')';
-  },
-  fpLastLightLate: 'arrives after last light: a night landing',
-  fpNightFinding: 'Arrival after last light \u2014 a night landing',
+  fpLateFinding: function (name, t) { return 'Arrival close to the last landing at ' + name + ' (' + t + ')'; },
   startRouteHere: '➕ Start route here',
   addToRoute: '➕ Add to route',
   alreadyOnRoute: '✓ Already on the route',
@@ -2803,7 +2798,7 @@ window.S = Object.assign({
   warnFplPilotSoon: function (o) { return 'Pilot documents expiring soon: ' + (o && o.text || '') + '.'; },
   fplAckPilot: 'I know my documents above have expired, and I am filing anyway',
   pilotInfoNightHead: 'Night flight, no night rating',
-  pilotInfoNightDetail: function (land, ll) { return 'Lands at ' + land + ', after last light (' + ll + '). Your pilot details have no night rating.'; },
+  pilotInfoNightDetail: function (land, ll) { return 'Lands at ' + land + ', after the last landing (' + ll + '). Your pilot details have no night rating.'; },
   routeCheckSrcPilot: 'pilot documents',
   routeCheckVerdictPilot: 'Pilot',
   pilotInfoRecWarn: function (t) { return 'Recording — note: ' + t + '.'; },
@@ -4165,14 +4160,14 @@ window.S = Object.assign({
   tbGpsLiveTitle: 'Show your live position on the map (device GPS); records the flight too while Record automatically with location is on',
   tbGpsLiveStop: 'Hide',
   // ATIS reminder: fires once, a set time out from the destination.
-  // Last light (#667): fires once per flight, when the planned arrival is after the end of
-  // civil twilight at the destination, or close to it. Clocks are local, HH:MM.
-  watchAlertLastLightTitle: 'Last light',
-  watchAlertLastLightBody: function (field, lastLight, eta) {
-    return field + ' last light ' + lastLight + ' \u00b7 ETA ' + eta;
+  // Last landing: fires once per flight, when the planned arrival is after the destination's
+  // last landing (its published hours), or close to it. Clocks are local, HH:MM.
+  watchAlertLastLandingTitle: 'Last landing',
+  watchAlertLastLandingBody: function (field, t, eta) {
+    return field + ' last landing ' + t + ' \u00b7 ETA ' + eta;
   },
-  speakAlertLastLight: function (field, lastLight, eta) {
-    return 'Last light at ' + field + ', ' + lastLight + '. Planned arrival ' + eta + '.';
+  speakAlertLastLanding: function (field, t, eta) {
+    return 'Last landing at ' + field + ', ' + t + '. Planned arrival ' + eta + '.';
   },
   watchAlertDestClosedTitle: 'Destination hours',
   watchAlertDestClosedBody: function (field, eta, opens) {
@@ -7021,7 +7016,7 @@ function toHMS(hours) {
   return m + ':' + String(s).padStart(2, '0');
 }
 
-// --- Departure time (ETD), clock-time ETAs and last light ---------------------------------
+// --- Departure time (ETD), clock-time ETAs and the last landing ------------------------------
 // One departure for the whole app: the flight-plan panel's ETD field and the filing dialog's
 // departure both read and write this, so the ETAs on the plan are the ones the filed plan
 // implies. Local date + local clock, the way a pilot types them (the filing dialog converts
@@ -7113,21 +7108,43 @@ function etaClock(when, zulu) {
   const m = z ? when.getUTCMinutes() : when.getMinutes();
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (z ? 'Z' : '');
 }
-// Sunset and last light (the end of evening civil twilight, sun 6 degrees below the horizon)
-// at a place, on a local calendar date, as instants. The same NOAA sunrise equation the
-// airfield opening hours use (airfield-hours.js), asked for UTC minutes so the result is
-// independent of any time zone. Null where the sun does not set (never at these latitudes).
-function lastLightAt(lat, lng, date) {
+// Sunset at a place, on a local calendar date, as an instant: when the destination's last
+// landing becomes worth saying. The same NOAA sunrise equation the airfield opening hours use
+// (airfield-hours.js), asked for UTC minutes so the result is independent of any time zone.
+// Null where the sun does not set (never at these latitudes).
+function sunsetAt(lat, lng, date) {
   const AH = window.NavAid && window.NavAid.airfieldHours;
   const sun = AH && AH._sunMinutes;
   if (typeof sun !== 'function' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const d = ETD_DATE_RE.test(String(date)) ? String(date).split('-').map(Number) : null;
   if (!d) return null;
   const set = sun(d[0], d[1], d[2], lat, lng, -0.833, true, 0);
-  const dusk = sun(d[0], d[1], d[2], lat, lng, -6, true, 0);
-  if (set === null || dusk === null) return null;
-  const base = Date.UTC(d[0], d[1] - 1, d[2]);
-  return { sunset: new Date(base + set * 60000), lastLight: new Date(base + dusk * 60000) };
+  if (set === null) return null;
+  return new Date(Date.UTC(d[0], d[1] - 1, d[2]) + set * 60000);
+}
+
+// The last landing the destination's published hours allow on the Israel day of `when`
+// (airfield-hours.js lastLanding): { at: Date, approx } or null -- no airfield there, no
+// published hours, or H24.
+function lastLandingAt(wp, when) {
+  const AH = window.NavAid && window.NavAid.airfieldHours;
+  if (!wp || !AH || typeof AH.lastLanding !== 'function' || !(when instanceof Date) || isNaN(when)) return null;
+  const af = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wp) : null;
+  if (!af) return null;
+  const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
+  const r = AH.lastLanding(af.name, af, when, lookup);
+  return r ? { at: r.at, approx: !!r.approx } : null;
+}
+
+// Is the destination's last landing worth saying for this arrival? Only near sunset or after
+// (lastLandingSunsetWindowMin): at midday it is noise.
+function lastLandingRelevant(wp, arrival) {
+  if (!wp || !(arrival instanceof Date) || isNaN(arrival)) return false;
+  const d = arrival.getFullYear() + '-' + String(arrival.getMonth() + 1).padStart(2, '0') + '-' + String(arrival.getDate()).padStart(2, '0');
+  const set = sunsetAt(wp.lat, wp.lng, d);
+  if (!set) return false;
+  const w = typeof tune === 'function' ? Number(tune('lastLandingSunsetWindowMin')) : 60;
+  return arrival.getTime() >= set.getTime() - (Number.isFinite(w) ? w : 60) * 60000;
 }
 
 // --- vertical profile: top-of-climb / top-of-descent --------------------

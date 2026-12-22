@@ -26,10 +26,10 @@ on:
         options: ['wear:internal', 'wear:beta', 'wear:production', none]
         default: 'wear:internal'
       face:
-        description: 'Play track for the NavAid watch face (its own app; none until the service account can reach it)'
+        description: 'Play track for the NavAid watch face (its own app, same version as the phone)'
         type: choice
-        options: [none, internal, beta, production]
-        default: none
+        options: [internal, beta, production, none]
+        default: internal
       ios:
         description: 'Upload the iOS app to TestFlight'
         type: boolean

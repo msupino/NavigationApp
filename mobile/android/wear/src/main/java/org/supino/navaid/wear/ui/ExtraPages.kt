@@ -49,6 +49,7 @@ import org.supino.navaid.wear.R
 private fun LiveOnly(view: View, content: @Composable (View.Live) -> Unit) {
     when (view) {
         View.Waiting -> Message(stringResource(R.string.waiting))
+        View.Connecting -> LogoOnly()
         View.Gone -> Message(stringResource(R.string.no_data), Warn, stringResource(R.string.location_hint))
         View.NoFix -> Message(stringResource(R.string.no_fix), Warn, stringResource(R.string.location_hint))
         is View.Live -> content(view)

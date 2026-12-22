@@ -151,6 +151,8 @@ test('every Play upload names its track with tracks, not the deprecated track', 
   expect(uploads).toHaveLength(6);
   uploads.forEach((u, i) => {
     expect(u).not.toMatch(/^\s+track:/m);
-    expect(u).toContain(`tracks: \${{ inputs.${i < 2 ? 'track' : i < 4 ? 'wear' : 'face'} }}`);
+    // The face is a watch-only app: its tracks are the Wear form factor's (wear:internal), or
+    // Play refuses it ("requires the Wear OS system feature ... remove this artifact", 1.51).
+    expect(u).toContain(i < 4 ? `tracks: \${{ inputs.${i < 2 ? 'track' : 'wear'} }}` : 'tracks: wear:${{ inputs.face }}');
   });
 });

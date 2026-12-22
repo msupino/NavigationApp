@@ -47,6 +47,14 @@ public struct MapView: View {
 
     @State private var lastDrag: CGSize = .zero
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    // The direction the pages (the app's TabView) go: the watch's own language. Read here, outside
+    // the map's own layout, which follows NavAid's language from the phone and can differ.
+    @Environment(\.layoutDirection) private var pageDirection
+
+    // The next-page arrow, in left-to-right terms: which way it points and on which edge it sits.
+    static func pageArrow(_ pages: LayoutDirection) -> (symbol: String, trailing: Bool) {
+        pages == .rightToLeft ? ("chevron.left", false) : ("chevron.right", true)
+    }
 
     // tileScale: screen points one tile pixel takes. 0.8 pt (1.6 px on a 2x screen) keeps the chart's
     // print readable, as the Pixel Watch app's density / 1.25.
@@ -188,21 +196,25 @@ public struct MapView: View {
         }
         .padding(.horizontal, 2)
         .animation(.easeInOut(duration: 0.25), value: shown)
-        // On to the next page (the card), at the bottom corner (the left in Hebrew: the layout
-        // mirrors, and so does the chevron). It fades with the other buttons, as on the Pixel
-        // Watch; a tap on the map brings them back, and the next-waypoint pill opens the card.
+        // On to the next page (the card), at the bottom corner the pages come from, pointing the
+        // way they go (pageArrow): the pages follow the watch's language, not NavAid's. Laid out
+        // left to right so nothing mirrors it again. It fades with the other buttons, as on the
+        // Pixel Watch; a tap on the map brings them back, and the next-waypoint pill opens the card.
         if let onNext, shown {
+            let arrow = Self.pageArrow(pageDirection)
             VStack {
                 Spacer()
                 HStack {
-                    Spacer()
+                    if arrow.trailing { Spacer() }
                     circleButton(l.nextPage, action: { onTouch(); onNext() }) {
-                        Image(systemName: "chevron.forward").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                        Image(systemName: arrow.symbol).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
                     }
+                    if !arrow.trailing { Spacer() }
                 }
-                .padding(.trailing, radius * 0.2)
+                .padding(arrow.trailing ? .trailing : .leading, radius * 0.2)
                 .padding(.bottom, radius * 0.36)
             }
+            .environment(\.layoutDirection, .leftToRight)
         }
         VStack {
             HStack {

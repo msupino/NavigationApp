@@ -1,0 +1,319 @@
+From 3aec19abf51a25a20a68a98aa85f39b5c69e66ed Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 22 Dec 2026 18:33:44 +0000
+Subject: [PATCH] Last landing instead of last light; QNH complication on both
+ watches
+
+---
+ Extra-Layers.md           |  2 +-
+ Flight-Plan-he.md         | 20 +++++++++-----------
+ Flight-Plan.md            | 29 +++++++++++++----------------
+ GPS-Track-Recording-he.md |  2 +-
+ GPS-Track-Recording.md    |  2 +-
+ Print-and-Export-he.md    |  2 +-
+ Print-and-Export.md       |  2 +-
+ Route-Check-he.md         |  2 +-
+ Route-Check.md            |  4 ++--
+ The-Map-he.md             |  2 +-
+ The-Map.md                |  2 +-
+ Watch-App-he.md           |  7 ++++++-
+ Watch-App.md              |  8 +++++++-
+ 13 files changed, 45 insertions(+), 39 deletions(-)
+
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 226554c..04b3000 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -211,7 +211,7 @@ next 48 hours — one Open-Meteo request on switch-on, re-sampled by the time sl
+   clear sky is fine everywhere.
+ - While it is on — or on any airfield you tap — the [inspector](Inspector) adds a **Ceiling** row:
+   the figure, whether it is reported or estimated, the CVFR rule, and the VFR look. The
+-  [flight plan](Flight-Plan#departure-time-eta-and-last-light) flags a route field that may be
++  [flight plan](Flight-Plan#departure-time-eta-and-last-landing) flags a route field that may be
+   below (or marginal for) CVFR minima at the time it is reached.
+ - It is **weather only** — never the field's hours or a NOTAM. "Below CVFR minima" and "the field
+   is closed" are different claims; the hours/NOTAM closures stay where they are.
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index 95eb213..fa3543d 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -75,15 +75,15 @@
+ שום דבר לא נחסם. ה־30 יום הם הכוונון <span dir="ltr"><code>pilotExpiryWarnDays</code></span>. הפרטים מסונכרנים
+ עם Google Drive יחד עם שאר ההגדרות, כשהסנכרון פעיל.
+ 
+-## שעת המראה, ETA ואור אחרון
++## שעת המראה, ETA ונחיתה אחרונה
+ 
+ ליד **עמודות** נמצא כפתור ההמראה — **המראה 10:00 ▾** (או <span dir="ltr">--:--</span> כשלא נקבעה) —
+-ולצידו, תמיד גלוי, **אור אחרון 20:21** בשדה היעד. כששדה היעד מפרסם שעות פעילות והוא פתוח בשעת
+-ההגעה, מופיעה אחריו הנחיתה האחרונה בו: **· נחיתה אחרונה בערך 16:54** — סוף החלון שבו חלה ההגעה. זו הנחיתה האחרונה שדף ה-AIP של השדה
+-מתיר, וזו אינה שעת האור האחרון (הרצליה: 10 דקות לפני גמר דמדומי הערב או 19:30, לפי המוקדם). *בערך*
++ולצידו, כשזה רלוונטי, **נחיתה אחרונה בערך 16:54** בשדה היעד: הנחיתה האחרונה ששעות הפעילות המפורסמות
++שלו מתירות באותו יום (הרצליה: 10 דקות לפני גמר דמדומי הערב או 19:30, לפי המוקדם). היא מוצגת להגעה
++**משעה לפני השקיעה ואילך** (<span dir="ltr"><code>lastLandingSunsetWindowMin</code></span>); הגעה בצהריים אינה מציגה דבר.
++כשלא נקבעה שעת המראה אין שעת הגעה לבדוק, ולכן מוצגת הנחיתה האחרונה בשדה היעד באותו יום. *בערך*
+ מסמן שעה שחושבה מהשמש, בדיוק של דקה-שתיים. שדה שמחוץ לשעותיו בשעת ההגעה מסומן באדום במקום זאת,
+-ושדה שפתוח 24 שעות אינו מציג שעת סגירה. כשלא נקבעה שעת המראה אין שעת הגעה לבדוק, ולכן השורה
+-מציגה במקומה את **הנחיתה האחרונה** בשדה היעד באותו יום: **· נחיתה אחרונה בערך 16:54**.
++ושדה שפתוח 24 שעות או בלי שעות מפורסמות אינו מציג אותה. NavAid כבר אינו מציג אור אחרון.
+ 
+ - **המראה** פותח את שעת ההמראה: תאריך ושעה **ברבעי שעה** (שעה ו-<span dir="ltr">00 / 15 / 30 / 45</span>),
+   והשעון השני לצידה. זו **אותה שעת המראה שמשמשת את [טופס הגשת התוכנית](Submit-Flight-Plan-he)**:
+@@ -92,17 +92,15 @@
+   שתאריך ישן שהכפתור אינו מציג לעולם אינו נשלח (תאריך שבוחרים תוך כדי עבודה נשאר כפי שנבחר). בחירת
+   התאריך מתחילה ב**היום**: ימים קודמים אינם מוצעים, ותאריך מוקדם שמוקלד הופך להיום. כך גם התאריך
+   בטופס הגשת התוכנית.
+-- **שעות ב-UTC** מעביר את כל השעונים — שעת ההמראה שמזינים, ה-ETA והאור האחרון — ל-UTC
++- **שעות ב-UTC** מעביר את כל השעונים — שעת ההמראה שמזינים, ה-ETA והנחיתה האחרונה — ל-UTC
+   (<span dir="ltr">07:00Z</span>). שעת ההמראה נשמרת בזמן מקומי בכל מקרה.
+-- **אור אחרון** הוא סוף הדמדומים האזרחיים בערב (השמש 6° מתחת לאופק) בשדה היעד, בתאריך ההמראה,
+-  מחושב מהשמש ללא רשת; השורה המלאה בחלונית מציינת גם את השקיעה.
+ 
+ שני ממצאים, בנפרד:
+ 
+ | סימון | משמעות |
+ | --- | --- |
+ | ⚠ אדום | שדה **מחוץ לשעות הפעילות המפורסמות** — שדה המוצא בשעת ההמראה, או שדה היעד בשעת ההגעה. אותן שעות AIP כמו [בחלק השעות של חלונית הפרטים](Inspector-he) (15 שדות; למשל הרצליה סגורה לכנף קבועה 14:00–16:00 ונסגרת במוקדם מבין סוף הדמדומים פחות 10 דקות או 19:30). |
+-| ☾ כתום | ה-ETA **אחרי האור האחרון** — נחיתת לילה. אזהרה, לא איסור: טיסת לילה VFR מותרת לחלק מהטייסים, וחלק מהשדות פתוחים בחושך. |
++| ☾ כתום | ההגעה **עד 15 דקות לפני הנחיתה האחרונה בשדה היעד** (<span dir="ltr"><code>lastLandingMarginMin</code></span>): *הגעה קרובה לנחיתה האחרונה ב-<span dir="ltr">LLHA</span> <span dir="ltr">(22:00)</span>*. אחריה השדה סגור — הממצא האדום. |
+ | ⚠ כתום | **בסיס העננים של שדה במסלול עשוי להיות מתחת (או גבולי) למינימום CVFR** בזמן ההגעה — שדה המוצא בהמראה, שדה היעד בהגעה. הערכה בשדות ללא METAR (וזה נאמר), מדווח בחמישה שמפרסמים. מזג אוויר בלבד, בנפרד מממצא השעות האדום. ראו [בסיס עננים בשדות](Extra-Layers-he). |
+ 
+ הזמנים לפי **המהירויות המתוכננות**, כמו כל התוכנית — הרוח החזויה אינה חלק ממנה (היא בחלונית
+@@ -178,7 +176,7 @@
+ 
+ - לחצו **הדפס** כדי להפעיל את חלון ההדפסה של מערכת ההפעלה. החלון עובר לתצוגת הדפסה נקייה (ללא ממשק האפליקציה). שמרו כ-PDF או הדפיסו לנייר.
+ - תצוגת ההדפסה של תכנית הטיסה מכוונת ל-A4 לרוחב עם עמודות דחוסות כדי שגם רדיאל/DME ייכנסו לדף. עדיין אפשר לבחור גודל נייר אחר בחלון ההדפסה.
+-- מודפסת רק התוכנית — לעולם לא האפליקציה סביבה (הפס העליון בטלפון, כפתור תקלת הקשר, סרגל הלשוניות), בטלפון ובמחשב. שורות האור האחרון ושעות הפעילות מודפסות איתה.
++- מודפסת רק התוכנית — לעולם לא האפליקציה סביבה (הפס העליון בטלפון, כפתור תקלת הקשר, סרגל הלשוניות), בטלפון ובמחשב. שורות הנחיתה האחרונה ושעות הפעילות מודפסות איתה.
+ - **יומן ניווט (PDF)** פותח ישר את חלון ההדפסה; הוא כבר לא פותח לשונית נפרדת.
+ 
+ ## סגירה
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index 252b9aa..2798f7e 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -28,7 +28,7 @@ Open it with the **📋 Flight Plan** button in the **Charts** menu.
+ | **Fuel (gal)** | Leg fuel burn = `Time × GPH`. The first-leg cell adds the Taxi/T.O. allowance and is marked with `*` when the departure waypoint is a known airfield. | No |
+ | **Cum. time** | Running elapsed time from the beginning of the route. | No |
+ | **Cum. fuel** | Running fuel total. | No |
+-| **ETA** | Clock time over the leg's **To** point: the [departure time](#departure-time-eta-and-last-light) plus the time of every leg so far — legs inside the departure CTR included (the *Cum. time* column starts at the boundary; a clock does not). `--` until a departure time is set. | No |
++| **ETA** | Clock time over the leg's **To** point: the [departure time](#departure-time-eta-and-last-landing) plus the time of every leg so far — legs inside the departure CTR included (the *Cum. time* column starts at the boundary; a clock does not). `--` until a departure time is set. | No |
+ | **Radial** | Magnetic radial from the selected VOR to the leg's **From** point. Includes a per-leg VOR override dropdown. | Selector only |
+ | **DME** | DME from the selected VOR to the leg's **From** point, in nautical miles. | No |
+ 
+@@ -83,17 +83,17 @@ details), in the [Route check](Route-Check), when you [submit a plan](Submit-Fli
+ and when a recording starts. Nothing is ever blocked. The 30 days is the `pilotExpiryWarnDays`
+ tunable. The details sync through Google Drive with your other settings, when sync is on.
+ 
+-## Departure time, ETA and last light
++## Departure time, ETA and last landing
+ 
+ Beside **Columns** is the departure button — **ETD 10:00 ▾** (or **ETD --:--** when none is
+-set) — and, always in view, **Last light 20:21** for the destination. When the destination
+-publishes operating hours and is open at the arrival, its last landing follows: **· Last landing
+-~16:54** -- the end of the window the arrival falls in. That is the last landing its AIP page
+-allows, which is not last light (Herzliya: 10 minutes before the end of evening twilight, or 19:30,
+-whichever is earlier). **~** marks a time worked out from the sun, good to a couple of minutes. A field outside its hours at the arrival is the red
+-finding instead, and an H24 field shows no closing time. With no departure time set there is
+-no arrival to judge, so the row gives the destination's **last landing** that day instead:
+-**· Last landing ~16:54**.
++set) — and, when it matters, the destination's **Last landing ~16:54**: the last landing its
++published hours allow that day (Herzliya: 10 minutes before the end of evening twilight, or 19:30,
++whichever is earlier). It is shown for an arrival **within an hour of sunset or later**
++(`lastLandingSunsetWindowMin`); a midday arrival shows nothing. With no departure time set there
++is no arrival to judge, so it gives the destination's last landing that day. **~** marks a time
++worked out from the sun, good to a couple of minutes. A field outside its hours at the arrival is
++the red finding instead, and an H24 field or one with no published hours shows none. NavAid no
++longer shows last light.
+ 
+ - **ETD** opens the departure: a date and a time in **quarter hours** (hour and 00 / 15 / 30 /
+   45), with the other clock beside it. It is the **same departure the
+@@ -103,18 +103,15 @@ no arrival to judge, so the row gives the destination's **last landing** that da
+   does not show is never filed (a date you pick while working stays as picked). The date picker
+   starts at **today**: earlier days are not offered, and an earlier date typed in becomes today.
+   The filing dialog's date does the same.
+-- **Times in UTC** switches every clock — the departure you type, the ETAs, last light — to UTC
++- **Times in UTC** switches every clock — the departure you type, the ETAs, the last landing — to UTC
+   (`07:00Z`). The departure is stored in local time either way.
+-- **Last light** is the end of evening civil twilight (sun 6° below the horizon) at the
+-  destination, on the departure date, computed offline from the sun; the full line in the popover
+-  also gives sunset.
+ 
+ Two findings, kept apart:
+ 
+ | Mark | Meaning |
+ | --- | --- |
+ | ⚠ red | A field is **outside its published operating hours** — the departure field at the ETD, or the destination at the arrival. Same AIP hours as the [inspector's Hours section](Inspector) (15 fields; e.g. Herzliya closes to fixed wing 14:00–16:00 and at the earlier of twilight − 10 min or 19:30). |
+-| ☾ amber | The ETA is **after last light** — a night landing. A caution, not a ban: night VFR is legal for some pilots, and some fields are open after dark. |
++| ☾ amber | The arrival is **within 15 minutes of the destination's last landing** (`lastLandingMarginMin`): *Arrival close to the last landing at LLHA (22:00)*. After it the field is closed — the red finding. |
+ | ⚠ amber | A route airfield's **cloud ceiling may be below (or marginal for) CVFR minima** at the time it is reached — the departure at the ETD, the destination at the arrival. An estimate at the fields with no METAR (and it says so), reported at the five that publish one. Weather only, kept apart from the red hours finding. See [airfield ceiling](Extra-Layers#airfield-ceiling). |
+ 
+ Times use the **planned speeds**, like the rest of the plan — the forecast wind is not
+@@ -194,7 +191,7 @@ The return table also shows Radial/DME when a VOR is active, calculated to the s
+ 
+ - Click **Print** to invoke the OS print dialog. The modal switches to a clean print-only layout (no app chrome). Save as PDF or send to paper.
+ - The flight-plan print view targets A4 landscape with compact columns so the Radial/DME table fits the page. You can still choose another paper size in the printer dialog.
+-- Only the plan prints — never the app around it (the phone's top strip, the Comm fail button, the tab bar), on a phone or a desktop. The last-light and opening-hours lines print with it.
++- Only the plan prints — never the app around it (the phone's top strip, the Comm fail button, the tab bar), on a phone or a desktop. The last-landing and opening-hours lines print with it.
+ - **Nav log (PDF)** goes straight to the print dialog too; it no longer opens a tab of its own.
+ 
+ ## Closing
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index d935589..f7ef6f7 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -170,7 +170,7 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ | **סטייה מהמסלול** | שגיאת זווית מסלול מעל 10°, בטיימר עצמאי של שתי דקות. לפני אמצע הקטע — תיקון "כפול השגיאה"; אחריו — תיקון ישר אל הנקודה. שותקת 30 שניות אחרי טופ, בזמן שהפנייה לקטע החדש מתייצבת. |
+ | **מחוץ למסלול** | מיקום מחוץ לכל הקטעים (ראו למטה) במשך 15 שניות. מציינת את הנקודה הקרובה שעדיין לפניכם ואת המגמה אליה. |
+ | **שעות שדה היעד** | שעת ההגעה המתוכננת **מחוץ לשעות הפעילות המפורסמות של שדה היעד** (אותן שעות AIP שמוצגות בחלונית הפרטים). פעם אחת בטיסה. |
+-| **אור אחרון** | שעת ההגעה המתוכננת **אחרי האור האחרון בשדה היעד, או עד 15 דקות לפניו** (<span dir="ltr"><code>lastLightMarginMin</code></span>) — נאמרת כשעוד אפשר לחזור באור יום. אזהרה: טיסת לילה אינה תמיד אסורה. פעם אחת בטיסה. |
++| **נחיתה אחרונה** | שעת ההגעה המתוכננת **אחרי הנחיתה האחרונה בשדה היעד, או עד 15 דקות לפניה** (לפי שעות הפעילות המפורסמות; <span dir="ltr"><code>lastLandingMarginMin</code></span>) — נאמרת כשעוד יש זמן להספיק או לחזור. פעם אחת בטיסה. |
+ 
+ כולן נגזרות מה**תוכנית**, לא ממהירות ה-GPS בפועל: טיסה מהירה או איטית מהמתוכנן
+ עדיין מקבלת את ההתראה ביחס למה שהוגש.
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index c1dcde2..f912f68 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -187,7 +187,7 @@ watch show.
+ | **Off course** | Track-angle error past 10°, on its own two-minute timer. Before the leg's midpoint it gives the classic double-the-error intercept; past it, the correction direct to the waypoint. Stays quiet for 30 s after a TOP, while the turn onto the new leg settles. |
+ | **Off route** | You are outside every leg (see below) for 15 s. Names the nearest waypoint still ahead and the course to it. |
+ | **Destination hours** | The planned arrival falls **outside the destination's published operating hours** (the same AIP hours the inspector shows). Once per flight. |
+-| **Last light** | The planned arrival is **after, or within 15 minutes of, last light** at the destination (`lastLightMarginMin`) — said while turning back is still by day. A caution: night VFR is not always forbidden. Once per flight. |
++| **Last landing** | The planned arrival is **after, or within 15 minutes of, the destination's last landing** (its published hours; `lastLandingMarginMin`) — said while there is still time to make it or turn back. Once per flight. |
+ 
+ All of them come from the **plan**, not from live GPS speed: flying faster or
+ slower than planned still gets the alert relative to what you filed.
+diff --git a/Print-and-Export-he.md b/Print-and-Export-he.md
+index c714cdb..c828e6d 100644
+--- a/Print-and-Export-he.md
++++ b/Print-and-Export-he.md
+@@ -157,7 +157,7 @@ NavAid מציע מספר אפשרויות להדפסה וייצוא של המס
+ 
+ בתוך חלון תוכנית הטיסה (📋), לחצו על **🖨️ הדפס** להדפסת הטבלה בלבד (ללא המפה).
+ 
+-מודפסת רק התוכנית — לא האפליקציה סביבה — עם עמודת ה-ETA ושורות האור האחרון ושעות הפעילות.
++מודפסת רק התוכנית — לא האפליקציה סביבה — עם עמודת ה-ETA ושורות הנחיתה האחרונה ושעות הפעילות.
+ **יומן ניווט (PDF)** פותח ישר את חלון ההדפסה (באפליקציית אנדרואיד — ההדפסה של אנדרואיד); הוא כבר לא פותח לשונית נפרדת.
+ 
+ כפתור **CSV** באותו חלון מוריד את הטבלה כקובץ גליון אלקטרוני בשם
+diff --git a/Print-and-Export.md b/Print-and-Export.md
+index c078ce4..d8ae7ef 100644
+--- a/Print-and-Export.md
++++ b/Print-and-Export.md
+@@ -94,7 +94,7 @@ A three-step **Image quality** slider in the dialog — **Low · Medium · High*
+ 
+ ## 2. Flight plan print
+ 
+-See [Flight Plan](Flight-Plan). The **Print** button on the modal sends the table to your printer / OS print-to-PDF. Only the plan prints — not the app around it — with its ETA column and the last-light / opening-hours lines.
++See [Flight Plan](Flight-Plan). The **Print** button on the modal sends the table to your printer / OS print-to-PDF. Only the plan prints — not the app around it — with its ETA column and the last-landing / opening-hours lines.
+ 
+ **Nav log (PDF)** opens the print dialog directly (in the Android app, Android's own print); it no longer opens a separate tab.
+ 
+diff --git a/Route-Check-he.md b/Route-Check-he.md
+index 9ceda86..eaaa4e9 100644
+--- a/Route-Check-he.md
++++ b/Route-Check-he.md
+@@ -36,7 +36,7 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+ - מסמך שפג עד אז מסומן באדום, עם באנר **⛔ טייס** משלו (הוא עוצר את הטייס, לא קטע, ולכן לא נספר
+   כקטע חסום);
+ - מסמך שתוקפו פג תוך 30 יום הוא אזהרה;
+-- טיסה שנוחתת אחרי הדמדומים האחרונים ביעד, כש**לילה** לא מסומן בהגדרים, מסומנת גם היא באדום.
++- טיסה שנוחתת אחרי הנחיתה האחרונה בשדה היעד (לפי שעות הפעילות המפורסמות), כש**לילה** לא מסומן בהגדרים, מסומנת גם היא באדום.
+ 
+ כשלא מולא דבר, אין קבוצה.
+ 
+diff --git a/Route-Check.md b/Route-Check.md
+index ce5c145..105f9f9 100644
+--- a/Route-Check.md
++++ b/Route-Check.md
+@@ -34,8 +34,8 @@ joins the results, judged on the day of the checked window:
+ - a document that has expired by then is red, with its own **⛔ Pilot** banner (it stops the
+   pilot, not a leg, so it is not counted as a blocked leg);
+ - one that expires within 30 days is a warning;
+-- a flight that lands after last light at the destination, when **Night** is not ticked in your
+-  ratings, is red too.
++- a flight that lands after the destination's last landing (its published hours), when **Night**
++  is not ticked in your ratings, is red too.
+ 
+ With nothing filled in, there is no group.
+ 
+diff --git a/The-Map-he.md b/The-Map-he.md
+index 1011302..632a945 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -193,7 +193,7 @@ LLKZ, LLMG, LLMZ, LLAR, LLRS) הוא מונח על פס המסלול המודפ
+ 
+ כשאין על המסך דבר התלוי בזמן הפקד מתעמעם ואינו נעלם. פאנל שדה פתוח נחשב, כי גובה הצפיפות שבו
+ נשמע לשעון הזה. מעומעם אינו מושבת: המחוון עדיין זז, כי גם המסלול נשמע לו (מסדרון ש-NOTAM סוגר,
+-אור אחרון).
++הנחיתה האחרונה ביעד).
+ 
+ הקריאה תמיד כוללת את התאריך ב-UTC — <span dir="ltr"><code>11-23 15:00Z</code></span>, גם היום — ושומרת על רוחב אחד,
+ כך שלא המחוון ולא **עכשיו** זזים כשתווית השעה משתנה (מ-<span dir="ltr">+9</span> ל-<span dir="ltr">+10</span>, או מעבר לחצות).
+diff --git a/The-Map.md b/The-Map.md
+index 626e3a5..7820e76 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -153,7 +153,7 @@ rather than leaving two layers quietly disagreeing about what "+3h" means.
+ With nothing time-dependent on screen the control goes quiet rather than disappearing — dim,
+ never hidden. An open airfield panel counts, because its density altitude answers to this clock.
+ Dim is not disabled: the slider still moves, because the route answers to it too (a corridor a
+-NOTAM closes, last light).
++NOTAM closes, the destination's last landing).
+ 
+ The readout always carries the UTC date — `11-23 15:00Z`, today included — and keeps one width,
+ so neither the slider nor **Now** moves as the hour label changes (`+9h` to `+10h`, or across
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index ab129f8..0beaff5 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -92,13 +92,18 @@
+ הסיבוכים נושאים את הלוגו של NavAid בצבע של פני השעון (ב-<span dir="ltr">Apple Watch</span> העגול והמלבני; בשורה יש מקום
+ לטקסט בלבד), והאריח מציג אותו למעלה.
+ 
++**<span dir="ltr">QNH</span>** הוא סיבוך בפני עצמו בשני השעונים — **<span dir="ltr">NavAid: QNH</span> (ה-<span dir="ltr">METAR</span> הקרוב)** ב-<span dir="ltr">Wear OS</span>,
++**<span dir="ltr">NavAid QNH</span>** ב-<span dir="ltr">Apple Watch</span> (עגול, פינה או בשורה): ה-<span dir="ltr">QNH</span> של השדה הקרוב עם <span dir="ltr">METAR</span> עדכני,
++באינצ'ים עם קוד ה-<span dir="ltr">ICAO</span> שלו (**<span dir="ltr">LLHA 29.92</span>**). הקרוב לטלפון כשיש לו מיקום <span dir="ltr">GPS</span>, ולשדה הבית
++אחרת. הוא מתרוקן כשהדיווח בן יותר מ-90 דקות.
++
+ ### פני השעון של NavAid <span dir="ltr">(Wear OS)</span>
+ 
+ **פני שעון NavAid** הם פני שעון בפני עצמם, שמותקנים מ-<span dir="ltr">Google Play</span> (רישום נפרד, כפי ש-<span dir="ltr">Google Play</span>
+ דורש לפני שעון). מסלול מקווקו עובר לאורך השוליים ומטוס קטן טס עליו כמחוג השניות; החלק שנטס בדקה
+ הזו מצויר רציף. במרכז: הלוגו, התאריך, השעה המקומית בגדול ושעת **<span dir="ltr">Zulu</span>** <span dir="ltr">(UTC)</span> מתחתיה, בכחול
+ עם <span dir="ltr">Z</span>. שלושה מקומות לסיבוכים: שמאל ולמטה מתחילים בסיבוך של NavAid (שדה הבית או נקודת הציון
+-הבאה; התחתון בשורה אחת), ימין בסוללה. לחיצה ארוכה על פני השעון מחליפה כל אחד מהם. במצב תמיד-פועל
++הבאה; התחתון בשורה אחת), ימין ב-**<span dir="ltr">QNH</span>** (בסוללה כשאין מה להציג). לחיצה ארוכה על פני השעון מחליפה כל אחד מהם. במצב תמיד-פועל
+ מצוירים רק קווי המתאר והשעה, בלי המטוס.
+ 
+ ## התראות
+diff --git a/Watch-App.md b/Watch-App.md
+index 88d90e9..1142e0c 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -100,6 +100,11 @@ the app sends it to the watch whenever it runs, in the app's language. A tap ope
+ The complications carry NavAid's logo in the watch face's colour (on Apple Watch the round and
+ rectangular ones; inline has room only for text), and the tile shows it on top.
+ 
++**QNH** is a complication of its own on both watches — **NavAid: QNH (nearest METAR)** on Wear OS,
++**NavAid QNH** on Apple Watch (round, corner or inline): the QNH of the nearest airfield with a
++current METAR, in inches with its ICAO (**LLHA 29.92**). Nearest to the phone while it has a GPS
++fix, to your home base otherwise. It goes blank once the report is 90 minutes old.
++
+ ### The NavAid watch face (Wear OS)
+ 
+ **NavAid watch face** is a watch face of its own, installed from Google Play (it is a separate
+@@ -107,7 +112,8 @@ listing, as Google Play requires for watch faces). A dashed route runs round the
+ plane flies it as the seconds hand, the part flown this minute drawn solid. In the middle: the logo,
+ the date, the local time large and the **Zulu** (UTC) time under it, in blue with a *Z*.
+ Three complication slots: left and bottom start on NavAid's complication (home base or next
+-waypoint; the bottom one as a single line), right on the battery. Touch and hold the face to change
++waypoint; the bottom one as a single line), right on the **QNH** (the battery when there is none
++to show). Touch and hold the face to change
+ any of them. Always-on draws only the outlines and the time, without the plane.
+ 
+ ## Alerts
+-- 
+2.43.0
+

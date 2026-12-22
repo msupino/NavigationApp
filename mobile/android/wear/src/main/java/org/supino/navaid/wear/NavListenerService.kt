@@ -40,6 +40,11 @@ class NavListenerService : WearableListenerService() {
                     .create(ctx, ComponentName(ctx, NavComplicationService::class.java))
                     .requestUpdateAll()
             } catch (e: Exception) { /* not on a face */ }
+            try {
+                ComplicationDataSourceUpdateRequester
+                    .create(ctx, ComponentName(ctx, QnhComplicationService::class.java))
+                    .requestUpdateAll()
+            } catch (e: Exception) { /* not on a face */ }
         }
     }
 }

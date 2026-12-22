@@ -216,6 +216,7 @@ public func glanceOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> Glance?
 // (ageSec set when it is late, 20..60 s: shown dimmed under its age).
 public enum WatchView: Equatable {
     case waiting
+    case connecting     // just opened, the phone's first message on its way: the logo
     case gone
     case noFix
     case live(NavState, ageSec: Int?, now: Int64)
@@ -229,10 +230,16 @@ public enum Pages {
     public static let start = map
 }
 
-public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> WatchView {
-    guard let nav = nav else { return .waiting }
+// Opening the app: the snapshot kept from last time is minutes old and the phone's first message
+// takes a moment. Until startGraceMs after the app comes on screen an old or missing picture
+// shows NavAid's logo, not "No data from phone". Same as the Pixel Watch (START_GRACE_MS).
+public let startGraceMs: Int64 = 8_000
+
+public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64, startedAt: Int64? = nil) -> WatchView {
+    let starting = startedAt.map { now - $0 < startGraceMs } ?? false
+    guard let nav = nav else { return starting ? .connecting : .waiting }
     switch NavState.freshness(receivedAt: receivedAt, now: now) {
-    case .gone: return .gone
+    case .gone: return starting ? .connecting : .gone
     case .stale: return nav.fix ? .live(nav, ageSec: Int((now - receivedAt) / 1000), now: now) : .noFix
     case .live: return nav.fix ? .live(nav, ageSec: nil, now: now) : .noFix
     }
