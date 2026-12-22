@@ -16,6 +16,12 @@ test('release.yml offers the face and passes it to play-release.yml', () => {
   const rel = wf('release.yml');
   const opt = rel.on.workflow_dispatch.inputs.face;
   expect(opt.options).toEqual(expect.arrayContaining(['none', 'internal']));
+  // Every release: phone, Wear app and watch face to internal testing at one version, live at
+  // once (status auto) -- asked "match versions, automatic internal testing" (Dec 22).
+  expect(opt.default).toBe('internal');
+  expect(rel.on.workflow_dispatch.inputs.android.default).toBe('internal');
+  expect(rel.on.workflow_dispatch.inputs.wear.default).toBe('wear:internal');
+  expect(rel.on.workflow_dispatch.inputs.status.default).toBe('auto');
   expect(rel.jobs.android.with.face).toBe('${{ inputs.face }}');
   expect(String(rel.jobs.android.if)).toContain("inputs.face != 'none'");
   const pr = wf('play-release.yml').on;
