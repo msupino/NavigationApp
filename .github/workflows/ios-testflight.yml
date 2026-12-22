@@ -21,6 +21,7 @@ on:
       version: { type: string, default: '' }
       charts: { type: boolean, default: true }
       build: { type: string, default: '' }
+      mac: { type: string, default: auto }
   workflow_dispatch:
     inputs:
       version:
@@ -31,6 +32,11 @@ on:
         description: 'Bundle the CVFR chart tiles (z7-z12, ~32 MB)'
         type: boolean
         default: true
+      mac:
+        description: 'Which Mac: auto = the own Mac (navaid-mac) when online, else GitHub''s pool'
+        type: choice
+        options: [auto, self-hosted, github]
+        default: auto
 
 permissions:
   contents: read
@@ -40,10 +46,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Which Mac builds it (mobile/scripts/pick-mac-runner.mjs): the owner's own Mac, a self-hosted
+  # runner labelled navaid-mac, when it is online; else GitHub's pool. Setup and its safety rules:
+  # mobile/ios/SELF-HOSTED-MAC.md. Only this workflow may name that runner (a public repo: no
+  # pull-request code on it; tests/ios-mac-runner.spec.js).
+  mac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: mobile/scripts
+      - name: Pick the Mac
+        id: pick
+        env:
+          RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        run: node mobile/scripts/pick-mac-runner.mjs "${{ inputs.mac || 'auto' }}" >> "$GITHUB_OUTPUT"
+
   testflight:
-    # The Xcode 27 image (macOS 27, arm64): App Store Connect wants the iOS 27 SDK from April 2027
-    # (ITMS-90725 on builds from Xcode 26.x).
-    runs-on: xcode-27
+    needs: mac
+    # GitHub's pool: the Xcode 27 image (macOS 27, arm64): App Store Connect wants the iOS 27 SDK
+    # from April 2027 (ITMS-90725 on builds from Xcode 26.x). The own Mac needs that Xcode too.
+    runs-on: ${{ fromJSON(needs.mac.outputs.runner) }}
     timeout-minutes: 60
     steps:
       - name: Checkout

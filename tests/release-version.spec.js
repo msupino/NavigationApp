@@ -80,8 +80,10 @@ test('the watch tracks offered are ones Play has', () => {
 
 // App Store Connect (ITMS-90725): from April 2027 uploads must be built with the iOS 27 SDK.
 // GitHub's xcode-27 image carries it (macos-latest still defaults to Xcode 26.x).
+// GitHub's pool is the fallback of the Mac picker (tests/ios-mac-runner.spec.js), still xcode-27.
 test('the iOS build runs on the Xcode 27 image', () => {
-  expect(wf('ios-testflight.yml')).toMatch(/runs-on: xcode-27\b/);
+  const src = fs.readFileSync(require('path').join(__dirname, '..', 'mobile/scripts/pick-mac-runner.mjs'), 'utf8');
+  expect(src).toMatch(/GITHUB_POOL = 'xcode-27'/);
 });
 
 // Asked: "why is version name still 1.32?" -- only the code was automatic; the name was a hand
