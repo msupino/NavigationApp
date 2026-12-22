@@ -27,6 +27,10 @@ class NavRepository(context: Context) : DataClient.OnDataChangedListener {
     private val dataClient = Wearable.getDataClient(context.applicationContext)
     private val _state = MutableStateFlow(Snapshot())
     val state: StateFlow<Snapshot> = _state
+    // True once the items already on the Data Layer were read (or there were none): the opening
+    // screen (ui/Opening.kt) waits for it.
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded
 
     fun start() {
         dataClient.addListener(this)
@@ -48,6 +52,8 @@ class NavRepository(context: Context) : DataClient.OnDataChangedListener {
             }
         } catch (e: Exception) {
             Log.d(TAG, "no data items yet: ${e.message}")
+        } finally {
+            _loaded.value = true
         }
     }
 

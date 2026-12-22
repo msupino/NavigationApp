@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NavAid's logo in colour, as docs/favicon.svg: the dark tile, the dashed route in blue, its
+     start and the plane. The tile's top and the opening screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#FF231F20" android:pathData="M14,0 H50 A14,14 0 0 1 64,14 V50 A14,14 0 0 1 50,64 H14 A14,14 0 0 1 0,50 V14 A14,14 0 0 1 14,0z"/>
+    <path android:strokeColor="#FF3C6D99" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M13.00,49.00 L14.30,48.92 L15.52,48.68 L16.68,48.30 L17.78,47.78 L17.79,47.78 M21.32,44.99 L22.12,44.10 L22.91,43.15 L23.66,42.15 L24.40,41.12 L24.41,41.10 M26.91,37.32 L27.59,36.28 L28.27,35.24 L28.96,34.22 L29.67,33.22 L29.69,33.19 M32.56,29.70 L33.36,28.93 L34.19,28.22 L35.06,27.58 L35.97,27.02 L36.00,27.00"/>
+    <path android:fillColor="#FF7FB2E5" android:pathData="M9,49 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z"/>
+    <group android:pivotX="32" android:pivotY="32" android:rotation="58"
+        android:scaleX="0.55" android:scaleY="0.55" android:translateX="12" android:translateY="-11">
+        <path android:fillColor="#FFF4F1EC" android:pathData="M32 8c2.2 0 3.4 2.6 3.4 6.6v9.2l21.2 12.8v5.4L35.4 33v11.8l6.6 5v4.6L32 52l-10 2.4v-4.6l6.6-5V33L7.4 42V36.6l21.2-12.8v-9.2C28.6 10.6 29.8 8 32 8z"/>
+    </group>
+</vector>
