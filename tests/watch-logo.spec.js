@@ -82,7 +82,7 @@ test('the watch face: layout as proposed, NavAid complications by default, every
   const slots = xml.match(/<ComplicationSlot /g) || [];
   expect(slots.length).toBe(3);
   const navaid = 'primaryProvider="org.supino.navaid/org.supino.navaid.wear.NavComplicationService"';
-  expect((xml.match(new RegExp(navaid.replace(/[./]/g, '\\$&'), 'g')) || []).length).toBe(2);
+  expect(xml.split(navaid).length - 1).toBe(2);
   expect(xml).toContain('defaultSystemProvider="WATCH_BATTERY"');
   // The provider the face names exists, exported, with the types the slots ask for.
   const wearMan = r(WEAR + 'AndroidManifest.xml');
