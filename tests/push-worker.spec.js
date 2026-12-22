@@ -89,3 +89,150 @@ test.describe('push worker: matching', () => {
     expect(m.body(['A'], m.TEXT.en)).toBe('A');
   });
 });
+
+// --- the Worker over a D1 stand-in (node:sqlite) -----------------------------------------------
+const loadWorker = () => import(path.join(ROOT, 'relay', 'push', 'worker.mjs'));
+const SCHEMA = path.join(ROOT, 'relay', 'push', 'schema.sql');
+
+// D1's surface as the Worker uses it: prepare().bind().run()/all()/first(), batch().
+function d1() {
+  const { DatabaseSync } = require('node:sqlite');
+  const s = new DatabaseSync(':memory:');
+  s.exec(fs.readFileSync(SCHEMA, 'utf8'));
+  const wrap = (sql, args = []) => ({
+    bind: (...a) => wrap(sql, a),
+    run: async () => { s.prepare(sql).run(...args); return { success: true }; },
+    all: async () => ({ results: s.prepare(sql).all(...args) }),
+    first: async () => s.prepare(sql).get(...args) ?? null,
+  });
+  return { prepare: (sql) => wrap(sql), batch: async (list) => { for (const st of list) await st.run(); }, raw: s };
+}
+
+const TOKEN = 'fcm-token-' + 'x'.repeat(40);
+const feeds = ({ notams = NOTAMS, sigmets = SIGMETS, fail = false } = {}) => async (url) => {
+  if (fail) return new Response('down', { status: 503 });
+  return new Response(JSON.stringify(String(url).includes('sigmet') ? { sigmets } : { notams }), { status: 200 });
+};
+function deps(over = {}) {
+  const sent = [], logs = [];
+  return {
+    sent, logs,
+    db: over.db || d1(),
+    now: over.now ?? NOW,
+    fetch: over.fetch || feeds(),
+    send: over.send || (async (dev, msg) => { sent.push({ token: dev.token, ...msg }); return 'ok'; }),
+    env: { HOOK_SECRET: 'hook-secret', ...(over.env || {}) },
+    log: (s) => logs.push(s),
+  };
+}
+const req = (method, p, body, headers = {}) => new Request('https://push.example' + p, {
+  method, headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', ...headers },
+  body: body === undefined ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)),
+});
+const device = (over = {}) => ({ token: TOKEN, platform: 'android', lang: 'en', home: 'llbg', ends: ['llhz', 'llha'], route: ROUTE, etd: NOW + 3600e3, known: [], ...over });
+const rows = (d, sql, ...a) => d.db.raw.prepare(sql).all(...a);
+
+test.describe('push worker: devices', () => {
+  test('register: stores rounded route, caps 100 points, uppercases ICAOs', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    const long = Array.from({ length: 150 }, (_, i) => [32 + i * 0.001234567, 34.8 + i * 0.0009876]);
+    const res = await handle(req('POST', '/v1/devices', device({ route: long })), d);
+    expect(res.status).toBe(200);
+    const [row] = rows(d, 'SELECT * FROM devices');
+    expect(row.home).toBe('LLBG');
+    expect(JSON.parse(row.ends)).toEqual(['LLHZ', 'LLHA']);
+    const r = JSON.parse(row.route);
+    expect(r.length).toBe(100);
+    expect(r[0]).toEqual([32, 34.8]);
+    expect(r[99]).toEqual([Math.round(long[149][0] * 1000) / 1000, Math.round(long[149][1] * 1000) / 1000]);
+    for (const p of r) for (const v of p) expect(Math.round(v * 1000) / 1000).toBe(v);
+    expect(row.etd).toBe(NOW + 3600e3);
+    expect(row.updated_at).toBe(NOW);
+  });
+
+  for (const [name, bad] of [
+    ['platform', { platform: 'windows' }],
+    ['token', { token: 'short' }],
+    ['ICAO', { home: 'LL BG<' }],
+    ['route point', { route: [[32, 'x'], [33, 34]] }],
+  ]) {
+    test(`register: rejects a bad ${name} with 400`, async () => {
+      const { handle } = await loadWorker();
+      const d = deps();
+      expect((await handle(req('POST', '/v1/devices', device(bad)), d)).status).toBe(400);
+      expect(rows(d, 'SELECT * FROM devices')).toEqual([]);
+    });
+  }
+
+  test('register: body over 16 KB -> 413', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    const res = await handle(req('POST', '/v1/devices', JSON.stringify(device({ known: ['x'.repeat(17000)] }))), d);
+    expect(res.status).toBe(413);
+  });
+
+  test('register: 31st in a minute from one IP -> 429', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    for (let i = 0; i < 30; i++) expect((await handle(req('POST', '/v1/devices', device()), d)).status).toBe(200);
+    expect((await handle(req('POST', '/v1/devices', device()), d)).status).toBe(429);
+    const other = await handle(req('POST', '/v1/devices', device(), { 'CF-Connecting-IP': '198.51.100.1' }), d);
+    expect(other.status).toBe(200);
+  });
+
+  test('register: known ids and currently matching NOTAMs/SIGMETs are marked announced (no flood)', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await handle(req('POST', '/v1/devices', device({ known: ['Z9/26'] })), d);
+    const ids = rows(d, 'SELECT id FROM announced WHERE token = ?', TOKEN).map(r => r.id);
+    expect(ids).toEqual(expect.arrayContaining(['Z9/26', 'A1/26', 'A8/26', 'A9/26', 'SIG ONE']));
+    expect(ids).not.toContain('A2/26');
+  });
+
+  test('register: a feed down at first registration still registers', async () => {
+    const { handle } = await loadWorker();
+    const d = deps({ fetch: feeds({ fail: true }) });
+    expect((await handle(req('POST', '/v1/devices', device()), d)).status).toBe(200);
+    expect(rows(d, 'SELECT token FROM devices').length).toBe(1);
+  });
+
+  test('unregister: DELETE removes the device and its announced rows', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    await handle(req('POST', '/v1/devices', device()), d);
+    const res = await handle(req('DELETE', '/v1/devices', { token: TOKEN }), d);
+    expect(res.status).toBe(200);
+    expect(rows(d, 'SELECT * FROM devices')).toEqual([]);
+    expect(rows(d, 'SELECT * FROM announced')).toEqual([]);
+  });
+
+  test('cleanup: route cleared at etd+12h, kept when etd is unset, device gone after 30 days', async () => {
+    const { handle, cleanup } = await loadWorker();
+    const d = deps();
+    await handle(req('POST', '/v1/devices', device()), d);
+    await handle(req('POST', '/v1/devices', device({ token: TOKEN + 'b', etd: null }), { 'CF-Connecting-IP': '198.51.100.2' }), d);
+    await cleanup(d.db, NOW + 13 * 3600e3);
+    const byToken = Object.fromEntries(rows(d, 'SELECT * FROM devices').map(r => [r.token, r]));
+    expect(JSON.parse(byToken[TOKEN].route)).toEqual([]);
+    expect(JSON.parse(byToken[TOKEN].ends)).toEqual([]);
+    expect(byToken[TOKEN].etd).toBe(null);
+    expect(byToken[TOKEN].home).toBe('LLBG');
+    expect(JSON.parse(byToken[TOKEN + 'b'].route).length).toBe(3);
+    await cleanup(d.db, NOW + 31 * 24 * 3600e3);
+    expect(rows(d, 'SELECT * FROM devices')).toEqual([]);
+    expect(rows(d, 'SELECT * FROM announced')).toEqual([]);
+    expect(rows(d, 'SELECT * FROM rate')).toEqual([]);
+  });
+
+  test('CORS: the app origins only; nothing else answers', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    const ok = await handle(req('OPTIONS', '/v1/devices', undefined, { Origin: 'capacitor://localhost' }), d);
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get('access-control-allow-origin')).toBe('capacitor://localhost');
+    const bad = await handle(req('OPTIONS', '/v1/devices', undefined, { Origin: 'https://evil.example' }), d);
+    expect(bad.headers.get('access-control-allow-origin')).toBe(null);
+    expect((await handle(req('GET', '/'), d)).status).toBe(404);
+  });
+});

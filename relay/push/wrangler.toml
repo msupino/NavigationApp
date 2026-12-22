@@ -1,0 +1,19 @@
+name = "navaid-push"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+
+# Answers the app (POST/DELETE /v1/devices) and the data workflows (POST /v1/publish, signed).
+# No cron: the workflows call it after a changed publish (Workers Free: 5 crons, relay/feeds uses 4).
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "navaid-push"
+database_id = "REPLACE_AFTER_d1_create"   # from `npx wrangler d1 create navaid-push`
+
+[vars]
+APNS_TOPIC = "org.supino.navaid"
+APNS_HOST = "api.push.apple.com"          # api.sandbox.push.apple.com for Xcode debug builds
+
+[observability]
+enabled = true
