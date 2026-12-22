@@ -50,7 +50,9 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-21: 548.2 KB with the right-click menu's VOR course from here (#3337: its EN/HE strings,
 // the arrow and spot dot drawn with the map, What's here course row and the spot drag) -- all
 // at boot with the map and the panel. 549 leaves ~0.15% of room.
-const CRITICAL_PATH_BUDGET_KB = 549;   // +VOR course from here (+1.2 KB); before: +traffic registration row (+0.1 KB)
+// 2026-12-22: 550.5 KB with Connect spots (#3354: the connector-line tool, its drag and tap
+// drawing, inspector and EN/HE strings) -- at boot with the map tools. 551 leaves ~0.1% of room.
+const CRITICAL_PATH_BUDGET_KB = 551;   // +Connect spots (+2.3 KB); before: +VOR course from here (+1.2 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.
