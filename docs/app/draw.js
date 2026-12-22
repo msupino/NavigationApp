@@ -7765,28 +7765,12 @@ function drawInfo() {
 // Route totals, always on screen while a route exists. They lived only inside the
 // mobile hamburger (and nowhere at all on desktop), so the headline numbers a pilot
 // checks constantly -- distance, ETE, fuel -- meant opening a menu or the whole plan.
-// Widest summary this browser has shown, in px. The legend card is hand-placed and
-// draggable, so it must not resize under the cursor when a route appears, changes or
-// is cleared -- and the reserved width has to survive a reload, when there is no
-// route to measure. Monotone: it only ever grows.
-const LEGEND_PILL_W_KEY = 'navaid.legendPillW';
-let _legendPillW = (() => {
-  try { return Math.max(0, parseFloat(localStorage.getItem(LEGEND_PILL_W_KEY)) || 0); }
-  catch (e) { return 0; }
-})();
-function reserveSummaryWidth(pill) {
-  // Measured only when the text changed: scrollWidth right after a write forces a layout, and
-  // draw() runs on every frame of a pan -- this was the largest single cost of panning (profile).
-  if (pill._measuredText === pill.textContent && pill._measuredLang === document.documentElement.lang) return;
-  pill._measuredText = pill.textContent;
-  pill._measuredLang = document.documentElement.lang;
-  const w = Math.ceil(pill.scrollWidth);
-  if (w > _legendPillW + 0.5) {
-    _legendPillW = w;
-    try { localStorage.setItem(LEGEND_PILL_W_KEY, String(w)); } catch (e) { /* storage */ }
-  }
-  if (_legendPillW > 0) pill.style.minWidth = _legendPillW + 'px';
-}
+// The pill is as wide as its text. It used to keep the widest it had ever been (saved in
+// navaid.legendPillW) so the old draggable legend card would not resize under the cursor;
+// the card became the legend dock, and on desktop one oversized measurement then stretched
+// the pill into a band across the map for good (reported 2026-12-22). The saved width is
+// cleared so it cannot come back.
+try { localStorage.removeItem('navaid.legendPillW'); } catch (e) { /* storage */ }
 
 // The same text written again is still a DOM change, and a style recalculation, on every frame.
 function setPillText(pill, t) { if (pill.textContent !== t) pill.textContent = t; }
@@ -7794,16 +7778,13 @@ function setPillText(pill, t) { if (pill.textContent !== t) pill.textContent = t
 function drawSummaryPill(prof, totalDist, totalH, totalFuel, legIndexes) {
   const pill = document.getElementById('route-summary');
   if (!pill) return;
-  // No route: keep the row's BOX but hide its ink. Removing it from layout made the
-  // legend card resize the instant a route appeared or was cleared -- the card is
-  // draggable and hand-placed, so it must not change size under the cursor. A
-  // placeholder of the same shape as a real summary reserves a realistic width.
+  // No route: keep the row's BOX but hide its ink, the shape of a real summary, so the map
+  // clock beside the dock does not jump when a route appears or is cleared.
   if (!state.legs.length || totalDist <= 0) {
     pill.style.display = '';
     pill.style.visibility = 'hidden';
     setPillText(pill, (typeof S.fpMobileSummary === 'function')
       ? S.fpMobileSummary(0, '0.0', '0:00', '0.0') : '0 NM');
-    reserveSummaryWidth(pill);
     return;
   }
   pill.style.visibility = '';
@@ -7824,7 +7805,6 @@ function drawSummaryPill(prof, totalDist, totalH, totalFuel, legIndexes) {
     ? S.fpMobileSummary(legCount, totalDist.toFixed(1),
       totalH > 0 ? toHMS(totalH) : '--', gal.toFixed(1))
     : `${totalDist.toFixed(1)} NM`);
-  reserveSummaryWidth(pill);
 }
 
 // --- print page frame -----------------------------------------------

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo's plane alone, nose up: it circles the opening screen as on the web app's boot screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#FFCFE4FF" android:pathData="M32 8c2.2 0 3.4 2.6 3.4 6.6v9.2l21.2 12.8v5.4L35.4 33v11.8l6.6 5v4.6L32 52l-10 2.4v-4.6l6.6-5V33L7.4 42V36.6l21.2-12.8v-9.2C28.6 10.6 29.8 8 32 8z"/>
+</vector>
