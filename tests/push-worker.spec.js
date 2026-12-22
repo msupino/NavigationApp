@@ -347,3 +347,108 @@ test.describe('push worker: publish', () => {
     expect((await handle(signed('metar'), d)).status).toBe(400);
   });
 });
+
+test.describe('push worker: delivery', () => {
+  const crypto = require('crypto');
+  const loadSend = () => import(path.join(ROOT, 'relay', 'push', 'send.mjs'));
+  const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const ec = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const env = {
+    FCM_SERVICE_ACCOUNT: JSON.stringify({
+      client_email: 'push@navaid-test.iam.gserviceaccount.com', project_id: 'navaid-test',
+      private_key: rsa.privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    }),
+    APNS_KEY: ec.privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    APNS_KEY_ID: 'KEY123', APNS_TEAM_ID: 'TEAM456', APNS_TOPIC: 'org.supino.navaid', APNS_HOST: 'api.push.apple.com',
+  };
+  const b64json = (s) => JSON.parse(Buffer.from(s, 'base64url').toString());
+  // Verifies a JWT's signature with the public key; returns [header, claims].
+  function verifyJwt(jwt, key, alg) {
+    const [h, c, sig] = jwt.split('.');
+    const ok = alg === 'RS256'
+      ? crypto.verify('sha256', Buffer.from(h + '.' + c), key, Buffer.from(sig, 'base64url'))
+      : crypto.verify('sha256', Buffer.from(h + '.' + c), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url'));
+    expect(ok).toBe(true);
+    return [b64json(h), b64json(c)];
+  }
+  function services(answer = {}) {
+    const calls = [];
+    const fetch = async (url, opts = {}) => {
+      calls.push({ url, ...opts });
+      if (url.startsWith('https://oauth2.googleapis.com/token')) return new Response(JSON.stringify({ access_token: 'ya29.test', expires_in: 3599 }), { status: 200 });
+      if (url.startsWith('https://fcm.googleapis.com/')) return answer.fcm ? answer.fcm() : new Response('{}', { status: 200 });
+      return answer.apns ? answer.apns() : new Response(null, { status: 200 });
+    };
+    return { calls, ctx: { env, fetch, now: NOW } };
+  }
+  const msg = { kind: 'route', title: 'New NOTAM on your route', body: 'A1/26 LLLL' };
+
+  test('send: FCM v1 request shape, OAuth assertion signed with the service account', async () => {
+    const { send } = await loadSend();
+    const { calls, ctx } = services();
+    expect(await send({ token: TOKEN, platform: 'android' }, msg, ctx)).toBe('ok');
+    const oauth = calls[0];
+    const form = new URLSearchParams(String(oauth.body));
+    expect(form.get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:jwt-bearer');
+    const [h, c] = verifyJwt(form.get('assertion'), rsa.publicKey, 'RS256');
+    expect(h.alg).toBe('RS256');
+    expect(c).toMatchObject({ iss: 'push@navaid-test.iam.gserviceaccount.com', scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: NOW / 1000, exp: NOW / 1000 + 3600 });
+    const fcm = calls[1];
+    expect(fcm.url).toBe('https://fcm.googleapis.com/v1/projects/navaid-test/messages:send');
+    expect(fcm.headers.authorization).toBe('Bearer ya29.test');
+    const m = JSON.parse(fcm.body).message;
+    expect(m.token).toBe(TOKEN);
+    expect(m.notification).toEqual({ title: msg.title, body: msg.body });
+    expect(m.android).toMatchObject({ priority: 'HIGH', collapse_key: 'notam-route', notification: { tag: 'notam-route' } });
+    expect(m.data).toEqual({ kind: 'route' });
+  });
+
+  test('send: APNs request shape, JWT verifies with the key', async () => {
+    const { send } = await loadSend();
+    const { calls, ctx } = services();
+    expect(await send({ token: 'abc123', platform: 'ios' }, { ...msg, kind: 'sigmet' }, ctx)).toBe('ok');
+    const a = calls[0];
+    expect(a.url).toBe('https://api.push.apple.com/3/device/abc123');
+    expect(a.method).toBe('POST');
+    expect(a.headers).toMatchObject({ 'apns-topic': 'org.supino.navaid', 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-collapse-id': 'sigmet' });
+    const [h, c] = verifyJwt(a.headers.authorization.replace(/^bearer /, ''), ec.publicKey, 'ES256');
+    expect(h).toEqual({ alg: 'ES256', kid: 'KEY123' });
+    expect(c).toEqual({ iss: 'TEAM456', iat: NOW / 1000 });
+    expect(JSON.parse(a.body)).toEqual({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default' }, kind: 'sigmet' });
+  });
+
+  test('send: one OAuth exchange and one APNs JWT per publish, however many devices', async () => {
+    const { send } = await loadSend();
+    const { calls, ctx } = services();
+    for (let i = 0; i < 5; i++) {
+      await send({ token: TOKEN + i, platform: 'android' }, msg, ctx);
+      await send({ token: 'ios' + i, platform: 'ios' }, msg, ctx);
+    }
+    expect(calls.filter(c => c.url.startsWith('https://oauth2')).length).toBe(1);
+    const jwts = new Set(calls.filter(c => c.url.includes('push.apple.com')).map(c => c.headers.authorization));
+    expect(jwts.size).toBe(1);
+  });
+
+  test('send: unregistered / bad tokens map to gone, other failures to error', async () => {
+    const { send } = await loadSend();
+    const unreg = services({ fcm: () => new Response(JSON.stringify({ error: { status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } }), { status: 404 }) });
+    expect(await send({ token: TOKEN, platform: 'android' }, msg, unreg.ctx)).toBe('gone');
+    const busy = services({ fcm: () => new Response('{}', { status: 503 }) });
+    expect(await send({ token: TOKEN, platform: 'android' }, msg, busy.ctx)).toBe('error');
+    const gone = services({ apns: () => new Response(JSON.stringify({ reason: 'Unregistered' }), { status: 410 }) });
+    expect(await send({ token: 'x', platform: 'ios' }, msg, gone.ctx)).toBe('gone');
+    const bad = services({ apns: () => new Response(JSON.stringify({ reason: 'BadDeviceToken' }), { status: 400 }) });
+    expect(await send({ token: 'x', platform: 'ios' }, msg, bad.ctx)).toBe('gone');
+    const other = services({ apns: () => new Response(JSON.stringify({ reason: 'TooManyRequests' }), { status: 429 }) });
+    expect(await send({ token: 'x', platform: 'ios' }, msg, other.ctx)).toBe('error');
+  });
+
+  test('send: no credentials for a platform -> error, nothing fetched', async () => {
+    const { send } = await loadSend();
+    const calls = [];
+    const ctx = { env: {}, fetch: async (u) => { calls.push(u); return new Response('{}'); }, now: NOW };
+    expect(await send({ token: TOKEN, platform: 'android' }, msg, ctx)).toBe('error');
+    expect(await send({ token: 'x', platform: 'ios' }, msg, ctx)).toBe('error');
+    expect(calls).toEqual([]);
+  });
+});
