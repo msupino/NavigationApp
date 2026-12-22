@@ -9,6 +9,9 @@ public struct WatchQnh: Equatable {
     // Past this the watch shows nothing rather than an old pressure.
     public static let maxAgeMs: Int64 = 90 * 60_000
 
+    // Public: the watch face widget (another target) builds its preview from it.
+    public init(icao: String, inHg: String) { self.icao = icao; self.inHg = inHg }
+
     public var long: String { "QNH \(inHg) \(icao)" }
 
     private struct Snap: Decodable {
