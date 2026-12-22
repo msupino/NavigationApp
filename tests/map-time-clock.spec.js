@@ -80,7 +80,7 @@ test('with nothing time-dependent on, the clock goes quiet instead of vanishing'
   expect(await page.evaluate(() => document.getElementById('map-time').classList.contains('idle'))).toBe(true);
   expect(await page.evaluate(() => document.getElementById('map-time').hidden)).toBe(false);
   // ...but the slider stays usable even while dim: the look-ahead also drives the route's leg
-  // status (a corridor a NOTAM closes, last light), so it is never truly inert (asked).
+  // status (a corridor a NOTAM closes, the last landing), so it is never truly inert (asked).
   expect(await page.evaluate(() => document.getElementById('map-time-slider').disabled)).toBe(false);
   // The wind-effect toggle, because it does not fetch on enable: NOTAM and the wind grids
   // switch themselves back off when their feed cannot be reached, which in a test looks
