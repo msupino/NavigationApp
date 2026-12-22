@@ -26,7 +26,8 @@ class HomeGlanceTest {
 
     @Test fun englishLines() {
         val h = HomeGlance.parse(json())!!
-        assertEquals(listOf("LLHZ · Herzliya", "Open until 17:30", "Wind 290° 12G22 kt · Ceiling 1800 ft", "2 new NOTAMs", "Updated 08:00"),
+        // Wind and ceiling on lines of their own: one line does not fit a round face.
+        assertEquals(listOf("LLHZ · Herzliya", "Open until 17:30", "Wind 290° 12G22 kt", "Ceiling 1800 ft", "2 new NOTAMs", "Updated 08:00"),
             HomeGlance.lines(h, utc).map { it.text })
         assertEquals(HomeGlance.Tone.OPEN, HomeGlance.lines(h, utc)[1].tone)
         assertEquals("OPEN", HomeGlance.short(h))
@@ -47,8 +48,9 @@ class HomeGlanceTest {
         val l = HomeGlance.lines(h, utc).map { it.text }
         assertEquals("\u200F\u2066LLHZ\u2069 · הרצליה", l[0])
         assertEquals("\u200Fפתוח עד \u206617:30\u2069", l[1])
-        assertEquals("\u200Fרוח \u2066290° 12G22 kt\u2069 · תקרה \u20661800 ft\u2069", l[2])
-        assertEquals("\u200F2 הודעות \u2066NOTAM\u2069 חדשות", l[3])
+        assertEquals("\u200Fרוח \u2066290° 12G22 kt\u2069", l[2])
+        assertEquals("\u200Fתקרה \u20661800 ft\u2069", l[3])
+        assertEquals("\u200F2 הודעות \u2066NOTAM\u2069 חדשות", l[4])
         assertEquals("פתוח", HomeGlance.short(h))
     }
 }

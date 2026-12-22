@@ -64,14 +64,16 @@ object HomeGlance {
         }
     }
 
-    private fun weather(h: Home): String? {
+    // Wind and ceiling on lines of their own: the phone widget's one line does not fit a round face.
+    private fun wind(h: Home): String? {
         val kt = h.windKt ?: return null
-        val x = he(h)
         val dir = if (h.windDir == null) "VRB" else String.format(Locale.ROOT, "%03d°", h.windDir)
         val spd = "$kt" + (if (h.gustKt != null) "G${h.gustKt}" else "") + " kt"
-        var s = (if (x) "רוח " else "Wind ") + iso(h, "$dir $spd")
-        if (h.ceilFt != null) s += (if (x) " · תקרה " else " · Ceiling ") + iso(h, "${h.ceilFt} ft")
-        return rtl(h, s)
+        return rtl(h, (if (he(h)) "רוח " else "Wind ") + iso(h, "$dir $spd"))
+    }
+    private fun ceiling(h: Home): String? {
+        val c = h.ceilFt ?: return null
+        return rtl(h, (if (he(h)) "תקרה " else "Ceiling ") + iso(h, "$c ft"))
     }
 
     private fun notams(h: Home): String? {
@@ -88,13 +90,14 @@ object HomeGlance {
         return rtl(h, (if (he(h)) "עודכן " else "Updated ") + iso(h, t))
     }
 
-    // The tile: title, open or closed, wind and ceiling, below minima (else new NOTAMs), and when
+    // The tile: title, open or closed, wind, ceiling, below minima (else new NOTAMs), and when
     // the phone made it.
     fun lines(h: Home, tz: TimeZone = TimeZone.getDefault()): List<Line> {
         val out = mutableListOf(Line(title(h), Tone.TITLE))
         val (st, tone) = status(h)
         out += Line(st, tone)
-        weather(h)?.let { out += Line(it, Tone.TEXT) }
+        wind(h)?.let { out += Line(it, Tone.TEXT) }
+        ceiling(h)?.let { out += Line(it, Tone.TEXT) }
         if (h.below) out += Line(rtl(h, if (he(h)) "מתחת למינימום" else "Below minima"), Tone.WARN)
         else notams(h)?.let { out += Line(it, Tone.WARN) }
         updated(h, tz)?.let { out += Line(it, Tone.DIM) }
