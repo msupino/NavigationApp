@@ -1,4 +1,4 @@
-From 5a019e89c33e6d4d9bf38e6d28d59020b91bc9e4 Mon Sep 17 00:00:00 2001
+From d3b95f60cdac5ec2e4233a068a79b70e6e94e20c Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Tue, 22 Dec 2026 06:40:18 +0000
 Subject: [PATCH] Toolbar: Instant alerts (via NavAid server) switch, EN and HE
