@@ -225,6 +225,16 @@ test('the watch halves are wired: Wear OS path and tile/complication, Apple Watc
   expect(ext).toContain('entry.flight');
   expect(ext).toContain('Text(eta, style: .timer)');
   expect(r('mobile/ios/NavAidWatchKit/Tests/NavAidWatchKitTests/WatchFlightTests.swift')).toContain('testReloadsOnlyWhenWhatItShowsChanges');
+  // The two watches show the same: the Apple Watch's large complication has the Pixel tile's home
+  // lines (HomeGlance.lines: wind and ceiling apart, Updated last), its one-line complication the
+  // Pixel long one (ICAO · status), and both are empty when there is nothing to show.
+  const model = r('mobile/ios/App/Shared/HomeWidgetModel.swift');
+  expect(model).toMatch(/var watchLines: \[WatchLine\]/);
+  expect(model).toMatch(/watchLines[\s\S]{0,900}wind[\s\S]{0,200}ceiling[\s\S]{0,400}updated/);
+  expect(model).toMatch(/var inline: String \{[\s\S]{0,200}iso\(h\.icao\) \+ " · "/);
+  expect(ext).toContain('t.watchLines');
+  expect(ext).toMatch(/entry\.snap\.home == nil[\s\S]{0,80}Color\.clear/);
+  expect(r('mobile/android/wear/src/main/java/org/supino/navaid/wear/NavComplicationService.kt')).toContain('complicationLong(g,');
   // Balanced braces: a hand-edited project that Xcode cannot open fails here, not on CI.
   expect((pbx.match(/\{/g) || []).length).toBe((pbx.match(/\}/g) || []).length);
 });

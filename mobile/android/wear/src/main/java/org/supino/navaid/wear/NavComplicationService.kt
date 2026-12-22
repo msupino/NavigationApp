@@ -11,8 +11,8 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
-// For any watch face. Short: the ETE, titled with the waypoint. Long: waypoint, distance, ETE and
-// ETA. With no flight, the home base (HomeGlance): short "OPEN"/"CLSD" titled with its ICAO, long
+// For any watch face, the same as the Apple Watch complication (NavAidWatchWidgets). Short: the
+// ETE, titled with the waypoint. Long: waypoint · ETE · ETA. With no flight, the home base (HomeGlance): short "OPEN"/"CLSD" titled with its ICAO, long
 // the ICAO and open-until / opens-at. Empty when nothing is known. Tap: the app.
 class NavComplicationService : SuspendingComplicationDataSourceService() {
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
@@ -58,9 +58,7 @@ class NavComplicationService : SuspendingComplicationDataSourceService() {
                 .setTapAction(tap)
                 .build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
-                text(if (g.offRoute) name else
-                    "${Fmt.name(name)}  ${Fmt.distNm(g.distNm ?: 0.0)} ${getString(R.string.unit_nm)}  $ete  ${Fmt.zulu(g.etaUtc)}"),
-                desc)
+                text(complicationLong(g, getString(R.string.off_route))), desc)
                 .setTapAction(tap)
                 .build()
             else -> null

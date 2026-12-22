@@ -76,31 +76,51 @@ struct WatchHomeView: View {
         .containerBackground(for: .widget) { Color.clear }
     }
 
+    // The home base, as the Pixel watch tile and complication (HomeGlance); nothing at all when
+    // there is no home base (the Pixel complication's NoData).
     @ViewBuilder private var home: some View {
         let t = HomeWidgetText(s: entry.snap)
         let col: Color = t.isOpen == true ? .green : t.isOpen == false ? Color(red: 1, green: 0.54, blue: 0.5) : .gray
         Group {
-            switch family {
-            case .accessoryInline:
-                Text(t.inline)
-            case .accessoryCircular:
-                VStack(spacing: 0) {
-                    Text(entry.snap.home?.icao ?? "--").font(.system(size: 12, weight: .bold)).minimumScaleFactor(0.6)
-                    Text(t.short).font(.system(size: 10, weight: .semibold)).foregroundStyle(col).minimumScaleFactor(0.6)
+            if entry.snap.home == nil {
+                Color.clear
+            } else {
+                switch family {
+                case .accessoryInline:
+                    Text(t.inline)
+                case .accessoryCircular:
+                    VStack(spacing: 0) {
+                        Text(entry.snap.home?.icao ?? "--").font(.system(size: 12, weight: .bold)).minimumScaleFactor(0.6)
+                        Text(t.short).font(.system(size: 10, weight: .semibold)).foregroundStyle(col).minimumScaleFactor(0.6)
+                    }
+                default:
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(t.watchLines, id: \.self) { l in
+                            Text(l.text)
+                                .font(l.tone == .title ? .system(size: 14, weight: .semibold) : .system(size: 12))
+                                .foregroundStyle(color(l.tone))
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            default:
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(t.title).font(.headline).lineLimit(1)
-                    if let s = t.status { Text(s).font(.caption.bold()).foregroundStyle(col).lineLimit(1) }
-                    if let w = t.weather { Text(w).font(.caption2).lineLimit(1) }
-                    if let w = t.warning { Text(w).font(.caption2.bold()).foregroundStyle(amber).lineLimit(1) }
-                    else if let n = t.homeNotams { Text(n).font(.caption2).foregroundStyle(amber).lineLimit(1) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .environment(\.layoutDirection, entry.snap.lang == "he" ? .rightToLeft : .leftToRight)
         .containerBackground(for: .widget) { Color.clear }
+    }
+
+    // The Pixel tile's colours (NavTileService.homeLines).
+    private func color(_ t: HomeWidgetText.Tone) -> Color {
+        switch t {
+        case .title: return .white
+        case .open: return Color(red: 0.545, green: 0.847, blue: 0.561)
+        case .closed: return Color(red: 1, green: 0.541, blue: 0.502)
+        case .unknown: return Color(red: 0.69, green: 0.722, blue: 0.769)
+        case .text: return Color(red: 0.89, green: 0.906, blue: 0.925)
+        case .warn: return amber
+        case .dim: return Color(white: 0.54)
+        }
     }
 }
 

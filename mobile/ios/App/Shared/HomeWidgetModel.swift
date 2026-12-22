@@ -70,9 +70,35 @@ struct HomeWidgetText {
         default: return "--"
         }
     }
+    // One line, as the Pixel watch's long complication (HomeGlance.long): ICAO · status.
     var inline: String {
-        guard s.home != nil else { return title }
-        return [title, status].compactMap { $0 }.joined(separator: " · ")
+        guard let h = s.home else { return "" }
+        let st = (status ?? "").replacingOccurrences(of: "\u{200F}", with: "")
+        return rtl(iso(h.icao) + " · " + st) ?? ""
+    }
+
+    // The large complication: the Pixel watch tile's lines (HomeGlance.lines) -- title, open or
+    // closed, wind, ceiling (apart: one line does not fit a watch), below minima else new NOTAMs,
+    // and when the phone made it.
+    enum Tone { case title, open, closed, unknown, text, warn, dim }
+    struct WatchLine: Hashable { let text: String; let tone: Tone }
+    var watchLines: [WatchLine] {
+        guard let h = s.home else { return [] }
+        var out = [WatchLine(text: title, tone: .title)]
+        if let st = status { out.append(WatchLine(text: st, tone: isOpen == true ? .open : isOpen == false ? .closed : .unknown)) }
+        if let kt = h.wind?.kt {
+            let dir = h.wind?.dir.map { String(format: "%03d°", Int($0.rounded())) } ?? "VRB"
+            var spd = String(Int(kt.rounded()))
+            if let g = h.wind?.gust { spd += "G" + String(Int(g.rounded())) }
+            out.append(WatchLine(text: rtl((he ? "רוח " : "Wind ") + iso(dir + " " + spd + " kt"))!, tone: .text))
+        }
+        if let c = h.ceilFt {
+            out.append(WatchLine(text: rtl((he ? "תקרה " : "Ceiling ") + iso(String(Int(c.rounded())) + " ft"))!, tone: .text))
+        }
+        if let w = warning { out.append(WatchLine(text: w, tone: .warn)) }
+        else if let n = homeNotams { out.append(WatchLine(text: n, tone: .warn)) }
+        if let at = s.at, at > 0 { out.append(WatchLine(text: updated, tone: .dim)) }
+        return out
     }
     var isOpen: Bool? { s.home?.state == "open" ? true : s.home?.state == "closed" ? false : nil }
     var weather: String? {
