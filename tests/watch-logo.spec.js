@@ -73,8 +73,15 @@ test('the watch face: layout as proposed, NavAid complications by default, every
   expect(xml).toMatch(/<WatchFace width="450" height="450">/);
   // Local time, and Zulu: the same clock in UTC.
   expect(xml).toMatch(/<DigitalClock[\s\S]*?format="hh:mm" hourFormat="SYNC_TO_DEVICE"/);
-  expect(xml).toMatch(/<Localization timeZone="UTC"\/>[\s\S]{0,400}\[HOUR_0_23_Z\][\s\S]{0,80}\[MINUTE_Z\]/);
-  expect(xml).toMatch(/%s:%sZ/);
+  // Zulu: a second DigitalClock localized to UTC (the documented way: Localization is a child of
+  // DigitalClock). On a Group it was ignored and [HOUR_0_23_Z] read the watch's own zone, so the
+  // "Z" time matched local time in Israel (reported Dec 22).
+  const zulu = xml.match(/<DigitalClock[^>]*>\s*<Localization timeZone="UTC"\/>[\s\S]*?<\/DigitalClock>/);
+  expect(zulu, 'Zulu DigitalClock').toBeTruthy();
+  expect(zulu[0]).toMatch(/<TimeText[^>]*format="hh:mm" hourFormat="24"/);
+  expect(xml).not.toMatch(/\[HOUR_0_23_Z\]|\[MINUTE_Z\]/);
+  expect(xml).not.toMatch(/<Group[^>]*>\s*<Localization/);
+  expect(xml).toMatch(/<PartText[^>]*name="zulu-z"[\s\S]{0,300}<Template>Z<\/Template>/);
   // The plane is the seconds hand, flying the dashed route; gone in always-on.
   expect(xml).toMatch(/<Group name="plane"[\s\S]{0,200}<Transform target="angle" value="\[SECOND_MILLISECOND\] \* 6"\/>\s*<Variant mode="AMBIENT" target="alpha" value="0"\/>/);
   expect(xml).toMatch(/dashIntervals="8 8"/);
