@@ -71,6 +71,9 @@ class ScreenshotTest {
     @Test fun opening() = shoot(false) { Opening(500) }
     @Test fun openingLater() = shoot(false) { Opening(1_000) }
     @Test fun cardLive() = shoot(false) { NavCard(liveView()) }
+    // The watch dimmed during a flight: the app stays on screen with this (MainActivity, ambient).
+    @Test fun cardAmbient() = shoot(false) { AmbientCard(liveView()) }
+    @Test fun cardAmbientHe() = shoot(true) { AmbientCard(liveView()) }
     @Test fun cardLiveHe() = shoot(true) { NavCard(liveView()) }
     @Test fun cardNoRoute() = shoot(false) { NavCard(liveView(live.copy(next = null, dest = null))) }
     @Test fun cardWaiting() = shoot(false) { NavCard(View.Waiting) }

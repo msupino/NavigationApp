@@ -68,6 +68,11 @@ public struct L10n {
     public func divertTo(_ f: String) -> String { he ? "הסטה ל-\(f)?" : "Divert to \(f)?" }
     public var cancel: String { he ? "ביטול" : "Cancel" }
     public var sentToPhone: String { he ? "נשלח לטלפון" : "Sent to phone" }
+    // watchOS returns to the clock after 2 minutes; an app cannot change that, the pilot can,
+    // per app (Settings > General > Return to Clock). Apple's own Hebrew labels.
+    public var keepOnHint: String { he
+        ? "להשאיר את NavAid על המסך: הגדרות › כללי › חזרה לשעון › NavAid › אחרי שעה"
+        : "Keep NavAid on screen: Settings › General › Return to Clock › NavAid › After 1 hour" }
     public var phoneUnreachable: String { he ? "הטלפון לא זמין" : "Phone not reachable" }
     public var noFields: String { he ? "אין שדות תעופה" : "No airfields" }
     public func alertWpSoon(_ n: String, _ t: String) -> String { he ? "\(n) בעוד \(t)" : "\(n) in \(t)" }

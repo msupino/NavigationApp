@@ -350,8 +350,13 @@ function addCommChangeNoteForWaypoint(wp, ccKey) {
 }
 function waypointFreqChangeKey(wp) {
   if (!wp) return '';
+  // A change already linked to the point's own id stays with it, whatever the point is called now.
+  if (typeof isOwnCcKey === 'function' && isOwnCcKey(wp.ccId) &&
+      Array.isArray(state.notes) && state.notes.some(n => n && n.cc === wp.ccId)) return wp.ccId;
   const raw = String(wp.name || '').trim();
-  if (!raw || (typeof isSequenceWaypointName === 'function' && isSequenceWaypointName(raw))) return '';
+  if (!raw || (typeof isSequenceWaypointName === 'function' && isSequenceWaypointName(raw))) {
+    return typeof isOwnCcKey === 'function' && isOwnCcKey(wp.ccId) ? wp.ccId : '';
+  }
   return typeof canonicalNavWaypointName === 'function' ? canonicalNavWaypointName(raw) : raw;
 }
 function linkedCommChangeNoteForKey(note, ccKey) {
@@ -368,8 +373,10 @@ function isKnownCommChangeKey(ccKey) {
   const cc = commChangeMap && ccKey ? commChangeMap[ccKey] : null;
   return !!(cc && cc.commChange);
 }
+// ccKey '' -- a point with no chart name: the button still shows, and the point gets its own
+// id (ensureWaypointCcId) when the change is added.
 function appendAddFreqChangeButton(body, wp, ccKey) {
-  if (!body || !wp || !ccKey || !showCommChange) return;
+  if (!body || !wp || !showCommChange) return;
   const wpIdx = Array.isArray(state.waypoints) ? state.waypoints.indexOf(wp) : -1;
   // At the turning point you leave on the frequency you arrived on, so there is no change to
   // call. Dimmed with the reason rather than taken away: a control that vanishes when a
@@ -386,7 +393,9 @@ function appendAddFreqChangeButton(body, wp, ccKey) {
     'You leave the turning point on the frequency you arrived on, so there is no change to call here.';
   add.onclick = () => {
     if (atTurn) return;
-    const idx = addCommChangeNoteForWaypoint(wp, ccKey);
+    const key = ccKey || (typeof ensureWaypointCcId === 'function' ? ensureWaypointCcId(wp) : '');
+    if (!key) return;
+    const idx = addCommChangeNoteForWaypoint(wp, key);
     if (idx >= 0 && state.selected && state.selected.type === 'wp') {
       state.selected.freqNoteIndex = idx;
     }
@@ -5441,7 +5450,8 @@ function showInspector() {
         // the call signs with their frequencies and live play buttons, or from -> to, and the note.
         appendNavWaypointCommChangeInfo(body, ccKey);
         appendAddFreqChangeButton(body, wp, ccKey);
-      } else if (ccKey) {
+      } else {
+        // Any route point: a chart point by its name, any other by an id of its own.
         appendAddFreqChangeButton(body, wp, ccKey);
       }
     }
@@ -7368,14 +7378,18 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
-  // Z (no modifier): add a freq-change callout to a selected named waypoint.
+  // Z (no modifier): add a freq-change callout to the selected route point -- a chart point by
+  // its name, any other by an id of its own (draw.js ensureWaypointCcId).
   if (shortcutPlain(e, 'KeyZ', 'z')) {
     if (modalOpen || !state.selected || state.selected.type !== 'wp') return;
     const wp = state.waypoints[state.selected.index];
-    if (!wp || !wp.name || !showCommChange) return;
-    const ccKey = waypointFreqChangeKey(wp);
-    if (!ccKey || freqChangeNoteForKey(ccKey)) return;
+    if (!wp || !showCommChange) return;
+    let ccKey = waypointFreqChangeKey(wp);
+    if (ccKey && freqChangeNoteForKey(ccKey)) return;
+    if (typeof legRetraceTurnIndex === 'function' && legRetraceTurnIndex() === state.selected.index) return;
     if (refusedByLock()) return;
+    if (!ccKey) ccKey = typeof ensureWaypointCcId === 'function' ? ensureWaypointCcId(wp) : '';
+    if (!ccKey) return;
     const idx = addCommChangeNoteForWaypoint(wp, ccKey);
     if (idx >= 0) state.selected.freqNoteIndex = idx;
     draw(); showInspector();

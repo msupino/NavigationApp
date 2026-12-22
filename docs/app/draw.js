@@ -5088,6 +5088,9 @@ function commStaticCalloutDefaults(name) {
   const key = canonicalNavWaypointName(name);
   const cc = commChangeMap && key ? commChangeMap[key] : null;
   const fallback = (typeof S !== 'undefined' && S.commChangeNoteText) || 'Freq change';
+  // A point the pilot placed has no station of its own: the callout says Freq change until
+  // the pilot names one (never the internal id).
+  if (isOwnCcKey(key)) return { freqName: fallback, freq: '' };
   const opt = commCallSignOptions(key)[0];
   // In Hebrew, the station's Hebrew name (commCallSignLabel already resolves it): the catalog
   // carries one for every call sign, and the callout was showing the English catalog id in a
@@ -5530,6 +5533,7 @@ function commCalloutTarget(n) {
   if (!n || !n.cc) return null;
   const key = canonicalNavWaypointName(n.cc);
   if (!key) return null;
+  if (isOwnCcKey(key)) return ownCcWaypoint(key);
   const routeWp = state.waypoints.find(w => w &&
     canonicalNavWaypointName(w.name) === key);
   if (routeWp) return routeWp;
@@ -5590,9 +5594,33 @@ function commCalloutDefaultTail(wp, idx, wpsOverride) {
     lng: r5(wp.lng + D * Math.sin(th) / cosLat),
   };
 }
+// A frequency change at a point with no chart name (a point the pilot placed: WP 2 / נק׳ 2, which
+// renumbers as the route changes) links to an id saved on the point, `ccId` ('@' + up to 12
+// lowercase letters and digits), instead of to its name. Made when the pilot adds the change.
+const OWN_CC_ID_RE = /^@[a-z0-9]{1,12}$/;
+function isOwnCcKey(key) { return typeof key === 'string' && OWN_CC_ID_RE.test(key); }
+function ownCcWaypoint(key) {
+  return isOwnCcKey(key) && Array.isArray(state.waypoints)
+    ? state.waypoints.find(w => w && w.ccId === key) || null : null;
+}
+function ensureWaypointCcId(wp) {
+  if (!wp) return '';
+  if (isOwnCcKey(wp.ccId)) return wp.ccId;
+  const taken = new Set((state.waypoints || []).map(w => w && w.ccId));
+  let id;
+  do { id = '@' + Math.random().toString(36).slice(2, 9); } while (taken.has(id) || !isOwnCcKey(id));
+  wp.ccId = id;
+  return id;
+}
+window.isOwnCcKey = isOwnCcKey;
+window.ensureWaypointCcId = ensureWaypointCcId;
 function commChangeReferencePoint(name) {
   const key = canonicalNavWaypointName(name);
   if (!key) return null;
+  if (isOwnCcKey(key)) {
+    const own = ownCcWaypoint(key);
+    return own ? { name: key, lat: own.lat, lng: own.lng } : null;
+  }
   const row = commChangeMap && commChangeMap[key];
   if (row && Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
     return { name: key, lat: row.lat, lng: row.lng };
@@ -5621,6 +5649,8 @@ function commChangeWaypointInRange(wp, name) {
   if (!wp || typeof map === 'undefined' || !map) return false;
   const key = canonicalNavWaypointName(name);
   if (!key) return false;
+  // A point's own id is the point itself, wherever it has moved.
+  if (isOwnCcKey(key)) return wp.ccId === key;
   const wpKey = canonicalNavWaypointName(wp.name);
   if (wpKey && wpKey !== key && knownRoutePointKey(wpKey)) return false;
   const ref = commChangeReferencePoint(key);
@@ -7216,7 +7246,7 @@ function commCalloutGeom(n) {
   const ny = ux;
   const key = canonicalNavWaypointName(n.cc);
   const routeIdx = state.waypoints.findIndex(w => w &&
-    canonicalNavWaypointName(w.name) === key);
+    (canonicalNavWaypointName(w.name) === key || (isOwnCcKey(key) && w.ccId === key)));
   const targetRadius = routeIdx >= 0
     ? waypointGeom(routeIdx).r + tune('waypointStrokeWidthPx') / 2
     : tune('commChangeRingRadiusPx') * symbolZoomScale() + tune('commChangeRingWidthPx') / 2;
@@ -7476,7 +7506,7 @@ function commCalloutDragging(noteIndex) {
   const startName = typeof active.origName === 'string' ? active.origName : wp.name;
   const owner = typeof canonicalNavWaypointName === 'function'
     ? canonicalNavWaypointName(startName) : (startName || '');
-  return !!owner && owner === note.cc;
+  return (!!owner && owner === note.cc) || (isOwnCcKey(note.cc) && wp.ccId === note.cc);
 }
 
 // The underlined time beside an identification point's oval: its start x and size in the oval's

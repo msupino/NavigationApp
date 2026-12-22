@@ -29,6 +29,9 @@ struct WatchRoot: View {
     @ObservedObject var tiles: TileStore
     @ObservedObject var ownLocation: OwnLocation
     @Environment(\.scenePhase) private var scenePhase
+    // The watch dimmed (Always On). During a flight the card shows, dimmed, over the pages.
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @AppStorage("keepOnHintShown") private var keepOnHintShown = false
     @State private var page = Pages.start
     @State private var rangeNm: Double?
     @State private var pan: LatLng?
@@ -71,9 +74,16 @@ struct WatchRoot: View {
                     AlertBanner(alert: a).padding(.top, inset.top + 2).padding(.horizontal, 10)
                 }
             }
+            .overlay {
+                // Always On during a flight: the next-waypoint card, dimmed, no chart imagery.
+                if dimmed && stayOn(view) {
+                    Color.black.ignoresSafeArea().overlay(
+                        CardView(view: view, magnetic: trackMagnetic).padding(inset).opacity(0.7))
+                }
+            }
             .overlay(alignment: .bottom) {
-                if let n = note, ctx.date.timeIntervalSince(n.at) < 4 {
-                    Text(n.text).font(.system(size: 13)).foregroundColor(.white).padding(.horizontal, 10).padding(.vertical, 6)
+                if let n = note, ctx.date.timeIntervalSince(n.at) < (n.text == L10n.device.keepOnHint ? 10 : 4) {
+                    Text(n.text).font(.system(size: 13)).foregroundColor(.white).multilineTextAlignment(.center).padding(.horizontal, 10).padding(.vertical, 6)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(white: 0.18)))
                         .padding(.bottom, inset.bottom + 4)
                 }
@@ -91,6 +101,10 @@ struct WatchRoot: View {
             // The watch's own GPS only while the app is on screen and the phone sends no live
             // position: it costs the watch's battery.
             .onChange(of: gpsWanted(phoneView), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
+            // The first flight: how to keep NavAid on screen past watchOS's 2 minutes.
+            .onChange(of: stayOn(view), initial: true) { _, flying in
+                if flying && !keepOnHintShown { keepOnHintShown = true; note = (L10n.device.keepOnHint, Date()) }
+            }
         }
         }
         // NavAid's logo with the plane circling it as the app opens (NavAidWatchKit OpeningOverlay),
