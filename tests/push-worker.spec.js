@@ -452,3 +452,85 @@ test.describe('push worker: delivery', () => {
     expect(calls).toEqual([]);
   });
 });
+
+test.describe('push worker: publish reads the exact commit', () => {
+  const crypto = require('crypto');
+  const SHA = 'a'.repeat(40);
+  const signedBody = (obj) => {
+    const body = JSON.stringify(obj);
+    return req('POST', '/v1/publish', body, { 'X-NavAid-Signature': 'sha256=' + crypto.createHmac('sha256', 'hook-secret').update(body).digest('hex') });
+  };
+  test('publish: with sha, the feed is read at that commit; a bad sha is refused', async () => {
+    const { handle } = await loadWorker();
+    const urls = [];
+    const d = deps();
+    const f = d.fetch;
+    d.fetch = async (u, o) => { urls.push(String(u)); return f(u, o); };
+    expect((await handle(signedBody({ kind: 'notam', sha: SHA }), d)).status).toBe(200);
+    expect(urls).toEqual(['https://raw.githubusercontent.com/msupino/NavigationApp/' + SHA + '/notam.json']);
+    expect((await handle(signedBody({ kind: 'sigmet', sha: 'main/../x' }), d)).status).toBe(400);
+  });
+});
+
+test.describe('push worker: workflows', () => {
+  const { execFileSync } = require('child_process');
+  const os = require('os');
+  const crypto = require('crypto');
+  const SCRIPT = path.join(ROOT, 'scripts', 'push-publish.sh');
+
+  // Runs the script with a fake curl on PATH; returns the POSTs it made.
+  function run(kind, now, prev, { url = 'https://push.example', secret = 'hook-secret' } = {}) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'push-pub-'));
+    const log = path.join(dir, 'curl.log');
+    fs.writeFileSync(path.join(dir, 'curl'), `#!/usr/bin/env bash
+for a in "$@"; do printf '%s\\n' "$a"; done >> "${log}"; echo '---' >> "${log}"
+case "$*" in *gist*) printf '%s' '${JSON.stringify({ pushWorkerUrl: url })}';; esac
+exit 0
+`, { mode: 0o755 });
+    const cur = path.join(dir, 'now.json'), old = path.join(dir, 'prev.json');
+    fs.writeFileSync(cur, JSON.stringify(now));
+    if (prev) fs.writeFileSync(old, JSON.stringify(prev));
+    const out = execFileSync('bash', [SCRIPT, kind, cur, prev ? old : path.join(dir, 'missing.json'), 'b'.repeat(40)], {
+      env: { ...process.env, PATH: dir + ':' + process.env.PATH, PUSH_HOOK_SECRET: secret }, encoding: 'utf8',
+    });
+    const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('---\n').filter(Boolean).map(c => c.trim().split('\n')) : [];
+    return { out, posts: calls.filter(c => c.includes('POST')) };
+  }
+  const feed = (ids) => ({ generatedAt: String(Math.random()), notams: ids.map(id => ({ id })) });
+
+  test('workflow script: a changed NOTAM list posts a signed publish with the commit', async () => {
+    const { posts } = run('notam', feed(['A1', 'A2']), feed(['A1']));
+    expect(posts.length).toBe(1);
+    const p = posts[0];
+    const body = p[p.indexOf('--data') + 1];
+    expect(JSON.parse(body)).toEqual({ kind: 'notam', sha: 'b'.repeat(40) });
+    const sig = p.find(a => a.startsWith('X-NavAid-Signature: '));
+    expect(sig).toBe('X-NavAid-Signature: sha256=' + crypto.createHmac('sha256', 'hook-secret').update(body).digest('hex'));
+    expect(p).toContain('https://push.example/v1/publish');
+  });
+
+  test('workflow script: same ids (only the timestamp moved) -> no call; no previous file -> call', async () => {
+    expect(run('notam', feed(['A2', 'A1']), feed(['A1', 'A2'])).posts.length).toBe(0);
+    expect(run('notam', feed(['A1']), null).posts.length).toBe(1);
+    const sig = (raws) => ({ sigmets: raws.map(raw => ({ raw })) });
+    expect(run('sigmet', sig(['X', 'Y']), sig(['X'])).posts.length).toBe(1);
+    expect(run('sigmet', sig(['X']), sig(['X'])).posts.length).toBe(0);
+  });
+
+  test('workflow script: no worker URL or no secret -> skips quietly', async () => {
+    expect(run('notam', feed(['A1']), null, { url: '' }).posts.length).toBe(0);
+    expect(run('notam', feed(['A1']), null, { secret: '' }).posts.length).toBe(0);
+  });
+
+  test('workflows: notam.yml and aviation-data.yml run the script after publishing, never failing the job', async () => {
+    for (const [file, kind] of [['notam.yml', 'notam'], ['aviation-data.yml', 'sigmet']]) {
+      const y = fs.readFileSync(path.join(ROOT, '.github', 'workflows', file), 'utf8');
+      const step = y.slice(y.indexOf('- name: Tell the push worker'));
+      expect(step.length).toBeLessThan(y.length);
+      expect(step).toMatch(/continue-on-error: true/);
+      expect(step).toMatch(/PUSH_HOOK_SECRET: \$\{\{ secrets\.PUSH_HOOK_SECRET \}\}/);
+      expect(step).toContain('scripts/push-publish.sh ' + kind);
+    }
+    expect(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'notam.yml'), 'utf8')).toMatch(/sparse-checkout: \|[\s\S]*scripts\/push-publish\.sh/);
+  });
+});

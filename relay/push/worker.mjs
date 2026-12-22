@@ -15,6 +15,7 @@ import { alerts } from './match.mjs';
 import * as store from './store.mjs';
 import { send } from './send.mjs';
 
+const RAW = 'https://raw.githubusercontent.com/msupino/NavigationApp/';
 export const NOTAM_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/notam-data/notam.json';
 export const SIGMET_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/sigmet-data/sigmet.json';
 export const MAX_BODY = 16 * 1024;
@@ -141,8 +142,13 @@ async function publish(req, deps) {
   }
   const kind = body.value && body.value.kind;
   if (!FEEDS[kind]) return json(400, { error: 'kind' });
+  // The workflow names the commit it just pushed: read the feed there, not at the branch URL,
+  // which raw.githubusercontent.com caches for minutes.
+  const sha = body.value.sha;
+  if (sha !== undefined && !/^[0-9a-f]{40}$/.test(String(sha))) return json(400, { error: 'sha' });
+  const url = sha ? RAW + sha + '/' + kind + '.json' : FEEDS[kind][0];
   let feed;
-  try { feed = await getFeed(deps, FEEDS[kind][0], FEEDS[kind][1]); } catch (e) {
+  try { feed = await getFeed(deps, url, FEEDS[kind][1]); } catch (e) {
     deps.log('[publish ' + kind + '] feed failed: ' + e.message);
     return json(502, { error: 'feed' });
   }

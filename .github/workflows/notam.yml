@@ -38,7 +38,9 @@ jobs:
       # Only the shared parser is needed from the repo.
       - uses: actions/checkout@v6
         with:
-          sparse-checkout: docs/app/notam-iaa.js
+          sparse-checkout: |
+            docs/app/notam-iaa.js
+            scripts/push-publish.sh
           sparse-checkout-cone-mode: false
       - name: Fetch + normalise NOTAMs
         run: |
@@ -127,6 +129,17 @@ jobs:
             git add .
             git -c user.email='actions@github.com' -c user.name='notam-bot' \
                 commit -q -m "notam: update $(date -u +%FT%TZ)"
-            git push -q -f \
-                "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" \
-                notam-data )
+            REMOTE="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            # The file as it was, for the push worker's change check (missing on a first run).
+            git fetch -q --depth=1 "$REMOTE" notam-data 2>/dev/null && git show FETCH_HEAD:notam.json > ../prev-notam.json || true
+            git push -q -f "$REMOTE" notam-data
+            git rev-parse HEAD > ../notam.sha )
+
+      # Instant alerts (relay/push): the worker matches the new NOTAMs to pilots' routes and
+      # pushes. Skips while the worker or its secret is not set up; never fails the job.
+      - name: Tell the push worker
+        if: hashFiles('notam.sha') != ''
+        continue-on-error: true
+        env:
+          PUSH_HOOK_SECRET: ${{ secrets.PUSH_HOOK_SECRET }}
+        run: bash scripts/push-publish.sh notam out/notam.json prev-notam.json "$(cat notam.sha)"
