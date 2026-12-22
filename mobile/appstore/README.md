@@ -35,6 +35,16 @@ platforms ("1.<code>", build "<code>.<run>"). It needs four repository secrets, 
 (an App Store Connect API key with the App Manager role, and the team ID), and the app
 record for `org.supino.navaid` created in App Store Connect first.
 
+### Submitting for review
+
+Actions -> **App Store submit** (`.github/workflows/appstore-submit.yml`), once the release's iOS
+build has finished processing. First edit `release.json` in this folder for the release: its
+`version`, What's New (`he`, `en-US`) and the review-notes paragraph. Run with the version and
+**submit** off: it creates or reuses the App Store version, sets What's New for the languages the
+version has, appends the paragraph to the notes already there (never replacing them), and
+attaches the newest processed build. Check the version in App Store Connect, then run again with
+**submit** on. Apple will not open a new version while the previous one is still in review.
+
 ## Web updates: only with a new build
 
 The iOS app has **no** over-the-air updater. App Review rejected a build that carried one

@@ -1,0 +1,8 @@
+{
+  "version": "1.50",
+  "whatsNew": {
+    "he": "שדה הבית במבט: הוסיפו את הווידג'ט של NavAid למסך הבית של האייפון, או את הסיבוך לפני השעון או ל-Smart Stack ב-Apple Watch. הוא מראה אם שדה הבית פתוח, רוח ותקרה והודעות NOTAM חדשות. בטיסה, הסיבוך בשעון מראה את נקודת הציון הבאה עם ETE ו-ETA. תיקוני תצוגה בעברית בווידג'ט.",
+    "en-US": "Home base at a glance: add the NavAid widget to your iPhone Home Screen, or the complication to an Apple Watch face or the Smart Stack. It shows whether your home field is open, wind and ceiling, and new NOTAMs. In flight, the watch complication shows the next waypoint with its ETE and ETA. Hebrew layout fixes in the widget."
+  },
+  "reviewNotes": "Version 1.50: Home Screen widget (iPhone) and watch-face complication (Apple Watch). To see them with data: open NavAid > Menu > Pilot info and set a home base (for example LLHZ), then add the \"NavAid\" widget from the Home Screen widget gallery, and the \"NavAid\" complication on the paired Apple Watch (edit a watch face, or the Smart Stack). With no home base set, the widget says so and points to Pilot info. The watch complication shows the next waypoint only while a route is being flown in the iPhone app with GPS. Data shared between the app, its widget and its watch app stays on the device (App Group); no new data is collected or sent anywhere."
+}
