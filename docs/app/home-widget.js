@@ -1,0 +1,129 @@
+'use strict';
+
+// Home-screen widgets (#3226): the installed app's iOS WidgetKit widget and Android app widget.
+// They run no app code -- this file hands them a small snapshot through the HomeWidget plugin
+// (native: an App Group / SharedPreferences entry, then a widget reload), whenever the app runs:
+//
+//   { v: 1, at, lang,
+//     home:  the pilot's home base (Pilot info), or null --
+//            { icao, name, state: 'open' | 'closed' | null, until, opens ('HH:MM' or null),
+//              wind: { dir (deg magnetic, null if variable), kt, gust } or null, ceilFt, below,
+//              notams: new NOTAMs there },
+//     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
+//
+// Opening hours are the airfield-hours rules (the panel's own); the wind, ceiling and "below
+// minima" are the watch's reading of the METAR (watch-extras.js wxOf, its minima tunables); the
+// NOTAM counts are the list's "new" (not yet read), the route's the app-icon badge's. Sent when
+// something changed, every minute while the app runs and on going to the background; `at` lets
+// the widget say how old the picture is. In a browser there is no plugin and nothing is sent.
+(function () {
+  const REFRESH_MS = 60000;
+
+  function plugin() {
+    const C = window.Capacitor;
+    return (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() &&
+      C.Plugins && C.Plugins.HomeWidget) || null;
+  }
+  // The watch (Wear OS tile and complication, Apple Watch complication) shows the same summary
+  // when there is no flight: it gets the very snapshot the widget gets.
+  function watchPlugin() {
+    const C = window.Capacitor;
+    const W = C && C.Plugins && C.Plugins.NavAidWear;
+    return W && typeof W.publishHome === 'function' ? W : null;
+  }
+  const lang = () => (document.documentElement.lang === 'he' ? 'he' : 'en');
+  const fields = () => (Array.isArray(window.airfields) ? window.airfields : []);
+  const fieldOf = (icao) => fields().find(a => a && a.name === icao) || null;
+
+  function liveNotams() {
+    if (typeof notams === 'undefined' || !Array.isArray(notams)) return [];
+    return typeof activeNotams === 'function' ? activeNotams({ allCharts: true }) : notams;
+  }
+  function newAt(icao) {
+    if (typeof notamSeenRead !== 'function' || typeof notamIsNew !== 'function') return 0;
+    const seen = notamSeenRead();
+    const firstRun = Object.keys(seen).length === 0;
+    return liveNotams().filter(n => notamIsNew(n, seen, firstRun) &&
+      String(n && n.icao || '').toUpperCase() === icao).length;
+  }
+
+  let wx = null;          // the weather file last read (loadWxFile caches it for 5 min)
+  async function refreshWx() {
+    if (typeof window.loadWxFile !== 'function') return;
+    try { wx = await window.loadWxFile(); } catch (e) { /* offline: keep the last */ }
+  }
+
+  function homePart(now) {
+    const icao = (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
+    if (!icao) return null;
+    const af = fieldOf(icao);
+    const out = { icao, name: af ? ((lang() === 'he' ? af.he : af.en) || icao) : icao,
+      state: null, until: null, opens: null, wind: null, ceilFt: null, below: false, notams: newAt(icao) };
+    const AH = window.NavAid && NavAid.airfieldHours;
+    if (AH && af) {
+      try {
+        const st = AH.status(icao, af, new Date(now), k => fieldOf(k));
+        if (st && (st.state === 'open' || st.state === 'closed')) {
+          out.state = st.state; out.until = st.until || null; out.opens = st.opens || null;
+        }
+      } catch (e) { /* rules could not decide */ }
+    }
+    const m = wx && wx.stations && wx.stations[icao] && wx.stations[icao].metar;
+    const we = window.NavAid && NavAid.watchExtras;
+    if (m && we && typeof we.wxOf === 'function') {
+      const w = we.wxOf(m, af, now);
+      if (w) {
+        if (w.kt !== null) out.wind = { dir: w.dirMag, kt: w.kt, gust: w.gust };
+        out.ceilFt = w.ceilFt;
+        out.below = !!w.below;
+      }
+    }
+    return out;
+  }
+
+  function routePart() {
+    const wps = (typeof state !== 'undefined' && Array.isArray(state.waypoints)) ? state.waypoints : [];
+    if (wps.length < 2) return null;
+    const nm = (w) => String((w && (w.name || w.code)) || '').trim();
+    const from = nm(wps[0]), to = nm(wps[wps.length - 1]);
+    const e = typeof etdRead === 'function' ? etdRead() : null;
+    const nb = window.NavAid && NavAid.notamBadge;
+    return {
+      title: from && to ? from + ' → ' + to : (from || to),
+      etd: e ? e.time : null,
+      notams: nb && typeof nb.count === 'function' ? nb.count() : 0,
+    };
+  }
+
+  function snapshot(now) {
+    const t = Number.isFinite(now) ? now : Date.now();
+    return { v: 1, at: t, lang: lang(), home: homePart(t), route: routePart() };
+  }
+
+  let lastBody = null;    // the snapshot last sent, without its time, to send only changes
+  let lastAt = 0;
+  async function sync(force) {
+    const P = plugin();
+    if (!P || typeof P.update !== 'function') return null;
+    await refreshWx();
+    const s = snapshot();
+    const body = JSON.stringify(Object.assign({}, s, { at: 0 }));
+    // A change goes at once; the same picture is refreshed (for its "updated" time) every 15 min.
+    if (!force && body === lastBody && s.at - lastAt < 15 * 60000) return s;
+    try {
+      const json = JSON.stringify(s);
+      await P.update({ json });
+      const W = watchPlugin();
+      if (W) await W.publishHome({ json }).catch(() => { /* no watch: nothing to do */ });
+      lastBody = body; lastAt = s.at;
+    } catch (e) { /* plugin gone: the next sync tries again */ }
+    return s;
+  }
+
+  setInterval(() => { sync(); }, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
+  setTimeout(() => { sync(); }, 3000);
+
+  window.NavAid = window.NavAid || {};
+  window.NavAid.homeWidget = { sync, snapshot };
+})();

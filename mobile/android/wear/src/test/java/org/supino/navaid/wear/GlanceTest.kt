@@ -38,4 +38,13 @@ class GlanceTest {
         assertTrue(g.offRoute)
         assertNull(g.name)
     }
+
+    // The long complication, the same line as the Apple Watch's inline one: waypoint · ETE · ETA
+    // (no distance: the Apple Watch cannot redraw it live, and both watches show the same).
+    @Test fun longComplicationIsWaypointEteEta() {
+        val g = Glance(false, "BAZRA", 5.1, 61, 187, 1_765_457_250_000, 98, 2480, null)
+        assertEquals("\u2068BAZRA\u2069 · 3:07 · 12:47Z", complicationLong(g, offRoute = "Off route"))
+        val off = Glance(true, null, null, null, null, null, 98, 2480, null)
+        assertEquals("Off route", complicationLong(off, offRoute = "Off route"))
+    }
 }

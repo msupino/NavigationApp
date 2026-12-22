@@ -14,7 +14,9 @@ import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 
 // One swipe from the watch face: the next waypoint, distance and bearing, ETE and ETA, GS and
-// altitude -- or "Off route", or "No data from phone". A late picture is dimmed under its age.
+// altitude -- or "Off route". With no flight, the home base at a glance (HomeGlance: open or
+// closed, wind and ceiling, new NOTAMs) -- or "No data from phone" before the phone has sent one.
+// A late picture is dimmed under its age.
 // Redrawn on every picture (NavListenerService); tap opens the app.
 class NavTileService : TileService() {
     override fun onTileRequest(request: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> =
@@ -49,8 +51,22 @@ class NavTileService : TileService() {
         return out
     }
 
+    private fun homeLines(h: HomeGlance.Home): List<Triple<String, Float, Int>> =
+        HomeGlance.lines(h).map { l ->
+            when (l.tone) {
+                HomeGlance.Tone.TITLE -> Triple(l.text, 16f, 0xFFFFFFFF.toInt())
+                HomeGlance.Tone.OPEN -> Triple(l.text, 15f, 0xFF8BD88F.toInt())
+                HomeGlance.Tone.CLOSED -> Triple(l.text, 15f, 0xFFFF8A80.toInt())
+                HomeGlance.Tone.UNKNOWN -> Triple(l.text, 14f, 0xFFB0B8C4.toInt())
+                HomeGlance.Tone.TEXT -> Triple(l.text, 13f, 0xFFE3E7EC.toInt())
+                HomeGlance.Tone.WARN -> Triple(l.text, 13f, 0xFFFFB300.toInt())
+                HomeGlance.Tone.DIM -> Triple(l.text, 12f, 0xFF8A8A8A.toInt())
+            }
+        }
+
     private fun layout(): LayoutElementBuilders.LayoutElement {
         val g = NavStore.glance(this)
+        val home = if (g == null) HomeStore.read(this) else null
         val late = g?.ageSec != null
         val col = LayoutElementBuilders.Column.Builder()
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
@@ -65,12 +81,15 @@ class NavTileService : TileService() {
                         .build())
                     .build())
                 .build())
-        lines(g).forEachIndexed { i, (text, size) ->
+        val rows = if (home != null) homeLines(home) else lines(g).mapIndexed { i, (text, size) ->
             val color = when {
                 g == null || (late && i == 0) || (g.offRoute && i == (if (late) 1 else 0)) -> 0xFFFFB300.toInt()
                 late -> 0xFF8A8A8A.toInt()
                 else -> 0xFFFFFFFF.toInt()
             }
+            Triple(text, size, color)
+        }
+        rows.forEach { (text, size, color) ->
             col.addContent(LayoutElementBuilders.Text.Builder()
                 .setText(text)
                 .setMaxLines(1)
