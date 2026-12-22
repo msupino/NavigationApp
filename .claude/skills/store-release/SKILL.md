@@ -11,8 +11,11 @@ The user, Dec 18: release iOS and Android **together**, so versions stay aligned
 `release.yml` run ("Release (Android, watch, iOS)"):
 
 ```bash
-gh workflow run release.yml --ref main -f android=internal -f wear=wear:internal -f ios=true
+gh workflow run release.yml --ref main -f android=internal -f wear=wear:internal -f face=internal -f ios=true
 ```
+
+The NavAid watch face (`org.supino.navaid.watchface`, its own Play app) goes with every release
+at the phone's version code (`face`, default internal since Dec 22).
 
 - One version name (from `mobile/android/app/build.gradle`); the Play version code is automatic
   (Play max + 1, `mobile/scripts/play-version-code.mjs`, override input `version_code`). Watch
