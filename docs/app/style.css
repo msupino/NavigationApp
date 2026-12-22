@@ -11473,9 +11473,8 @@ body.deck-on .legend-ctrl.legend-docked #route-summary {
      from routeSummaryFontPx until it fits the width here, to no less than 10 px. */
   white-space: nowrap;
   overflow: hidden;
-  /* Not the width ratchet (draw.js reserveSummaryWidth: an inline min-width of the widest the totals
-     have ever been, so the old card did not jump) -- on a phone it beat max-width and pushed the
-     pill under the zoom buttons; and a flex item's own auto minimum is the whole unwrapped line. */
+  /* A flex item's own auto minimum is the whole unwrapped line; without this the pill pushed
+     under the zoom buttons on a phone. */
   min-width: 0 !important;
 }
 /* ...and its key opens beside the edit column, not over it: on a short phone the column reaches

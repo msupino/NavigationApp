@@ -87,7 +87,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.clockPosReset$/,     'one-time reset marker for the dragged clock spot, per device'],
   [/^navaid\.sec\./,             'toolbar section expand/collapse'],
   [/Collapsed$/,                  'toolbar collapse state'],
-  [/^navaid\.legendPillW$/,       'measured pixel width, recomputed on load'],
+  [/^navaid\.legendPillW$/,       'retired pill width, only ever removed now (draw.js)'],
   [/^navaid\.bearing$/,           'map rotation, per device'],
   [/^navaid\.view$/,              'last map centre/zoom, per device'],
   [/^navaid\.flightLog$/,         'this phone\'s takeoff and landing times for the watch (watch-extras.js); not a logbook yet'],
