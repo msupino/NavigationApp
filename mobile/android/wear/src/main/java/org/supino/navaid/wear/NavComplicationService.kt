@@ -11,16 +11,37 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
-// For any watch face. Short: the ETE, titled with the waypoint. Long: waypoint, distance, ETE and
-// ETA. Empty when nothing current is known. Tap: the app.
+// For any watch face, the same as the Apple Watch complication (NavAidWatchWidgets). Short: the
+// ETE, titled with the waypoint. Long: waypoint · ETE · ETA. With no flight, the home base (HomeGlance): short "OPEN"/"CLSD" titled with its ICAO, long
+// the ICAO and open-until / opens-at. Empty when nothing is known. Tap: the app.
 class NavComplicationService : SuspendingComplicationDataSourceService() {
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         val now = System.currentTimeMillis()
         return build(type, Glance(false, "BAZRA", 5.1, 61, 187, now + 187_000, 98, 2480, null))
     }
 
-    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? =
-        build(request.complicationType, NavStore.glance(this))
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val g = NavStore.glance(this)
+        if (g == null) HomeStore.read(this)?.let { return home(request.complicationType, it) }
+        return build(request.complicationType, g)
+    }
+
+    private fun tap() = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun home(type: ComplicationType, h: HomeGlance.Home): ComplicationData? {
+        val desc = text(HomeGlance.long(h))
+        return when (type) {
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text(HomeGlance.short(h)), desc)
+                .setTitle(text(h.icao))
+                .setTapAction(tap())
+                .build()
+            ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(desc, desc)
+                .setTapAction(tap())
+                .build()
+            else -> null
+        }
+    }
 
     private fun text(s: String) = PlainComplicationText.Builder(s).build()
 
@@ -37,9 +58,7 @@ class NavComplicationService : SuspendingComplicationDataSourceService() {
                 .setTapAction(tap)
                 .build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
-                text(if (g.offRoute) name else
-                    "${Fmt.name(name)}  ${Fmt.distNm(g.distNm ?: 0.0)} ${getString(R.string.unit_nm)}  $ete  ${Fmt.zulu(g.etaUtc)}"),
-                desc)
+                text(complicationLong(g, getString(R.string.off_route))), desc)
                 .setTapAction(tap)
                 .build()
             else -> null

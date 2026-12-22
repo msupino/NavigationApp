@@ -1,0 +1,126 @@
+package org.supino.navaid.wear
+
+import android.content.Context
+import org.json.JSONObject
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.roundToInt
+
+// The home base at a glance, for the tile and the complication when there is no flight: the
+// phone sends the snapshot it hands its home-screen widget (docs/app/home-widget.js) on
+// /navaid/home. The lines are the phone widget's (HomeWidgetText.java), in the app's language
+// (the snapshot's `lang`), its own labels. Hebrew lines start with an RLM and isolate every
+// Latin or number run (LRI..PDI) so "1800 ft" and "12G22 kt" keep their order.
+object HomeGlance {
+    data class Home(
+        val lang: String, val at: Long, val icao: String, val name: String?,
+        val state: String?, val until: String?, val opens: String?,
+        val windDir: Int?, val windKt: Int?, val gustKt: Int?, val ceilFt: Int?,
+        val below: Boolean, val notams: Int,
+    )
+
+    enum class Tone { TITLE, OPEN, CLOSED, UNKNOWN, TEXT, WARN, DIM }
+    data class Line(val text: String, val tone: Tone)
+
+    private fun num(o: JSONObject?, k: String): Int? =
+        if (o != null && o.has(k) && !o.isNull(k)) o.optDouble(k).roundToInt() else null
+    private fun str(o: JSONObject, k: String): String? = if (o.has(k) && !o.isNull(k)) o.optString(k) else null
+
+    fun parse(json: String?): Home? = try {
+        val o = JSONObject(json ?: "")
+        val h = o.optJSONObject("home")
+        if (h == null) null else {
+            val w = h.optJSONObject("wind")
+            Home(
+                lang = if (o.optString("lang") == "he") "he" else "en", at = o.optLong("at", 0),
+                icao = h.optString("icao", ""), name = str(h, "name"),
+                state = str(h, "state"), until = str(h, "until"), opens = str(h, "opens"),
+                windDir = num(w, "dir"), windKt = num(w, "kt"), gustKt = num(w, "gust"), ceilFt = num(h, "ceilFt"),
+                below = h.optBoolean("below", false), notams = h.optInt("notams", 0),
+            )
+        }
+    } catch (e: Exception) { null }
+
+    private fun he(h: Home) = h.lang == "he"
+    // Built from code points: a bidi control inside a string literal is lint's BidiSpoofing.
+    private val LRI = Char(0x2066).toString()
+    private val PDI = Char(0x2069).toString()
+    private val RLM = Char(0x200F).toString()
+    private fun iso(h: Home, s: String) = if (he(h)) LRI + s + PDI else s
+    private fun rtl(h: Home, s: String) = if (he(h)) RLM + s else s
+
+    private fun title(h: Home): String {
+        val code = iso(h, h.icao)
+        return rtl(h, if (h.name.isNullOrEmpty() || h.name == h.icao) code else "$code · ${h.name}")
+    }
+
+    private fun status(h: Home): Pair<String, Tone> {
+        val x = he(h)
+        return when (h.state) {
+            "open" -> rtl(h, if (h.until != null) (if (x) "פתוח עד " else "Open until ") + iso(h, h.until) else if (x) "פתוח" else "Open") to Tone.OPEN
+            "closed" -> rtl(h, if (h.opens != null) (if (x) "סגור · נפתח ב-" else "Closed · opens ") + iso(h, h.opens) else if (x) "סגור" else "Closed") to Tone.CLOSED
+            else -> rtl(h, if (x) "שעות הפעילות לא ידועות" else "Hours not known") to Tone.UNKNOWN
+        }
+    }
+
+    // Wind and ceiling on lines of their own: the phone widget's one line does not fit a round face.
+    private fun wind(h: Home): String? {
+        val kt = h.windKt ?: return null
+        val dir = if (h.windDir == null) "VRB" else String.format(Locale.ROOT, "%03d°", h.windDir)
+        val spd = "$kt" + (if (h.gustKt != null) "G${h.gustKt}" else "") + " kt"
+        return rtl(h, (if (he(h)) "רוח " else "Wind ") + iso(h, "$dir $spd"))
+    }
+    private fun ceiling(h: Home): String? {
+        val c = h.ceilFt ?: return null
+        return rtl(h, (if (he(h)) "תקרה " else "Ceiling ") + iso(h, "$c ft"))
+    }
+
+    private fun notams(h: Home): String? {
+        val n = h.notams
+        if (n <= 0) return null
+        return rtl(h, if (he(h)) (if (n == 1) iso(h, "NOTAM") + " חדש" else "$n הודעות " + iso(h, "NOTAM") + " חדשות")
+            else if (n == 1) "1 new NOTAM" else "$n new NOTAMs")
+    }
+
+    private fun updated(h: Home, tz: TimeZone): String? {
+        if (h.at <= 0) return null
+        val c = Calendar.getInstance(tz).apply { timeInMillis = h.at }
+        val t = String.format(Locale.ROOT, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+        return rtl(h, (if (he(h)) "עודכן " else "Updated ") + iso(h, t))
+    }
+
+    // The tile: title, open or closed, wind, ceiling, below minima (else new NOTAMs), and when
+    // the phone made it.
+    fun lines(h: Home, tz: TimeZone = TimeZone.getDefault()): List<Line> {
+        val out = mutableListOf(Line(title(h), Tone.TITLE))
+        val (st, tone) = status(h)
+        out += Line(st, tone)
+        wind(h)?.let { out += Line(it, Tone.TEXT) }
+        ceiling(h)?.let { out += Line(it, Tone.TEXT) }
+        if (h.below) out += Line(rtl(h, if (he(h)) "מתחת למינימום" else "Below minima"), Tone.WARN)
+        else notams(h)?.let { out += Line(it, Tone.WARN) }
+        updated(h, tz)?.let { out += Line(it, Tone.DIM) }
+        return out
+    }
+
+    // The complication: a word (short text, under the ICAO title) and one line (long text).
+    fun short(h: Home): String = when (h.state) {
+        "open" -> if (he(h)) "פתוח" else "OPEN"
+        "closed" -> if (he(h)) "סגור" else "CLSD"
+        else -> "--"
+    }
+    fun long(h: Home): String = rtl(h, iso(h, h.icao) + " · " + status(h).first.removePrefix(RLM))
+}
+
+// The last home-base snapshot from the phone, for the tile and the complication (drawn by the
+// system with the app closed). NavListenerService writes it.
+object HomeStore {
+    private const val PREFS = "navaid-wear-home"
+    private const val KEY = "json"
+    fun save(ctx: Context, json: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
+    }
+    fun read(ctx: Context): HomeGlance.Home? =
+        HomeGlance.parse(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
+}
