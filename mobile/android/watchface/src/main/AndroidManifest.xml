@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The NavAid watch face: Watch Face Format, resources only (Play requires it in its own package,
+     apart from the watch app's code). Its complications come from the watch app,
+     org.supino.navaid (wear/NavComplicationService). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.type.watch" />
+    <application
+        android:hasCode="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name">
+        <!-- Watch Face Format version 1: Wear OS 4 and later (a literal: lint refuses a resource). -->
+        <property
+            android:name="com.google.wear.watchface.format.version"
+            android:value="1" />
+        <!-- The face itself needs no phone; its NavAid complications come from the watch app. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
+    </application>
+</manifest>

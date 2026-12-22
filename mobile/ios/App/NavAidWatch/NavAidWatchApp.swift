@@ -93,6 +93,9 @@ struct WatchRoot: View {
             .onChange(of: gpsWanted(phoneView), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
         }
         }
+        // NavAid's logo with the plane circling it as the app opens (NavAidWatchKit OpeningOverlay),
+        // as on the Pixel Watch; the map is already drawn beneath.
+        .overlay { OpeningOverlay() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { ownLocation.stop() } }
         .sheet(isPresented: $picking) {
             LayerPicker(choice: layerChoice.isEmpty ? nil : layerChoice) { pick in

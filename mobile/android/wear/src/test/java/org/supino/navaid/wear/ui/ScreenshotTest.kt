@@ -67,6 +67,9 @@ class ScreenshotTest {
         paparazzi.snapshot { Face(content) }
     }
 
+    // The opening screen: the logo, the plane a third and two thirds of the way round.
+    @Test fun opening() = shoot(false) { Opening(500) }
+    @Test fun openingLater() = shoot(false) { Opening(1_000) }
     @Test fun cardLive() = shoot(false) { NavCard(liveView()) }
     @Test fun cardLiveHe() = shoot(true) { NavCard(liveView()) }
     @Test fun cardNoRoute() = shoot(false) { NavCard(liveView(live.copy(next = null, dest = null))) }

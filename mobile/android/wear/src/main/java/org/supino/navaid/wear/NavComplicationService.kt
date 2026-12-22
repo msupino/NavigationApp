@@ -2,9 +2,11 @@ package org.supino.navaid.wear
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.drawable.Icon
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.LongTextComplicationData
+import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
@@ -13,7 +15,8 @@ import androidx.wear.watchface.complications.datasource.SuspendingComplicationDa
 
 // For any watch face, the same as the Apple Watch complication (NavAidWatchWidgets). Short: the
 // ETE, titled with the waypoint. Long: waypoint · ETE · ETA. With no flight, the home base (HomeGlance): short "OPEN"/"CLSD" titled with its ICAO, long
-// the ICAO and open-until / opens-at. Empty when nothing is known. Tap: the app.
+// the ICAO and open-until / opens-at. Empty when nothing is known. Tap: the app. Every one carries
+// NavAid's mark in one colour (ic_navaid_mono), which the watch face tints, as on the Apple Watch.
 class NavComplicationService : SuspendingComplicationDataSourceService() {
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         val now = System.currentTimeMillis()
@@ -34,9 +37,11 @@ class NavComplicationService : SuspendingComplicationDataSourceService() {
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text(HomeGlance.short(h)), desc)
                 .setTitle(text(h.icao))
+                .setMonochromaticImage(mark())
                 .setTapAction(tap())
                 .build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(desc, desc)
+                .setMonochromaticImage(mark())
                 .setTapAction(tap())
                 .build()
             else -> null
@@ -44,6 +49,8 @@ class NavComplicationService : SuspendingComplicationDataSourceService() {
     }
 
     private fun text(s: String) = PlainComplicationText.Builder(s).build()
+
+    private fun mark() = MonochromaticImage.Builder(Icon.createWithResource(this, R.drawable.ic_navaid_mono)).build()
 
     private fun build(type: ComplicationType, g: Glance?): ComplicationData? {
         if (g == null) return NoDataComplicationData()
@@ -55,10 +62,12 @@ class NavComplicationService : SuspendingComplicationDataSourceService() {
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text(if (g.offRoute) "--:--" else ete), desc)
                 .setTitle(text(name.take(7)))
+                .setMonochromaticImage(mark())
                 .setTapAction(tap)
                 .build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
                 text(complicationLong(g, getString(R.string.off_route))), desc)
+                .setMonochromaticImage(mark())
                 .setTapAction(tap)
                 .build()
             else -> null
