@@ -14,7 +14,9 @@ async function boot(page, opts = {}) {
     window.__widget = [];
     if (o.native) {
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android',
-        Plugins: { HomeWidget: { update: async (a) => { window.__widget.push(JSON.parse(a.json)); return {}; } } } };
+        Plugins: { HomeWidget: { update: async (a) => { window.__widget.push(JSON.parse(a.json)); return {}; } },
+          NavAidWear: o.noWatch ? undefined : {
+            publishHome: async (a) => { (window.__watch = window.__watch || []).push(JSON.parse(a.json)); return {}; } } } };
     }
     try {
       localStorage.removeItem('navaid.pilot.homeBase');
@@ -140,7 +142,6 @@ test('the native widgets are wired: plugin name, widget, App Group, receiver', a
   }
   const pbx = r(ios + 'App.xcodeproj/project.pbxproj');
   // The shared model compiles into both the app and the widget extension.
-  expect((pbx.match(/HomeWidgetModel\.swift in Sources \*\/,/g) || []).length).toBe(2);
   expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/g) || []).length).toBe(2);
   expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = NavAidWidgets\/NavAidWidgets\.entitlements;/g) || []).length).toBe(2);
   // The app runs on iOS 15; WidgetKit (the plugin's reload) is linked weak, in Debug and Release.
@@ -163,4 +164,60 @@ test('widget: Hebrew lines isolate Latin and number runs on both platforms (else
     expect(src).toMatch(/iso\(\s*(d,\s*)?"ETD "/);
     expect(src).toMatch(/iso\(\s*(d,\s*)?"NOTAM"\)/);
   }
+});
+
+// The watch shows the same summary when there is no flight: the Wear OS tile and complication,
+// the Apple Watch complication. The page hands the watch the very snapshot the widget gets.
+test('the watch gets the same snapshot as the phone widget', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  const [w, p] = await page.evaluate(() => [window.__watch.at(-1), window.__widget.at(-1)]);
+  expect(w).toEqual(p);
+  expect(w.home.icao).toBe('LLHZ');
+});
+
+test('no watch plugin: the phone widget still gets its snapshot', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ', noWatch: true });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  expect((await last(page)).home.icao).toBe('LLHZ');
+});
+
+test('the watch halves are wired: Wear OS path and tile/complication, Apple Watch complication', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const r = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  const bridge = r('mobile/android/app/src/main/java/org/supino/navaid/WearBridgePlugin.java');
+  expect(bridge).toContain('static final String PATH_HOME = "/navaid/home"');
+  expect(bridge).toMatch(/public void publishHome\(PluginCall call\)\s*\{\s*put\(call, PATH_HOME\)/);
+  const wear = 'mobile/android/wear/src/main/java/org/supino/navaid/wear/';
+  expect(r(wear + 'NavRepository.kt')).toContain('const val PATH_HOME = "/navaid/home"');
+  expect(r(wear + 'NavListenerService.kt')).toMatch(/NavRepository\.PATH_HOME\s*->\s*HomeStore\.save/);
+  expect(r(wear + 'NavTileService.kt')).toContain('HomeStore.read(this)');
+  expect(r(wear + 'NavComplicationService.kt')).toContain('HomeStore.read(this)');
+  // iOS: the iPhone adds it to the watch's application context; the watch app keeps it in its
+  // App Group and reloads the complication, which a watchOS widget extension draws.
+  const app = r('mobile/ios/App/App/AppDelegate.swift');
+  expect(app).toMatch(/@objc func publishHome\(_ call: CAPPluginCall\)[\s\S]{0,200}send\(\["home": json\]\)/);
+  expect(app).toContain('CAPPluginMethod(name: "publishHome"');
+  const watch = r('mobile/ios/App/NavAidWatch/NavAidWatchApp.swift');
+  expect(watch).toMatch(/d\["home"\] as\? String[\s\S]{0,200}HomeWidgetStore\.write[\s\S]{0,200}reloadAllTimelines/);
+  const ext = r('mobile/ios/App/NavAidWatchWidgets/NavAidWatchWidgets.swift');
+  expect(ext).toContain('.accessoryRectangular');
+  expect(ext).toContain('.accessoryInline');
+  expect(ext).toContain('.accessoryCircular');
+  expect(ext).toContain('HomeWidgetStore.read()');
+  for (const f of ['NavAidWatch/NavAidWatch.entitlements', 'NavAidWatchWidgets/NavAidWatchWidgets.entitlements']) {
+    expect(r('mobile/ios/App/' + f)).toContain('<string>group.org.supino.navaid</string>');
+  }
+  const plist = r('mobile/ios/App/NavAidWatchWidgets/Info.plist');
+  expect(plist).toContain('com.apple.widgetkit-extension');
+  const pbx = r('mobile/ios/App/App.xcodeproj/project.pbxproj');
+  // The shared model is compiled into the app, the phone widget, the watch app and the watch widget.
+  expect((pbx.match(/HomeWidgetModel\.swift in Sources \*\/,/g) || []).length).toBe(4);
+  expect(pbx).toContain('PRODUCT_BUNDLE_IDENTIFIER = org.supino.navaid.watchkitapp.widgets;');
+  expect(pbx).toMatch(/NavAidWatchWidgets\.appex in Embed Foundation Extensions \*\/,/);
+  expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = NavAidWatch\/NavAidWatch\.entitlements;/g) || []).length).toBe(2);
+  expect((pbx.match(/CODE_SIGN_ENTITLEMENTS = NavAidWatchWidgets\/NavAidWatchWidgets\.entitlements;/g) || []).length).toBe(2);
+  // Balanced braces: a hand-edited project that Xcode cannot open fails here, not on CI.
+  expect((pbx.match(/\{/g) || []).length).toBe((pbx.match(/\}/g) || []).length);
 });

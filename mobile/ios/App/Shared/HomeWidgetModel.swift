@@ -61,6 +61,19 @@ struct HomeWidgetText {
         default: return rtl(he ? "שעות הפעילות לא ידועות" : "Hours not known")
         }
     }
+    // The watch's small spaces (NavAidWatchWidgets): a word for the circular complication, one
+    // line for the inline one.
+    var short: String {
+        switch s.home?.state {
+        case "open": return he ? "פתוח" : "OPEN"
+        case "closed": return he ? "סגור" : "CLSD"
+        default: return "--"
+        }
+    }
+    var inline: String {
+        guard s.home != nil else { return title }
+        return [title, status].compactMap { $0 }.joined(separator: " · ")
+    }
     var isOpen: Bool? { s.home?.state == "open" ? true : s.home?.state == "closed" ? false : nil }
     var weather: String? {
         guard let h = s.home, let kt = h.wind?.kt else { return nil }

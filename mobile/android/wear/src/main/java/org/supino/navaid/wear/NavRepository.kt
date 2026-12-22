@@ -77,6 +77,7 @@ class NavRepository(context: Context) : DataClient.OnDataChangedListener {
         // Same paths as WearBridgePlugin.java on the phone.
         const val PATH_NAV = "/navaid/nav"
         const val PATH_ROUTE = "/navaid/route"
+        const val PATH_HOME = "/navaid/home"
         private const val TAG = "NavAidWear"
     }
 }

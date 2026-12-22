@@ -30,6 +30,9 @@ import com.google.android.gms.wearable.Wearable;
 public class WearBridgePlugin extends Plugin implements MessageClient.OnMessageReceivedListener {
   static final String PATH_NAV = "/navaid/nav";
   static final String PATH_ROUTE = "/navaid/route";
+  // The home-base summary (docs/app/home-widget.js), shown by the tile and complication when
+  // there is no flight.
+  static final String PATH_HOME = "/navaid/home";
   static final String PATH_CMD = "/navaid/cmd";
   private static final String TAG = "NavAidWear";
 
@@ -69,6 +72,11 @@ public class WearBridgePlugin extends Plugin implements MessageClient.OnMessageR
 
   // How many watches are connected right now. docs/app/wear.js sends nothing with none (a phone
   // without a watch spends nothing on it). Without Play services: 0.
+  @PluginMethod
+  public void publishHome(PluginCall call) {
+    put(call, PATH_HOME);
+  }
+
   @PluginMethod
   public void nodes(PluginCall call) {
     try {

@@ -649,6 +649,7 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "publishNav", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "publishRoute", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "publishHome", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nodes", returnType: CAPPluginReturnPromise)
     ]
     private var context: [String: Any] = [:]
@@ -675,6 +676,14 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     @objc func publishRoute(_ call: CAPPluginCall) {
         guard let json = call.getString("json") else { call.reject("json missing"); return }
         send(["route": json])
+        call.resolve()
+    }
+
+    // The home-base summary (docs/app/home-widget.js): the watch's complication shows it when
+    // there is no flight.
+    @objc func publishHome(_ call: CAPPluginCall) {
+        guard let json = call.getString("json") else { call.reject("json missing"); return }
+        send(["home": json])
         call.resolve()
     }
 

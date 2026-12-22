@@ -24,6 +24,13 @@
     return (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() &&
       C.Plugins && C.Plugins.HomeWidget) || null;
   }
+  // The watch (Wear OS tile and complication, Apple Watch complication) shows the same summary
+  // when there is no flight: it gets the very snapshot the widget gets.
+  function watchPlugin() {
+    const C = window.Capacitor;
+    const W = C && C.Plugins && C.Plugins.NavAidWear;
+    return W && typeof W.publishHome === 'function' ? W : null;
+  }
   const lang = () => (document.documentElement.lang === 'he' ? 'he' : 'en');
   const fields = () => (Array.isArray(window.airfields) ? window.airfields : []);
   const fieldOf = (icao) => fields().find(a => a && a.name === icao) || null;
@@ -104,7 +111,10 @@
     // A change goes at once; the same picture is refreshed (for its "updated" time) every 15 min.
     if (!force && body === lastBody && s.at - lastAt < 15 * 60000) return s;
     try {
-      await P.update({ json: JSON.stringify(s) });
+      const json = JSON.stringify(s);
+      await P.update({ json });
+      const W = watchPlugin();
+      if (W) await W.publishHome({ json }).catch(() => { /* no watch: nothing to do */ });
       lastBody = body; lastAt = s.at;
     } catch (e) { /* plugin gone: the next sync tries again */ }
     return s;

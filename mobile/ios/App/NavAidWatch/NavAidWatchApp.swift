@@ -2,6 +2,7 @@ import SwiftUI
 import WatchKit
 import WatchConnectivity
 import CoreLocation
+import WidgetKit
 import NavAidWatchKit
 
 // NavAid on the Apple Watch, fed by NavAid on the paired iPhone (the NavAidWear plugin in
@@ -278,6 +279,12 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func apply(_ d: [String: Any]) {
+        // The home-base summary for the complication (NavAidWatchWidgets): kept in the App Group,
+        // where the widget extension reads it, and redrawn only when it changed.
+        if let json = d["home"] as? String, json != UserDefaults(suiteName: HomeWidgetStore.group)?.string(forKey: HomeWidgetStore.key) {
+            HomeWidgetStore.write(json)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         if let json = d["route"] as? String, let r = RouteState.parse(json) {
             DispatchQueue.main.async {
                 guard json != self.routeJson else { return }
