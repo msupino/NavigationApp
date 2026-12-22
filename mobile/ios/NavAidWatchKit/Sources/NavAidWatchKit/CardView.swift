@@ -36,6 +36,7 @@ public struct CardView: View {
             Color.black.ignoresSafeArea()
             switch view {
             case .waiting: message(l.waiting, WatchColors.dim)
+            case .connecting: NavAidLogo().frame(width: 64, height: 64).accessibilityLabel("NavAid")
             case .gone: message(l.noData, WatchColors.warn, hint: l.locationHint)
             case .noFix: message(l.noFix, WatchColors.warn, hint: l.locationHint)
             case let .live(nav, age, now): live(nav, age: age, now: now)

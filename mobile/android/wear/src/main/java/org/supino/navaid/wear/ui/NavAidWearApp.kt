@@ -45,16 +45,23 @@ internal val SelectedBlue = Color(0xFF1D6FE0)
 // What a screen should show, from the snapshot and the watch's clock.
 internal sealed interface View {
     data object Waiting : View          // nothing from the phone yet
+    data object Connecting : View       // just opened, the phone's first message on its way: the logo
     data object Gone : View             // nothing from the phone for a minute
     data object NoFix : View            // the phone has no position
     // ageSec: set when the picture is late (20..60 s): shown dimmed, with its age.
     data class Live(val nav: NavState, val ageSec: Int? = null, val now: Long = 0L) : View
 }
 
-internal fun viewOf(s: Snapshot, now: Long): View {
-    val nav = s.nav ?: return View.Waiting
+// Opening the app: the snapshot kept from last time is minutes old and the phone's first message
+// takes a moment (about 2 s). Until START_GRACE_MS after the app comes on screen an old or missing
+// picture shows NavAid's logo, not "No data from phone" (it flashed on every start, 1.51).
+internal const val START_GRACE_MS = 8_000L
+
+internal fun viewOf(s: Snapshot, now: Long, startedAt: Long? = null): View {
+    val starting = startedAt != null && now - startedAt < START_GRACE_MS
+    val nav = s.nav ?: return if (starting) View.Connecting else View.Waiting
     return when (NavState.freshness(s.receivedAt, now)) {
-        NavState.Freshness.GONE -> View.Gone
+        NavState.Freshness.GONE -> if (starting) View.Connecting else View.Gone
         NavState.Freshness.STALE -> if (nav.fix) View.Live(nav, ((now - s.receivedAt) / 1000).toInt(), now) else View.NoFix
         NavState.Freshness.LIVE -> if (nav.fix) View.Live(nav, null, now) else View.NoFix
     }
@@ -125,7 +132,9 @@ fun NavAidWearApp(
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(1000); value = System.currentTimeMillis() }
     }
-    val phoneView = viewOf(snap, now)
+    // When the app came on screen (again): the start of the wait for the phone's first message.
+    var startedAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    val phoneView = viewOf(snap, now, startedAt)
     val phoneLive = phoneView is View.Live
 
     // The watch's own GPS, only while the phone sends no position: asked for once, then started.
@@ -140,6 +149,7 @@ fun NavAidWearApp(
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val resumed = lifecycle.currentStateFlow.collectAsStateWithLifecycle().value
         .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    androidx.compose.runtime.LaunchedEffect(resumed) { if (resumed) startedAt = System.currentTimeMillis() }
     androidx.compose.runtime.LaunchedEffect(phoneLive, permitted, resumed) {
         if (ownLocation == null) return@LaunchedEffect
         if (phoneLive || !resumed) { ownLocation.stop(); return@LaunchedEffect }

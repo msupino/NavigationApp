@@ -110,7 +110,9 @@ struct WatchRoot: View {
         // NavAid's logo with the plane circling it as the app opens (NavAidWatchKit OpeningOverlay),
         // as on the Pixel Watch; the map is already drawn beneath.
         .overlay { OpeningOverlay() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { ownLocation.stop() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { ownLocation.stop() } else { store.startedAt = Int64(Date().timeIntervalSince1970 * 1000) }
+        }
         .sheet(isPresented: $picking) {
             LayerPicker(choice: layerChoice.isEmpty ? nil : layerChoice) { pick in
                 layerChoice = pick ?? ""
@@ -260,8 +262,12 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
+    // When the app came on screen (again): the start of the wait for the phone's first message,
+    // shown as NavAid's logo for up to startGraceMs, not "No data from phone".
+    var startedAt: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+
     func view(at date: Date) -> WatchView {
-        viewOf(nav, receivedAt: receivedAt, now: Int64(date.timeIntervalSince1970 * 1000))
+        viewOf(nav, receivedAt: receivedAt, now: Int64(date.timeIntervalSince1970 * 1000), startedAt: startedAt)
     }
 
     // The watch's own navigation (WatchNav), worked out once per watch fix; this flight is kept
