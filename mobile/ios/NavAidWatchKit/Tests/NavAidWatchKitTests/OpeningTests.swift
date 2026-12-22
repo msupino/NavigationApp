@@ -24,13 +24,13 @@ final class OpeningTests: XCTestCase {
 
     func testTheMarkFitsItsTileWithThePlaneTopRight() {
         let box = CGRect(x: 0, y: 0, width: 64, height: 64)
-        let plane = NavAidMark.plane.boundingRect
+        let plane = NavAidMark.plane.boundingBoxOfPath
         XCTAssertTrue(box.contains(plane), "\(plane)")
         // The plane flies up and to the right, away from the route's start at bottom left.
         XCTAssertGreaterThan(plane.midX, 32)
         XCTAssertLessThan(plane.midY, 32)
-        XCTAssertTrue(box.contains(NavAidMark.route.boundingRect))
-        XCTAssertEqual(NavAidMark.start.boundingRect.midX, 13, accuracy: 0.01)
-        XCTAssertEqual(NavAidMark.start.boundingRect.midY, 49, accuracy: 0.01)
+        XCTAssertTrue(box.contains(NavAidMark.route.boundingBoxOfPath))
+        XCTAssertEqual(NavAidMark.start.boundingBoxOfPath.midX, 13, accuracy: 0.01)
+        XCTAssertEqual(NavAidMark.start.boundingBoxOfPath.midY, 49, accuracy: 0.01)
     }
 }

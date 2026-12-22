@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.HorizontalPageIndicator
 import androidx.wear.compose.material3.MaterialTheme
@@ -59,6 +60,20 @@ internal fun viewOf(s: Snapshot, now: Long): View {
     }
 }
 
+// A flight running: a picture (live, or late but not gone) with somewhere to go. While it is,
+// the app stays on screen when the watch dims (MainActivity, ambient) instead of going back to
+// the watch face. Same rule as the Apple Watch's stayOn (NavState.swift).
+internal fun stayOn(view: View): Boolean =
+    view is View.Live && (view.nav.next != null || view.nav.dest != null)
+
+// The dimmed screen while the watch is in ambient: the next-waypoint card only, on black, no
+// chart imagery (an always-on screen keeps bright areas off), at the ambient brightness.
+@Composable
+internal fun AmbientCard(view: View) {
+    Box(Modifier.fillMaxSize().background(Color.Black).alpha(AMBIENT_ALPHA)) { NavCard(view) }
+}
+internal const val AMBIENT_ALPHA = 0.7f
+
 // The app's theme. Text direction from each line's own first letter: a Hebrew line such as
 // "יעד LLBG 25" reads right to left even on an RTL watch, where the default laid the whole line
 // out left to right (the Hebrew word at the wrong end; seen in the screenshot tests).
@@ -93,6 +108,9 @@ fun NavAidWearApp(
     tiles: org.supino.navaid.wear.TileStore? = null,
     ownLocation: org.supino.navaid.wear.OwnLocation? = null,
     loaded: StateFlow<Boolean>? = null,
+    // The watch dimmed (ambient), and where the app says whether a flight is running.
+    ambient: StateFlow<Boolean>? = null,
+    onStayOn: ((Boolean) -> Unit)? = null,
 ) {
     val snap by state.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -153,6 +171,10 @@ fun NavAidWearApp(
         if (!phoneLive && localNav?.alert != null) org.supino.navaid.wear.Alerts.maybeBuzz(ctx, localNav)
     }
     val view = if (!phoneLive && localNav != null) View.Live(localNav, null, now) else phoneView
+    val flying = stayOn(view)
+    androidx.compose.runtime.LaunchedEffect(flying) { onStayOn?.invoke(flying) }
+    val dimmed = ambient?.collectAsStateWithLifecycle()?.value == true
+    if (dimmed && flying) { NavAidTheme { AmbientCard(view) }; return }
 
     val manualRangeHolder = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
     NavAidTheme {
