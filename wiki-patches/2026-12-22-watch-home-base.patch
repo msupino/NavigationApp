@@ -1,4 +1,4 @@
-From 5305b2cd50eb18fbf9a721776df57b6b0c6ae2cb Mon Sep 17 00:00:00 2001
+From e2825debd42586cce44036bd03a566339aec8059 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Tue, 22 Dec 2026 07:52:34 +0000
 Subject: [PATCH] Watch app: the tile and complications show the home base when
@@ -6,11 +6,11 @@ Subject: [PATCH] Watch app: the tile and complications show the home base when
 
 ---
  Watch-App-he.md | 13 +++++++++++++
- Watch-App.md    | 14 ++++++++++++++
- 2 files changed, 27 insertions(+)
+ Watch-App.md    | 15 +++++++++++++++
+ 2 files changed, 28 insertions(+)
 
 diff --git a/Watch-App-he.md b/Watch-App-he.md
-index 7ecdab3..7edfb67 100644
+index 7ecdab3..5e2d835 100644
 --- a/Watch-App-he.md
 +++ b/Watch-App-he.md
 @@ -67,6 +67,19 @@
@@ -23,9 +23,9 @@ index 7ecdab3..7edfb67 100644
 +  מציגים בטיסה את נקודת הציון הבאה, המרחק, הכיוון, <span dir="ltr">ETE</span> ו-<span dir="ltr">ETA</span>. בלי טיסה הם מציגים את
 +  **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו ועד מתי או ממתי, הרוח והתקרה, **מתחת למינימום**,
 +  והודעות <span dir="ltr">NOTAM</span> חדשות בו. לפני שהטלפון שלח משהו: *אין נתונים מהטלפון*.
-+- **<span dir="ltr">Apple Watch</span>**: הוסיפו את הסיבוך **NavAid** לפני השעון או ל-<span dir="ltr">Smart Stack</span>: מלבני
-+  (שדה הבית, פתוח או סגור, רוח ותקרה, הודעות <span dir="ltr">NOTAM</span> חדשות), בשורה (שדה הבית ועד מתי פתוח)
-+  או עגול (הקוד ופתוח / סגור).
++- **<span dir="ltr">Apple Watch</span>**: הוסיפו את הסיבוך **NavAid** לפני השעון או ל-<span dir="ltr">Smart Stack</span>
++  (מלבני, בשורה או עגול). הוא עובד באותה דרך: בטיסה, נקודת הציון הבאה עם <span dir="ltr">ETE</span> שסופר לאחור
++  ו-<span dir="ltr">ETA</span> (או *מחוץ למסלול*); בלי טיסה, שדה הבית: פתוח או סגור, רוח ותקרה, הודעות <span dir="ltr">NOTAM</span> חדשות.
 +
 +הסיכום של שדה הבית הוא זה שב[ווידג'ט במסך הבית](Phone-Layout-he#וידג'ט-במסך-הבית) של הטלפון: האפליקציה
 +שולחת אותו לשעון בכל פעם שהיא פועלת, בשפת האפליקציה. הקשה פותחת את אפליקציית השעון.
@@ -34,10 +34,10 @@ index 7ecdab3..7edfb67 100644
  
  השעון רוטט, עם שורת טקסט מעל העמוד שמוצג:
 diff --git a/Watch-App.md b/Watch-App.md
-index ca05fcc..1be55dc 100644
+index ca05fcc..f9c5958 100644
 --- a/Watch-App.md
 +++ b/Watch-App.md
-@@ -73,6 +73,20 @@ leg's planned altitude and frequency, the destination's frequencies and METAR, t
+@@ -73,6 +73,21 @@ leg's planned altitude and frequency, the destination's frequencies and METAR, t
  prohibited / restricted areas near the route, and the alert settings below. The phone's figures
  always win when it sends them.
  
@@ -48,9 +48,10 @@ index ca05fcc..1be55dc 100644
 +  show your **home base** (Pilot details): open or closed now and until or from when, the wind and
 +  ceiling, **Below minima**, and its new NOTAMs. Before the phone has sent anything: *No data from
 +  phone*.
-+- **Apple Watch**: add the **NavAid** complication to a watch face or the Smart Stack: rectangular
-+  (home base, open or closed, wind and ceiling, new NOTAMs), inline (home base and open-until), or
-+  round (code and OPEN / CLSD).
++- **Apple Watch**: add the **NavAid** complication to a watch face or the Smart Stack
++  (rectangular, inline or round). It works the same way: in flight, the next waypoint with its ETE
++  counting down and its ETA (or *Off route*); with no flight, the home base: open or closed, wind
++  and ceiling, new NOTAMs.
 +
 +The home-base summary is the one on the phone's [home-screen widget](Phone-Layout#home-screen-widget):
 +the app sends it to the watch whenever it runs, in the app's language. A tap opens the watch app.
