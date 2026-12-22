@@ -1,9 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
-<!-- Only the widget description is translated (values-iw); the rest are names. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+<resources>
     <string name="app_name">NavAid</string>
     <string name="title_activity_main">NavAid</string>
     <string name="package_name">org.supino.navaid</string>
     <string name="custom_url_scheme">org.supino.navaid</string>
-    <string name="home_widget_desc">Home base hours, wind and NOTAMs, and your loaded route</string>
 </resources>
