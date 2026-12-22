@@ -35,15 +35,22 @@ platforms ("1.<code>", build "<code>.<run>"). It needs four repository secrets, 
 (an App Store Connect API key with the App Manager role, and the team ID), and the app
 record for `org.supino.navaid` created in App Store Connect first.
 
-### Submitting for review
+### Submitting for review (App Store and Play production)
 
-Actions -> **App Store submit** (`.github/workflows/appstore-submit.yml`), once the release's iOS
-build has finished processing. First edit `release.json` in this folder for the release: its
-`version`, What's New (`he`, `en-US`) and the review-notes paragraph. Run with the version and
-**submit** off: it creates or reuses the App Store version, sets What's New for the languages the
-version has, appends the paragraph to the notes already there (never replacing them), and
-attaches the newest processed build. Check the version in App Store Connect, then run again with
-**submit** on. Apple will not open a new version while the previous one is still in review.
+Actions -> **Store submit** (`.github/workflows/store-submit.yml`), once the Release workflow's
+builds are on TestFlight (processed) and Play internal testing. First edit `release.json` in this
+folder for the release: its `version`, What's New (`he`, `en-US`; at most 500 characters, Play's
+limit) and the App Review notes paragraph. Run with the version and **submit** off:
+
+- App Store: creates or reuses the version, sets What's New for the languages it has, appends the
+  paragraph to the notes already there (never replacing them), attaches the newest processed build.
+- Play: the phone and watch codes on internal testing become drafts on `production` and
+  `wear:production`, with What's New (Hebrew is Play's `iw-IL`).
+
+Check both consoles, then run again with **submit** on: the App Store version goes to App Review
+and the Play releases to Google's review (all users, or a staged **rollout** below 100%). Apple
+will not open a new version while the previous one is still in review; with managed publishing
+on, Play needs "Send changes for review" pressed in Play Console.
 
 ## Web updates: only with a new build
 

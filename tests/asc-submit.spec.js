@@ -1,5 +1,5 @@
 // @ts-check
-// "App Store submit" (.github/workflows/appstore-submit.yml, mobile/scripts/asc-submit.mjs): the
+// "Store submit", the App Store half (.github/workflows/store-submit.yml, mobile/scripts/asc-submit.mjs): the
 // App Store version for a release gets its What's New and this release's review notes, the newest
 // processed build, and -- only when asked -- is sent for review. Run against a fake App Store
 // Connect API that keeps state, so each test checks what Apple would end up holding.
@@ -159,8 +159,8 @@ test('the release file in the repo is valid for its version, both languages', as
   expect(rel.reviewNotes.length).toBeGreaterThan(20);
 });
 
-test('the workflow: by hand only, submit off by default, key from secrets and removed after', () => {
-  const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/appstore-submit.yml'), 'utf8');
+test('the workflow: by hand only, submit off by default, both stores, keys from secrets and removed after', () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/store-submit.yml'), 'utf8');
   expect(wf).toMatch(/on:\s*\n\s*workflow_dispatch:/);
   expect(wf).not.toMatch(/^\s*(push|pull_request|schedule|workflow_run|workflow_call):/m);
   expect(wf).toMatch(/submit:[\s\S]{0,200}type: boolean[\s\S]{0,40}default: false/);
@@ -169,4 +169,8 @@ test('the workflow: by hand only, submit off by default, key from secrets and re
   // Inputs reach the script through the environment, never pasted into the shell.
   expect(wf).not.toMatch(/run:[^\n]*\$\{\{\s*inputs\./);
   expect(wf).toContain('node mobile/scripts/asc-submit.mjs');
+  // Play: the same run, the same submit switch, the release service account.
+  expect(wf).toContain('node mobile/scripts/play-promote.mjs "$INPUT_VERSION" $flag');
+  expect(wf).toContain('${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}');
+  expect(wf).toMatch(/ios:[\s\S]{0,120}default: true[\s\S]*android:[\s\S]{0,120}default: true/);
 });
