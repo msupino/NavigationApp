@@ -30,6 +30,7 @@ on:
       status: { type: string, default: auto }
       charts: { type: boolean, default: true }
       wear: { type: string, default: none }
+      face: { type: string, default: none }
       version_code: { type: string, default: '' }
       version_name: { type: string, default: '' }
   workflow_dispatch:
@@ -52,6 +53,11 @@ on:
         description: 'Also upload the Wear OS watch app to this Wear track (wear:internal = internal testing)'
         type: choice
         options: [none, 'wear:internal', 'wear:beta', 'wear:production']
+        default: none
+      face:
+        description: 'Also upload the NavAid watch face (its own Play app, org.supino.navaid.watchface) to this track'
+        type: choice
+        options: [none, internal, beta, production]
         default: none
       version_code:
         description: 'versionCode; empty = one above the highest on Play'
@@ -246,8 +252,45 @@ jobs:
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
           changesNotSentForReview: true
 
+      # The NavAid watch face (mobile/android/watchface): its own Play app,
+      # org.supino.navaid.watchface, a Wear OS-only app on the standard tracks. Same upload key and
+      # the phone's version. A Play app that has never been published takes only draft releases,
+      # so a refused upload is retried as a draft, not sent for review: roll it out by hand in
+      # the Play Console the first time. The release service account needs access to this app too.
+      - name: Build the watch face bundle (.aab)
+        if: ${{ inputs.face != 'none' }}
+        run: |
+          cd mobile/android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :watchface:bundleRelease -PnavaidVersionCode="$VERSION_CODE" -PnavaidVersionName="$APP_VERSION"
+          echo "Built the NavAid watch face $APP_VERSION (code $VERSION_CODE)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the watch face to Google Play
+        id: play_face
+        if: ${{ inputs.face != 'none' }}
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid.watchface
+          releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
+          tracks: ${{ inputs.face }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}
+
+      - name: Upload the watch face to Google Play (as a draft)
+        if: ${{ inputs.face != 'none' && steps.play_face.outcome == 'failure' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid.watchface
+          releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
+          tracks: ${{ inputs.face }}
+          status: draft
+          changesNotSentForReview: true
+
       - name: Summary
         run: |
+          if [ "${{ inputs.face }}" != "none" ]; then echo "Watch face uploaded to **${{ inputs.face }}** as **${{ steps.play_face.outcome == 'failure' && 'draft' || (inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft')) }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.track }}" != "none" ]; then echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}** as **${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           echo "A draft is finished in the Play Console (Start rollout); completed is live to that track's testers already." >> "$GITHUB_STEP_SUMMARY"
