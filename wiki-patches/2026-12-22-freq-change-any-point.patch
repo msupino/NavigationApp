@@ -1,0 +1,44 @@
+From b0ec67345916d97cad3eef90f58342c39c5f2e64 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 22 Dec 2026 11:51:49 +0000
+Subject: [PATCH] Frequency Changes: Add frequency change at any route point
+ (EN and HE)
+
+---
+ Frequency-Changes-he.md | 4 ++++
+ Frequency-Changes.md    | 4 ++++
+ 2 files changed, 8 insertions(+)
+
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index e165609..43e898b 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -30,6 +30,10 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ 
+ הקריאות נשמרות בתוך <span dir="ltr"><code>navaid.route</code></span> כרשומות הערה עם <span dir="ltr"><code>cc</code></span>, ובנוסף השדות הניתנים לעריכה <span dir="ltr"><code>freqName</code></span> ו-<span dir="ltr"><code>freq</code></span>.
+ 
++### בכל נקודת מסלול
++
++**הוסף שינוי תדר** נמצא באינספקטור של כל נקודת מסלול, לא רק בנקודות הדיווח של המפה. נקודה שהצבתם בעצמכם (*נק׳ 2*) מקבלת קריאה שכתוב בה *שינוי תדר* עד שבוחרים אות קריאה או מקלידים תדר. הקריאה שייכת לנקודה: היא נשארת איתה כשגוררים אותה, כשמוסיפים או מוחקים נקודות לפניה (ו*נק׳ 2* הופכת ל*נק׳ 3*), ובמסלול שנשמר, נטען מחדש או שותף. לשם כך הנקודה שומרת מזהה קצר (<span dir="ltr"><code>ccId</code></span>).
++
+ ### איזו תחנה: לפי הקטע שבאמת טסים
+ 
+ נקודה שמשרתות אותה שתי תחנות מציגה את התחנה לכיוון הטיסה, לפי ציון הדרך שמשורטט אחריה (ה-<span dir="ltr"><code>routeHints</code></span> שלה).
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 716cdf5..858d8e9 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -28,6 +28,10 @@ When a route waypoint is snapped to, or within about 18 px of, a known comm-chan
+ 
+ These callouts are saved inside `navaid.route` as note entries tagged with `cc`, plus editable `freqName` and `freq` fields.
+ 
++### At any route point
++
++**Add frequency change** is in the inspector of every route point, not only the chart's reporting points. A point you placed yourself (*WP 2*) gets a callout that says *Freq change* until you pick a call sign or type a frequency. The callout belongs to that point: it stays with it when you drag the point, when points are added or removed before it (and *WP 2* becomes *WP 3*), and in a saved, reloaded or shared route. The point keeps a short id for this (`ccId`).
++
+ ### Which station: by the leg actually flown
+ 
+ A point served by two stations names the one for the direction flown, from the waypoint drawn
+-- 
+2.43.0
+

@@ -25,6 +25,11 @@ on:
         type: choice
         options: ['wear:internal', 'wear:beta', 'wear:production', none]
         default: 'wear:internal'
+      face:
+        description: 'Play track for the NavAid watch face (its own app; none until the service account can reach it)'
+        type: choice
+        options: [none, internal, beta, production]
+        default: none
       ios:
         description: 'Upload the iOS app to TestFlight'
         type: boolean
@@ -98,16 +103,18 @@ jobs:
             echo "### NavAid $name (code $code)"
             echo "- Android phone: ${{ inputs.android }}"
             echo "- Wear OS watch: ${{ inputs.wear }} (code $(( 100000 + code )))"
+            echo "- Watch face: ${{ inputs.face }} (code $code)"
             echo "- iOS TestFlight: ${{ inputs.ios && format('yes (build {0}.{1})', '$code', github.run_number) || 'no' }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   android:
     needs: version
-    if: ${{ inputs.android != 'none' || inputs.wear != 'none' }}
+    if: ${{ inputs.android != 'none' || inputs.wear != 'none' || inputs.face != 'none' }}
     uses: ./.github/workflows/play-release.yml
     with:
       track: ${{ inputs.android }}
       wear: ${{ inputs.wear }}
+      face: ${{ inputs.face }}
       status: ${{ inputs.status }}
       charts: ${{ inputs.charts }}
       version_code: ${{ needs.version.outputs.code }}
