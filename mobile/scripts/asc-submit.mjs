@@ -56,7 +56,9 @@ export async function prepare({ api, release, version, submit, log = console.log
   } else log(`Using App Store version ${version} (${ver.attributes.appStoreState}).`);
 
   // Review notes: what is there stays; this release's paragraph is added once.
-  const detail = one(await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`));
+  let detail = null;
+  try { detail = one(await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`)); }
+  catch (e) { if (e.status !== 404) throw e; }  // none yet
   const had = (detail && detail.attributes && detail.attributes.notes) || '';
   const add = String(release.reviewNotes || '').trim();
   if (add && !had.includes(add)) {

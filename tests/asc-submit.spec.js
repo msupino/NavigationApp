@@ -52,6 +52,7 @@ function fakeAsc(o = {}) {
       const l = s.locs.find(x => x.id === m[1]); l.whatsNew = body.data.attributes.whatsNew; return ok({ id: l.id });
     }
     if (method === 'GET' && (m = p.match(/^\/v1\/appStoreVersions\/(\w+)\/appStoreReviewDetail$/))) {
+      if (o.review404 && !(s.review && s.review.version === m[1])) { const e = new Error('HTTP 404'); /** @type {any} */ (e).status = 404; throw e; }
       return ok(s.review && s.review.version === m[1] ? { id: s.review.id, attributes: { notes: s.review.notes } } : null);
     }
     if (method === 'PATCH' && (m = p.match(/^\/v1\/appStoreReviewDetails\/(\w+)$/))) { s.review.notes = body.data.attributes.notes; return ok({ id: m[1] }); }
@@ -104,6 +105,13 @@ test('running it again changes nothing twice (notes are not appended again, the 
 test('no review detail yet: one is created with this release\'s notes', async () => {
   const { prepare } = await import(SCRIPT);
   const asc = fakeAsc({ review: null });
+  await prepare({ api: asc.api, release: RELEASE, version: '1.50', submit: false, log: () => {} });
+  expect(asc.review).toEqual({ id: 'R2', version: 'V150', notes: RELEASE.reviewNotes });
+});
+
+test('Apple answering 404 for a missing review detail is the same as none', async () => {
+  const { prepare } = await import(SCRIPT);
+  const asc = fakeAsc({ review: null, review404: true });
   await prepare({ api: asc.api, release: RELEASE, version: '1.50', submit: false, log: () => {} });
   expect(asc.review).toEqual({ id: 'R2', version: 'V150', notes: RELEASE.reviewNotes });
 });
