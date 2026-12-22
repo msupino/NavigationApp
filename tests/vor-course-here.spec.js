@@ -238,7 +238,7 @@ test('What\'s here with no VOR: the dot is there, and drags', async ({ page }) =
 // Asked: "if the VOR from Whats here inspector is out of range of VOR, add comment that its too
 // far, or out of range". Out of range = farther than the station's published coverage (AIP ENR
 // 4.1, coverageNm): the panel says so under the course, with both distances. In range, or a
-// station with no published coverage: no note.
+// station with no published coverage: the next test.
 test('a spot beyond the station\'s published coverage: the panel says it is out of range', async ({ page }) => {
   await boot(page);
   // A station with a published coverage, and a spot due north of it 10 NM past that coverage.
@@ -271,4 +271,59 @@ test('a spot beyond the station\'s published coverage: the panel says it is out 
   expect(he.text).toContain('מחוץ לטווח');
   expect(he.text).toContain(c.id);
   expect(he.dir).toBe('rtl');
+});
+
+// Asked: "if not found, the radial to/from in 'whats here' inspector should always warn about
+// ramon, for any distance". A station whose AIP row gives no coverage (Ramon): reception at the
+// spot cannot be judged, so the panel warns at any distance, near or far.
+test('a station with no published range: the panel warns at any distance', async ({ page }) => {
+  await boot(page);
+  const ram = await page.evaluate(() => { const v = vorByIdent('RAM'); return { lat: v.lat, lng: v.lng, cov: v.coverageNm }; });
+  expect(ram.cov).toBeFalsy();
+  for (const nm of [5, 60]) {
+    await page.evaluate(([ll]) => {
+      state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: 'RAM', dir: 'to' } };
+      showInspector(); draw();
+    }, [[ram.lat - nm / 60, ram.lng]]);
+    await expect(page.locator('#inspector .vor-crs-here-range')).toHaveText('RAM publishes no range: reception here is not assured');
+    await expect(page.locator('#inspector .vor-crs-here-val')).toBeVisible();
+  }
+  await boot(page, 'he');
+  await page.evaluate(([ll]) => {
+    state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: 'RAM', dir: 'to' } };
+    showInspector(); draw();
+  }, [[ram.lat - 5 / 60, ram.lng]]);
+  const he = await page.locator('#inspector .vor-crs-here-range').textContent();
+  expect(he).toContain('RAM');
+  expect(he).toContain('לא פורסם');
+});
+
+// Asked: "Show the out of range on the right click menu for vor". The menu's VOR course item
+// carries the same note as What's here under its dropdowns, following the station picked:
+// beyond the published coverage, or a station that publishes none (Ramon); none in range.
+test('the right-click menu says when the picked station is out of range, or publishes no range', async ({ page }) => {
+  await boot(page);
+  const c = await page.evaluate(() => {
+    const v = vorByIdent('BGN');
+    return { cov: v.coverageNm, lat: v.lat, lng: v.lng };
+  });
+  const spot = [c.lat + (c.cov + 10) / 60, c.lng];
+  await page.evaluate((ll) => map.setView(ll, 9, { animate: false }), spot);
+  await rightClick(page, spot);
+  const note = page.locator('.ctx-menu .ctx-vor-crs-range');
+  await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', 'BGN');
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(/^Out of range: BGN covers 40 NM, this spot is \d+(\.\d)? NM away$/);
+  // A station in range of the spot: no note.
+  const inRange = await page.evaluate((ll) => (vorsNearPoint(ll[0], ll[1]).find(x => x.v.coverageNm > 0 && Number(x.dme) <= x.v.coverageNm) || {}).v?.ident || null, spot);
+  if (inRange) {
+    await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', inRange);
+    await expect(note).toBeHidden();
+  }
+  // Ramon, where it is offered: the no-range note.
+  const ramOffered = await page.evaluate(() => [...document.querySelectorAll('.ctx-menu select.ctx-vor-crs-vor option')].some(o => o.value === 'RAM'));
+  if (ramOffered) {
+    await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', 'RAM');
+    await expect(note).toHaveText('RAM publishes no range: reception here is not assured');
+  }
 });

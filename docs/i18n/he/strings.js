@@ -582,7 +582,9 @@ window.S = {
   vorCourseOf: 'כיוון מהתחנה',
   vorCourseNew: 'למשל 042',
   vorCourseDel: 'הסרת הכיוון',
-  vorCourseNoRange: 'לתחנה זו אין טווח מפורסם, ולכן לכיוון אין אורך',
+  vorCourseNoRadial: 'תחנת DME בלבד אינה נותנת רדיאל, ולכן אין כיוון',
+  // \u2066..\u2069 isolate the Latin run (the length) in the right-to-left line.
+  vorCourseDefaultLen: function(nm) { return 'טווח לא פורסם: משורטט ל-' + '\u2066' + nm + ' NM\u2069'; },
   vorUse2Active: '✓ VOR 2',
   vorReplaces: function(id) { return ' — במקום ' + id; },
   vorSwapWith: function(id) { return ' — בהחלפה עם ' + id; },
@@ -1325,6 +1327,7 @@ window.S = {
   vorCrsFrom: 'FROM (מ)',
   vorCrsHereText: function(crs, to, ident, dme) { return crs + '°M ' + (to ? 'TO' : 'FROM') + ' ' + ident + ' · ' + dme + ' NM'; },
   // \u2066..\u2069 isolate the Latin runs (the station, the distances) in the right-to-left line.
+  vorCrsNoRange: function(ident) { return '\u2066' + ident + '\u2069' + ' — טווח לא פורסם: הקליטה כאן אינה מובטחת'; },
   vorCrsOutOfRange: function(ident, cov, dme) { return 'מחוץ לטווח: ' + '\u2066' + ident + '\u2069' + ' מכסה ' + '\u2066' + cov + ' NM\u2069' + ', הנקודה במרחק ' + '\u2066' + dme + ' NM\u2069'; },
   ctxDistanceHere: 'מרחק מהמטוס',
   ctxInsertAfter: 'הוסף נקודה אחרי',

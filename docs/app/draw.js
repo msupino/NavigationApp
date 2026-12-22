@@ -4443,17 +4443,25 @@ function drawVors(force) {
 // draw a line in that direction, until the vor distance circle"; "Length is the vor known
 // length"). Each is a magnetic radial from the station out to its published coverage, on the
 // same flat ring notamCirclePoints draws, so the line ends on the circle. A station with no
-// published coverage has no length, so no line (its inspector says so). state.vorCourses holds
-// them; they are part of the route.
+// published coverage (Ramon: its AIP ENR 4.1 row gives none) is drawn to the
+// vorCourseUnpublishedNm default, and its inspector says so; asked "why ramon radial input is
+// dimed?". A DME-only station has no radial, so no line. state.vorCourses holds them; they are
+// part of the route.
+function vorCourseLenNm(v) {
+  if (!v || v.dmeOnly) return 0;
+  return v.coverageNm > 0 ? v.coverageNm : Number(tune('vorCourseUnpublishedNm')) || 0;
+}
+window.vorCourseLenNm = vorCourseLenNm;
 function vorCourseLines() {
   const list = Array.isArray(state.vorCourses) ? state.vorCourses : [];
   const out = [];
   list.forEach((c, i) => {
     const v = c && typeof vorByIdent === 'function' ? vorByIdent(c.vor) : null;
-    if (!v || !(v.coverageNm > 0) || !Number.isFinite(c.crs)) return;
+    const len = vorCourseLenNm(v);
+    if (!(len > 0) || !Number.isFinite(c.crs)) return;
     const a = fromMagnetic(c.crs) * Math.PI / 180;
-    const dLat = v.coverageNm / 60;
-    const dLng = v.coverageNm / 60 / Math.max(0.2, Math.cos(v.lat * Math.PI / 180));
+    const dLat = len / 60;
+    const dLng = len / 60 / Math.max(0.2, Math.cos(v.lat * Math.PI / 180));
     out.push({ i, vor: v.ident, crs: c.crs, start: { lat: v.lat, lng: v.lng },
       end: { lat: v.lat + dLat * Math.cos(a), lng: v.lng + dLng * Math.sin(a) },
       label: v.ident + ' R-' + String(c.crs).padStart(3, '0') });
