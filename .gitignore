@@ -45,3 +45,5 @@ build/
 
 # Third-party map tiles fetched for a local screenshot review only (OSM, Esri): never committed.
 mobile/android/wear/src/test/resources/tiles-*/
+# Firebase config for Android push (relay/push): written by the builds from the GOOGLE_SERVICES_JSON secret.
+mobile/android/app/google-services.json

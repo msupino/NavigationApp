@@ -98,6 +98,8 @@ export function remoteConfig() {
         '@capacitor/inappbrowser',
         // NOTAM alerts with the app closed (#3225): shell/runners/notam-alerts.js.
         '@capacitor/background-runner',
+        // Instant alerts from the push worker (relay/push): push-alerts.js.
+        '@capacitor/push-notifications',
       ],
     },
     // The updater is installed in both modes -- one plugin graph, one thing to get wrong --

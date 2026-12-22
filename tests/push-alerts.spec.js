@@ -161,3 +161,43 @@ test('push: the words exist in English and Hebrew', async ({ page }) => {
     if (lang === 'he') expect(t[0]).toMatch(/[֐-׿]/);
   }
 });
+
+// --- native wiring and the privacy page ---------------------------------------------------------
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+test('native: the push plugin is installed and linked on both platforms', () => {
+  expect(JSON.parse(read('mobile/package.json')).dependencies['@capacitor/push-notifications']).toMatch(/^\^?8\./);
+  expect(JSON.parse(read('mobile/capacitor.config.json')).ios.includePlugins).toContain('@capacitor/push-notifications');
+  expect(read('mobile/ios/App/CapApp-SPM/Package.swift')).toContain('CapacitorPushNotifications');
+  expect(read('mobile/android/capacitor.settings.gradle')).toContain(':capacitor-push-notifications');
+  expect(read('mobile/scripts/validate-capacitor.mjs')).toContain("'@capacitor/push-notifications'");
+});
+
+test('native: iOS may receive pushes and hands the token to Capacitor', () => {
+  expect(read('mobile/ios/App/App/App.entitlements')).toMatch(/<key>aps-environment<\/key>\s*<string>production<\/string>/);
+  // ...and the app target signs with it, in Debug and Release.
+  expect((read('mobile/ios/App/App.xcodeproj/project.pbxproj').match(/CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/g) || []).length).toBe(2);
+  const d = read('mobile/ios/App/App/AppDelegate.swift');
+  expect(d).toMatch(/didRegisterForRemoteNotificationsWithDeviceToken[\s\S]*capacitorDidRegisterForRemoteNotifications/);
+  expect(d).toMatch(/didFailToRegisterForRemoteNotificationsWithError[\s\S]*capacitorDidFailToRegisterForRemoteNotifications/);
+});
+
+test('native: google-services.json is never committed, and the Android builds write it from the secret only when set', () => {
+  expect(read('.gitignore')).toMatch(/^mobile\/android\/app\/google-services\.json$/m);
+  for (const wf of ['ci.yml', 'play-release.yml', 'android-launch.yml']) {
+    const y = read('.github/workflows/' + wf);
+    expect(y, wf).toContain('GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}');
+    expect(y, wf).toMatch(/if \[ -n "\$GOOGLE_SERVICES_JSON" \]; then[\s\S]*> mobile\/android\/app\/google-services\.json/);
+  }
+});
+
+test('privacy: the page describes the optional push service and no longer says there is no NavAid server', () => {
+  const html = read('docs/privacy.html');
+  expect(html).not.toMatch(/There is no NavAid server/);
+  for (const s of ['Instant alerts', 'push token', 'home base', 'route', 'departure time', '12 hours', '30 days', 'Cloudflare', 'Firebase', 'Apple']) {
+    expect(html, s).toContain(s);
+  }
+});
