@@ -237,3 +237,12 @@ public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> WatchView
     case .live: return nav.fix ? .live(nav, ageSec: nil, now: now) : .noFix
     }
 }
+
+// A flight running: a picture (live, or late but not gone) with somewhere to go. While it is,
+// the app shows the next-waypoint card dimmed when the watch dims (Always On), and the first
+// time tells the pilot how to keep NavAid on screen (L10n keepOnHint). Same rule as the Pixel
+// Watch's stayOn (NavAidWearApp.kt).
+public func stayOn(_ view: WatchView) -> Bool {
+    if case let .live(nav, _, _) = view { return nav.next != nil || nav.dest != nil }
+    return false
+}

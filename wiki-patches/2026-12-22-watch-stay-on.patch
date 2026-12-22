@@ -1,0 +1,50 @@
+From 8a7bffc72debb894277b7078e287765d46ed5c29 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 22 Dec 2026 13:42:27 +0000
+Subject: [PATCH] Watch App: staying on screen in flight (Pixel Watch ambient;
+ Apple Watch Return to Clock)
+
+---
+ Watch-App-he.md | 7 +++++++
+ Watch-App.md    | 7 +++++++
+ 2 files changed, 14 insertions(+)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 4e5d04c..ab129f8 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -70,6 +70,13 @@
+ שדות התעופה והשטחים האסורים / המוגבלים ליד המסלול, והגדרות ההתראות להלן. כשהטלפון שולח, הנתונים שלו
+ קובעים.
+ 
++## נשאר על המסך בטיסה
++
++בזמן טיסה (הטלפון שולח תמונה עם נקודת דרך הבאה או יעד), האפליקציה לא מפנה את מקומה לפני השעון כשהמסך מתעמעם: היא מציגה את כרטיס הנקודה הבאה, מעומעם, על רקע שחור, בלי המפה. הרמת יד או נגיעה מחזירות את העמודים למקום שבו עזבת אותם. בלי מסלול היא חוזרת לפני השעון כמו קודם.
++
++- **<span dir="ltr">Pixel Watch (Wear OS)</span>:** נשארת לכל אורך הטיסה.
++- **<span dir="ltr">Apple Watch</span>:** <span dir="ltr">watchOS</span> חוזר לשעון אחרי 2 דקות ואפליקציה לא יכולה לשנות את זה. אתה יכול: **הגדרות › כללי › חזרה לשעון › <span dir="ltr">NavAid</span> › אחרי שעה**. האפליקציה מזכירה זאת פעם אחת, בטיסה הראשונה.
++
+ ## על פני השעון
+ 
+ - **<span dir="ltr">Wear OS</span>**: ה**אריח** של NavAid (החלקה מפני השעון) וה**סיבוך** (על כל פני שעון)
+diff --git a/Watch-App.md b/Watch-App.md
+index 7fc0385..88d90e9 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -76,6 +76,13 @@ leg's planned altitude and frequency, the destination's frequencies and METAR, t
+ prohibited / restricted areas near the route, and the alert settings below. The phone's figures
+ always win when it sends them.
+ 
++## Staying on screen in flight
++
++While a flight is running (the phone sends a picture with a next waypoint or a destination), the app doesn't give way to the watch face when the screen dims. It shows the next-waypoint card, dimmed, on black, without the chart. Raise your wrist or tap and the pages are back where you left them. With no route it goes back to the watch face as before.
++
++- **Pixel Watch (Wear OS):** stays on through the whole flight.
++- **Apple Watch:** watchOS returns to the clock after 2 minutes, and an app can't change that. You can: **Settings › General › Return to Clock › NavAid › After 1 hour**. The app reminds you of this once, on your first flight.
++
+ ## On the watch face
+ 
+ - **Wear OS**: the NavAid **tile** (swipe from the watch face) and **complication** (on any watch
+-- 
+2.43.0
+
