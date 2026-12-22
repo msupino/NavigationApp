@@ -3,8 +3,9 @@
   The NavAid watch face (Watch Face Format, no code). Layout as proposed in the PR: a dashed route
   round the bezel with a plane flying it as the seconds hand (the flown part solid), the logo, the
   date, the local time large and the time in UTC (Zulu) under it; three complication slots that
-  start on NavAid's own complication (left: home base / next waypoint, bottom: one line) and the
-  battery (right), all changeable by the pilot. Always-on: outlines only, no plane, no fills.
+  start on NavAid's own complications (left: home base / next waypoint, right: QNH of the nearest
+  METAR, bottom: one line), all changeable by the pilot; the right one falls back to the battery.
+  Always-on: outlines only, no plane, no fills.
 -->
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
@@ -174,10 +175,10 @@
       </Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" name="Right" displayName="Right" x="324" y="216" width="86" height="86"
+    <ComplicationSlot slotId="1" name="QNH" displayName="QNH" x="324" y="216" width="86" height="86"
         supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <BoundingOval x="0" y="0" width="86" height="86"/>
-      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT"/>
+      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="org.supino.navaid/org.supino.navaid.wear.QnhComplicationService" primaryProviderType="SHORT_TEXT"/>
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="86" height="86">
           <Ellipse x="1" y="1" width="84" height="84">
