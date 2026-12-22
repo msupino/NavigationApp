@@ -42,18 +42,23 @@ struct HomeWidgetSnapshot: Codable {
 struct HomeWidgetText {
     let s: HomeWidgetSnapshot
     private var he: Bool { s.lang == "he" }
+    // Hebrew: a Latin or number run (a code, a time, "1800 ft") is isolated (LRI..PDI) so it
+    // keeps its own order, and the line is marked right to left even when it starts with a code.
+    // Same as HomeWidgetText.java.
+    private func iso(_ x: String) -> String { he ? "\u{2066}" + x + "\u{2069}" : x }
+    private func rtl(_ x: String?) -> String? { x.map { he ? "\u{200F}" + $0 : $0 } }
 
     var title: String {
-        guard let h = s.home else { return he ? "הגדירו שדה בית בפרטי טייס" : "Set a home base in Pilot details" }
-        if let n = h.name, !n.isEmpty, n != h.icao { return h.icao + " · " + n }
-        return h.icao
+        guard let h = s.home else { return rtl(he ? "הגדירו שדה בית בפרטי טייס" : "Set a home base in Pilot details")! }
+        if let n = h.name, !n.isEmpty, n != h.icao { return rtl(iso(h.icao) + " · " + n)! }
+        return rtl(iso(h.icao))!
     }
     var status: String? {
         guard let h = s.home else { return nil }
         switch h.state {
-        case "open": return h.until.map { (he ? "פתוח עד " : "Open until ") + $0 } ?? (he ? "פתוח" : "Open")
-        case "closed": return h.opens.map { (he ? "סגור · נפתח ב-" : "Closed · opens ") + $0 } ?? (he ? "סגור" : "Closed")
-        default: return he ? "שעות הפעילות לא ידועות" : "Hours not known"
+        case "open": return rtl(h.until.map { (he ? "פתוח עד " : "Open until ") + iso($0) } ?? (he ? "פתוח" : "Open"))
+        case "closed": return rtl(h.opens.map { (he ? "סגור · נפתח ב-" : "Closed · opens ") + iso($0) } ?? (he ? "סגור" : "Closed"))
+        default: return rtl(he ? "שעות הפעילות לא ידועות" : "Hours not known")
         }
     }
     var isOpen: Bool? { s.home?.state == "open" ? true : s.home?.state == "closed" ? false : nil }
@@ -62,29 +67,29 @@ struct HomeWidgetText {
         let dir = h.wind?.dir.map { String(format: "%03d°", Int($0.rounded())) } ?? "VRB"
         var spd = String(Int(kt.rounded()))
         if let g = h.wind?.gust { spd += "G" + String(Int(g.rounded())) }
-        var line = (he ? "רוח " : "Wind ") + dir + " " + spd + " kt"
-        if let c = h.ceilFt { line += (he ? " · תקרה " : " · Ceiling ") + String(Int(c.rounded())) + " ft" }
-        return line
+        var line = (he ? "רוח " : "Wind ") + iso(dir + " " + spd + " kt")
+        if let c = h.ceilFt { line += (he ? " · תקרה " : " · Ceiling ") + iso(String(Int(c.rounded())) + " ft") }
+        return rtl(line)
     }
-    var warning: String? { s.home?.below == true ? (he ? "מתחת למינימום" : "Below minima") : nil }
+    var warning: String? { s.home?.below == true ? rtl(he ? "מתחת למינימום" : "Below minima") : nil }
     private func notams(_ n: Int?) -> String? {
         guard let n = n, n > 0 else { return nil }
-        if he { return n == 1 ? "NOTAM חדש" : "\(n) הודעות NOTAM חדשות" }
+        if he { return n == 1 ? iso("NOTAM") + " חדש" : "\(n) הודעות " + iso("NOTAM") + " חדשות" }
         return n == 1 ? "1 new NOTAM" : "\(n) new NOTAMs"
     }
-    var homeNotams: String? { s.home == nil ? nil : notams(s.home?.notams) }
+    var homeNotams: String? { s.home == nil ? nil : rtl(notams(s.home?.notams)) }
     var route: String? {
         guard let r = s.route, !r.title.isEmpty else { return nil }
-        var line = r.title
-        if let e = r.etd { line += " · ETD " + e }
+        var line = iso(r.title)
+        if let e = r.etd { line += " · " + iso("ETD " + e) }
         if let n = notams(r.notams) { line += " · " + n }
-        return line
+        return rtl(line)
     }
     var updated: String {
-        guard let at = s.at, at > 0 else { return he ? "פתחו את NavAid לעדכון" : "Open NavAid to update" }
+        guard let at = s.at, at > 0 else { return rtl(he ? "פתחו את " + iso("NavAid") + " לעדכון" : "Open NavAid to update")! }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "HH:mm"
-        return (he ? "עודכן " : "Updated ") + f.string(from: Date(timeIntervalSince1970: at / 1000))
+        return rtl((he ? "עודכן " : "Updated ") + iso(f.string(from: Date(timeIntervalSince1970: at / 1000))))!
     }
 }

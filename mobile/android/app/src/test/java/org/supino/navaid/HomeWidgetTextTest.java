@@ -96,12 +96,28 @@ public class HomeWidgetTextTest {
   public void hebrewFollowsTheApp() {
     HomeWidgetData d = home();
     d.lang = "he"; d.name = "הרצליה"; d.state = "closed"; d.opens = "07:00"; d.homeNotams = 2;
-    assertEquals("LLHZ · הרצליה", HomeWidgetText.title(d));
-    assertTrue(HomeWidgetText.status(d).startsWith("סגור"));
+    assertEquals("\u200F\u2066LLHZ\u2069 · הרצליה", HomeWidgetText.title(d));
+    assertTrue(HomeWidgetText.status(d).startsWith("\u200Fסגור"));
     assertTrue(HomeWidgetText.status(d).contains("07:00"));
-    assertEquals("2 הודעות NOTAM חדשות", HomeWidgetText.homeNotams(d));
+    assertEquals("\u200F2 הודעות \u2066NOTAM\u2069 חדשות", HomeWidgetText.homeNotams(d));
     HomeWidgetData none = new HomeWidgetData();
     none.lang = "he";
-    assertEquals("הגדירו שדה בית בפרטי טייס", HomeWidgetText.title(none));
+    assertEquals("\u200Fהגדירו שדה בית בפרטי טייס", HomeWidgetText.title(none));
+  }
+
+  // Hebrew lines are read right to left even when they start with a code, and every Latin or
+  // number run (codes, times, wind, "1800 ft") is isolated so it keeps its own order.
+  @Test
+  public void hebrewLinesAreRightToLeftWithLatinRunsIsolated() {
+    HomeWidgetData d = home();
+    d.lang = "he"; d.name = "הרצליה"; d.state = "closed"; d.opens = "06:00";
+    d.windDir = 290; d.windKt = 12; d.gustKt = 22; d.ceilFt = 1800;
+    d.hasRoute = true; d.routeTitle = "LLHZ - LLMG"; d.etd = "09:30"; d.routeNotams = 3;
+    assertEquals("\u200Fסגור · נפתח ב-\u206606:00\u2069", HomeWidgetText.status(d));
+    assertEquals("\u200Fרוח \u2066290° 12G22 kt\u2069 · תקרה \u20661800 ft\u2069", HomeWidgetText.weather(d));
+    assertEquals("\u200F\u2066LLHZ - LLMG\u2069 · \u2066ETD 09:30\u2069 · 3 הודעות \u2066NOTAM\u2069 חדשות", HomeWidgetText.route(d));
+    // English is untouched.
+    d.lang = "en";
+    assertEquals("Wind 290° 12G22 kt · Ceiling 1800 ft", HomeWidgetText.weather(d));
   }
 }

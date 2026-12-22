@@ -146,3 +146,21 @@ test('the native widgets are wired: plugin name, widget, App Group, receiver', a
   // The app runs on iOS 15; WidgetKit (the plugin's reload) is linked weak, in Debug and Release.
   expect((pbx.match(/"-weak_framework",\s*WidgetKit,/g) || []).length).toBe(2);
 });
+
+test('widget: Hebrew lines isolate Latin and number runs on both platforms (else "1800 ft" reads "ft 1800")', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const r = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  const swift = r('mobile/ios/App/Shared/HomeWidgetModel.swift');
+  const java = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetText.java');
+  expect(swift).toContain('"\\u{2066}" + x + "\\u{2069}"');
+  expect(swift).toContain('"\\u{200F}" + $0');
+  expect(java).toContain('"\\u2066" + s + "\\u2069"');
+  expect(java).toContain('"\\u200F" + s');
+  // Every line goes through it: wind/ceiling, times, the route and the NOTAM word.
+  for (const src of [swift, java]) {
+    expect(src).toMatch(/iso\([^;\n]*" ft"\)/);
+    expect(src).toMatch(/iso\(\s*(d,\s*)?"ETD "/);
+    expect(src).toMatch(/iso\(\s*(d,\s*)?"NOTAM"\)/);
+  }
+});
