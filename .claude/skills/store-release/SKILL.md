@@ -29,6 +29,13 @@ and production stay **draft**. `draft` / `completed` force either. Never `comple
 production without an explicit OK. The Wear draft lives under the Wear OS form factor in Play
 Console, which is why drafts were easy to miss.
 
+## 2b. Production: drafts only, sent by hand
+
+The user, Dec 22: "only automatic to internal tests". "Store submit" (`store-submit.yml`) only
+prepares: the App Store version with What's New, notes and build, and the Play production /
+Wear production draft. It has no submit switch. Sending for App Review or Play review is done
+by the user in the consoles. Never send a production release yourself.
+
 ## 3. Play upload gotchas (`play-release.yml`)
 
 - Needs the androidpublisher API enabled in the Google Cloud project, and the release service
