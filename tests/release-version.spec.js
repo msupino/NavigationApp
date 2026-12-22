@@ -127,9 +127,11 @@ test('internal testing is published at once by default, other tracks are drafts'
   expect(play).toMatch(/status: \{ type: string, default: auto \}/);
   const ph = "${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}";
   const wr = "${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}";
+  const fc = "${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}";
   const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1);
-  expect(uploads).toHaveLength(4);
-  uploads.forEach((u, i) => expect(u).toContain(`status: ${i < 2 ? ph : wr}`));
+  // Phone x2, watch app x2, watch face x2 (its retry is always a draft: a draft Play app).
+  expect(uploads).toHaveLength(6);
+  uploads.forEach((u, i) => expect(u).toContain(`status: ${[ph, ph, wr, wr, fc, 'draft'][i]}`));
   // The expression as GitHub evaluates it (a && b || c, non-empty strings).
   const ev = (status, track, internal) => (status !== 'auto' && status) || (track === internal ? 'completed' : 'draft');
   expect(ev('auto', 'internal', 'internal')).toBe('completed');
@@ -146,9 +148,9 @@ test('internal testing is published at once by default, other tracks are drafts'
 test('every Play upload names its track with tracks, not the deprecated track', () => {
   const play = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
   const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1).map(u => u.split('\n      - ')[0]);
-  expect(uploads).toHaveLength(4);
+  expect(uploads).toHaveLength(6);
   uploads.forEach((u, i) => {
     expect(u).not.toMatch(/^\s+track:/m);
-    expect(u).toContain(`tracks: \${{ inputs.${i < 2 ? 'track' : 'wear'} }}`);
+    expect(u).toContain(`tracks: \${{ inputs.${i < 2 ? 'track' : i < 4 ? 'wear' : 'face'} }}`);
   });
 });

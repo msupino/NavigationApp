@@ -629,6 +629,11 @@ function validateRoute(d) {
       if (Object.prototype.hasOwnProperty.call(w, 'hotspot') && typeof w.hotspot !== 'boolean') {
         errs.push(p + '.hotspot: expected boolean, got ' + _vKind(w.hotspot));
       }
+      // The point's own frequency-change id (draw.js ensureWaypointCcId).
+      if (Object.prototype.hasOwnProperty.call(w, 'ccId') &&
+          (typeof w.ccId !== 'string' || !/^@[a-z0-9]{1,12}$/.test(w.ccId))) {
+        errs.push(p + '.ccId: expected "@" and up to 12 letters or digits, got ' + _vKind(w.ccId));
+      }
       // The radial/DME arrow: where its end was dragged, and the waypoint's own station.
       if (Object.prototype.hasOwnProperty.call(w, 'vorTail')) {
         const t = w.vorTail;
@@ -1268,6 +1273,7 @@ function serializeRoute() {
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
     ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
+    ...(typeof w.ccId === 'string' && /^@[a-z0-9]{1,12}$/.test(w.ccId) ? { ccId: w.ccId } : {}),
     })),
     legs: state.legs.map(l => ({
       inboundAltitude: encodeRouteAltitude(l.inboundAltitude),
@@ -3370,6 +3376,7 @@ function applyRouteData(d) {
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
     ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
+    ...(typeof w.ccId === 'string' && /^@[a-z0-9]{1,12}$/.test(w.ccId) ? { ccId: w.ccId } : {}),
   }));
   // Use the blob's `legArrowSize` if present (forward-compat — current
   // serializeRoute() doesn't emit it). Otherwise fall back to the current
@@ -8408,6 +8415,7 @@ function restoreRoute() {
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
     ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
+    ...(typeof w.ccId === 'string' && /^@[a-z0-9]{1,12}$/.test(w.ccId) ? { ccId: w.ccId } : {}),
   }));
   // Normalise inLabel/outLabel offsets to a zoom-12 reference so they
   // scale proportionally with zoom. Legacy blobs lack `_m` and hold raw
@@ -10928,8 +10936,15 @@ function buildShareUrl() {
   // The way out's only: a share link's receiver seeds the way back for themselves.
   const freqNotes = state.notes.filter(n => n && n.cc && !n.ret);
   if (freqNotes.length) {
-    const f = _b64UrlEncode(freqNotes.map(n =>
-      [n.cc, n.freqName || '', n.freq || ''].join(',')).join(';'));
+    // A point's own id goes as '#' + the point's place in the route; the receiver gives the
+    // point an id again (decodeShareUrl).
+    const shareCc = cc => {
+      if (typeof isOwnCcKey !== 'function' || !isOwnCcKey(cc)) return cc;
+      const i = state.waypoints.findIndex(w => w && w.ccId === cc);
+      return i >= 0 ? '#' + i : '';
+    };
+    const f = _b64UrlEncode(freqNotes.map(n => [shareCc(n.cc), n.freqName || '', n.freq || ''])
+      .filter(p => p[0]).map(p => p.join(',')).join(';'));
     params.set('f', f);
   }
   const supps = (state.commChangeSuppressions || [])
@@ -10979,6 +10994,16 @@ function decodeShareUrl(search) {
     ...(hotspotOverrides && hotspotOverrides[i] !== undefined
       ? { hotspot: hotspotOverrides[i] } : {}),
   }));
+  // A change at a point with no chart name came as '#' + its place: the point gets an id again.
+  freqNotes = freqNotes.filter(fn => {
+    const m = /^#(\d{1,4})$/.exec(fn.cc);
+    if (!m) return true;
+    const w = waypoints[Number(m[1])];
+    if (!w) return false;
+    w.ccId = '@s' + m[1];
+    fn.cc = w.ccId;
+    return true;
+  });
   const legs = legParts.map(s => {
     const parts = s.split(',');
     // Treat an empty field as unset (NaN), NOT 0 — Number('') is 0, which would
@@ -11026,6 +11051,7 @@ function tryLoadRouteFromUrl() {
   state.waypoints = r.waypoints.map(w => ({
     lat: w.lat, lng: w.lng, name: w.name,
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
+    ...(typeof w.ccId === 'string' ? { ccId: w.ccId } : {}),
   }));
   state.legs = r.legs;
   state.notes = [];
@@ -11037,9 +11063,9 @@ function tryLoadRouteFromUrl() {
   if (Array.isArray(r.freqNotes) && r.freqNotes.length) {
     for (const fn of r.freqNotes) {
       // Place tail at default position for the target waypoint.
-      const wp = state.waypoints.find(w => w &&
-        typeof canonicalNavWaypointName === 'function' &&
-        canonicalNavWaypointName(w.name) === fn.cc);
+      const wp = state.waypoints.find(w => w && (w.ccId === fn.cc ||
+        (typeof canonicalNavWaypointName === 'function' &&
+        canonicalNavWaypointName(w.name) === fn.cc)));
       // No waypoint matched (the waypoint catalogue is often not loaded yet at boot): the
       // note used to go in WITHOUT lat/lng, and the next launch's validateRoute rejected the
       // whole saved route as corrupt. Drop it, as route templates do; the comm-change seeding
