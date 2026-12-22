@@ -21,6 +21,9 @@ import { dirname, join } from 'node:path';
 
 export const BUNDLE_ID = 'org.supino.navaid';
 const EDITABLE = new Set(['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY']);
+// Apple holds these until it is done with them; no new version can be opened meanwhile.
+const WITH_APPLE = new Set(['WAITING_FOR_REVIEW', 'IN_REVIEW', 'READY_FOR_REVIEW', 'WAITING_FOR_EXPORT_COMPLIANCE',
+  'PROCESSING_FOR_APP_STORE', 'PENDING_APPLE_RELEASE', 'PENDING_DEVELOPER_RELEASE', 'ACCEPTED']);
 const NOTES_MAX = 4000;
 const one = (r) => (r && r.data) || null;
 const list = (r) => (r && Array.isArray(r.data) ? r.data : []);
@@ -43,7 +46,24 @@ export async function prepare({ api, release, version, submit, log = console.log
     `&filter[processingState]=VALID&sort=-uploadedDate&limit=1`))[0];
   if (!build) throw new Error(`No processed build of ${version} yet: wait for Apple's processing after the upload, then run again`);
 
+  // Apple keeps one open version at a time. One open under another number (App Store Connect's
+  // first "1.0", or one started by hand) is renumbered and used; one still with Apple blocks.
+  let other = null;
   if (!ver) {
+    const all = list(await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`));
+    const busy = all.find(v => WITH_APPLE.has(v.attributes.appStoreState));
+    if (busy) {
+      throw new Error(`Version ${busy.attributes.versionString} is ${busy.attributes.appStoreState}: Apple opens ${version} once it is done with it (release or withdraw it in App Store Connect), then run again`);
+    }
+    other = all.find(v => EDITABLE.has(v.attributes.appStoreState)) || null;
+  }
+
+  if (!ver && other) {
+    const was = other.attributes.versionString;
+    ver = one(await api('PATCH', `/v1/appStoreVersions/${other.id}`, { data: { type: 'appStoreVersions', id: other.id,
+      attributes: { versionString: version } } })) || other;
+    log(`Renumbered the open App Store version ${was} to ${version}.`);
+  } else if (!ver) {
     try {
       ver = one(await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions',
         attributes: { platform: 'IOS', versionString: version },
