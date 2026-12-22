@@ -1,0 +1,163 @@
+// @ts-check
+// Instant alerts in the app (docs/app/push-alerts.js): an opt-in switch under "Notify me of new
+// NOTAMs on my route" registers this phone's push token, home base and route with the push
+// worker (relay/push). While registered, the on-device runner stays quiet (no double alerts).
+const { test, expect } = require('./_setup');
+
+const WORKER = 'https://push.example';
+
+async function boot(page, o = {}) {
+  await page.addInitScript((o) => {
+    window.__runner = [];
+    window.__posts = [];
+    window.__pushPerm = 0;
+    const listeners = {};
+    const Push = {
+      requestPermissions: async () => { window.__pushPerm++; return { receive: 'granted' }; },
+      register: async () => { setTimeout(() => listeners.registration && listeners.registration({ value: 'tok-' + 'x'.repeat(30) }), 10); },
+      addListener: async (name, fn) => { listeners[name] = fn; return { remove() {} }; },
+    };
+    window.Capacitor = {
+      isNativePlatform: () => !!o.native, getPlatform: () => (o.native ? (o.platform || 'android') : 'web'),
+      Plugins: o.native ? {
+        BackgroundRunner: { dispatchEvent: async (a) => { window.__runner.push(a); return {}; }, requestPermissions: async () => ({}) },
+        PushNotifications: Push,
+      } : {},
+    };
+    const realFetch = window.fetch.bind(window);
+    window.__deleteGate = null;
+    window.fetch = async (url, opts = {}) => {
+      if (String(url).startsWith('https://push.example')) {
+        window.__posts.push({ url: String(url), method: opts.method, body: opts.body ? JSON.parse(opts.body) : null });
+        if (opts.method === 'DELETE' && window.__deleteGate) await window.__deleteGate;
+        return new Response('{"ok":true}', { status: 200 });
+      }
+      return realFetch(url, opts);
+    };
+    try {
+      if (sessionStorage.getItem('__pa') !== '1') {
+        for (const k of ['navaid.notamAlerts', 'navaid.pushAlerts', 'navaid.pushAlertsAt', 'navaid.pushToken']) localStorage.removeItem(k);
+        if (o.alerts !== false) localStorage.setItem('navaid.notamAlerts', '1');
+        if (o.push) localStorage.setItem('navaid.pushAlerts', '1');
+        sessionStorage.setItem('__pa', '1');
+      }
+    } catch (e) { /* */ }
+    window.__navaidTune = Object.assign(window.__navaidTune || {}, { pushWorkerUrl: o.url === undefined ? 'https://push.example' : o.url });
+  }, o);
+  await page.goto('?lang=' + (o.lang || 'en') + '&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.pushAlerts && NavAid.notamAlerts && typeof persist === 'function');
+  await page.evaluate(() => { window.notams = [{ id: 'K1/26', icao: 'LLLL' }]; });
+}
+const toggle = (page, on) => page.locator('#push-alerts-cb').evaluate((el, on) => { el.checked = on; el.dispatchEvent(new Event('change')); }, on);
+const label = (page) => page.evaluate(() => { const l = document.getElementById('push-alerts-cb').closest('label'); return { title: l.title, dim: l.classList.contains('navtoggle-disabled'), hidden: l.hidden }; });
+const registrations = (page) => page.evaluate(() => window.__posts.filter(p => p.method === 'POST'));
+async function setRoute(page) {
+  await page.evaluate(() => {
+    state.waypoints = [{ name: 'LLHZ', lat: 32.18, lng: 34.83 }, { name: 'LLIB', lat: 32.98, lng: 35.57 }];
+    syncLegs(); persist();
+    localStorage.setItem('navaid.pilot.homeBase', 'LLBG');
+    etdWrite('2026-12-22', '10:15');
+  });
+}
+
+test('push: off by default, and dimmed in a browser with the reason', async ({ page }) => {
+  await boot(page, { native: false });
+  const cb = page.locator('#push-alerts-cb');
+  await expect(cb).toHaveCount(1);
+  await expect(cb).toBeDisabled();
+  expect(await cb.evaluate(el => el.checked)).toBe(false);
+  const l = await label(page);
+  expect(l.dim).toBe(true);
+  expect(l.hidden).toBe(false);
+  expect(l.title).toBe(await page.evaluate(() => S.tbNotamAlertsAppOnly));
+});
+
+test('push: dimmed with the reason while the worker address is not set, or NOTAM alerts are off', async ({ page }) => {
+  await boot(page, { native: true, url: '' });
+  await expect(page.locator('#push-alerts-cb')).toBeDisabled();
+  expect((await label(page)).title).toBe(await page.evaluate(() => S.tbPushAlertsUnavailable));
+  const p2 = await page.context().newPage();
+  await boot(p2, { native: true, alerts: false });
+  await expect(p2.locator('#push-alerts-cb')).toBeDisabled();
+  expect((await label(p2)).title).toBe(await p2.evaluate(() => S.tbPushAlertsNeedsAlerts));
+});
+
+test('push: turned on, it asks permission and registers token, platform, language, home, fields, route, departure', async ({ page }) => {
+  await boot(page, { native: true, platform: 'ios' });
+  await setRoute(page);
+  await expect(page.locator('#push-alerts-cb')).toBeEnabled();
+  await toggle(page, true);
+  await page.waitForFunction(() => window.__posts.some(p => p.method === 'POST'));
+  const [r] = await registrations(page);
+  expect(r.url).toBe(WORKER + '/v1/devices');
+  expect(r.body).toMatchObject({
+    token: 'tok-' + 'x'.repeat(30), platform: 'ios', lang: 'en', home: 'LLBG',
+    route: [[32.18, 34.83], [32.98, 35.57]],
+    etd: await page.evaluate(() => etdInstant().getTime()),
+  });
+  expect(r.body.ends).toEqual(expect.arrayContaining(['LLHZ', 'LLIB']));
+  expect(r.body.known).toContain('K1/26');
+  expect(await page.evaluate(() => window.__pushPerm)).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem('navaid.pushAlerts'))).toBe('1');
+  await page.waitForFunction(() => NavAid.pushAlerts.registered());
+});
+
+test('push: while registered the runner is told push:true and goes quiet', async ({ page }) => {
+  await boot(page, { native: true });
+  await setRoute(page);
+  await toggle(page, true);
+  await page.waitForFunction(() => NavAid.pushAlerts.registered());
+  await page.evaluate(() => NavAid.notamAlerts.sync());
+  expect((await page.evaluate(() => window.__runner)).at(-1).details.push).toBe(true);
+});
+
+test('push: a route change re-registers once (debounced)', async ({ page }) => {
+  await boot(page, { native: true });
+  await setRoute(page);
+  await toggle(page, true);
+  await page.waitForFunction(() => window.__posts.filter(p => p.method === 'POST').length === 1);
+  await page.evaluate(() => {
+    for (let i = 0; i < 5; i++) {
+      state.waypoints.push({ name: 'P' + i, lat: 33 + i * 0.01, lng: 35.5 });
+      syncLegs(); persist(); NavAid.pushAlerts.sync();
+    }
+  });
+  await page.waitForFunction(() => window.__posts.filter(p => p.method === 'POST').length === 2, null, { timeout: 8000 });
+  await page.waitForTimeout(2500);
+  const regs = await registrations(page);
+  expect(regs.length).toBe(2);
+  expect(regs[1].body.route.length).toBe(7);
+});
+
+test('push: off -> the runner gets push:false before the DELETE finishes, then the DELETE goes', async ({ page }) => {
+  await boot(page, { native: true });
+  await setRoute(page);
+  await toggle(page, true);
+  await page.waitForFunction(() => NavAid.pushAlerts.registered());
+  await page.evaluate(() => { window.__deleteGate = new Promise(() => {}); });   // the network never answers
+  await toggle(page, false);
+  await page.waitForFunction(() => window.__posts.some(p => p.method === 'DELETE'));
+  expect((await page.evaluate(() => window.__runner)).at(-1).details.push).toBe(false);
+  expect(await page.evaluate(() => NavAid.pushAlerts.registered())).toBe(false);
+  const del = (await page.evaluate(() => window.__posts)).find(p => p.method === 'DELETE');
+  expect(del.body).toEqual({ token: 'tok-' + 'x'.repeat(30) });
+});
+
+test('push: registered() lapses after 36 hours without a successful registration', async ({ page }) => {
+  await boot(page, { native: true, push: true });
+  await page.evaluate(() => localStorage.setItem('navaid.pushAlertsAt', String(Date.now() - 35 * 3600e3)));
+  expect(await page.evaluate(() => NavAid.pushAlerts.registered())).toBe(true);
+  await page.evaluate(() => localStorage.setItem('navaid.pushAlertsAt', String(Date.now() - 37 * 3600e3)));
+  expect(await page.evaluate(() => NavAid.pushAlerts.registered())).toBe(false);
+});
+
+test('push: the words exist in English and Hebrew', async ({ page }) => {
+  for (const lang of ['en', 'he']) {
+    const p = await page.context().newPage();
+    await boot(p, { native: true, lang });
+    const t = await p.evaluate(() => [S.tbPushAlerts, S.tbPushAlertsTitle, S.tbPushAlertsUnavailable, S.tbPushAlertsNeedsAlerts]);
+    for (const s of t) expect(s).toBeTruthy();
+    expect(await p.locator('#push-alerts-cb + span').textContent()).toBe(t[0]);
+    if (lang === 'he') expect(t[0]).toMatch(/[֐-׿]/);
+  }
+});

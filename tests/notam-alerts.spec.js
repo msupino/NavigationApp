@@ -275,3 +275,13 @@ test('the store builds carry the runner too: embedded config, and the AGP 9 grad
   const p = await import(path.join(__dirname, '..', 'mobile/scripts/patch-android-plugins.mjs'));
   expect(p.PLUGINS).toContain('@capacitor/background-runner');
 });
+
+test('runner: while instant alerts are registered (push:true) it checks nothing', async () => {
+  const w = runnerWorld({ notams: [notam('A1/26', { geom: onRoute })] });
+  await w.fire('setWatch', watch({ push: true }));
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(0);
+  await w.fire('setWatch', watch({ push: false }));
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+});

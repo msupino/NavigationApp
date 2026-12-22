@@ -5,6 +5,7 @@
 //
 // Two events:
 //   setWatch     from the app (docs/app/notam-alerts.js) whenever it runs: whether alerts are on,
+//                whether instant (push) alerts are registered -- then this runner stays quiet --
 //                the route, its departure and destination fields, the pilot's home base, the
 //                interface language, and the NOTAMs the app already had (never announced). Kept
 //                in CapacitorKV.
@@ -128,6 +129,9 @@ addEventListener('setWatch', function (resolve, reject, args) {
   if (known.length > KNOWN_MAX) known = known.slice(known.length - KNOWN_MAX);
   saveWatch({
     on: w.on === true,
+    // Instant alerts registered with the push worker (relay/push): the server tells this phone,
+    // so this runner stays quiet rather than announce the same NOTAM twice.
+    push: w.push === true,
     lang: w.lang === 'he' ? 'he' : 'en',
     route: Array.isArray(w.route) ? w.route.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }) : [],
     ends: Array.isArray(w.ends) ? w.ends.map(function (s) { return String(s).toUpperCase(); }) : [],
@@ -169,7 +173,7 @@ function notify(id, title, lines, t, now) {
 addEventListener('checkNotams', function (resolve, reject) {
   var w = readWatch();
   var hasRoute = !!w && Array.isArray(w.route) && w.route.length >= 2;
-  if (!w || !w.on || (!hasRoute && !w.home)) { resolve(); return; }
+  if (!w || !w.on || w.push || (!hasRoute && !w.home)) { resolve(); return; }
   if (!Array.isArray(w.sigKnown)) w.sigKnown = [];
   // The SIGMET feed is a bonus: down, it costs the NOTAM check nothing.
   var sigs = hasRoute ? getJson(SIGMET_URL).catch(function () { return null; }) : Promise.resolve(null);

@@ -105,6 +105,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.fpUserSize$/,         'the flight plan window size is device-local geometry'],
   [/^navaid\.ota(Failed|Installing)Version$/, 'which update bundle this device tried and which failed -- this device only'],
   [/^navaid\.notamAlerts$/,       'NOTAM alerts need this phone to allow notifications: switched on per device'],
+  [/^navaid\.push(Alerts|AlertsAt|Token)$/, "instant alerts: this phone's push token and its registration -- this device only"],
   [/^navaid\.gistCache$/,         'a copy of the remote config, refetched on every load'],
   [/^navaid\.navlog$/,            'exercise scratch: a met table and a compass card from another day are worse than none'],
   [/^navaid\.tracks\./,          'which recorded tracks are drawn locally'],
