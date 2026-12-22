@@ -39,11 +39,19 @@ test('the face is built with the phone version and uploaded to its own package',
   expect(ups.length).toBe(2);
   for (const u of ups) {
     expect(u.with.releaseFiles).toBe('mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab');
-    expect(u.with.tracks).toBe('${{ inputs.face }}');
+    expect(u.with.tracks).toBe('wear:${{ inputs.face }}');
   }
   // First try: the usual status. The retry, after a refusal, is a draft (a draft Play app
   // takes nothing else) not sent for review.
   expect(ups[0]['continue-on-error']).toBe(true);
   expect(String(ups[1].if)).toContain("steps.play_face.outcome == 'failure'");
   expect(ups[1].with.status).toBe('draft');
+});
+
+// Seen on 1.51: Play sends this app's changes for review by itself, and refuses an upload that
+// asks it not to ("changesNotSentForReview must not be set"), so the draft retry never sets it.
+test('the face\'s draft retry does not ask Play to hold back review', () => {
+  const s = steps();
+  const ups = s.filter(x => x.with && x.with.packageName === 'org.supino.navaid.watchface');
+  for (const u of ups) expect(u.with.changesNotSentForReview).toBeUndefined();
 });
