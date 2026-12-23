@@ -20,7 +20,7 @@ async function boot(page, o = {}) {
     window.Capacitor = {
       isNativePlatform: () => !!o.native, getPlatform: () => (o.native ? (o.platform || 'android') : 'web'),
       Plugins: o.native ? {
-        BackgroundRunner: { dispatchEvent: async (a) => { window.__runner.push(a); return {}; }, requestPermissions: async () => ({}) },
+        CapacitorBackgroundRunner: { dispatchEvent: async (a) => { window.__runner.push(a); return {}; }, requestPermissions: async () => ({}) },
         PushNotifications: Push,
       } : {},
     };
