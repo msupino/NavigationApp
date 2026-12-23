@@ -6341,9 +6341,10 @@ function addConnectorLine(start, end) {
     endLat: r5(end.lat), endLng: r5(end.lng),
     text: '', color: '', shape: 'line',
   });
-  state.selected = null;
+  // Selected with its panel open, as a note just added is.
+  state.selected = { type: 'note', index: state.notes.length - 1 };
   if (typeof persist === 'function') persist();
-  draw();
+  showInspector(); draw();
   return true;
 }
 // The selected connector, when its ends can be dragged: shown, and the route not locked.

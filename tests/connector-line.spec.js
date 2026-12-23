@@ -245,6 +245,25 @@ test.describe('Chart connector lines', () => {
     expect(r.selected[1]).toEqual(r.plain[0]);
   });
 
+  for (const how of ['drag', 'two clicks', 'finger']) {
+    test(`a line just drawn (${how}) is selected with its inspector open, and the tool stays on`, async ({ page }) => {
+      await armConnectorTool(page);
+      const a = await mapPoint(page, 450, 300), b = await mapPoint(page, 650, 420);
+      if (how === 'drag') {
+        await page.mouse.move(a.x, a.y); await page.mouse.down();
+        await page.mouse.move(b.x, b.y, { steps: 5 }); await page.mouse.up();
+      } else if (how === 'two clicks') {
+        await page.mouse.click(a.x, a.y); await page.mouse.click(b.x, b.y);
+      } else await touchDrag(page, a, b, 7);
+      await expect(page.locator('#inspector')).not.toHaveClass(/hidden/);
+      expect(await page.evaluate(() => [state.notes.length, state.selected, state.mode]))
+        .toEqual([1, { type: 'note', index: 0 }, 'line']);
+      // The next press draws another line; the handles wait until the tool is off.
+      expect(await page.evaluate(() => connectorHandleAt(650, 420))).toBe(null);
+      expect(await page.evaluate(() => { setMode(null); return connectorHandleAt(650, 420); })).toBe('end');
+    });
+  }
+
   // A selected line has a round handle at each end; dragging one moves that end only.
   async function selectedLine(page) {
     await armConnectorTool(page);
