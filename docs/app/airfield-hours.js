@@ -111,6 +111,43 @@
     return Math.round(utcMins + offsetH * 60);
   }
 
+  // The AIP's own sun table (GEN 2.7, data.sunTable): Ben Gurion's dawn, sunrise, sunset and
+  // dusk in UTC every four days, plus a monthly sunrise/sunset deviation for Haifa and Eilat.
+  // Herzliya's rules cite that table by name, so a field whose sun is read at one of these takes
+  // it from here, as Israel local minutes, interpolated between rows (the rows sit on a leap-year
+  // calendar; past 30 December it wraps to 1 January). Null for any other place; a time the
+  // table does not give (twilight at Haifa or Eilat) is null in the result.
+  const LEAP_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function leapOrdinal(m, d) {
+    let n = d;
+    for (let i = 0; i < m - 1; i++) n += LEAP_DAYS[i];
+    return n;
+  }
+  function tableSun(icao, y, m, d, offsetH) {
+    const t = data && data.sunTable;
+    const k = String(icao || '').toUpperCase();
+    if (!t || !Array.isArray(t.rows) || !t.rows.length) return null;
+    const dev = k === 'LLBG' ? null : (t.deviation || {})[k];
+    if (k !== 'LLBG' && !Array.isArray(dev)) return null;
+    // The rows are labelled by calendar date, so a date maps onto them by month and day alone.
+    const q = leapOrdinal(m, d);
+    const rows = t.rows.map(r => [leapOrdinal(r[0], r[1]), r.slice(2).map(hhmm)]);
+    let i = rows.findIndex(r => r[0] > q);
+    let a, b;
+    if (i === -1) { a = rows[rows.length - 1]; b = [rows[0][0] + 366, rows[0][1]]; }
+    else if (i === 0) { a = [rows[rows.length - 1][0] - 366, rows[rows.length - 1][1]]; b = rows[0]; }
+    else { a = rows[i - 1]; b = rows[i]; }
+    const f = (q - a[0]) / (b[0] - a[0]);
+    const at = j => Math.round(a[1][j] + (b[1][j] - a[1][j]) * f) + offsetH * 60;
+    const shift = dev ? dev[m - 1] : [0, 0];
+    return {
+      dawn: dev ? null : at(0),
+      sunrise: at(1) + shift[0],
+      sunset: at(2) + shift[1],
+      dusk: dev ? null : at(3),
+    };
+  }
+
   // --- Evaluation --------------------------------------------------------------------------
   function hhmm(s) {
     const m = /^(\d{1,2}):(\d{2})$/.exec(s);
@@ -137,9 +174,11 @@
   }
   // Does this time move with the sun? Those edges are computed to a minute or two, so the
   // minutes either side of one get no verdict.
-  function sunBased(t) {
-    if (t && typeof t === 'object') return Array.isArray(t.min) ? t.min.some(sunBased) : false;
-    return /^(sunrise|sunset|dawn|dusk)/.test(String(t));
+  // An event read from the AIP's own table is the rule's own number, not an estimate.
+  function sunBased(t, ctx) {
+    if (t && typeof t === 'object') return Array.isArray(t.min) ? t.min.some(x => sunBased(x, ctx)) : false;
+    const m = /^(sunrise|sunset|dawn|dusk)/.exec(String(t));
+    return !!m && !(ctx && ctx.exact && ctx.exact[m[1]]);
   }
   const SUN_MARGIN = 3;
   function fmtMins(v) {
@@ -182,7 +221,11 @@
       sun.dawn = sunMinutes(L.y, L.m, L.d, place.lat, place.lng, -6, false, L.offsetH);
       sun.dusk = sunMinutes(L.y, L.m, L.d, place.lat, place.lng, -6, true, L.offsetH);
     }
-    const ctx = { sun, summer: L.offsetH === 3 };
+    // The AIP table wins wherever it gives the time (the twilightAt field, or the field itself).
+    const exact = {};
+    const table = tableSun(entry.twilightAt || icao, L.y, L.m, L.d, L.offsetH);
+    if (table) for (const k of Object.keys(table)) if (table[k] !== null) { sun[k] = table[k]; exact[k] = true; }
+    const ctx = { sun, exact, summer: L.offsetH === 3 };
     const cur = L.mins;
     if (rule.closed) {
       if (rule.reopensAfter) {
@@ -203,7 +246,7 @@
       }
       const a = resolveTime(w[0], ctx), b = resolveTime(w[1], ctx);
       if (a === null || b === null) return { state: null, reason: 'sun' };
-      if (b > a) spans.push([a, b, sunBased(w[0]), sunBased(w[1])]);
+      if (b > a) spans.push([a, b, sunBased(w[0], ctx), sunBased(w[1], ctx)]);
     }
     for (const c of entry.closures || []) {
       if (!(c.days || []).some(t => tags.has(t))) continue;
@@ -248,6 +291,6 @@
     return null;
   }
 
-  NS.airfieldHours = { load, entryFor, status, lastLanding, _sunMinutes: sunMinutes, _dayTags: dayTags,
+  NS.airfieldHours = { load, entryFor, status, lastLanding, _sunMinutes: sunMinutes, _tableSun: tableSun, _dayTags: dayTags,
     _setData: j => { data = j; } };
 })();
