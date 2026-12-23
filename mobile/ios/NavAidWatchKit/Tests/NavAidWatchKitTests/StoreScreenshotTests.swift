@@ -66,15 +66,17 @@ final class StoreScreenshotTests: XCTestCase {
     @MainActor func testStoreScreenshots() throws {
         let view = WatchView.live(live, ageSec: nil, now: 2_000)
         let auto = MapProjection.autoRangeNm(live.next?.distNm)
+        // As on the watch: labels and buttons stay below the clock's strip.
+        let clock = EdgeInsets(top: 31, leading: 0, bottom: 0, trailing: 0)
         for d in devices {
             let pt = CGSize(width: CGFloat(d.px.0) / 2, height: CGFloat(d.px.1) / 2)
             let cvfr = tiles(pt, range: auto)
             for lang in ["en", "he"] {
                 let l = L10n(lang: lang)
-                try shoot(d, "1-map-\(lang)", MapView(view: view, route: route, tiles: cvfr, controlsShown: false, l10n: l,
+                try shoot(d, "1-map-\(lang)", MapView(view: view, route: route, tiles: cvfr, controlsShown: false, l10n: l, safeInsets: clock,
                                                       onLayers: {}, onRange: {}, onToggleOrientation: {}))
-                try shoot(d, "2-map-controls-\(lang)", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: l,
-                                                               onLayers: {}, onRange: {}, onToggleOrientation: {}))
+                try shoot(d, "2-map-controls-\(lang)", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: l, safeInsets: clock,
+                                                               onLayers: {}, onRange: {}, onToggleOrientation: {}, onNext: {}))
                 try shoot(d, "3-card-\(lang)", CardView(view: view, l10n: l))
             }
         }

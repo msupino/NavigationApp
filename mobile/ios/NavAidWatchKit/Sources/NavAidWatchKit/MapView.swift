@@ -90,10 +90,8 @@ public struct MapView: View {
         GeometryReader { geo in
             let inset = safeInsets ?? geo.safeAreaInsets
             let radius = min(geo.size.width, geo.size.height) / 2
-            let safe = CGSize(width: max(0, geo.size.width - inset.leading - inset.trailing),
-                              height: max(0, geo.size.height - inset.top - inset.bottom))
             if let subject = mapSubject(live: live, own: own, lastKnown: lastKnown ?? liveOrLate, route: route, pan: pan) {
-                face(subject, size: geo.size, radius: radius, inset: inset, safeRadius: min(safe.width, safe.height) / 2)
+                face(subject, size: geo.size, radius: radius, inset: inset)
             } else {
                 CardView(view: view, l10n: l).padding(inset)
             }
@@ -113,7 +111,7 @@ public struct MapView: View {
     private var shown: Bool { controlsShown || voiceOver }
 
     @ViewBuilder
-    private func face(_ s: MapSubject, size: CGSize, radius: Double, inset: EdgeInsets = EdgeInsets(), safeRadius: Double? = nil) -> some View {
+    private func face(_ s: MapSubject, size: CGSize, radius: Double, inset: EdgeInsets = EdgeInsets()) -> some View {
         let pxPerNm = MapProjection.pxPerNmForRange(range, radiusPx: radius)
         let proj = MapProjection(centerLat: s.lat, centerLng: s.lng, trackTrue: s.trackTrue, pxPerNm: pxPerNm,
                                  cx: size.width / 2, cy: size.height / 2, northUp: northUp)
@@ -139,13 +137,13 @@ public struct MapView: View {
                     onPan(proj.panned(dx: dx, dy: dy))
                 }
                 .onEnded { _ in lastDrag = .zero })
-            ZStack { overlays(s, radius: safeRadius ?? radius) }.padding(inset)
+            ZStack { overlays(s) }.padding(inset)
         }
         .task(id: inView) { tiles?.want(inView.union(TileMath.fallbacks(inView))) }
     }
 
     @ViewBuilder
-    private func overlays(_ s: MapSubject, radius: Double) -> some View {
+    private func overlays(_ s: MapSubject) -> some View {
         VStack(spacing: 0) {
             if let top = topText {
                 // A tap switches magnetic / true, where both are known.
@@ -155,8 +153,9 @@ public struct MapView: View {
                         .onTapGesture { onTouch(); flip() }
                         .accessibilityLabel(top).accessibilityHint(magnetic ? l.trackToTrue : l.trackToMagnetic)
                         .accessibilityAddTraits(.isButton)
+                        .padding(.horizontal, Self.cornerPt)
                 } else {
-                    plateText(top, size: 12).padding(.top, 6)
+                    plateText(top, size: 12).padding(.top, 6).padding(.horizontal, Self.cornerPt)
                 }
             }
             Spacer()
@@ -168,54 +167,30 @@ public struct MapView: View {
             }
         }
         .padding(.bottom, 4)
-        HStack {
-            // Moved by hand: back to following. Never faded -- it is the only way back.
-            if pan != nil {
-                circleButton(l.recenter, action: onRecenter) {
-                    ZStack {
-                        Circle().stroke(Color.white, lineWidth: 2).frame(width: 14, height: 14)
-                        Circle().fill(Color.white).frame(width: 5, height: 5)
-                    }
-                }
-            }
+        // The bottom corners, against the screen's edges and just above the label: the next page on
+        // the side the pages come from, the range on the other, and over it the way back to
+        // following. The middle of the chart stays clear (asked: "push them to the outer of the
+        // screen"). Laid out left to right so nothing mirrors the page arrow again.
+        let arrow = Self.pageArrow(pageDirection)
+        VStack {
             Spacer()
-            if let onRange, shown {
-                Button(action: { onTouch(); onRange() }) {
-                    // Always one line ("5.0 NM" / "1.5 NM" wrapped on the Pixel Watch while zooming).
-                    Text(rangeText).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
-                        .lineLimit(1).fixedSize()
-                        .padding(.horizontal, 7).padding(.vertical, 5)
-                        .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 12))
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(l.rangeDesc(rangeText))
-            } else if rangeNm != nil {
-                plateText(rangeText, size: 11)
-            }
-        }
-        .padding(.horizontal, 2)
-        .animation(.easeInOut(duration: 0.25), value: shown)
-        // On to the next page (the card), at the bottom corner the pages come from, pointing the
-        // way they go (pageArrow): the pages follow the watch's language, not NavAid's. Laid out
-        // left to right so nothing mirrors it again. It fades with the other buttons, as on the
-        // Pixel Watch; a tap on the map brings them back, and the next-waypoint pill opens the card.
-        if let onNext, shown {
-            let arrow = Self.pageArrow(pageDirection)
-            VStack {
-                Spacer()
-                HStack {
-                    if arrow.trailing { Spacer() }
+            HStack(alignment: .bottom, spacing: 0) {
+                if arrow.trailing { rangeCorner(leading: true); Spacer(minLength: 0) }
+                // On to the next page (the card), pointing the way the pages go (pageArrow): they
+                // follow the watch's language, not NavAid's. It fades with the other buttons, as on
+                // the Pixel Watch; a tap on the map brings them back, and the next-waypoint pill
+                // opens the card.
+                if let onNext, shown {
                     circleButton(l.nextPage, action: { onTouch(); onNext() }) {
                         Image(systemName: arrow.symbol).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
                     }
-                    if !arrow.trailing { Spacer() }
                 }
-                .padding(arrow.trailing ? .trailing : .leading, radius * 0.2)
-                .padding(.bottom, radius * 0.36)
+                if !arrow.trailing { Spacer(minLength: 0); rangeCorner(leading: false) }
             }
-            .environment(\.layoutDirection, .leftToRight)
+            .padding(.bottom, Self.labelRowPt)
         }
+        .environment(\.layoutDirection, .leftToRight)
+        .animation(.easeInOut(duration: 0.25), value: shown)
         VStack {
             HStack {
                 // North-up / track-up, opposite the layers button. North-up shows an "N" on the selected blue.
@@ -234,11 +209,44 @@ public struct MapView: View {
                     circleButton(l.layers, action: { onTouch(); onLayers() }) { LayersIcon().frame(width: 18, height: 18) }
                 }
             }
-            .padding(.horizontal, radius * 0.16)
-            .padding(.top, radius * 0.26)
             Spacer()
         }
         .animation(.easeInOut(duration: 0.25), value: shown)
+    }
+
+    // The label at the bottom (and the chart's credit under it): the corner buttons sit above it.
+    static let labelRowPt: CGFloat = 24
+    // What the top corner buttons cover on each side: the track plate stays between them.
+    static let cornerPt: CGFloat = 40
+
+    // The range, and over it the way back to following.
+    private func rangeCorner(leading: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .trailing, spacing: 0) {
+            // Moved by hand: back to following. Never faded -- it is the only way back.
+            if pan != nil {
+                circleButton(l.recenter, action: onRecenter) {
+                    ZStack {
+                        Circle().stroke(Color.white, lineWidth: 2).frame(width: 14, height: 14)
+                        Circle().fill(Color.white).frame(width: 5, height: 5)
+                    }
+                }
+            }
+            if let onRange, shown {
+                Button(action: { onTouch(); onRange() }) {
+                    // Always one line ("5.0 NM" / "1.5 NM" wrapped on the Pixel Watch while zooming).
+                    Text(rangeText).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 7).padding(.vertical, 5)
+                        .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 12))
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(l.rangeDesc(rangeText))
+            } else if rangeNm != nil {
+                plateText(rangeText, size: 11).frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .padding(.horizontal, 4)
     }
 
     private var rangeText: String {
@@ -276,7 +284,7 @@ public struct MapView: View {
     }
 
     private func plateText(_ s: String, size: CGFloat, color: Color = .white, weight: Font.Weight = .regular) -> some View {
-        Text(s).font(.system(size: size, weight: weight)).foregroundColor(color).lineLimit(1)
+        Text(s).font(.system(size: size, weight: weight)).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.75)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 8))
     }
