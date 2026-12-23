@@ -27,7 +27,8 @@ test('the shared parser turns IAA records into notam.json records, IFR-only drop
 test('the Update NOTAMs Action requires the same parser file', () => {
   const yml = require('fs').readFileSync(path.join(__dirname, '../.github/workflows/notam.yml'), 'utf8');
   expect(yml).toContain("('./docs/app/notam-iaa.js')");
-  expect(yml).toContain('sparse-checkout: docs/app/notam-iaa.js');
+  // The parser is in the job's sparse checkout (beside the push worker's script).
+  expect(yml).toMatch(/sparse-checkout: \|\n(\s+\S+\n)*\s+docs\/app\/notam-iaa\.js\n/);
   expect(yml).not.toMatch(/const geomFromRaw =/);         // no second copy to drift
 });
 

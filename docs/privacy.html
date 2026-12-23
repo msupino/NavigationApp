@@ -47,17 +47,18 @@
   <!-- English -->
   <div data-lang="en">
     <h1>NavAid — Privacy Policy</h1>
-    <p class="muted">Last updated: 4 December 2026</p>
+    <p class="muted">Last updated: 22 December 2026</p>
 
     <p><strong>NavAid</strong> is a free, open-source CVFR flight-route planner that runs
-    entirely in your web browser. There is no NavAid server and no NavAid account — the
-    app is static files served from GitHub Pages.</p>
+    entirely in your web browser. There is no NavAid account — the app is static files served
+    from GitHub Pages. The one NavAid server is the optional instant-alert service described
+    below, and it is used only if you turn it on.</p>
 
     <h2>What we collect</h2>
     <p><strong>None of your flying is sent to us.</strong> NavAid has no backend and no
     account. Your routes, waypoints, notes and settings are stored only in your browser's
-    local storage on your own device unless you explicitly enable optional Google Drive sync
-    or Follow Me, as described below.</p>
+    local storage on your own device unless you explicitly enable optional Google Drive sync,
+    Follow Me or Instant alerts, as described below.</p>
 
     <h2>Google Analytics</h2>
     <p>The public web site at <code>navaid.supino.org</code> loads <strong>Google Analytics
@@ -123,6 +124,26 @@
         topic and key on that device only until it reconnects and confirms the clear.</li>
     </ul>
 
+    <h2>Instant alerts (optional, installed app)</h2>
+    <p>Off by default. Turned on in Settings, the app sends the NavAid alert server — a
+    Cloudflare Worker run by NavAid — what it needs to tell you about a new NOTAM or SIGMET within
+    minutes:</p>
+    <ul>
+      <li>this phone's <strong>push token</strong> (an address for notifications, issued by
+        Google Firebase on Android or Apple on iOS) and whether it is Android or iOS;</li>
+      <li>the interface language, your <strong>home base</strong>, the loaded <strong>route</strong>
+        (its points rounded to about 100 m) with its first and last fields, and its
+        <strong>departure time</strong>;</li>
+      <li>the ids of the NOTAMs the app already shows, so they are not announced again.</li>
+    </ul>
+    <p>No name, email, account or pilot details are sent, and the server stores no IP address:
+    to guard against abuse it counts sign-ups per minute under a scrambled one-way fingerprint
+    of the address, which is thrown away with the next minute's count. The route is deleted 12 hours after
+    its departure time; everything about the phone is deleted when you turn the alerts off, or
+    after 30 days without the app checking in. Notifications are delivered through Google
+    Firebase Cloud Messaging (Android) or the Apple Push Notification service (iOS), which see
+    the notification's text.</p>
+
     <h2>Map and chart data</h2>
     <p>Map tiles and aeronautical charts are loaded directly from their providers
     (flight-maps.com, Esri, OpenStreetMap). Those providers may receive standard web
@@ -144,17 +165,18 @@
   <!-- Hebrew -->
   <div data-lang="he" dir="rtl">
     <h1>NavAid — מדיניות פרטיות</h1>
-    <p class="muted">עודכן לאחרונה: 4 בדצמבר 2026</p>
+    <p class="muted">עודכן לאחרונה: 22 בדצמבר 2026</p>
 
     <p><strong>NavAid</strong> הוא מתכנן מסלולי טיסה CVFR חופשי ובקוד פתוח, הפועל כולו
-    בדפדפן שלך. אין שרת של NavAid ואין חשבון NavAid — האפליקציה מורכבת מקבצים סטטיים
-    המוגשים מ-GitHub Pages.</p>
+    בדפדפן שלך. אין חשבון NavAid — האפליקציה מורכבת מקבצים סטטיים המוגשים מ-GitHub Pages.
+    השרת היחיד של NavAid הוא שירות ההתראות המיידיות האופציונלי המתואר להלן, והוא פועל רק אם
+    הפעלת אותו.</p>
 
     <h2>מה אנו אוספים</h2>
     <p><strong>שום דבר מהטיסה שלך אינו נשלח אלינו.</strong> ל-NavAid אין צד-שרת ואין חשבון.
     המסלולים, נקודות הציון, ההערות וההגדרות שלך נשמרים באחסון המקומי של הדפדפן, על המכשיר
-    שלך, אלא אם הפעלת במפורש סנכרון אופציונלי עם Google Drive או את ״עקבו אחריי״,
-    כמתואר להלן.</p>
+    שלך, אלא אם הפעלת במפורש סנכרון אופציונלי עם Google Drive, את ״עקבו אחריי״ או את
+    ההתראות המיידיות, כמתואר להלן.</p>
 
     <h2>Google Analytics</h2>
     <p>אתר האינטרנט הציבורי בכתובת <code>navaid.supino.org</code> טוען את
@@ -212,6 +234,23 @@
         גם באמצעות MQTT Last Will. אם המכשיר כבר אינו מחובר בעת העצירה, NavAid שומרת
         את הנושא האקראי והמפתח במכשיר בלבד עד לחיבור מחדש ולאישור המחיקה.</li>
     </ul>
+
+    <h2>התראות מיידיות (אופציונלי, באפליקציה המותקנת)</h2>
+    <p>כבוי כברירת מחדל. כשמפעילים אותו בהגדרות, האפליקציה שולחת לשרת ההתראות של NavAid —
+    <span dir="ltr">Cloudflare Worker</span> שמפעילה NavAid — את מה שנדרש כדי להודיע לך על NOTAM
+    או SIGMET חדש תוך דקות:</p>
+    <ul>
+      <li><strong>אסימון ההתראות</strong> של הטלפון (כתובת להתראות, שמנפיקים
+        <span dir="ltr">Google Firebase</span> באנדרואיד או Apple ב-iOS), ואם זה אנדרואיד או iOS;</li>
+      <li>שפת הממשק, <strong>שדה הבית</strong>, <strong>המסלול</strong> הטעון (נקודותיו מעוגלות
+        לכ-100 מ׳) עם שדה ההמראה והיעד, ו<strong>שעת ההמראה</strong>;</li>
+      <li>מזהי ה-NOTAM שהאפליקציה כבר מציגה, כדי שלא יוכרזו שוב.</li>
+    </ul>
+    <p>לא נשלחים שם, דוא״ל, חשבון או פרטי טייס, והשרת אינו שומר כתובת IP: כדי למנוע שימוש לרעה
+    הוא סופר הרשמות לדקה לפי טביעה חד-כיוונית ומעורבלת של הכתובת, שנזרקת עם הספירה של הדקה הבאה. המסלול נמחק 12 שעות אחרי שעת ההמראה; כל מה שנוגע לטלפון
+    נמחק כשמכבים את ההתראות, או אחרי 30 יום שבהם האפליקציה לא התעדכנה. ההתראות נמסרות דרך
+    <span dir="ltr">Google Firebase Cloud Messaging</span> (אנדרואיד) או שירות ההתראות של Apple
+    ‏(iOS), שרואים את נוסח ההתראה.</p>
 
     <h2>נתוני מפה ותרשימים</h2>
     <p>אריחי המפה והתרשימים האווירונאוטיים נטענים ישירות מהספקים שלהם

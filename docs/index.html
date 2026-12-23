@@ -1156,6 +1156,12 @@
         <label class="navtoggle">
           <input type="checkbox" id="notam-alerts-cb"> <span data-i18n="tbNotamAlerts"></span>
         </label>
+        <!-- The same alerts within minutes, sent by the NavAid push server (relay/push) instead of
+             the phone's own check (app/push-alerts.js). Opt-in, needs the switch above; dimmed with
+             the reason in a browser or while the server is not set up. -->
+        <label class="navtoggle">
+          <input type="checkbox" id="push-alerts-cb"> <span data-i18n="tbPushAlerts"></span>
+        </label>
         <!-- What a tap does while the position shows: behaviour, not something the map draws. -->
         <label class="navtoggle" data-i18n-title="tbInspectorTrackingTitle">
           <input type="checkbox" id="insp-tracking-cb"> <span data-i18n="tbInspectorTracking"></span>
@@ -1621,6 +1627,7 @@
         'app/notam-badge.js' + v,
         // New NOTAMs on the route as a notification with the app closed (a background runner).
         'app/notam-alerts.js' + v,
+        'app/push-alerts.js' + v,
         // The home-screen widgets' snapshot (home base, route), handed to the native widget.
         'app/home-widget.js' + v,
         'app/geo-import.js' + v,

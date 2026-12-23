@@ -10,7 +10,10 @@ import NavAidWatchKit
 
 @main
 struct NavAidWatchWidgets: WidgetBundle {
-    var body: some Widget { NavAidWatchHome() }
+    var body: some Widget {
+        NavAidWatchHome()
+        NavAidWatchQnh()
+    }
 }
 
 struct WatchHomeEntry: TimelineEntry {
@@ -146,5 +149,82 @@ struct NavAidWatchHome: Widget {
         .configurationDisplayName("NavAid")
         .description("Home base: open or closed, wind, ceiling, new NOTAMs.")
         .supportedFamilies([.accessoryRectangular, .accessoryInline, .accessoryCircular])
+    }
+}
+
+// QNH, a complication of its own (the Pixel face's QNH slot, QnhComplicationService.kt): the
+// nearest current METAR's setting in inches, with its ICAO. The watch fetches its own every 15
+// minutes or so (as often as watchOS allows), so it keeps one without the iPhone; the newer of
+// that and the iPhone's snapshot is shown. Blank when neither has one under 90 minutes old.
+struct QnhEntry: TimelineEntry {
+    let date: Date
+    let qnh: WatchQnh?
+}
+
+struct QnhProvider: TimelineProvider {
+    private var group: UserDefaults? { UserDefaults(suiteName: HomeWidgetStore.group) }
+    private func raw() -> String? { group?.string(forKey: HomeWidgetStore.key) }
+    private func nowMs(_ d: Date) -> Int64 { Int64(d.timeIntervalSince1970 * 1000) }
+    private func current(_ now: Date) -> WatchQnh? {
+        WatchQnh.newer(WatchQnh.parse(raw(), now: nowMs(now)), group.flatMap { QnhStore(defaults: $0).own(now: nowMs(now)) })
+    }
+    func placeholder(in context: Context) -> QnhEntry { QnhEntry(date: Date(), qnh: WatchQnh(icao: "LLHA", inHg: "29.92")) }
+    func getSnapshot(in context: Context, completion: @escaping (QnhEntry) -> Void) {
+        let now = Date()
+        completion(QnhEntry(date: now, qnh: current(now) ?? (context.isPreview ? placeholder(in: context).qnh : nil)))
+    }
+    // Fetches first (QnhStore, at most every 10 minutes), then asks to be called again in 15;
+    // goes blank by itself when the report is 90 minutes old.
+    func getTimeline(in context: Context, completion: @escaping (Timeline<QnhEntry>) -> Void) {
+        Task {
+            if let g = group { await QnhStore(defaults: g).refresh(snapshot: raw(), now: nowMs(Date())) }
+            let now = Date()
+            let q = current(now)
+            var entries = [QnhEntry(date: now, qnh: q)]
+            if let q, q.at > 0 {
+                let gone = Date(timeIntervalSince1970: Double(q.at + WatchQnh.maxAgeMs) / 1000)
+                if gone > now { entries.append(QnhEntry(date: gone, qnh: nil)) }
+            }
+            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60))))
+        }
+    }
+}
+
+struct QnhView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: QnhEntry
+
+    var body: some View {
+        Group {
+            if let q = entry.qnh {
+                switch family {
+                case .accessoryInline:
+                    Text(q.long)
+                case .accessoryCorner:
+                    Text(q.inHg).font(.system(size: 14, weight: .semibold))
+                        .widgetLabel { Text("QNH " + q.icao) }
+                default:
+                    VStack(spacing: 0) {
+                        Text(q.icao).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                        Text(q.inHg).font(.system(size: 13, weight: .bold)).minimumScaleFactor(0.6).widgetAccentable()
+                    }
+                }
+            } else {
+                Color.clear
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .containerBackground(for: .widget) { Color.clear }
+    }
+}
+
+struct NavAidWatchQnh: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NavAidQnh", provider: QnhProvider()) { entry in
+            QnhView(entry: entry)
+        }
+        .configurationDisplayName("NavAid QNH")
+        .description("QNH of the nearest airfield with a METAR, in inches. Updates on the watch itself.")
+        .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline])
     }
 }

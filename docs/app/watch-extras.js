@@ -126,6 +126,31 @@
       (out.xwKt !== null && out.xwKt > tn('watchMaxCrosswindKt', 15));
     return out;
   }
+  // The QNH on the watch faces: the nearest airfield with a current METAR to `pos`, in inches
+  // of mercury (two decimals, as the altimeter's subscale) and hPa. A report older than
+  // wxStaleAfterMin is a gap, not a setting. Null with no position or no current station.
+  function qnhNear(file, pos, now) {
+    if (!pos || !finite(pos.lat) || !finite(pos.lng) || !file || !file.stations || typeof geo !== 'function') return null;
+    const t = finite(now) ? now : nowMs();
+    const maxAge = tn('wxStaleAfterMin', 75) * 60e3;
+    const fields = Array.isArray(window.airfields) ? window.airfields : [];
+    let best = null;
+    for (const icao of Object.keys(file.stations)) {
+      const m = file.stations[icao] && file.stations[icao].metar;
+      const hPa = m ? Number(m.altim) : NaN;
+      if (!finite(hPa) || hPa < 900 || hPa > 1100) continue;
+      const at = typeof wxIssuedAt === 'function' ? wxIssuedAt(m) : null;
+      if (!finite(at) || t - at > maxAge) continue;
+      const af = fields.find(a => a && a.name === icao);
+      if (!af) continue;
+      const d = geo(pos, af).dist;
+      if (finite(d) && (!best || d < best.d)) best = { d, icao, hPa, at };
+    }
+    if (!best) return null;
+    const HPA = typeof HPA_PER_INHG === 'number' ? HPA_PER_INHG : 33.8639;
+    return { icao: best.icao, inHg: (best.hPa / HPA).toFixed(2), hPa: Math.round(best.hPa), at: best.at };
+  }
+
   function destWx(af, now) {
     refreshWx(now);
     const icao = af && String(af.name || '').toUpperCase();
@@ -461,6 +486,8 @@
     extend, handle, routeExtras,
     // A field's METAR as the watch shows it (also the home-screen widget's, home-widget.js).
     wxOf,
+    // The nearest current QNH, for the watch faces (home-widget.js puts it in the snapshot).
+    qnhNear,
     _cdi: cdi, _wxOf: wxOf, _reset: () => { resetAlerts(); book = null; slowSince = null; wxFile = null; wxAt = 0; },
     _setWx: (f) => { wxFile = f; wxAt = nowMs(); },
   };

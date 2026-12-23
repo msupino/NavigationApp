@@ -110,7 +110,12 @@ struct WatchRoot: View {
         // NavAid's logo with the plane circling it as the app opens (NavAidWatchKit OpeningOverlay),
         // as on the Pixel Watch; the map is already drawn beneath.
         .overlay { OpeningOverlay() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { ownLocation.stop() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { ownLocation.stop() } else {
+                store.startedAt = Int64(Date().timeIntervalSince1970 * 1000)
+                ownLocation.once()
+            }
+        }
         .sheet(isPresented: $picking) {
             LayerPicker(choice: layerChoice.isEmpty ? nil : layerChoice) { pick in
                 layerChoice = pick ?? ""
@@ -203,6 +208,12 @@ final class OwnLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
+    // One position when the app opens, for the QNH on the face, if NavAid may use the location.
+    func once() {
+        let st = manager.authorizationStatus
+        if st == .authorizedWhenInUse || st == .authorizedAlways { manager.requestLocation() }
+    }
+
     func stop() {
         wanted = false
         guard running else { return }
@@ -222,6 +233,11 @@ final class OwnLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
         fix = OwnFix.from(lat: l.coordinate.latitude, lng: l.coordinate.longitude, courseDeg: l.course,
                           speedMps: l.speed, altitudeM: l.altitude, altitudeValid: l.verticalAccuracy >= 0,
                           at: Int64(l.timestamp.timeIntervalSince1970 * 1000))
+        // Where the watch is, for its own QNH on the face (QnhStore).
+        if let g = UserDefaults(suiteName: HomeWidgetStore.group) {
+            QnhStore(defaults: g).saveFix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
+                                          at: Int64(l.timestamp.timeIntervalSince1970 * 1000))
+        }
     }
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {}
@@ -260,8 +276,12 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
+    // When the app came on screen (again): the start of the wait for the phone's first message,
+    // shown as NavAid's logo for up to startGraceMs, not "No data from phone".
+    var startedAt: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+
     func view(at date: Date) -> WatchView {
-        viewOf(nav, receivedAt: receivedAt, now: Int64(date.timeIntervalSince1970 * 1000))
+        viewOf(nav, receivedAt: receivedAt, now: Int64(date.timeIntervalSince1970 * 1000), startedAt: startedAt)
     }
 
     // The watch's own navigation (WatchNav), worked out once per watch fix; this flight is kept
@@ -322,6 +342,10 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
             self.receivedAt = at
             self.saved.set(json, forKey: "nav")
             self.saved.set(Double(at), forKey: "navAt")
+            // Where the watch is, for its own QNH on the face once the iPhone goes quiet.
+            if n.fix, let lat = n.lat, let lng = n.lng, let g = UserDefaults(suiteName: HomeWidgetStore.group) {
+                QnhStore(defaults: g).saveFix(lat: lat, lng: lng, at: now)
+            }
             self.buzz(n.extras.alert, now: now)
             // The complication's in-flight view (NavAidWatchWidgets), reloaded only when what it
             // shows changes: watchOS rations reloads, and it counts the ETE down by itself.

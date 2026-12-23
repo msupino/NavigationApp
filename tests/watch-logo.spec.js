@@ -73,20 +73,49 @@ test('the watch face: layout as proposed, NavAid complications by default, every
   expect(xml).toMatch(/<WatchFace width="450" height="450">/);
   // Local time, and Zulu: the same clock in UTC.
   expect(xml).toMatch(/<DigitalClock[\s\S]*?format="hh:mm" hourFormat="SYNC_TO_DEVICE"/);
-  expect(xml).toMatch(/<Localization timeZone="UTC"\/>[\s\S]{0,400}\[HOUR_0_23_Z\][\s\S]{0,80}\[MINUTE_Z\]/);
-  expect(xml).toMatch(/%s:%sZ/);
+  // Zulu: a second DigitalClock localized to UTC (the documented way: Localization is a child of
+  // DigitalClock). On a Group it was ignored and [HOUR_0_23_Z] read the watch's own zone, so the
+  // "Z" time matched local time in Israel (reported Dec 22).
+  const zulu = xml.match(/<DigitalClock[^>]*>\s*<Localization timeZone="UTC"\/>[\s\S]*?<\/DigitalClock>/);
+  expect(zulu, 'Zulu DigitalClock').toBeTruthy();
+  expect(zulu[0]).toMatch(/<TimeText[^>]*format="hh:mm" hourFormat="24"/);
+  expect(xml).not.toMatch(/\[HOUR_0_23_Z\]|\[MINUTE_Z\]/);
+  expect(xml).not.toMatch(/<Group[^>]*>\s*<Localization/);
+  expect(xml).toMatch(/<PartText[^>]*name="zulu-z"[\s\S]{0,300}<Template>Z<\/Template>/);
   // The plane is the seconds hand, flying the dashed route; gone in always-on.
   expect(xml).toMatch(/<Group name="plane"[\s\S]{0,200}<Transform target="angle" value="\[SECOND_MILLISECOND\] \* 6"\/>\s*<Variant mode="AMBIENT" target="alpha" value="0"\/>/);
   expect(xml).toMatch(/dashIntervals="8 8"/);
-  // Three slots, at most eight allowed; NavAid's complication first on two, the battery on one.
+  // Three slots, at most eight allowed; NavAid's complication first on two, its QNH on the
+  // third. The battery is drawn by the face itself (the user: "keep battery somewhere on the
+  // screen as well"), so the QNH slot falls back to empty, not to a second battery.
   const slots = xml.match(/<ComplicationSlot /g) || [];
   expect(slots.length).toBe(3);
   const navaid = 'primaryProvider="org.supino.navaid/org.supino.navaid.wear.NavComplicationService"';
   expect(xml.split(navaid).length - 1).toBe(2);
-  expect(xml).toContain('defaultSystemProvider="WATCH_BATTERY"');
-  // The provider the face names exists, exported, with the types the slots ask for.
+  expect(xml).toMatch(/name="QNH"[\s\S]{0,300}defaultSystemProvider="EMPTY"[^>]*primaryProvider="org\.supino\.navaid\/org\.supino\.navaid\.wear\.QnhComplicationService"/);
+  expect(xml).not.toContain('WATCH_BATTERY');
+  // The battery level, always on screen: below the bottom slot, inside the bezel ticks, in
+  // always-on too.
+  const batt = xml.match(/<PartText x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" name="battery">[\s\S]*?<\/PartText>/);
+  expect(batt, 'battery PartText').toBeTruthy();
+  expect(batt[0]).toContain('[BATTERY_PERCENT]');
+  expect(batt[0]).not.toMatch(/mode="AMBIENT" target="alpha" value="0"/);
+  const [bx, by, bw, bh] = batt.slice(1, 5).map(Number);
+  expect(by).toBeGreaterThanOrEqual(372);            // under the bottom slot (y 322 + 50)
+  expect(by + bh).toBeLessThanOrEqual(408);          // above the 6 o'clock tick (y 409)
+  // A battery outline filled to the level, then the number: the pair about centred.
+  const icon = xml.match(/<PartDraw x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" name="battery-icon">/);
+  expect(icon, 'battery icon').toBeTruthy();
+  expect(xml).toMatch(/name="battery-fill">[\s\S]{0,200}<Transform target="width" value="\[BATTERY_PERCENT\] \* 0\.21"\/>/);
+  const [ix, , iw] = icon.slice(1, 4).map(Number);
+  expect(bx).toBeGreaterThanOrEqual(ix + iw);
+  expect(Math.abs((ix + bx + 22) / 2 - 225)).toBeLessThanOrEqual(6);   // two digits ~22 px
+  expect(batt[0]).not.toContain('%%');
+  expect(bw).toBeGreaterThanOrEqual(40);              // room for "100" at size 18
+  // The providers the face names exist, exported, with the types the slots ask for.
   const wearMan = r(WEAR + 'AndroidManifest.xml');
   expect(wearMan).toMatch(/\.NavComplicationService"[\s\S]{0,200}android:exported="true"/);
+  expect(wearMan).toMatch(/\.QnhComplicationService"[\s\S]{0,200}android:exported="true"/);
   expect(wearMan).toMatch(/SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT"/);
   // Every slot's complication types are drawn.
   for (const s of xml.split('<ComplicationSlot ').slice(1)) {

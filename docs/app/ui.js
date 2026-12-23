@@ -1136,7 +1136,7 @@ voiceCtrl.addTo(map);
 const voiceBtn = document.getElementById('voice-toggle');
 // Why the voice button is dimmed, or '' when it is live. Every spoken alert follows the route --
 // the leg and next-leg calls, altitude, TOP, drift and off-route, the destination's ATIS, hours
-// and last light -- and is set off by the position, so both are needed (reported: "the voice
+// and the last landing -- and is set off by the position, so both are needed (reported: "the voice
 // button is enabled on my app even when no location"). No route first: it is the bigger gap.
 function voiceDimWhy() {
   if (!(state.waypoints && state.waypoints.length >= 2)) return S.whyVoiceNoRoute || 'Spoken alerts follow your route: draw a route first.';
@@ -15504,7 +15504,7 @@ const NavWxTime = (function () {
     if (inspStrip) inspStrip.hidden = !featureOn() || !timed;
     el.classList.toggle('idle', !timed);
     // The slider stays usable even with no Extra layer: the look-ahead also drives the route's
-    // leg status (a corridor a NOTAM closes, last light), so it is never truly idle with a route
+    // leg status (a corridor a NOTAM closes, the last landing), so it is never truly idle with a route
     // up (asked: do not disable it). The `.idle` class only dims it as a quiet cue.
     slider.disabled = false;
     if (inspSlider) inspSlider.disabled = false;

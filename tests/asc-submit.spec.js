@@ -35,7 +35,8 @@ function fakeAsc(o = {}) {
     const p = u.pathname, q = u.searchParams;
     if (method === 'GET' && p === '/v1/apps') return ok(q.get('filter[bundleId]') === 'org.supino.navaid' ? [{ id: 'APP' }] : []);
     if (method === 'GET' && p === '/v1/apps/APP/appStoreVersions') {
-      return ok(s.versions.filter(v => v.versionString === q.get('filter[versionString]'))
+      const vs = q.get('filter[versionString]');
+      return ok(s.versions.filter(v => !vs || v.versionString === vs)
         .map(v => ({ id: v.id, attributes: { versionString: v.versionString, appStoreState: v.state } })));
     }
     if (method === 'POST' && p === '/v1/appStoreVersions') {
@@ -45,6 +46,10 @@ function fakeAsc(o = {}) {
       return ok({ id: v.id, attributes: { versionString: v.versionString, appStoreState: v.state } });
     }
     let m;
+    if (method === 'PATCH' && (m = p.match(/^\/v1\/appStoreVersions\/(\w+)$/))) {
+      const v = s.versions.find(x => x.id === m[1]); v.versionString = body.data.attributes.versionString;
+      return ok({ id: v.id, attributes: { versionString: v.versionString, appStoreState: v.state } });
+    }
     if (method === 'GET' && (m = p.match(/^\/v1\/appStoreVersions\/(\w+)\/appStoreVersionLocalizations$/))) {
       return ok(s.locs.filter(l => l.version === m[1]).map(l => ({ id: l.id, attributes: { locale: l.locale, whatsNew: l.whatsNew } })));
     }
@@ -142,6 +147,30 @@ test('refuses: stale What\'s New, a version not editable, no processed build, an
   await expect(run(fakeAsc({ createConflict: true }))).rejects.toThrow(/previous version.*review/i);
 });
 
+test('an editable version under another number (App Store Connect\'s first "1.0") is renumbered and used, not a second one', async () => {
+  const { prepare } = await import(SCRIPT);
+  const asc = fakeAsc({
+    versions: [{ id: 'V149', versionString: '1.49', state: 'READY_FOR_SALE' }, { id: 'V10', versionString: '1.0', state: 'PREPARE_FOR_SUBMISSION' }],
+    locs: [{ id: 'L-he', version: 'V10', locale: 'he', whatsNew: null }],
+    review: { id: 'R1', version: 'V10', notes: 'Demo account: none.' },
+  });
+  await prepare({ api: asc.api, release: RELEASE, version: '1.50', submit: false, log: () => {} });
+  expect(asc.calls).not.toContain('POST /v1/appStoreVersions');
+  expect(asc.versions.find(v => v.id === 'V10').versionString).toBe('1.50');
+  // The version on sale is left alone.
+  expect(asc.versions.find(v => v.id === 'V149').versionString).toBe('1.49');
+  expect(asc.locs[0].whatsNew).toBe('שדה הבית במבט');
+  expect(asc.attached).toBe('B7');
+});
+
+test('another version still with Apple is named, and nothing is changed', async () => {
+  const { prepare } = await import(SCRIPT);
+  const asc = fakeAsc({ versions: [{ id: 'V149', versionString: '1.49', state: 'WAITING_FOR_REVIEW' }] });
+  await expect(prepare({ api: asc.api, release: RELEASE, version: '1.50', submit: false, log: () => {} }))
+    .rejects.toThrow(/1\.49 is WAITING_FOR_REVIEW/);
+  expect(asc.calls.filter(c => !c.startsWith('GET'))).toEqual([]);
+});
+
 test('notes over Apple\'s 4000-character limit are refused, not cut', async () => {
   const { prepare } = await import(SCRIPT);
   const asc = fakeAsc({ review: { id: 'R1', version: 'V150', notes: 'x'.repeat(3990) } });
@@ -159,18 +188,21 @@ test('the release file in the repo is valid for its version, both languages', as
   expect(rel.reviewNotes.length).toBeGreaterThan(20);
 });
 
-test('the workflow: by hand only, submit off by default, both stores, keys from secrets and removed after', () => {
+test('the workflow: by hand only, drafts only -- nothing goes for review or to production by itself', () => {
+  // The user, Dec 22: "only automatic to internal tests". Store submit prepares the App Store
+  // version and the Play production draft; sending either is done by hand in the consoles.
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/store-submit.yml'), 'utf8');
   expect(wf).toMatch(/on:\s*\n\s*workflow_dispatch:/);
   expect(wf).not.toMatch(/^\s*(push|pull_request|schedule|workflow_run|workflow_call):/m);
-  expect(wf).toMatch(/submit:[\s\S]{0,200}type: boolean[\s\S]{0,40}default: false/);
+  expect(wf).not.toMatch(/^\s*(submit|rollout):/m);
+  expect(wf).not.toContain('--submit');
+  expect(wf).not.toContain('--rollout');
   expect(wf).toContain('${{ secrets.ASC_KEY_P8 }}');
   expect(wf).toMatch(/if: always\(\)[\s\S]{0,80}rm -rf ~\/private_keys/);
   // Inputs reach the script through the environment, never pasted into the shell.
   expect(wf).not.toMatch(/run:[^\n]*\$\{\{\s*inputs\./);
-  expect(wf).toContain('node mobile/scripts/asc-submit.mjs');
-  // Play: the same run, the same submit switch, the release service account.
-  expect(wf).toContain('node mobile/scripts/play-promote.mjs "$INPUT_VERSION" $flag');
+  expect(wf).toContain('node mobile/scripts/asc-submit.mjs "$INPUT_VERSION"');
+  expect(wf).toContain('node mobile/scripts/play-promote.mjs "$INPUT_VERSION"');
   expect(wf).toContain('${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}');
   expect(wf).toMatch(/ios:[\s\S]{0,120}default: true[\s\S]*android:[\s\S]{0,120}default: true/);
 });

@@ -208,14 +208,14 @@ test('the verdict follows the time slider', async ({ page }) => {
   }, h);
   // ...and the day's last landing on its own line under it, when it is not the "until" already said.
   expect((await readHours(page)).pill).toBe('Within published hours · until 14:00');
-  expect(await page.locator('#insp-body .hours-section .hours-last').textContent()).toMatch(/^Last landing (today, )?12\/10\/2026: ~18:2\d$/);
+  expect(await page.locator('#insp-body .hours-section .hours-last').textContent()).toMatch(/^Last landing (today, )?12\/10\/2026: 18:2\d$/);
   await slide(5);                                          // 15:00 local: the midday break
   let h = await readHours(page);
   expect(h.pill).toBe('At 15:00 local · Outside published hours · opens 16:00');
   expect(h.closed).toBe(true);
   await slide(7);                                          // 17:00 local
   h = await readHours(page);
-  expect(h.pill).toMatch(/^At 17:00 local · Within published hours · until ~18:2\d$/);
+  expect(h.pill).toMatch(/^At 17:00 local · Within published hours · until 18:2\d$/);
   await slide(0);                                          // back to live
   expect((await readHours(page)).pill).toBe('Within published hours · until 14:00');
 });
@@ -264,4 +264,48 @@ test('open now: no banner; in Hebrew the banner is Hebrew', async ({ page }) => 
   await boot(page, 'he', '2026-10-12T15:00:00+03:00');   // the midday break
   await open(page, 'LLHZ');
   await expect(page.locator('#insp-body .af-closed-hours')).toHaveText('כנראה סגור כעת — מחוץ לשעות הפעילות המפורסמות · נפתח ב-16:00');
+});
+
+// Herzliya's last landing is "10 minutes before the end of evening civil twilight, as in the Ben
+// Gurion table (AIP A-1-16)": the AIP's own GEN 2.7 table, not a sun computed in the browser. So
+// a field whose sun is read at Ben Gurion takes it from that table, interpolated between its
+// four-day rows, and the time is exact (no "~"). Haifa and Eilat add the table's monthly
+// deviation to sunrise and sunset; any other field keeps the computed sun, marked "~".
+test('the sun at Ben Gurion, Haifa and Eilat comes from the AIP table (GEN 2.7)', async ({ page }) => {
+  const t = HOURS.sunTable;
+  expect(t.source.title).toContain('GEN 2.7');
+  expect(t.rows.length).toBe(93);
+  expect(t.rows[0]).toEqual([1, 1, '04:15', '04:42', '14:47', '15:14']);
+  expect(t.rows.find(r => r[0] === 12 && r[1] === 22)).toEqual([12, 22, '04:11', '04:38', '14:41', '15:08']);
+  expect(t.deviation.LLHA[11]).toEqual([2, -4]);
+  expect(t.deviation.LLER[5]).toEqual([6, -7]);
+  await boot(page, 'en');
+  const sun = (icao, y, m, d, off) => page.evaluate(([k, a, b, c, o]) => NavAid.airfieldHours._tableSun(k, a, b, c, o), [icao, y, m, d, off]);
+  // A row's own day, in Israel local time (UTC+2 in December).
+  expect(await sun('LLBG', 2026, 12, 22, 2)).toEqual({ dawn: 371, sunrise: 398, sunset: 1001, dusk: 1028 });
+  // Between rows: 22 Dec 15:08Z and 26 Dec 15:10Z put 24 Dec at 15:09Z.
+  expect((await sun('LLBG', 2026, 12, 24, 2)).dusk).toBe(17 * 60 + 9);
+  // Past the last row it wraps to 1 January: 30 Dec 15:13Z, 1 Jan 15:14Z.
+  expect((await sun('LLBG', 2026, 12, 31, 2)).dusk).toBe(17 * 60 + 14);
+  // Haifa in December: sunrise +2, sunset -4; its twilight is not in the table.
+  expect(await sun('LLHA', 2026, 12, 22, 2)).toEqual({ dawn: null, sunrise: 400, sunset: 997, dusk: null });
+  expect(await sun('LLHZ', 2026, 12, 22, 2)).toBe(null);
+});
+
+test('Herzliya\'s last landing is the AIP table\'s, exact', async ({ page }) => {
+  await boot(page, 'en');
+  const last = (iso) => page.evaluate((t) => {
+    const look = n => airfields.find(a => a.name === n);
+    const r = NavAid.airfieldHours.lastLanding('LLHZ', look('LLHZ'), new Date(t), look);
+    return r && (r.approx ? '~' : '') + r.until;
+  }, iso);
+  expect(await last('2026-12-22T10:00:00+02:00')).toBe('16:58');     // table dusk 17:08 - 10
+  expect(await last('2026-12-24T10:00:00+02:00')).toBe('16:59');
+  expect(await last('2026-06-21T10:00:00+03:00')).toBe('19:30');     // 19:30 is earlier
+  // Rosh Pina's sunset is its own, not in the table: still computed.
+  const rs = await page.evaluate(() => {
+    const look = n => airfields.find(a => a.name === n);
+    return NavAid.airfieldHours.lastLanding('LLRS', look('LLRS'), new Date('2026-12-22T10:00:00+02:00'), look);
+  });
+  expect(rs && rs.approx).toBe(true);
 });

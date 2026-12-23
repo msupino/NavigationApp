@@ -100,7 +100,8 @@ function pilotIssuesText(list) { return (list || []).map(pilotItemText).join(' \
 // expiration etc)". For the flight being checked (fromMs..toMs, the route check's own window):
 //   - each document expired by the departure day: severity 'stop';
 //   - each expiring within pilotExpiryWarnDays of it: 'warn';
-//   - arriving after last light at the destination with no night rating ticked: 'stop'.
+//   - arriving after the destination's last landing (its published hours) with no night
+//     rating ticked: 'stop'.
 // A pilot who filled nothing in gets nothing: an empty Pilot page is not "no night rating".
 function pilotHasAny() {
   const p = pilotRead();
@@ -122,14 +123,14 @@ function pilotRouteFindings(fromMs, toMs) {
   const p = pilotRead();
   const wps = (typeof state === 'object' && state && state.waypoints) || [];
   const last = wps[wps.length - 1];
-  if (p.ratingNight !== '1' && Number.isFinite(toMs) && last && typeof lastLightAt === 'function') {
-    const ll = lastLightAt(last.lat, last.lng, pilotIsoOfMs(toMs));
-    if (ll && ll.lastLight && toMs > ll.lastLight.getTime()) {
+  if (p.ratingNight !== '1' && Number.isFinite(toMs) && last && typeof lastLandingAt === 'function') {
+    const ll = lastLandingAt(last, new Date(toMs));
+    if (ll && toMs > ll.at.getTime()) {
       const clock = d => (typeof etaClock === 'function' ? etaClock(d) : d.toISOString().slice(11, 16) + 'Z');
       out.push({ kind: 'pilot', item: 'night', severity: 'stop',
         head: S.pilotInfoNightHead || 'Night flight, no night rating',
-        detail: S.pilotInfoNightDetail ? S.pilotInfoNightDetail(clock(new Date(toMs)), clock(ll.lastLight))
-          : 'Lands at ' + clock(new Date(toMs)) + ', after last light (' + clock(ll.lastLight) + '). Your pilot details have no night rating.' });
+        detail: S.pilotInfoNightDetail ? S.pilotInfoNightDetail(clock(new Date(toMs)), clock(ll.at))
+          : 'Lands at ' + clock(new Date(toMs)) + ', after the last landing (' + clock(ll.at) + '). Your pilot details have no night rating.' });
     }
   }
   return out;

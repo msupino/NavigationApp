@@ -335,24 +335,19 @@ window.S = {
   fpEtdTimeUtc: 'שעת ההמראה (UTC)',
   fpLocalShort: function (t) { return '\u2066' + t + '\u2069 מקומי'; },
   qtimeMinute: 'דקות',
-  fpLastLightShort: function (t) { return 'אור אחרון \u2066' + t + '\u2069'; },
-  fpFieldClosesShort: function (t, approx) { return 'נחיתה אחרונה ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069'; },
   fpFieldLastLandingShort: function (t, approx) { return 'נחיתה אחרונה ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069'; },
   fpFieldLastLanding: function (name, t, approx) {
     return 'נחיתה אחרונה ב-\u2068' + name + '\u2069: ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069 (שעות הפעילות המפורסמות)';
   },
-  fpFieldCloses: function (name, t, approx) {
-    return 'נחיתה אחרונה ב-\u2068' + name + '\u2069: ' + (approx ? 'בערך ' : '') + '\u2066' + t + '\u2069 (שעות הפעילות המפורסמות)';
-  },
-  fpEtdTitle: 'שעת ההמראה המתוכננת. עמודת ה-ETA ובדיקת האור האחרון נספרות ממנה; טופס הגשת תוכנית הטיסה משתמש באותה שעה.',
+  fpEtdTitle: 'שעת ההמראה המתוכננת. עמודת ה-ETA ובדיקת הנחיתה האחרונה נספרות ממנה; טופס הגשת תוכנית הטיסה משתמש באותה שעה.',
   fpEtdDate: 'תאריך ההמראה',
   fpEtdTime: 'שעת ההמראה (מקומית)',
   fpEtaZulu: 'שעות ב-UTC',
-  fpEtaZuluTitle: 'הצגת שעות ההגעה והאור האחרון ב-UTC ‏(Z) במקום בשעון מקומי',
+  fpEtaZuluTitle: 'הצגת שעות ההגעה והנחיתה האחרונה ב-UTC ‏(Z) במקום בשעון מקומי',
   fpEta: 'ETA',
   fpEtaTitle: 'שעת השעון מעל נקודת היעד של הקטע: המראה + זמן מצטבר, במהירויות המתוכננות (ללא רוח)',
   // Times and Latin names are LTR runs inside RTL text: each is isolated (LRI ... PDI).
-  fpEtaDarkTitle: function (lastLight) { return 'אחרי האור האחרון (\u2066' + lastLight + '\u2069) \u2014 לילה'; },
+  fpEtaLateTitle: function (t) { return 'קרוב לנחיתה האחרונה (\u2066' + t + '\u2069)'; },
   fpEtaClosedTitle: function (name) { return '\u2068' + name + '\u2069 מחוץ לשעות הפעילות המפורסמות בשעה זו'; },
   fpDepClosed: function (name, opens) {
     return '\u2068' + name + '\u2069 מחוץ לשעות הפעילות המפורסמות בשעת ההמראה' + (opens ? ' (נפתח ב-\u2066' + opens + '\u2069)' : '');
@@ -361,11 +356,7 @@ window.S = {
     return '\u2068' + name + '\u2069 מחוץ לשעות הפעילות המפורסמות בשעת ההגעה' + (opens ? ' (נפתח ב-\u2066' + opens + '\u2069)' : '');
   },
   fpArrival: function (eta) { return 'הגעה \u2066' + eta + '\u2069'; },
-  fpLastLight: function (name, sunset, lastLight) {
-    return 'אור אחרון ב-\u2068' + name + '\u2069: \u2066' + lastLight + '\u2069 (שקיעה \u2066' + sunset + '\u2069)';
-  },
-  fpLastLightLate: 'הנחיתה אחרי האור האחרון: נחיתת לילה',
-  fpNightFinding: 'נחיתה אחרי האור האחרון \u2014 נחיתת לילה',
+  fpLateFinding: function (name, t) { return 'הגעה קרובה לנחיתה האחרונה ב-\u2068' + name + '\u2069 (\u2066' + t + '\u2069)'; },
   startRouteHere: '➕ התחל מסלול כאן',
   addToRoute: '➕ הוסף למסלול',
   alreadyOnRoute: '✓ כבר במסלול',
@@ -862,7 +853,7 @@ window.S = {
   warnFplPilotSoon: function (o) { return 'מסמכי טייס שתוקפם עומד לפוג: ' + (o && o.text || '') + '.'; },
   fplAckPilot: 'ידוע לי שתוקף המסמכים שלמעלה פג, ואני מגיש בכל זאת',
   pilotInfoNightHead: 'טיסת לילה ללא הגדר לילה',
-  pilotInfoNightDetail: function (land, ll) { return 'נחיתה ב־\u2066' + land + '\u2069, אחרי הדמדומים האחרונים (\u2066' + ll + '\u2069). בפרטי הטייס אין הגדר לילה.'; },
+  pilotInfoNightDetail: function (land, ll) { return 'נחיתה ב־\u2066' + land + '\u2069, אחרי הנחיתה האחרונה (\u2066' + ll + '\u2069). בפרטי הטייס אין הגדר לילה.'; },
   routeCheckSrcPilot: 'מסמכי טייס',
   routeCheckVerdictPilot: 'טייס',
   pilotInfoRecWarn: function (t) { return 'הקלטה — שים לב: ' + t + '.'; },
@@ -1782,6 +1773,10 @@ window.S = {
   tbNotamAlerts: 'הודעה על NOTAM חדש במסלול שלי',
   tbNotamAlertsTitle: 'גם כשהאפליקציה סגורה: הודעה כש-NOTAM חדש נוגע במסלול הטעון — חוצה אותו, או בשדה ההמראה או היעד. נבדק בערך כל 30 דקות, כשהטלפון מאפשר. כבוי כברירת מחדל. במכשיר הזה בלבד.',
   tbNotamAlertsAppOnly: 'רק באפליקציה המותקנת (iPhone, Android): דפדפן לא יכול לבדוק כשהאפליקציה סגורה.',
+  tbPushAlerts: 'התראות מיידיות (דרך שרת \u2066NavAid\u2069)',
+  tbPushAlertsTitle: 'שולח את שדה הבית, המסלול הטעון ושעת ההמראה לשרת ההתראות של \u2066NavAid\u2069, כדי ש-NOTAM או SIGMET חדש יגיעו אליך תוך דקות. נמחק 12 שעות אחרי ההמראה, או אחרי 30 יום בלי שימוש. כבוי כברירת מחדל. במכשיר הזה בלבד.',
+  tbPushAlertsUnavailable: 'עדיין לא זמין: שרת ההתראות לא הוגדר.',
+  tbPushAlertsNeedsAlerts: 'הפעילו קודם את "הודעה על NOTAM חדש במסלול שלי".',
   tbAutoRecord: 'הקלטה אוטומטית עם מיקום',
   tbAutoRecordTitle: 'הצגת המיקום מקליטה גם את הטיסה. כשהמיקום נעצר, הקלטה קצרה מכדי להיות טיסה אינה נשמרת.',
   gpsAutoRecShort: (min, nm) => 'הקלטה קצרה לא נשמרה: פחות מ־' + min + ' דקות או מ־' + nm + ' מייל ימי',
@@ -2428,14 +2423,14 @@ window.S = {
   tbGpsLive: 'מיקום',
   tbGpsLiveTitle: 'הצגת המיקום החי שלך על המפה (GPS המכשיר); מקליט גם את הטיסה כשהקלטה אוטומטית עם מיקום פעילה',
   tbGpsLiveStop: 'הסתר',
-  watchAlertLastLightTitle: 'אור אחרון',
+  watchAlertLastLandingTitle: 'נחיתה אחרונה',
   // The field name and each clock are isolated runs, so a Latin code or a time cannot pull the
   // Hebrew words across them.
-  watchAlertLastLightBody: function (field, lastLight, eta) {
-    return 'אור אחרון ב-\u2068' + field + '\u2069 \u2066' + lastLight + '\u2069 \u00b7 הגעה \u2066' + eta + '\u2069';
+  watchAlertLastLandingBody: function (field, t, eta) {
+    return 'נחיתה אחרונה ב-\u2068' + field + '\u2069 \u2066' + t + '\u2069 \u00b7 הגעה \u2066' + eta + '\u2069';
   },
-  speakAlertLastLight: function (field, lastLight, eta) {
-    return 'אור אחרון ב' + field + ', ' + lastLight + '. הגעה מתוכננת ' + eta + '.';
+  speakAlertLastLanding: function (field, t, eta) {
+    return 'נחיתה אחרונה ב' + field + ', ' + t + '. הגעה מתוכננת ' + eta + '.';
   },
   watchAlertDestClosedTitle: 'שעות שדה היעד',
   watchAlertDestClosedBody: function (field, eta, opens) {
