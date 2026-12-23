@@ -178,7 +178,7 @@ async function boot(page, opts = {}) {
       requestPermissions: async (a) => { window.__perm.push(a); return { notifications: 'granted' }; },
     };
     window.Capacitor = { isNativePlatform: () => !!o.native, getPlatform: () => (o.native ? 'android' : 'web'),
-      Plugins: o.native ? { BackgroundRunner: R } : {} };
+      Plugins: o.native ? { CapacitorBackgroundRunner: R } : {} };
     try {
       if (sessionStorage.getItem('__na') !== '1') {
         localStorage.removeItem('navaid.notamAlerts');
