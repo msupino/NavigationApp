@@ -174,26 +174,29 @@
     cb.checked = !why && chosen();
   }
   if (cb) {
-    cb.addEventListener('change', async () => {
-      if (cb.checked) {
-        write(KEY, '1');
-        write(DELETE_KEY, null);   // a delete still pending would undo this registration
-        const P = plugin();
-        if (P) {
-          try { await P.requestPermissions(); } catch (e) { /* refused: no token comes */ }
-          await getToken();
-          sync(true);
-        }
-      } else {
-        write(KEY, '0');
-        await turnOff();
-      }
-      refreshControl();
-    });
+    cb.addEventListener('change', () => choose(cb.checked));
     // The NOTAM alerts switch decides whether this one can be used.
     const alertsCb = document.getElementById('notam-alerts-cb');
     if (alertsCb) alertsCb.addEventListener('change', () => setTimeout(refreshControl, 0));
   }
+  async function choose(want) {
+    if (want) {
+      write(KEY, '1');
+      write(DELETE_KEY, null);   // a delete still pending would undo this registration
+      const P = plugin();
+      if (P) {
+        try { await P.requestPermissions(); } catch (e) { /* refused: no token comes */ }
+        await getToken();
+        sync(true);
+      }
+    } else {
+      write(KEY, '0');
+      await turnOff();
+    }
+    refreshControl();
+  }
+  // Worth offering (notam-alerts.js offerTick): it can be used, and was never answered.
+  const offerable = () => !reason() && read(KEY) === null;
 
   refreshControl();
   if (chosen() && !reason()) getToken();
@@ -203,5 +206,5 @@
   window.addEventListener('online', () => sync(false));
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.pushAlerts = { sync, registered, confirmedAt, payload };
+  window.NavAid.pushAlerts = { sync, registered, confirmedAt, payload, choose, offerable };
 }());
