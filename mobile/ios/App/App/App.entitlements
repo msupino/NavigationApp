@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Instant alerts (relay/push): may receive pushes from APNs. Production also covers TestFlight. -->
+	<key>aps-environment</key>
+	<string>production</string>
 	<!-- Shared with the widget extension: the home-screen widget's snapshot (#3226). -->
 	<key>com.apple.security.application-groups</key>
 	<array>

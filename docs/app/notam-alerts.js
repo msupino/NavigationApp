@@ -43,12 +43,18 @@
     const loaded = typeof notams !== 'undefined' && Array.isArray(notams);
     const list = loaded ? notams : [];
     const known = list.map(n => n && n.id).filter(Boolean).map(String);
+    // The pilot's home base (Pilot info): its NOTAMs are watched with or without a route.
+    const home = (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
     return {
-      on: featureOn() && chosen() && loaded && route.length >= 2,
+      on: featureOn() && chosen() && loaded && (route.length >= 2 || !!home),
       route,
       ends,
+      home,
       known,
       lang: document.documentElement.lang === 'he' ? 'he' : 'en',
+      // Instant alerts (push-alerts.js) registered: the server sends them, the runner stays quiet.
+      push: !!(window.NavAid && NavAid.pushAlerts && NavAid.pushAlerts.registered()),
+      pushAt: window.NavAid && NavAid.pushAlerts ? NavAid.pushAlerts.confirmedAt() : 0,
     };
   }
 
