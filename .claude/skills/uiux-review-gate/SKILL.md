@@ -40,6 +40,10 @@ and fall back to the checklist below. Don't present an empty search as guidance.
   can be compact.
 - **Selected state:** the toolbar's selected blue `#1d6fe0` (as `#toolbar button[aria-pressed="true"]`),
   not a new colour. Watch specificity: `body.theme-light #toolbar button` outranks a bare class.
+- **No yellow on the map** for selected, highlight, locate-flash or glow colours: the CVFR chart
+  is mostly yellow, so yellow and amber vanish into it (the user, Dec 23: "yellow is bad for most
+  parts"). On the map, selection is blue (`selectedColor` `#1e90ff`) and locate flashes are red
+  (`#ff2a2a`). Check the gist as well as the `core.js` default: the gist overrides it.
 - **Icons:** drawn from `NAV_ICONS` (`navIconSvg`), never emoji.
 - **Words:**
   - Every label exists in EN (`docs/app/core.js` `S`) and HE (`docs/i18n/he/strings.js`), using the

@@ -4938,11 +4938,11 @@ function showInspector() {
       // An identification point's colour is the Display menu's, for all of them (rpNoteFillColor).
       if (!note.rp) {
         body.appendChild(colorRow(S.color,
-          note.color || (connectorLine ? tune('inkColor') : NOTE_DEFAULT_COLOR), v => {
+          note.color || (connectorLine ? tune('connectorColor') : NOTE_DEFAULT_COLOR), v => {
           note.color = v;
           if (connectorLine && typeof persist === 'function') persist();
           draw();
-        }, connectorLine ? tune('inkColor') : NOTE_DEFAULT_COLOR));
+        }, connectorLine ? tune('connectorColor') : NOTE_DEFAULT_COLOR));
       }
       // "vor1 and vor2, like a waypoint": VOR 1 is the point's own station (note.vorRef) for its
       // radial/DME arrow, with the arrow's switch; VOR 2 reads out as on any point.

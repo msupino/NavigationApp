@@ -745,7 +745,7 @@ test.describe('comm-change auto-note (#487)', () => {
     expect(out.arrowHalo).toBe(0);
     expect(out.arrowHaloColor).toBe('#fff9d6');
     expect(out.arrowHaloAlpha).toBe(0.92);
-    expect(out.selectedColor).toBe('#ffcc33');
+    expect(out.selectedColor).toBe('#1e90ff');
     expect(out.selectedAlpha).toBe(0.35);
     expect(out.selectedWidthAdd).toBe(5);
     expect(out.arrowBolt).toBe(15);

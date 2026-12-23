@@ -7708,10 +7708,10 @@ function drawConnectorLines() {
     octx.beginPath();
     octx.moveTo(a.x, a.y);
     octx.lineTo(b.x, b.y);
-    octx.strokeStyle = selected ? tune('selectedColor') : (n.color || tune('inkColor'));
-    // As wide as the route legs (drawLegs): the pilot's leg-width slider scales both.
+    octx.strokeStyle = selected ? tune('selectedColor') : (n.color || tune('connectorColor'));
+    // Its own gist width, scaled by the pilot's leg-width slider like the legs (drawLegs).
     const lw = (typeof legLineWidth === 'number' && legLineWidth > 0) ? legLineWidth : 1;
-    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('routeLineWidthPx') * lw;
+    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('connectorLineWidthPx') * lw;
     octx.lineCap = 'round';
     octx.stroke();
     octx.restore();

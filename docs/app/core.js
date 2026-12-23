@@ -316,6 +316,10 @@ NavAid.tuningDefaults = {
   closedLegDashOnPx: { value: 14, min: 0, max: 60, step: 1, label: 'Closed leg dash (px)' },
   closedLegDashOffPx: { value: 8, min: 0, max: 60, step: 1, label: 'Closed leg gap (px)' },
   routeLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Route line width (px)' },
+  // Connect spots: a chart connector's own width (scaled by the leg-width slider, like the legs)
+  // and its colour when the pilot has not picked one in its inspector.
+  connectorLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Connector line width (px)' },
+  connectorColor: { value: '#161412', type: 'color', label: 'Connector line color' },
   routeSelectedLineWidthPx: { value: 5, min: 0.5, max: 16, step: 0.1, label: 'Selected route line width (px)' },
   splitRetracedLegs: { value: true, type: 'bool',
     label: 'Draw an out-and-back leg as two lines' },
@@ -490,7 +494,7 @@ NavAid.tuningDefaults = {
   commChangeArrowHaloPx: { value: 0, min: 0, max: 24, step: 0.5, label: 'Comm-change arrow light halo (px)' },
   commChangeArrowHaloColor: { value: '#fff9d6', type: 'color', label: 'Comm-change arrow halo color' },
   commChangeArrowHaloAlpha: { value: 0.92, min: 0, max: 1, step: 0.05, label: 'Freq-change arrow halo opacity (0-1)' },
-  commChangeSelectedColor: { value: '#ffcc33', type: 'color', label: 'Comm-change selected color' },
+  commChangeSelectedColor: { value: '#1e90ff', type: 'color', label: 'Comm-change selected color' },
   commChangeSelectedAlpha: { value: 0.35, min: 0, max: 1, step: 0.05, label: 'Selected freq-change callout opacity (0-1)' },
   commChangeSelectedWidthAddPx: { value: 5, min: 0, max: 40, step: 0.5, label: 'Comm-change selected width add (px)' },
   commChangeArrowBoltPx: { value: 15, min: 0, max: 80, step: 1, label: 'Comm-change lightning amplitude (px)' },
@@ -616,7 +620,8 @@ NavAid.tuningDefaults = {
   hitCumLabelMinPx: { value: 18, min: 1, max: 80, step: 1, label: 'Cumulative-time label touch target, smallest side (px)' },
 
   inkColor: { value: '#161412', type: 'color', label: 'Ink color (lines, kites, text strokes)' },
-  selectedColor: { value: '#ffcc33', type: 'color', label: 'Selected highlight color' },
+  // Blue, not yellow: most of the chart is yellow, and a yellow selection sank into it (reported).
+  selectedColor: { value: '#1e90ff', type: 'color', label: 'Selected highlight color' },
   labelFillColor: { value: '#fff6aa', type: 'color', label: 'Default label fill color' },
   kiteTextColor: { value: '#000000', type: 'color', label: 'Leg label box text color' },
   legKiteHaloColor: { value: '#8e44ad', type: 'color', label: 'Leg label box halo color' },
@@ -1515,6 +1520,7 @@ NavAid.tuningGroups = [
   { name: 'Magnifier', keys: ['magBaselineZoom', 'magMaxExp'] },
   { name: 'Behaviour', keys: ['undoLimit', 'rotDragPx', 'touchDragPx', 'shareMaxWaypoints', 'commChangeSnapPx', 'originResnapArmPx', 'bootLogoMinMs'] },
   { name: 'Route line', keys: ['routeLineWidthPx', 'routeSelectedLineWidthPx', 'splitRetracedLegs', 'retracedLegOffsetPx'] },
+  { name: 'Connector lines', keys: ['connectorLineWidthPx', 'connectorColor'] },
   { name: 'Closed legs', keys: ['featureClosedLegs', 'closedLegColor', 'closedLegWidthPx', 'closedLegAlpha', 'closedLegDashOnPx', 'closedLegDashOffPx'] },
   { name: 'Drift lines', keys: ['driftAngleDeg', 'driftLengthFactor', 'driftDashOnPx', 'driftDashOffPx', 'driftStrokeWidthPx', 'driftLineColor', 'driftLineAlpha'] },
   { name: 'GPS track', keys: ['gpsBreadcrumbColor', 'gpsBreadcrumbWidthPx'] },
@@ -1618,6 +1624,7 @@ window.navaidEvent = navaidEvent;
 // the chart. Set and cleared around the export's overlay draw only: the screen never sees it.
 const PRINT_BW_TUNES = {
   inkColor: '#000000', kiteTextColor: '#000000', selectedColor: '#000000', vorFixColor: '#000000',
+  connectorColor: '#000000',
   // Minute marks in ink both ways: the two directions sit on opposite sides of the leg.
   minuteMarkerToColor: '#000000', minuteMarkerFromColor: '#000000',
   legKiteFillColor: '#ffffff', cumKiteFillColor: '#ffffff', legKiteHaloColor: '#000000',
