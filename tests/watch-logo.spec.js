@@ -111,6 +111,7 @@ test('the watch face: layout as proposed, NavAid complications by default, every
   expect(bx).toBeGreaterThanOrEqual(ix + iw);
   expect(Math.abs((ix + bx + 22) / 2 - 225)).toBeLessThanOrEqual(6);   // two digits ~22 px
   expect(batt[0]).not.toContain('%%');
+  expect(bw).toBeGreaterThanOrEqual(40);              // room for "100" at size 18
   // The providers the face names exist, exported, with the types the slots ask for.
   const wearMan = r(WEAR + 'AndroidManifest.xml');
   expect(wearMan).toMatch(/\.NavComplicationService"[\s\S]{0,200}android:exported="true"/);
