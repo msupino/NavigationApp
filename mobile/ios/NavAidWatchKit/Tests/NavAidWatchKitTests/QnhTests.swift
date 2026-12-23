@@ -14,6 +14,7 @@ final class QnhTests: XCTestCase {
         XCTAssertEqual(q.icao, "LLHA")
         XCTAssertEqual(q.inHg, "29.92")
         XCTAssertEqual(q.long, "QNH 29.92 LLHA")
+        XCTAssertEqual(q.at, now - 10 * 60_000)
     }
 
     func testAnOldReportIsNotASetting() {

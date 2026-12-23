@@ -86,12 +86,31 @@ test('the watch face: layout as proposed, NavAid complications by default, every
   expect(xml).toMatch(/<Group name="plane"[\s\S]{0,200}<Transform target="angle" value="\[SECOND_MILLISECOND\] \* 6"\/>\s*<Variant mode="AMBIENT" target="alpha" value="0"\/>/);
   expect(xml).toMatch(/dashIntervals="8 8"/);
   // Three slots, at most eight allowed; NavAid's complication first on two, its QNH on the
-  // third (falling back to the battery).
+  // third. The battery is drawn by the face itself (the user: "keep battery somewhere on the
+  // screen as well"), so the QNH slot falls back to empty, not to a second battery.
   const slots = xml.match(/<ComplicationSlot /g) || [];
   expect(slots.length).toBe(3);
   const navaid = 'primaryProvider="org.supino.navaid/org.supino.navaid.wear.NavComplicationService"';
   expect(xml.split(navaid).length - 1).toBe(2);
-  expect(xml).toMatch(/name="QNH"[\s\S]{0,300}defaultSystemProvider="WATCH_BATTERY"[^>]*primaryProvider="org\.supino\.navaid\/org\.supino\.navaid\.wear\.QnhComplicationService"/);
+  expect(xml).toMatch(/name="QNH"[\s\S]{0,300}defaultSystemProvider="EMPTY"[^>]*primaryProvider="org\.supino\.navaid\/org\.supino\.navaid\.wear\.QnhComplicationService"/);
+  expect(xml).not.toContain('WATCH_BATTERY');
+  // The battery level, always on screen: below the bottom slot, inside the bezel ticks, in
+  // always-on too.
+  const batt = xml.match(/<PartText x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" name="battery">[\s\S]*?<\/PartText>/);
+  expect(batt, 'battery PartText').toBeTruthy();
+  expect(batt[0]).toContain('[BATTERY_PERCENT]');
+  expect(batt[0]).not.toMatch(/mode="AMBIENT" target="alpha" value="0"/);
+  const [bx, by, bw, bh] = batt.slice(1, 5).map(Number);
+  expect(by).toBeGreaterThanOrEqual(372);            // under the bottom slot (y 322 + 50)
+  expect(by + bh).toBeLessThanOrEqual(408);          // above the 6 o'clock tick (y 409)
+  // A battery outline filled to the level, then the number: the pair about centred.
+  const icon = xml.match(/<PartDraw x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" name="battery-icon">/);
+  expect(icon, 'battery icon').toBeTruthy();
+  expect(xml).toMatch(/name="battery-fill">[\s\S]{0,200}<Transform target="width" value="\[BATTERY_PERCENT\] \* 0\.21"\/>/);
+  const [ix, , iw] = icon.slice(1, 4).map(Number);
+  expect(bx).toBeGreaterThanOrEqual(ix + iw);
+  expect(Math.abs((ix + bx + 22) / 2 - 225)).toBeLessThanOrEqual(6);   // two digits ~22 px
+  expect(batt[0]).not.toContain('%%');
   // The providers the face names exist, exported, with the types the slots ask for.
   const wearMan = r(WEAR + 'AndroidManifest.xml');
   expect(wearMan).toMatch(/\.NavComplicationService"[\s\S]{0,200}android:exported="true"/);
