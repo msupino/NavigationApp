@@ -320,6 +320,8 @@ NavAid.tuningDefaults = {
   // and its colour when the pilot has not picked one in its inspector.
   connectorLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Connector line width (px)' },
   connectorColor: { value: '#161412', type: 'color', label: 'Connector line color' },
+  connectorHandleRadiusPx: { value: 7, min: 2, max: 20, step: 0.5, label: 'Selected connector: end handle radius (px)' },
+  connectorHandleHitPx: { value: 22, min: 6, max: 40, step: 1, label: 'Selected connector: end handle grab radius (px)' },
   routeSelectedLineWidthPx: { value: 5, min: 0.5, max: 16, step: 0.1, label: 'Selected route line width (px)' },
   splitRetracedLegs: { value: true, type: 'bool',
     label: 'Draw an out-and-back leg as two lines' },
@@ -1520,7 +1522,7 @@ NavAid.tuningGroups = [
   { name: 'Magnifier', keys: ['magBaselineZoom', 'magMaxExp'] },
   { name: 'Behaviour', keys: ['undoLimit', 'rotDragPx', 'touchDragPx', 'shareMaxWaypoints', 'commChangeSnapPx', 'originResnapArmPx', 'bootLogoMinMs'] },
   { name: 'Route line', keys: ['routeLineWidthPx', 'routeSelectedLineWidthPx', 'splitRetracedLegs', 'retracedLegOffsetPx'] },
-  { name: 'Connector lines', keys: ['connectorLineWidthPx', 'connectorColor'] },
+  { name: 'Connector lines', keys: ['connectorLineWidthPx', 'connectorColor', 'connectorHandleRadiusPx', 'connectorHandleHitPx'] },
   { name: 'Closed legs', keys: ['featureClosedLegs', 'closedLegColor', 'closedLegWidthPx', 'closedLegAlpha', 'closedLegDashOnPx', 'closedLegDashOffPx'] },
   { name: 'Drift lines', keys: ['driftAngleDeg', 'driftLengthFactor', 'driftDashOnPx', 'driftDashOffPx', 'driftStrokeWidthPx', 'driftLineColor', 'driftLineAlpha'] },
   { name: 'GPS track', keys: ['gpsBreadcrumbColor', 'gpsBreadcrumbWidthPx'] },

@@ -30,7 +30,7 @@ index ed67f6d..833f491 100644
  ## הערות
  
  - **הוספת הערה** — מפילים תיבת טקסט חופשי בנקודת הלחיצה.
-+- **חבר נקודות** — גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. בחרו **קו מחבר** בחלונית כדי להזיז, לשנות את צבעו או למחוק אותו; הקו נשמר עם המסלול ונכלל בהדפסה ובייצוא.
++- **חבר נקודות** — גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. בחרו **קו מחבר** בחלונית כדי להזיז אותו, לגרור קצה ולשנות את כיוונו או אורכו, לשנות את צבעו או למחוק אותו; הקו נשמר עם המסלול ונכלל בהדפסה ובייצוא.
  - החוצץ מאפשר לשנות **צורה** (מלבן או אליפסה), **צבע** ו**טקסט**.
  - ניתן לגרור הערות לכל מקום; צבען עוקב אחר סגנון הצהוב-עם-שקיפות של רקעי תוויות, או שניתן לבחור צבע מותאם.
  
@@ -51,7 +51,7 @@ index 2eae3a1..c69eaa4 100644
  ## Notes
  
  - **Add Note** — drop a free-text annotation box at the click point.
-+- **Connect spots** — drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. Select it to move, recolor, or delete it in the inspector; it is saved with the route and included in print/export.
++- **Connect spots** — drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. Select it to move it, drag either end to change its direction or length, or recolor or delete it in the inspector; it is saved with the route and included in print/export.
  - Inspector lets you change the **shape** (rectangle or oval), **colour**, and **text**.
  - Notes can be dragged anywhere; their colour follows the same yellow-with-opacity styling as label backgrounds, or you can pick a custom colour.
  
@@ -72,7 +72,7 @@ index 0709669..4d4d0d6 100644
  |---|---|
  | **✏️ הוסף ציון דרך** (A) | לחיצה על המפה מציבה ציון דרך (נצמד לציון ניווט מפורסם או לשדה תעופה אם השכבה דלוקה). לחיצה נוספת יוצאת ממצב הוספה. |
  | **📝 הוסף הערה** (N) | לחיצה על המפה מציבה הערת טקסט חופשי (מלבן או אליפסה, בורר צבע באינספקטור). לחיצה נוספת יוצאת ממצב ההערה. |
-+| **חבר נקודות** | גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. בחרו **קו מחבר** בחלונית כדי להזיז, לשנות את צבעו או למחוק אותו. |
++| **חבר נקודות** | גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. בחרו **קו מחבר** בחלונית כדי להזיז אותו, לגרור קצה ולשנות את כיוונו או אורכו, לשנות את צבעו או למחוק אותו. |
  | **🔍 חפש** (Ctrl-F) | פותח חלון חיפוש צף. הקלידו ICAO של שדה, קוד ציון ניווט, או חלק משם (אנגלית/עברית). שאילתה רב-מילית + Enter בונה מסלול שלם. |
  | **⇄ הפוך מסלול** (R) | הופך את סדר ציוני הדרך; מחליף גובה נכנס / יוצא בכל קטע ומסובב תוויות שם 180°. מתריע ש**ייתכן שהמסלול ההפוך אינו תואם למסלולים המאושרים** — הרשת המפורסמת היא מכוונת, ומסדרונות יכולים להיות חד-כיווניים. ללא מסלול מצויר הוא אומר זאת במקום. אינו זמין כאשר מסומנת [נקודת חזרה](Route-and-Legs-he#נקודת-חזרה): המסלול כבר טס הלוך וחזור. |
  | **↶ ביטול** (Ctrl-Z) | חזרה אחורה על העריכה, ההזזה או המחיקה האחרונה. |
@@ -93,7 +93,7 @@ index 66c47cb..428e404 100644
  |---|---|
  | **✏️ Add waypoint** (A) | Click the map to drop a waypoint (snaps to a published nav-WP or airfield if the overlay is on). Click the button again to leave Add mode. |
  | **📝 Add note** (N) | Click the map to drop a free-text note (rectangle or oval shape, color picker in the inspector). Click again to leave Note mode. |
-+| **Connect spots** | Drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. Select it to move, recolor, or delete it in the inspector. |
++| **Connect spots** | Drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. Select it to move it, drag either end to change its direction or length, or recolor or delete it in the inspector. |
  | **🔍 Find** (Ctrl-F) | Opens the floating search overlay. Type any airfield ICAO, nav-WP code, or partial name (English or Hebrew). Multi-token query (e.g. `LLHZ BAZRA DEROR SHARO HADRA`) + Enter builds a full route. |
  | **⇄ Reverse route** (R) | Flips the waypoint order; swaps inbound / outbound altitudes per leg and rotates name labels 180°. Warns that a reversed route **might not match allowed routes** — the published network is directed, so corridors can be one-way. With no route drawn it says so instead. Unavailable once a [turning point](Route-and-Legs#turning-point) is marked: the route already flies out and back. |
  | **↶ Undo** (Ctrl-Z) | Steps back the last edit, move, or delete. |
@@ -105,7 +105,7 @@ index 872eae8..d62d482 100644
  1. לחצו על כפתור **📝 הוסף הערה** בקטע "עריכה".
  2. לחצו על המפה במיקום הרצוי.
  
-+**קווים מחברים** — בחרו **חבר נקודות** בקטע "עריכה". גררו בין שתי נקודות במפה, או הקישו פעמיים כדי לצייר קו ישר. זהו סימון נפרד מקטע טיסה. בחרו בו כדי להזיז, לשנות את צבעו או למחוק אותו בחלונית; הוא נשמר עם המסלול ונכלל בהדפסה ובייצוא.
++**קווים מחברים** — בחרו **חבר נקודות** בקטע "עריכה". גררו בין שתי נקודות במפה, או הקישו פעמיים כדי לצייר קו ישר. זהו סימון נפרד מקטע טיסה. בחרו בו כדי להזיז אותו, לגרור קצה ולשנות את כיוונו או אורכו, לשנות את צבעו או למחוק אותו בחלונית; הוא נשמר עם המסלול ונכלל בהדפסה ובייצוא.
 +
  ### סוגי הערות
  
@@ -118,7 +118,7 @@ index 9a17d66..31d977e 100644
  
  **Adding** — note mode from the Edit menu, then click where it should go.
  
-+**Connector lines** — choose **Connect spots** in Edit. Drag between two chart locations, or click/tap twice to draw a straight line. It is an annotation, not a route leg. Select it to move, recolor, or delete it from the inspector; it is saved with the route and included in print/export.
++**Connector lines** — choose **Connect spots** in Edit. Drag between two chart locations, or click/tap twice to draw a straight line. It is an annotation, not a route leg. Select it to move it, drag either end to change its direction or length, or recolor or delete it from the inspector; it is saved with the route and included in print/export.
 +
  **Shapes** — rectangle (the default), oval or arrow. Choose **Arrow** in the note inspector for the same pointed outline as a cumulative-time marker. Use the existing **Rotation** control to aim it; text, size and colour remain editable. The shape and direction are saved with the route and included in print/export.
  

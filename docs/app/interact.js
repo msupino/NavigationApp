@@ -6346,6 +6346,39 @@ function addConnectorLine(start, end) {
   draw();
   return true;
 }
+// The selected connector, when its ends can be dragged: shown, and the route not locked.
+function editableConnector() {
+  const sel = state.selected;
+  const n = sel && sel.type === 'note' && !state.mode ? state.notes[sel.index] : null;
+  if (!n || n.shape !== 'line' || !Number.isFinite(n.endLat) || !Number.isFinite(n.endLng)) return null;
+  if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) return null;
+  return typeof routeEditLocked === 'function' && routeEditLocked() ? null : n;
+}
+// Which end handle of the selected connector is under a press: 'start', 'end' or null. A short
+// line keeps its middle third for moving the whole of it.
+function connectorHandleAt(px, py) {
+  const n = editableConnector();
+  if (!n) return null;
+  const a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng });
+  const reach = Math.min(tune('connectorHandleHitPx'),
+    Math.max(tune('connectorHandleRadiusPx'), Math.hypot(b.x - a.x, b.y - a.y) / 3));
+  const da = Math.hypot(px - a.x, py - a.y), db = Math.hypot(px - b.x, py - b.y);
+  if (Math.min(da, db) > reach) return null;
+  return db <= da ? 'end' : 'start';
+}
+// The drag of one end: a note drag (its lock, undo entry and release rules) that names the end.
+function connectorEndDrag(end, latlng) {
+  const n = editableConnector();
+  return { kind: 'note', i: state.selected.index, end,
+           offLat: (end === 'end' ? n.endLat : n.lat) - latlng.lat,
+           offLng: (end === 'end' ? n.endLng : n.lng) - latlng.lng };
+}
+function moveConnectorEnd(n, end, at) {
+  const other = proj(end === 'end' ? n : { lat: n.endLat, lng: n.endLng }), s = proj(at);
+  if (Math.hypot(s.x - other.x, s.y - other.y) < tune('touchDragPx')) return;   // too short to draw or grab
+  if (end === 'end') { n.endLat = r5(at.lat); n.endLng = r5(at.lng); }
+  else { n.lat = r5(at.lat); n.lng = r5(at.lng); }
+}
 function connectorTap(point) {
   const p = { lat: r5(point.lat), lng: r5(point.lng) };
   if (!connectorDraft) {
@@ -6636,6 +6669,14 @@ map.on('mousedown', e => {
   // grab of something on the route.
   if (typeof measureOn === 'function' && measureOn()) { downHit = false; return; }
   const p = e.containerPoint;
+  // An end of the selected connector: drawn over everything it touches, so tested first.
+  const lineEnd = connectorHandleAt(p.x, p.y);
+  if (lineEnd) {
+    downHit = true;
+    drag = connectorEndDrag(lineEnd, e.latlng);
+    drag.heldMap = holdMapForDrag('note');
+    return;
+  }
   // The spot of a VOR course from the right-click menu (draw.js drawVorCourseHere): its circle
   // drags the spot, and the course follows. Drawn over everything, so tested first.
   if (typeof hitVorCourseSpot === 'function' && hitVorCourseSpot(p.x, p.y)) {
@@ -6913,8 +6954,10 @@ map.on('mousemove', e => {
     // a tap there picks a measure point, so the crosshair (style.css) stays.
     const measuring = typeof measureOn === 'function' && measureOn();
     if (measuring) map.getContainer().style.cursor = '';
-    // A VOR course's spot circle drags: say so on hover.
-    else if (typeof hitVorCourseSpot === 'function' && e.containerPoint &&
+    // A connector's end and a VOR course's spot circle drag: say so on hover.
+    else if (e.containerPoint && connectorHandleAt(e.containerPoint.x, e.containerPoint.y)) {
+      map.getContainer().style.cursor = 'grab';
+    } else if (typeof hitVorCourseSpot === 'function' && e.containerPoint &&
         hitVorCourseSpot(e.containerPoint.x, e.containerPoint.y)) {
       map.getContainer().style.cursor = 'grab';
     } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
@@ -6979,6 +7022,8 @@ map.on('mousemove', e => {
     const n = state.notes[drag.i];
     if (n && n.rp) {
       setReportPointTFromScreen(n, p.x, p.y);   // constrained to slide along its leg
+    } else if (drag.end) {
+      moveConnectorEnd(n, drag.end, { lat: e.latlng.lat + drag.offLat, lng: e.latlng.lng + drag.offLng });
     } else {
       n.lat = r5(e.latlng.lat + (drag.offLat || 0));
       n.lng = r5(e.latlng.lng + (drag.offLng || 0));
@@ -7501,6 +7546,17 @@ mapEl.addEventListener('touchstart', e => {
   // where a pilot zooming the chart is aiming.
   const wasDoubleTap = undoTapOpenIfDoubleTap(p.x, p.y);
   const selectionBeforeTouch = state.selected;
+  // An end of the selected connector, as on the mouse path.
+  const lineEnd = connectorHandleAt(p.x, p.y);
+  if (lineEnd) {
+    touchDrag = Object.assign(connectorEndDrag(lineEnd, map.containerPointToLatLng([p.x, p.y])), {
+      wasDoubleTap, selectionBefore: selectionBeforeTouch, pressedAt: Date.now(), startX: p.x, startY: p.y,
+      inspWasOpen: !document.getElementById('inspector').classList.contains('hidden'),
+      heldMap: holdMapForDrag('note'),
+    });
+    e.preventDefault();
+    return;
+  }
   // Hit-test priority matches paint order so the topmost element wins:
   // notes are drawn above waypoints (draw.js), so test notes first.
   const includeOverlayChoices = state.mode !== 'add' && state.mode !== 'note';
@@ -7776,6 +7832,8 @@ mapEl.addEventListener('touchmove', e => {
     const n = state.notes[touchDrag.i];
     if (n && n.rp) {
       setReportPointTFromScreen(n, p.x, p.y);   // constrained to slide along its leg
+    } else if (touchDrag.end) {
+      moveConnectorEnd(n, touchDrag.end, { lat: ll.lat + touchDrag.offLat, lng: ll.lng + touchDrag.offLng });
     } else {
       n.lat = r5(ll.lat + (touchDrag.offLat || 0));
       n.lng = r5(ll.lng + (touchDrag.offLng || 0));
@@ -7943,8 +8001,8 @@ function endTouch(evOrCancelled) {
     // nothing.
     state.selected = touchDrag.selectionBefore || null;
     showInspector();
-  } else if (wasDrag && !touchDrag.inspWasOpen) { state.selected = null; showInspector(); }
-  else if (touchDrag && (wasDrag || isTap)) showInspector();
+  } else if (wasDrag && !touchDrag.inspWasOpen && !touchDrag.end) { state.selected = null; showInspector(); }
+  else if (touchDrag && ((wasDrag && touchDrag.inspWasOpen) || isTap)) showInspector();
   // A tap that DID open something is remembered, so the second tap of a double tap can put it
   // back -- see undoTapOpenIfDoubleTap.
   touchLog('  decided', 'tap=' + isTap + ' drag=' + wasDrag + ' held=' + held +

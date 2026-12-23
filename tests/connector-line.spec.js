@@ -245,6 +245,90 @@ test.describe('Chart connector lines', () => {
     expect(r.selected[1]).toEqual(r.plain[0]);
   });
 
+  // A selected line has a round handle at each end; dragging one moves that end only.
+  async function selectedLine(page) {
+    await armConnectorTool(page);
+    return page.evaluate(() => {
+      setMode(null);
+      addConnectorLine(map.containerPointToLatLng([450, 300]), map.containerPointToLatLng([650, 420]));
+      state.selected = { type: 'note', index: 0 };
+      draw();
+      return { ...state.notes[0] };
+    });
+  }
+  const endsPx = page => page.evaluate(() => {
+    const n = state.notes[0], a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng });
+    return { a: [Math.round(a.x), Math.round(a.y)], b: [Math.round(b.x), Math.round(b.y)] };
+  });
+
+  test('dragging an end handle changes the direction and length, one end at a time, as one undo', async ({ page }) => {
+    const before = await selectedLine(page);
+    const box = await page.locator('#map').boundingBox();
+    const drag = async (x1, y1, x2, y2) => {
+      await page.mouse.move(box.x + x1, box.y + y1);
+      await page.mouse.down();
+      await page.mouse.move(box.x + x2, box.y + y2, { steps: 6 });
+      await page.mouse.up();
+    };
+    await page.waitForTimeout(600);   // the add is its own undo entry
+    await drag(650, 420, 700, 300);
+    let px = await endsPx(page);
+    expect(px.a).toEqual([450, 300]);
+    expect(Math.hypot(px.b[0] - 700, px.b[1] - 300)).toBeLessThan(2);
+    const mid = await page.evaluate(() => ({ ...state.notes[0] }));
+    expect([mid.lat, mid.lng]).toEqual([before.lat, before.lng]);
+    expect(await page.evaluate(() => state.selected)).toEqual({ type: 'note', index: 0 });
+
+    await page.waitForTimeout(600);
+    await drag(450, 300, 500, 450);
+    px = await endsPx(page);
+    expect(Math.hypot(px.a[0] - 500, px.a[1] - 450)).toBeLessThan(2);
+    expect(await page.evaluate(() => [state.notes[0].endLat, state.notes[0].endLng])).toEqual([mid.endLat, mid.endLng]);
+
+    await page.evaluate(() => document.getElementById('undo').click());
+    await expect.poll(() => page.evaluate(() => { const n = state.notes[0]; return n && [n.lat, n.lng, n.endLat, n.endLng]; }))
+      .toEqual([mid.lat, mid.lng, mid.endLat, mid.endLng]);
+  });
+
+  test('a finger drags an end handle, and the line stays selected for the other end', async ({ page }) => {
+    const before = await selectedLine(page);
+    await page.evaluate(() => showInspector());
+    const box = await page.locator('#map').boundingBox();
+    // Off the end by 12 px: a fingertip need not land on the dot itself.
+    await touchDrag(page, { x: box.x + 650, y: box.y + 432 }, { x: box.x + 600, y: box.y + 512 }, 5);
+    const px = await endsPx(page);
+    expect(px.a).toEqual([450, 300]);
+    expect(Math.hypot(px.b[0] - 600, px.b[1] - 500)).toBeLessThan(2);   // no jump to the finger
+    const n = await page.evaluate(() => ({ note: { ...state.notes[0] }, sel: state.selected }));
+    expect([n.note.lat, n.note.lng]).toEqual([before.lat, before.lng]);
+    expect(n.sel).toEqual({ type: 'note', index: 0 });
+    // With the panel shut, a drag leaves it shut (and the handles where they are).
+    await page.evaluate(() => document.getElementById('inspector').classList.add('hidden'));
+    await touchDrag(page, { x: box.x + 450, y: box.y + 300 }, { x: box.x + 480, y: box.y + 220 }, 6);
+    expect((await endsPx(page)).a).toEqual([480, 220]);
+    await expect(page.locator('#inspector')).toHaveClass(/hidden/);
+    expect(await page.evaluate(() => state.selected)).toEqual({ type: 'note', index: 0 });
+  });
+
+  test('no end handles on a locked route or an unselected line, and an end never lands on the other', async ({ page }) => {
+    await selectedLine(page);
+    const r = await page.evaluate(() => {
+      const at = () => connectorHandleAt(650, 420);
+      const out = { selected: at(), middle: connectorHandleAt(550, 360) };
+      const lock = window.routeEditLocked;
+      window.routeEditLocked = () => true;
+      out.locked = at();
+      window.routeEditLocked = lock;
+      const n = state.notes[0], kept = [n.endLat, n.endLng];
+      moveConnectorEnd(n, 'end', { lat: n.lat, lng: n.lng });
+      out.collapsed = n.endLat !== kept[0] || n.endLng !== kept[1];
+      state.selected = null;
+      out.unselected = at();
+      return out;
+    });
+    expect(r).toEqual({ selected: 'end', middle: null, locked: null, collapsed: false, unselected: null });
+  });
+
   test('route validation rejects out-of-range connector endpoints', async ({ page }) => {
     await armConnectorTool(page);
     const errors = await page.evaluate(() => validateRoute({

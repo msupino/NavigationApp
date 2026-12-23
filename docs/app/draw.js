@@ -1649,6 +1649,7 @@ function draw() {
     // field doesn't cover them (and they stay clickable).
     if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
     drawNotes();
+    drawConnectorHandles();   // over the waypoint discs an end may sit on
   }
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
   if (window.showProfile) drawProfileMarkers();
@@ -7726,6 +7727,24 @@ function drawConnectorLines() {
     octx.stroke();
     octx.restore();
   }
+}
+
+// The selected connector's end handles: drag one to turn the line or change its length.
+function drawConnectorHandles() {
+  const n = selectionVisible() ? editableConnector() : null;
+  if (!n) return;
+  octx.save();
+  octx.fillStyle = tune('overlayLabelHaloColor');
+  octx.strokeStyle = tune('selectedColor');
+  octx.lineWidth = tune('noteSelectedStrokeWidthPx');
+  for (const at of [n, { lat: n.endLat, lng: n.endLng }]) {
+    const s = proj(at);
+    octx.beginPath();
+    octx.arc(s.x, s.y, tune('connectorHandleRadiusPx'), 0, Math.PI * 2);
+    octx.fill();
+    octx.stroke();
+  }
+  octx.restore();
 }
 
 function drawConnectorDraft() {
