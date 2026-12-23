@@ -271,3 +271,105 @@ test('push: turned back on before a pending delete got through, the stale delete
   await page.waitForTimeout(200);
   expect((await page.evaluate(() => window.__posts)).filter(p => p.method === 'DELETE').length).toBe(n);
 });
+
+// --- the one-time offer (notam-alerts.js offer): NOTAM alerts are off by default, and nothing
+// else in the app points at the switch ---
+const ask = (page) => page.locator('.follow-me-ask-modal');
+const tick = (page) => page.evaluate(() => { NavAid.notamAlerts.offerTick(); });
+const stored = (page) => page.evaluate(() => ['notamAlerts', 'notamAlertsAsked', 'pushAlerts'].map(k => localStorage.getItem('navaid.' + k)));
+const offerBoot = async (page, o = {}) => {
+  await boot(page, Object.assign({ native: true, alerts: false }, o));
+  await page.evaluate(() => localStorage.removeItem('navaid.notamAlertsAsked'));
+};
+
+test('offer: asked once a route has settled, never on the first look', async ({ page }) => {
+  await offerBoot(page);
+  await tick(page); await tick(page);
+  await expect(ask(page)).toHaveCount(0);      // no route, no home base
+  await setRoute(page);
+  await tick(page);
+  await expect(ask(page)).toHaveCount(0);      // the route just changed
+  await tick(page);
+  await expect(ask(page)).toHaveCount(1);
+  await expect(ask(page)).toContainText('even with the app closed');
+  expect(await stored(page)).toEqual([null, '1', null]);
+});
+
+test('offer: Turn on switches the alerts on, then offers the instant ones with what they send', async ({ page }) => {
+  await offerBoot(page);
+  await setRoute(page); await tick(page); await tick(page);
+  await ask(page).getByRole('button', { name: 'Turn on' }).click();
+  await expect(ask(page)).toContainText('NavAid alert server');
+  expect((await stored(page))[0]).toBe('1');
+  await expect(page.locator('#notam-alerts-cb')).toBeChecked();
+  expect(await registrations(page)).toHaveLength(0);          // nothing is sent before the second yes
+  await ask(page).getByRole('button', { name: 'Turn on' }).click();
+  await expect.poll(async () => (await registrations(page)).length).toBeGreaterThan(0);
+  expect(await stored(page)).toEqual(['1', '1', '1']);
+});
+
+test('offer: Not now is final -- alerts stay off and it does not ask again, even after a reload', async ({ page }) => {
+  await offerBoot(page);
+  await setRoute(page); await tick(page); await tick(page);
+  await ask(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(ask(page)).toHaveCount(0);
+  expect(await stored(page)).toEqual([null, '1', null]);
+  await tick(page); await tick(page);
+  await expect(ask(page)).toHaveCount(0);
+  await page.reload();
+  await page.waitForFunction(() => window.NavAid && NavAid.notamAlerts && typeof persist === 'function');
+  await setRoute(page); await tick(page); await tick(page);
+  await expect(ask(page)).toHaveCount(0);
+  expect((await registrations(page))).toHaveLength(0);
+});
+
+test('offer: Not now to the instant alerts keeps the phone\'s own check', async ({ page }) => {
+  await offerBoot(page);
+  await setRoute(page); await tick(page); await tick(page);
+  await ask(page).getByRole('button', { name: 'Turn on' }).click();
+  await expect(ask(page)).toContainText('NavAid alert server');
+  await ask(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(ask(page)).toHaveCount(0);
+  expect(await stored(page)).toEqual(['1', '1', null]);
+  expect(await registrations(page)).toHaveLength(0);
+});
+
+test('offer: the phone refusing the permission ends it -- no second question', async ({ page }) => {
+  await offerBoot(page);
+  await page.evaluate(() => { Capacitor.Plugins.CapacitorBackgroundRunner.requestPermissions = async () => ({ notifications: 'denied' }); });
+  await setRoute(page); await tick(page); await tick(page);
+  await ask(page).getByRole('button', { name: 'Turn on' }).click();
+  await page.waitForTimeout(300);
+  await expect(ask(page)).toHaveCount(0);
+  expect((await stored(page))[2]).toBe(null);
+});
+
+test('offer: a home base alone is enough; with no server there is no second question', async ({ page }) => {
+  await offerBoot(page, { url: '' });
+  await page.evaluate(() => localStorage.setItem('navaid.pilot.homeBase', 'LLHZ'));
+  await tick(page); await tick(page);
+  await ask(page).getByRole('button', { name: 'Turn on' }).click();
+  await expect.poll(async () => (await stored(page))[0]).toBe('1');
+  await page.waitForTimeout(300);
+  await expect(ask(page)).toHaveCount(0);
+});
+
+for (const [why, o, prep] of [
+  ['in a browser', { native: false }, () => {}],
+  ['when already turned off by hand', {}, () => localStorage.setItem('navaid.notamAlerts', '0')],
+  ['when already on', { alerts: true }, () => {}],
+  ['with the gist switch off', {}, () => { setTune('featureNotamAlertsOffer', false); }],
+  ['while a map tool is on', {}, () => setMode('add')],
+  ['in flight (the route locks itself)', {}, () => { window.editLockAutoNow = () => true; }],
+  ['during the map tour', {}, () => { const d = document.createElement('div'); d.id = 'map-tour'; document.body.appendChild(d); }],
+  ['over another dialog', {}, () => { const d = document.createElement('div'); d.className = 'modal-back'; document.body.appendChild(d); }],
+]) {
+  test(`offer: not made ${why}`, async ({ page }) => {
+    await offerBoot(page, o);
+    await setRoute(page);
+    await page.evaluate(prep);
+    await tick(page); await tick(page); await tick(page);
+    await expect(ask(page)).toHaveCount(0);
+    expect((await stored(page))[1]).toBe(null);               // not used up: it can still be made later
+  });
+}

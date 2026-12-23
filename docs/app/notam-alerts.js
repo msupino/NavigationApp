@@ -12,9 +12,15 @@
 // background. Opt-in in Settings, off by default, per device (navaid.notamAlerts). In a browser
 // the switch is dimmed with the reason; the gist's featureNotamAlerts removes it and tells the
 // runner to stay quiet.
+//
+// Off by default: the phone asks for the permission once, so it is asked for when the pilot has
+// said yes, not at the first launch. Nothing else pointed at the switch, so it is offered ONE
+// time (offerTick), once a route or a home base is there; the gist's featureNotamAlertsOffer
+// turns the offer off.
 (function () {
   const KEY = 'navaid.notamAlerts';
   const LABEL = 'org.supino.navaid.notamcheck';
+  const ASKED_KEY = 'navaid.notamAlertsAsked';
   const REFRESH_MS = 30000;
 
   const featureOn = () => typeof tune !== 'function' || tune('featureNotamAlerts') !== false;
@@ -92,23 +98,60 @@
     cb.checked = app && chosen();
   }
   if (cb) {
-    cb.addEventListener('change', async () => {
-      const want = cb.checked;
-      try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) { /* storage unavailable */ }
-      const R = runner();
-      if (want && R && typeof R.requestPermissions === 'function') {
-        // The runner posts the notification; it needs the phone's permission to.
-        try { await R.requestPermissions({ apis: ['notifications'] }); } catch (e) { /* refused */ }
-      }
-      sync();
-    });
+    cb.addEventListener('change', () => choose(cb.checked));
+  }
+  // The pilot's choice. Resolves false when the phone refused the permission just asked for.
+  async function choose(want) {
+    try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+    const R = runner();
+    let allowed = true;
+    if (want && R && typeof R.requestPermissions === 'function') {
+      // The runner posts the notification; it needs the phone's permission to.
+      try {
+        const res = await R.requestPermissions({ apis: ['notifications'] });
+        allowed = !(res && res.notifications === 'denied');
+      } catch (e) { allowed = false; }
+    }
+    sync();
+    return allowed;
+  }
+
+  // --- the one-time offer --------------------------------------------------------------------
+  // Only when nothing else is going on: no map tool, no other dialog, not in flight.
+  function offerDue() {
+    if (!featureOn() || !runner() || typeof askYesNo !== 'function') return false;
+    if (typeof tune === 'function' && tune('featureNotamAlertsOffer') === false) return false;
+    try {
+      // Any answer already given, here or in Settings, stands.
+      if (localStorage.getItem(KEY) !== null || localStorage.getItem(ASKED_KEY) !== null) return false;
+    } catch (e) { return false; }      // could not remember the answer: do not ask
+    if (document.visibilityState === 'hidden' || (typeof state !== 'undefined' && state.mode)) return false;
+    if (typeof window.editLockAutoNow === 'function' && window.editLockAutoNow()) return false;
+    return !document.querySelector('.modal-back, .disclaimer-back, #map-tour');
+  }
+  let settled = '';      // the route and home base at the last look: asked only once they rest
+  async function offerTick() {
+    if (!offerDue()) { settled = ''; return; }
+    const p = payload();
+    const now = p.route.length >= 2 || p.home ? JSON.stringify([p.route, p.home]) : '';
+    const rested = now && now === settled;
+    settled = now;
+    if (!rested) return;
+    try { localStorage.setItem(ASKED_KEY, '1'); } catch (e) { return; }
+    const T = typeof S !== 'undefined' ? S : {};
+    const ask = (title, text) => askYesNo(title, text, T.offerTurnOn || 'Turn on', T.offerNotNow || 'Not now');
+    if (!await ask(T.tbNotamAlerts, T.notamAlertsOffer)) return;
+    const allowed = await choose(true);
+    // The instant alerts send the route to a server: a question of their own.
+    const P = window.NavAid.pushAlerts;
+    if (allowed && P && P.offerable() && await ask(T.tbPushAlerts, T.tbPushAlertsTitle)) P.choose(true);
   }
 
   refreshControl();
   sync();
-  setInterval(sync, REFRESH_MS);
+  setInterval(() => { sync(); offerTick(); }, REFRESH_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.notamAlerts = { sync, payload, LABEL };
+  window.NavAid.notamAlerts = { sync, payload, offerTick, LABEL };
 }());
