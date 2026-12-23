@@ -165,6 +165,9 @@ class ScreenshotTest {
         airspace = NavState.Airspace("LLP172", "prohibited", 95, true),
     )
     // The map's button on to the next page (the card), and in Hebrew, mirrored.
+    // Every button at once: all at the rim, the middle of the chart clear.
+    @Test fun mapAllButtons() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, pan = Pair(32.215, 34.89), onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
+    @Test fun mapAllButtonsHe() = shoot(true) { MapPage(liveView(), route, chart, rangeNm = 10.0, pan = Pair(32.215, 34.89), onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun mapNextButton() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun mapNextButtonHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     // Faded with the other buttons (asked: "hide the > button like others are hidden").

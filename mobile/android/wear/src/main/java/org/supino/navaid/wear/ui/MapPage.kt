@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -194,12 +195,12 @@ internal fun MapPage(
             else stringResource(R.string.range_auto)
         if (onRange != null) {
             val rangeDesc = stringResource(R.string.range_desc, rangeText)
-            AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(shown, Modifier.align(RANGE_AT), enter = fadeIn(), exit = fadeOut()) {
                 Box(
                     // At least 60 dp to tap, wider when the words need it: a fixed 60 dp wrapped
                     // "1.5 NM" onto two lines while zooming at the watch's font size (reported:
                     // "keep it always one").
-                    Modifier.padding(end = 2.dp).widthIn(min = 60.dp).height(48.dp)
+                    Modifier.widthIn(min = 60.dp).height(48.dp)
                         .clickable { poke(); onRange() }.semantics { contentDescription = rangeDesc },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -211,26 +212,26 @@ internal fun MapPage(
             }
         }
         if (rangeNm != null && (onRange == null || !shown)) {
-            Text(rangeText, color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate())
+            Box(Modifier.align(RANGE_AT).widthIn(min = 60.dp).height(48.dp), contentAlignment = Alignment.Center) {
+                Text(rangeText, color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.plate())
+            }
         }
         // The chart: which layer the watch draws (LayerPicker).
-        if (onLayers != null) AnimatedVisibility(shown, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
+        if (onLayers != null) AnimatedVisibility(shown, Modifier.align(LAYERS_AT), enter = fadeIn(), exit = fadeOut()) {
             val layersDesc = stringResource(R.string.layers)
             Box(
-                Modifier.padding(top = 34.dp, end = 20.dp).size(48.dp)
+                Modifier.size(48.dp)
                     .clickable { poke(); onLayers() }.semantics { contentDescription = layersDesc },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(34.dp)) { drawLayersIcon() }
             }
         }
-        // North-up / track-up, opposite the layers button (the crown's range label owns the right
-        // edge, the centre button the left). North-up shows an "N" on the selected blue.
-        if (onToggleOrientation != null) AnimatedVisibility(shown, Modifier.align(Alignment.TopStart), enter = fadeIn(), exit = fadeOut()) {
+        // North-up / track-up, opposite the layers button. North-up shows an "N" on the selected blue.
+        if (onToggleOrientation != null) AnimatedVisibility(shown, Modifier.align(ORIENTATION_AT), enter = fadeIn(), exit = fadeOut()) {
             val orientationDesc = stringResource(if (northUp) R.string.track_up else R.string.north_up)
             Box(
-                Modifier.padding(top = 34.dp, start = 20.dp).size(48.dp)
+                Modifier.size(48.dp)
                     .clickable { poke(); onToggleOrientation() }
                     .semantics { contentDescription = orientationDesc },
                 contentAlignment = Alignment.Center,
@@ -249,7 +250,7 @@ internal fun MapPage(
         if (pan != null) {
             val recenterDesc = stringResource(R.string.recenter)
             Box(
-                Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(48.dp)
+                Modifier.align(RECENTER_AT).size(48.dp)
                     .clickable(onClick = onRecenter).semantics { contentDescription = recenterDesc },
                 contentAlignment = Alignment.Center,
             ) {
@@ -266,9 +267,9 @@ internal fun MapPage(
         // others are hidden"); a tap on the map brings them all back, and the next-waypoint pill
         // below also opens the card.
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-        if (onNext != null) AnimatedVisibility(shown, Modifier.align(Alignment.BottomEnd), enter = fadeIn(), exit = fadeOut()) {
+        if (onNext != null) AnimatedVisibility(shown, Modifier.align(NEXT_AT), enter = fadeIn(), exit = fadeOut()) {
             PageChevron(forward = true, rtl = rtl, desc = stringResource(R.string.next_page),
-                modifier = Modifier.padding(end = 22.dp, bottom = 40.dp)) { poke(); onNext() }
+                modifier = Modifier) { poke(); onNext() }
         }
         // Bottom: the next waypoint (or off route / no position, or the watch's own GS and
         // altitude); tap for the card.
@@ -291,6 +292,16 @@ internal fun MapPage(
         }
     }
 }
+
+// Where the buttons sit: out at the round screen's rim, so the middle of the chart stays clear
+// (asked: "push them to the outer of the screen"). Biases, not paddings, so a 34-dp disc in its
+// 48-dp tap box just clears the rim on a 192-dp and a 228-dp watch alike; the bottom pair stays
+// above the label. Start and end swap in Hebrew, with the pages.
+private val ORIENTATION_AT = BiasAlignment(-0.83f, -0.66f)
+private val LAYERS_AT = BiasAlignment(0.83f, -0.66f)
+private val NEXT_AT = BiasAlignment(0.92f, 0.45f)
+private val RANGE_AT = BiasAlignment(-0.76f, 0.45f)
+private val RECENTER_AT = BiasAlignment(-1f, -0.07f)
 
 // A chevron on a dark disc: forward points the way the pages run (right; left in Hebrew).
 @Composable
