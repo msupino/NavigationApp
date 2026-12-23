@@ -51,8 +51,11 @@ const DOCS = path.join(ROOT, 'docs');
 // the arrow and spot dot drawn with the map, What's here course row and the spot drag) -- all
 // at boot with the map and the panel. 549 leaves ~0.15% of room.
 // 2026-12-22: 549.6 KB with frequency changes at any route point (#3359: the point's own id in
-// draw.js / interact.js / io.js, read, saved and shared with the route at boot). 550 leaves ~0.1%.
-const CRITICAL_PATH_BUDGET_KB = 550;   // +freq change at any point (+0.6 KB); before: +VOR course from here (+1.2 KB)
+// draw.js / interact.js / io.js, read, saved and shared with the route at boot).
+// 2026-12-22: instant alerts (relay/push): the Settings switch, its four EN/HE strings and the
+// worker-URL tunable load at boot (~0.4 KB); the module (push-alerts.js) loads in the second
+// phase. 551 leaves ~0.1% of room -- the next raise should come with a trim.
+const CRITICAL_PATH_BUDGET_KB = 551;   // +instant alerts switch (+0.4 KB); before: +freq change at any point (+0.6 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

@@ -46,6 +46,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # Instant alerts (relay/push): Firebase's config for Android push. A repo secret, never
+      # committed (.gitignore); absent, the app builds without push and its switch stays unusable.
+      - name: Firebase config for push (when set)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > mobile/android/app/google-services.json
+            echo "google-services.json written."
+          else
+            echo "No GOOGLE_SERVICES_JSON secret: building without push."
+          fi
       - name: Install mobile dependencies
         run: npm ci --prefix mobile
 
