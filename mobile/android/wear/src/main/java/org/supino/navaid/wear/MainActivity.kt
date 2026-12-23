@@ -38,6 +38,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         repo.start()
         lifecycleScope.launch { repo.loadCurrent() }
+        // The QNH on the face, fetched by the watch itself while the app is open (and its
+        // location usable): the complication shows it at once.
+        lifecycleScope.launch { if (QnhStore.refresh(this@MainActivity)) NavListenerService.refreshSurfaces(this@MainActivity) }
     }
 
     override fun onPause() {
