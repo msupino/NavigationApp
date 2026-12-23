@@ -71,6 +71,13 @@ final class MapSnapshotTests: XCTestCase {
                                       onLayers: {}, onRange: {}, onToggleOrientation: {}, onNext: {}))
         try shoot("map-next-he", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "he"),
                                          onLayers: {}, onRange: {}, onToggleOrientation: {}, onNext: {}))
+        // Every button at once, as on the watch: all in the corners, the middle of the chart clear.
+        for lang in ["en", "he"] {
+            try shoot("map-corners-" + lang, MapView(view: view, route: route, tiles: cvfr, rangeNm: 14, pan: LatLng(lat: 32.29, lng: 34.87),
+                                                     controlsShown: true, l10n: L10n(lang: lang),
+                                                     safeInsets: EdgeInsets(top: 31, leading: 0, bottom: 0, trailing: 0),
+                                                     onLayers: {}, onRange: {}, onToggleOrientation: {}, onNext: {}))
+        }
         try shoot("map-faded", MapView(view: view, route: route, tiles: cvfr, controlsShown: false, l10n: L10n(lang: "en"),
                                        onLayers: {}, onRange: {}, onToggleOrientation: {}))
         try shoot("map-live-he", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: L10n(lang: "he"),
