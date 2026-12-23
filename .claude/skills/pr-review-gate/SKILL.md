@@ -55,7 +55,7 @@ Read the full diff, not only the last commit. For each change, check:
 - **Project rules** (see the memory index): dim, never hide; EN + HE strings in parity
   (`docs/app/core.js` `S` and `docs/i18n/he/strings.js`, using the app's own labels); no
   hard-coded draw values (tunables); `navaid.*` keys synced or declared device-local; tests
-  never load third parties; selected state in the toolbar's blue; no competitor names in any repo
+  never load third parties; selected state in the toolbar's blue; no yellow for map selection/highlight/flash colours (the chart is yellow; check the gist too); no competitor names in any repo
   artifact.
 - **Security:** HTML built from data (use `textContent`), URLs built from gist or feed text,
   unanchored URL regexes (CodeQL flags them).

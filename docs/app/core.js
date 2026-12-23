@@ -316,6 +316,12 @@ NavAid.tuningDefaults = {
   closedLegDashOnPx: { value: 14, min: 0, max: 60, step: 1, label: 'Closed leg dash (px)' },
   closedLegDashOffPx: { value: 8, min: 0, max: 60, step: 1, label: 'Closed leg gap (px)' },
   routeLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Route line width (px)' },
+  // Connect spots: a chart connector's own width (scaled by the leg-width slider, like the legs)
+  // and its colour when the pilot has not picked one in its inspector.
+  connectorLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Connector line width (px)' },
+  connectorColor: { value: '#161412', type: 'color', label: 'Connector line color' },
+  connectorHandleRadiusPx: { value: 7, min: 2, max: 20, step: 0.5, label: 'Selected connector: end handle radius (px)' },
+  connectorHandleHitPx: { value: 22, min: 6, max: 40, step: 1, label: 'Selected connector: end handle grab radius (px)' },
   routeSelectedLineWidthPx: { value: 5, min: 0.5, max: 16, step: 0.1, label: 'Selected route line width (px)' },
   splitRetracedLegs: { value: true, type: 'bool',
     label: 'Draw an out-and-back leg as two lines' },
@@ -490,7 +496,7 @@ NavAid.tuningDefaults = {
   commChangeArrowHaloPx: { value: 0, min: 0, max: 24, step: 0.5, label: 'Comm-change arrow light halo (px)' },
   commChangeArrowHaloColor: { value: '#fff9d6', type: 'color', label: 'Comm-change arrow halo color' },
   commChangeArrowHaloAlpha: { value: 0.92, min: 0, max: 1, step: 0.05, label: 'Freq-change arrow halo opacity (0-1)' },
-  commChangeSelectedColor: { value: '#ffcc33', type: 'color', label: 'Comm-change selected color' },
+  commChangeSelectedColor: { value: '#1e90ff', type: 'color', label: 'Comm-change selected color' },
   commChangeSelectedAlpha: { value: 0.35, min: 0, max: 1, step: 0.05, label: 'Selected freq-change callout opacity (0-1)' },
   commChangeSelectedWidthAddPx: { value: 5, min: 0, max: 40, step: 0.5, label: 'Comm-change selected width add (px)' },
   commChangeArrowBoltPx: { value: 15, min: 0, max: 80, step: 1, label: 'Comm-change lightning amplitude (px)' },
@@ -616,7 +622,8 @@ NavAid.tuningDefaults = {
   hitCumLabelMinPx: { value: 18, min: 1, max: 80, step: 1, label: 'Cumulative-time label touch target, smallest side (px)' },
 
   inkColor: { value: '#161412', type: 'color', label: 'Ink color (lines, kites, text strokes)' },
-  selectedColor: { value: '#ffcc33', type: 'color', label: 'Selected highlight color' },
+  // Blue, not yellow: most of the chart is yellow, and a yellow selection sank into it (reported).
+  selectedColor: { value: '#1e90ff', type: 'color', label: 'Selected highlight color' },
   labelFillColor: { value: '#fff6aa', type: 'color', label: 'Default label fill color' },
   kiteTextColor: { value: '#000000', type: 'color', label: 'Leg label box text color' },
   legKiteHaloColor: { value: '#8e44ad', type: 'color', label: 'Leg label box halo color' },
@@ -1515,6 +1522,7 @@ NavAid.tuningGroups = [
   { name: 'Magnifier', keys: ['magBaselineZoom', 'magMaxExp'] },
   { name: 'Behaviour', keys: ['undoLimit', 'rotDragPx', 'touchDragPx', 'shareMaxWaypoints', 'commChangeSnapPx', 'originResnapArmPx', 'bootLogoMinMs'] },
   { name: 'Route line', keys: ['routeLineWidthPx', 'routeSelectedLineWidthPx', 'splitRetracedLegs', 'retracedLegOffsetPx'] },
+  { name: 'Connector lines', keys: ['connectorLineWidthPx', 'connectorColor', 'connectorHandleRadiusPx', 'connectorHandleHitPx'] },
   { name: 'Closed legs', keys: ['featureClosedLegs', 'closedLegColor', 'closedLegWidthPx', 'closedLegAlpha', 'closedLegDashOnPx', 'closedLegDashOffPx'] },
   { name: 'Drift lines', keys: ['driftAngleDeg', 'driftLengthFactor', 'driftDashOnPx', 'driftDashOffPx', 'driftStrokeWidthPx', 'driftLineColor', 'driftLineAlpha'] },
   { name: 'GPS track', keys: ['gpsBreadcrumbColor', 'gpsBreadcrumbWidthPx'] },
@@ -1618,6 +1626,7 @@ window.navaidEvent = navaidEvent;
 // the chart. Set and cleared around the export's overlay draw only: the screen never sees it.
 const PRINT_BW_TUNES = {
   inkColor: '#000000', kiteTextColor: '#000000', selectedColor: '#000000', vorFixColor: '#000000',
+  connectorColor: '#000000',
   // Minute marks in ink both ways: the two directions sit on opposite sides of the leg.
   minuteMarkerToColor: '#000000', minuteMarkerFromColor: '#000000',
   legKiteFillColor: '#ffffff', cumKiteFillColor: '#ffffff', legKiteHaloColor: '#000000',
@@ -1971,6 +1980,8 @@ window.S = Object.assign({
   summaryWaypoints: 'Waypoints',                    // stats panel total
   tbAddWp: '✏️ Add waypoint (A)',                    // toolbar Edit button
   tbAddWpTitle: 'Click map to drop a waypoint (click button again to stop)',
+  tbAddLine: 'Connect spots',
+  tbAddLineTitle: 'Drag between two chart points, or tap twice to connect them',
   tbShowHotspots: 'Show hotspots',                  // Route hotspot visibility toggle
   tbShowHotspotsTitle: 'Show hotspot highlighting without changing waypoint hotspot settings',
   tbShowWpNames: 'Show waypoint names',             // Display toggle
@@ -3546,6 +3557,8 @@ window.S = Object.assign({
   tbAbout: 'About',
   tbAddNote: '📝 Add note (N)',
   tbAddNoteTitle: 'Click map to drop a note (click button again to stop)',
+  lineInspTitle: 'Connector line',
+  deleteConnectorLine: '🗑 Delete connector line',
   tbLayerLabel: 'Layer',
   tbMagVarLabel: 'Magnetic variation',
   tbMagVarTitle: 'Automatic: the World Magnetic Model at the aircraft, else the route, else the map (works offline). Manual: your own number.',
@@ -4604,6 +4617,7 @@ const NAV_ICONS = {
   plane: '<path d="M12 2.5c.9 0 1.4.9 1.4 2v4.6l7.1 4.2v2l-7.1-2.1v4.4l2.2 1.6v1.6L12 20l-3.6.8v-1.6l2.2-1.6v-4.4l-7.1 2.1v-2l7.1-4.2V4.5c0-1.1.5-2 1.4-2z"/>',
   addWp: '<path d="M12 21.5s-6.5-5.9-6.5-11a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11-6.5 11z"/><path d="M12 7.3v6.4M8.8 10.5h6.4"/>',
   addNote: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 8.5h7M8.5 12h4.5"/>',
+  connector: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
   magnifier: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3M11 8v6M8 11h6"/>',
   reverse: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
@@ -4695,10 +4709,10 @@ applyI18n();
 const state = {
   waypoints: [],            // [{ lat, lng, name }]
   legs: [],                 // per-leg attributes (see newLeg)
-  notes: [],                // [{ lat, lng, text }] — free-text annotations
+  notes: [],                // free-text annotations and connector lines
   commChangeSuppressions: [], // canonical comm-change callouts the user deleted
   vorCourses: [],             // courses out of a VOR, [{ vor: 'NAT', crs: 42 }] (magnetic, 1..360)
-  mode: null,               // 'add' | 'note' | null (= inspect)
+  mode: null,               // 'add' | 'note' | 'line' | null (= inspect)
   selected: null,           // { type:'wp'|'leg'|'note', index }
   wind: { dir: tune('windDir'), speed: tune('windSpeed') }, // route-wide wind: dir °true FROM, kt; 0 = calm; default is tunable
 };
