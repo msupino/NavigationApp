@@ -7709,7 +7709,9 @@ function drawConnectorLines() {
     octx.moveTo(a.x, a.y);
     octx.lineTo(b.x, b.y);
     octx.strokeStyle = selected ? tune('selectedColor') : (n.color || tune('inkColor'));
-    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('legLineWidth');
+    // As wide as the route legs (drawLegs): the pilot's leg-width slider scales both.
+    const lw = (typeof legLineWidth === 'number' && legLineWidth > 0) ? legLineWidth : 1;
+    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('routeLineWidthPx') * lw;
     octx.lineCap = 'round';
     octx.stroke();
     octx.restore();

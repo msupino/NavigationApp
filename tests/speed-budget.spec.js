@@ -55,7 +55,9 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-22: instant alerts (relay/push): the Settings switch, its four EN/HE strings and the
 // worker-URL tunable load at boot (~0.4 KB); the module (push-alerts.js) loads in the second
 // phase. 551 leaves ~0.1% of room -- the next raise should come with a trim.
-const CRITICAL_PATH_BUDGET_KB = 551;   // +instant alerts switch (+0.4 KB); before: +freq change at any point (+0.6 KB)
+// 2026-12-23: chart connector lines (#3361): the line tool, its drawing, drag and inspector
+// load at boot (549.5 -> 551.1 KB, +1.6 KB).
+const CRITICAL_PATH_BUDGET_KB = 552;   // +chart connector lines (+1.6 KB); before: +instant alerts switch (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

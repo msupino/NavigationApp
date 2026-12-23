@@ -169,6 +169,28 @@ test.describe('Chart connector lines', () => {
     expect(result.line.endLng).toBe(result.saved.endLng);
   });
 
+  test('an unselected connector is stroked as wide as the route legs', async ({ page }) => {
+    await armConnectorTool(page);
+    const widths = await page.evaluate(() => {
+      setMode('select');
+      state.selected = null;
+      state.notes = [{ shape: 'line', lat: 32.0, lng: 34.8, endLat: 32.2, endLng: 35.0 }];
+      const out = [];
+      for (const lw of [0.5, 1.5]) {
+        window.legLineWidth = lw;
+        // Leave a different width behind first: an unset width would inherit it.
+        octx.lineWidth = 17;
+        const seen = [];
+        const stroke = octx.stroke;
+        octx.stroke = function () { seen.push(octx.lineWidth); return stroke.apply(this, arguments); };
+        try { drawConnectorLines(); } finally { octx.stroke = stroke; }
+        out.push({ want: tune('routeLineWidthPx') * lw, got: seen[0] });
+      }
+      return out;
+    });
+    for (const w of widths) expect(w.got).toBeCloseTo(w.want, 5);
+  });
+
   test('route validation rejects out-of-range connector endpoints', async ({ page }) => {
     await armConnectorTool(page);
     const errors = await page.evaluate(() => validateRoute({
