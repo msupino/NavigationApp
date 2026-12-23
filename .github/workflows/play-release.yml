@@ -205,8 +205,26 @@ jobs:
           tracks: ${{ inputs.track }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}
 
-      - name: Upload to Google Play (changes not sent for review)
+      # A refused upload is first tried again as it was, after a pause: Play is sometimes briefly
+      # unavailable ("The service is currently unavailable", release 51259696730).
+      - name: Wait before retrying the phone app
         if: ${{ inputs.track != 'none' && steps.play_phone.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Upload the phone app to Google Play (again)
+        id: play_phone_retry
+        if: ${{ inputs.track != 'none' && steps.play_phone.outcome == 'failure' }}
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          tracks: ${{ inputs.track }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}
+
+      - name: Upload to Google Play (changes not sent for review)
+        if: ${{ inputs.track != 'none' && steps.play_phone.outcome == 'failure' && steps.play_phone_retry.outcome == 'failure' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -241,8 +259,26 @@ jobs:
           tracks: ${{ inputs.wear }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
 
-      - name: Upload the watch app to Google Play (changes not sent for review)
+      # A refused upload is first tried again as it was, after a pause: Play is sometimes briefly
+      # unavailable ("The service is currently unavailable", release 51259696730).
+      - name: Wait before retrying the watch app
         if: ${{ inputs.wear != 'none' && steps.play_wear.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Upload the watch app to Google Play (again)
+        id: play_wear_retry
+        if: ${{ inputs.wear != 'none' && steps.play_wear.outcome == 'failure' }}
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
+          tracks: ${{ inputs.wear }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
+
+      - name: Upload the watch app to Google Play (changes not sent for review)
+        if: ${{ inputs.wear != 'none' && steps.play_wear.outcome == 'failure' && steps.play_wear_retry.outcome == 'failure' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -278,8 +314,27 @@ jobs:
           tracks: wear:${{ inputs.face }}
           status: ${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}
 
-      - name: Upload the watch face to Google Play (as a draft)
+      # A refused upload is first tried again as it was, after a pause: Play is sometimes briefly
+      # unavailable ("The service is currently unavailable", release 51259696730).
+      - name: Wait before retrying the watch face
         if: ${{ inputs.face != 'none' && steps.play_face.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Upload the watch face to Google Play (again)
+        id: play_face_retry
+        if: ${{ inputs.face != 'none' && steps.play_face.outcome == 'failure' }}
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid.watchface
+          releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
+          # A watch-only app: Play takes it on the Wear form factor's tracks (wear:internal).
+          tracks: wear:${{ inputs.face }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}
+
+      - name: Upload the watch face to Google Play (as a draft)
+        if: ${{ inputs.face != 'none' && steps.play_face.outcome == 'failure' && steps.play_face_retry.outcome == 'failure' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -292,11 +347,11 @@ jobs:
 
       - name: Summary
         run: |
-          if [ "${{ inputs.face }}" != "none" ]; then echo "Watch face uploaded to **wear:${{ inputs.face }}** as **${{ steps.play_face.outcome == 'failure' && 'draft' || (inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft')) }}**." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "${{ inputs.face }}" != "none" ]; then echo "Watch face uploaded to **wear:${{ inputs.face }}** as **${{ steps.play_face.outcome == 'failure' && steps.play_face_retry.outcome == 'failure' && 'draft' || (inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft')) }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.track }}" != "none" ]; then echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}** as **${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
           echo "A draft is finished in the Play Console (Start rollout); completed is live to that track's testers already." >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.play_phone.outcome }}" = failure ] || [ "${{ steps.play_wear.outcome }}" = failure ]; then
+          if [ "${{ steps.play_phone_retry.outcome }}" = failure ] || [ "${{ steps.play_wear_retry.outcome }}" = failure ]; then
             echo "Play would not send these changes for review by itself: send them from **Publishing overview** in the Play Console." >> "$GITHUB_STEP_SUMMARY"
           fi
 

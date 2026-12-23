@@ -117,6 +117,29 @@ test('a Play upload Play will not send for review is committed for the Console i
   }
 });
 
+// Release 51259696730 (2026-12-23): Play answered "The service is currently unavailable" to the
+// phone upload, and the flagged retry then failed with "changesNotSentForReview must not be set".
+// A refusal is now first retried plainly, after a pause; the flag only once that fails too.
+test('a Play upload is retried plainly before it is retried with the flag', () => {
+  const wf = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
+  const steps = wf.split(/\n      - name: /).slice(1);
+  const byId = (id) => steps.find((st) => new RegExp(`\\n\\s+id: ${id}\\n`).test(st));
+  for (const [id, pkg] of [['play_phone', 'org.supino.navaid'], ['play_wear', 'org.supino.navaid'], ['play_face', 'org.supino.navaid.watchface']]) {
+    const retry = byId(`${id}_retry`);
+    expect(retry, `${id}_retry`).toBeTruthy();
+    expect(retry).toMatch(new RegExp(`if: \\$\\{\\{[^\\n]*steps\\.${id}\\.outcome == 'failure'`));
+    expect(retry).toMatch(/continue-on-error: true/);
+    expect(retry).toContain(`packageName: ${pkg}`);
+    expect(retry).not.toMatch(/changesNotSentForReview|status: draft/);
+    // A pause before it: a moment of Play being unavailable passes.
+    const i = steps.indexOf(retry);
+    expect(steps[i - 1]).toMatch(new RegExp(`steps\\.${id}\\.outcome == 'failure'[\\s\\S]*sleep \\d+`));
+    // The last resort runs only when both failed.
+    const last = steps[i + 1];
+    expect(last).toMatch(new RegExp(`steps\\.${id}\\.outcome == 'failure' && steps\\.${id}_retry\\.outcome == 'failure'`));
+  }
+});
+
 // By default ("auto") internal testing goes live to testers at once; any other track stays a draft.
 test('internal testing is published at once by default, other tracks are drafts', () => {
   const path = require('path');
@@ -129,9 +152,10 @@ test('internal testing is published at once by default, other tracks are drafts'
   const wr = "${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}";
   const fc = "${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}";
   const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1);
-  // Phone x2, watch app x2, watch face x2 (its retry is always a draft: a draft Play app).
-  expect(uploads).toHaveLength(6);
-  uploads.forEach((u, i) => expect(u).toContain(`status: ${[ph, ph, wr, wr, fc, 'draft'][i]}`));
+  // Phone x3, watch app x3, watch face x3 (try, same again, last resort; the face's last is
+  // always a draft: a draft Play app).
+  expect(uploads).toHaveLength(9);
+  uploads.forEach((u, i) => expect(u).toContain(`status: ${[ph, ph, ph, wr, wr, wr, fc, fc, 'draft'][i]}`));
   // The expression as GitHub evaluates it (a && b || c, non-empty strings).
   const ev = (status, track, internal) => (status !== 'auto' && status) || (track === internal ? 'completed' : 'draft');
   expect(ev('auto', 'internal', 'internal')).toBe('completed');
@@ -148,11 +172,11 @@ test('internal testing is published at once by default, other tracks are drafts'
 test('every Play upload names its track with tracks, not the deprecated track', () => {
   const play = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
   const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1).map(u => u.split('\n      - ')[0]);
-  expect(uploads).toHaveLength(6);
+  expect(uploads).toHaveLength(9);
   uploads.forEach((u, i) => {
     expect(u).not.toMatch(/^\s+track:/m);
     // The face is a watch-only app: its tracks are the Wear form factor's (wear:internal), or
     // Play refuses it ("requires the Wear OS system feature ... remove this artifact", 1.51).
-    expect(u).toContain(i < 4 ? `tracks: \${{ inputs.${i < 2 ? 'track' : 'wear'} }}` : 'tracks: wear:${{ inputs.face }}');
+    expect(u).toContain(i < 6 ? `tracks: \${{ inputs.${i < 3 ? 'track' : 'wear'} }}` : 'tracks: wear:${{ inputs.face }}');
   });
 });
