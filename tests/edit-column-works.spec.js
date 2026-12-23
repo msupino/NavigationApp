@@ -5,7 +5,7 @@
 const { test, expect } = require('./_setup');
 
 for (const [lang, w, h] of [['he', 1280, 800], ['en', 1280, 800], ['he', 390, 844], ['en', 390, 844]]) {
-  test(`the four buttons act (${lang}, ${w}px)`, async ({ page }) => {
+  test(`the edit buttons act (${lang}, ${w}px)`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('?lang=' + lang + '&nogist');
     await page.waitForFunction(() => typeof setMode === 'function' && !!document.getElementById('edit-col-add'));
@@ -17,14 +17,16 @@ for (const [lang, w, h] of [['he', 1280, 800], ['en', 1280, 800], ['he', 390, 84
     expect(await page.evaluate(() => state.mode)).toBe('add');
     await page.locator('#edit-col-note').click();
     expect(await page.evaluate(() => state.mode)).toBe('note');
-    await page.locator('#edit-col-note').click();
+    await page.locator('#edit-col-line').click();
+    expect(await page.evaluate(() => state.mode)).toBe('line');
+    await page.locator('#edit-col-line').click();
     expect(await page.evaluate(() => state.mode)).toBeNull();
     await page.locator('#edit-col-clear').click();
     await expect(page.locator('.modal-back')).toHaveCount(1);     // the Clear question
   });
 }
 
-test('a dimmed button says why instead of doing nothing; a locked route locks all four', async ({ page }) => {
+test('a dimmed button says why instead of doing nothing; a locked route locks editing controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => typeof setMode === 'function' && !!document.getElementById('edit-col-undo'));
@@ -47,13 +49,13 @@ test('a dimmed button says why instead of doing nothing; a locked route locks al
   await tap('#edit-col-clear');
   await expect(page.locator('body')).toContainText('The map is already empty');
   await expect(page.locator('.modal-back')).toHaveCount(0);       // no Clear question for an empty map
-  // Locked: all four refuse with the lock's own message, and nothing changes.
+  // Locked: the editing controls refuse with the lock's own message, and nothing changes.
   await page.evaluate(() => {
     state.waypoints = [{ lat: 32.18, lng: 34.83, name: 'A' }, { lat: 32.05, lng: 34.81, name: 'B' }];
     syncLegs(); draw();
     window.editLocked = true; refreshEditLockControl();
   });
-  for (const id of ['#edit-col-add', '#edit-col-note', '#edit-col-undo', '#edit-col-clear']) {
+  for (const id of ['#edit-col-add', '#edit-col-note', '#edit-col-line', '#edit-col-undo', '#edit-col-clear']) {
     await expect(page.locator(id)).toHaveAttribute('aria-disabled', 'true');
     await expect(page.locator(id)).toHaveAttribute('data-why', /Route is locked/);
     await tap(id);

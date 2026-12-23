@@ -1636,6 +1636,8 @@ function draw() {
     withWaypointDiscsClear(() => {
       drawLegs();
       drawClosedLegs();   // over the route line, under the waypoint discs
+      drawConnectorLines();
+      drawConnectorDraft();
     });
     drawWaypoints();
     drawVorFixLines();   // the CAAI radial/DME arrow at each waypoint, outside its disc
@@ -1647,6 +1649,7 @@ function draw() {
     // field doesn't cover them (and they stay clickable).
     if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
     drawNotes();
+    drawConnectorHandles();   // over the waypoint discs an end may sit on
   }
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
   if (window.showProfile) drawProfileMarkers();
@@ -7161,6 +7164,7 @@ function noteDrawAngle(n) {
 
 function noteRect(i) {
   const n = state.notes[i];
+  if (n && n.shape === 'line') return null;
   if (n && n.cc) return commCalloutRect(n);
   const s = proj(n);
   const sc = noteScale(n);
@@ -7564,6 +7568,7 @@ function drawNotes() {
     const n = state.notes[i];
     if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) continue;
     if (n && n.cc && (!showCommChange || !layerShownAtZoom('commChangeMinZoom'))) continue;
+    if (n && n.shape === 'line') continue;
     if (n && n.rp) {
       // Keep the anchored oval on its leg: recompute lat/lng from the anchor
       // every frame (the leg may have moved). Skip if the leg is gone.
@@ -7689,6 +7694,73 @@ function drawNotes() {
     octx.restore();
     octx.textAlign = 'left';
   }
+}
+
+function drawConnectorLines() {
+  for (let i = 0; i < state.notes.length; i++) {
+    const n = state.notes[i];
+    if (!n || n.shape !== 'line' ||
+        (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) ||
+        !Number.isFinite(n.endLat) || !Number.isFinite(n.endLng)) continue;
+    const a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng });
+    const selected = selectionVisible() && state.selected &&
+      state.selected.type === 'note' && state.selected.index === i;
+    octx.save();
+    octx.beginPath();
+    octx.moveTo(a.x, a.y);
+    octx.lineTo(b.x, b.y);
+    // Its own gist width, scaled by the pilot's leg-width slider like the legs (drawLegs).
+    const lw = (typeof legLineWidth === 'number' && legLineWidth > 0) ? legLineWidth : 1;
+    const width = tune('connectorLineWidthPx') * lw;
+    octx.lineCap = 'round';
+    if (selected) {
+      // Selected as a frequency-change callout is: a glow under the line, which keeps its own
+      // colour -- painted over, the colour being picked in the inspector was not on the chart.
+      octx.globalAlpha = tune('commChangeSelectedAlpha');
+      octx.strokeStyle = tune('commChangeSelectedColor');
+      octx.lineWidth = width + tune('commChangeSelectedWidthAddPx');
+      octx.stroke();
+      octx.globalAlpha = 1;
+    }
+    octx.strokeStyle = n.color || tune('connectorColor');
+    octx.lineWidth = width;
+    octx.stroke();
+    octx.restore();
+  }
+}
+
+// The selected connector's end handles: drag one to turn the line or change its length.
+function drawConnectorHandles() {
+  const n = selectionVisible() ? editableConnector() : null;
+  if (!n) return;
+  octx.save();
+  octx.fillStyle = tune('overlayLabelHaloColor');
+  octx.strokeStyle = tune('selectedColor');
+  octx.lineWidth = tune('noteSelectedStrokeWidthPx');
+  for (const at of [n, { lat: n.endLat, lng: n.endLng }]) {
+    const s = proj(at);
+    octx.beginPath();
+    octx.arc(s.x, s.y, tune('connectorHandleRadiusPx'), 0, Math.PI * 2);
+    octx.fill();
+    octx.stroke();
+  }
+  octx.restore();
+}
+
+function drawConnectorDraft() {
+  if (!connectorDraft || !connectorDraft.start || !connectorDraft.end) return;
+  const a = proj(connectorDraft.start);
+  const b = proj(connectorDraft.end);
+  octx.save();
+  octx.beginPath();
+  octx.moveTo(a.x, a.y);
+  octx.lineTo(b.x, b.y);
+  octx.strokeStyle = tune('selectedColor');
+  octx.lineWidth = tune('noteSelectedStrokeWidthPx');
+  octx.lineCap = 'round';
+  octx.setLineDash([tune('noteStrokeWidthPx') * 2, tune('noteStrokeWidthPx') * 2]);
+  octx.stroke();
+  octx.restore();
 }
 
 function drawInfo() {

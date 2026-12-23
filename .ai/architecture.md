@@ -33,9 +33,12 @@ without explicit approval.
 - `state.waypoints[]` - `{ lat, lng, name }`.
 - `state.legs[]` - per-leg speeds, altitudes, label offsets, wind overrides,
   VOR metadata, and blocked/one-way flags.
-- `state.notes[]` - free text notes and frequency-change callout notes.
+- `state.notes[]` - free text notes, frequency-change callout notes, and
+  connector annotations. A connector uses `shape: 'line'` with `lat` / `lng`
+  and `endLat` / `endLng`; it remains separate from `state.legs[]` and is
+  persisted as part of the existing route document.
 - `state.selected` - selected item, such as `{ type: 'wp', index: 0 }`.
-- `state.mode` - add waypoint, note, or inspect mode.
+- `state.mode` - add waypoint, note, connector-line, or inspect mode.
 
 Invariant:
 

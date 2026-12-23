@@ -505,7 +505,7 @@ function _vKind(value) {
 }
 // Push an error onto `errs` if `obj[key]` is missing or wrong-typed.
 // `type` is one of: 'number' | 'string' | 'object' | 'array' | 'shape'.
-// 'number' rejects NaN/Infinity; 'shape' allows 'rect' | 'oval' | 'arrow'.
+// 'number' rejects NaN/Infinity; 'shape' includes connector lines.
 function _v(obj, key, type, path, errs) {
   if (!obj || typeof obj !== 'object' || !(key in obj)) {
     errs.push(path + '.' + key + ': missing');
@@ -534,8 +534,8 @@ function _v(obj, key, type, path, errs) {
       return false;
     }
   } else if (type === 'shape') {
-    if (v !== 'rect' && v !== 'oval' && v !== 'arrow') {
-      errs.push(path + '.' + key + ': expected "rect", "oval" or "arrow", got ' +
+    if (v !== 'rect' && v !== 'oval' && v !== 'arrow' && v !== 'line') {
+      errs.push(path + '.' + key + ': expected "rect", "oval", "arrow" or "line", got ' +
                 JSON.stringify(v));
       return false;
     }
@@ -742,6 +742,16 @@ function validateRoute(d) {
       _v(n, 'text',  'string', p, errs);
       _v(n, 'color', 'string', p, errs);
       _v(n, 'shape', 'shape',  p, errs);
+      if (n.shape === 'line') {
+        _v(n, 'endLat', 'number', p, errs);
+        _v(n, 'endLng', 'number', p, errs);
+        if (typeof n.endLat === 'number' && Math.abs(n.endLat) > 90) {
+          errs.push(p + '.endLat: out of range (' + n.endLat + ')');
+        }
+        if (typeof n.endLng === 'number' && Math.abs(n.endLng) > 180) {
+          errs.push(p + '.endLng: out of range (' + n.endLng + ')');
+        }
+      }
       for (const k of ['cc', 'freqName', 'freq']) {
         if (Object.prototype.hasOwnProperty.call(n, k) && typeof n[k] !== 'string') {
           errs.push(p + '.' + k + ': expected string, got ' + _vKind(n[k]));
@@ -1306,6 +1316,8 @@ function serializeRoute() {
     notes: state.notes.map(n => ({
       lat: r5(n.lat), lng: r5(n.lng), text: n.text || '', color: n.color || '',
       shape: n.shape || 'rect',
+      ...(n.shape === 'line' && Number.isFinite(n.endLat) && Number.isFinite(n.endLng)
+        ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
       ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
       ...(n.freqName ? { freqName: n.freqName } : {}),
       ...(n.freq ? { freq: n.freq } : {}),
@@ -3409,6 +3421,7 @@ function applyRouteData(d) {
   state.notes = d.notes.map(n => ({
     lat: r5(n.lat), lng: r5(n.lng),
     text: n.text, color: n.color, shape: n.shape,
+    ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
@@ -8403,6 +8416,7 @@ function restoreRoute() {
   state.notes = d.notes.map(n => ({
     lat: r5(n.lat), lng: r5(n.lng),
     text: n.text, color: n.color, shape: n.shape,
+    ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
