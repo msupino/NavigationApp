@@ -7708,11 +7708,21 @@ function drawConnectorLines() {
     octx.beginPath();
     octx.moveTo(a.x, a.y);
     octx.lineTo(b.x, b.y);
-    octx.strokeStyle = selected ? tune('selectedColor') : (n.color || tune('connectorColor'));
     // Its own gist width, scaled by the pilot's leg-width slider like the legs (drawLegs).
     const lw = (typeof legLineWidth === 'number' && legLineWidth > 0) ? legLineWidth : 1;
-    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('connectorLineWidthPx') * lw;
+    const width = tune('connectorLineWidthPx') * lw;
     octx.lineCap = 'round';
+    if (selected) {
+      // Selected as a frequency-change callout is: a glow under the line, which keeps its own
+      // colour -- painted over, the colour being picked in the inspector was not on the chart.
+      octx.globalAlpha = tune('commChangeSelectedAlpha');
+      octx.strokeStyle = tune('commChangeSelectedColor');
+      octx.lineWidth = width + tune('commChangeSelectedWidthAddPx');
+      octx.stroke();
+      octx.globalAlpha = 1;
+    }
+    octx.strokeStyle = n.color || tune('connectorColor');
+    octx.lineWidth = width;
     octx.stroke();
     octx.restore();
   }

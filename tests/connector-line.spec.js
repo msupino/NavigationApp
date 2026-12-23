@@ -214,6 +214,37 @@ test.describe('Chart connector lines', () => {
     expect(r.ink).not.toBe('#123456');
   });
 
+  test('a selected connector keeps its own colour and width, over the frequency-change glow', async ({ page }) => {
+    await armConnectorTool(page);
+    const r = await page.evaluate(() => {
+      setMode(null);
+      state.notes = [{ shape: 'line', lat: 32.0, lng: 34.8, endLat: 32.2, endLng: 35.0, text: '', color: '#c0392b' }];
+      window.legLineWidth = 1;
+      const shoot = () => {
+        const seen = [];
+        const stroke = octx.stroke;
+        octx.stroke = function () {
+          seen.push({ w: octx.lineWidth, c: octx.strokeStyle, a: octx.globalAlpha });
+          return stroke.apply(this, arguments);
+        };
+        try { drawConnectorLines(); } finally { octx.stroke = stroke; }
+        return seen;
+      };
+      state.selected = null;
+      const plain = shoot();
+      state.selected = { type: 'note', index: 0 };
+      return { plain, selected: shoot(), glow: { w: tune('connectorLineWidthPx') + tune('commChangeSelectedWidthAddPx'),
+        c: tune('commChangeSelectedColor'), a: tune('commChangeSelectedAlpha') } };
+    });
+    expect(r.plain).toHaveLength(1);
+    expect(r.plain[0].c).toBe('#c0392b');
+    expect(r.selected).toHaveLength(2);
+    expect(r.selected[0].c).toBe(r.glow.c);
+    expect(r.selected[0].w).toBeCloseTo(r.glow.w, 5);
+    expect(r.selected[0].a).toBeCloseTo(r.glow.a, 2);
+    expect(r.selected[1]).toEqual(r.plain[0]);
+  });
+
   test('route validation rejects out-of-range connector endpoints', async ({ page }) => {
     await armConnectorTool(page);
     const errors = await page.evaluate(() => validateRoute({
