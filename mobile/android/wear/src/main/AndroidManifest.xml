@@ -72,8 +72,8 @@
             <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
         </service>
 
-        <!-- QNH (nearest METAR), from the phone's home snapshot; pushed by NavListenerService, and
-             every 15 min so an old setting goes blank on its own. -->
+        <!-- QNH (nearest METAR): the watch fetches its own every 15 min (QnhStore), and the phone's
+             home snapshot pushes one too (NavListenerService); the newer wins, an old one goes blank. -->
         <service
             android:name=".QnhComplicationService"
             android:exported="true"

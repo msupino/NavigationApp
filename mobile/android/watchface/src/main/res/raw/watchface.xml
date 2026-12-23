@@ -4,8 +4,8 @@
   round the bezel with a plane flying it as the seconds hand (the flown part solid), the logo, the
   date, the local time large and the time in UTC (Zulu) under it; three complication slots that
   start on NavAid's own complications (left: home base / next waypoint, right: QNH of the nearest
-  METAR, bottom: one line), all changeable by the pilot; the right one falls back to the battery.
-  Always-on: outlines only, no plane, no fills.
+  METAR, bottom: one line), all changeable by the pilot, and the battery level under them, drawn
+  by the face itself so it is always there. Always-on: outlines only, no plane, no fills.
 -->
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
@@ -183,7 +183,7 @@
     <ComplicationSlot slotId="1" name="QNH" displayName="QNH" x="324" y="216" width="86" height="86"
         supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <BoundingOval x="0" y="0" width="86" height="86"/>
-      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="org.supino.navaid/org.supino.navaid.wear.QnhComplicationService" primaryProviderType="SHORT_TEXT"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.supino.navaid/org.supino.navaid.wear.QnhComplicationService" primaryProviderType="SHORT_TEXT"/>
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="86" height="86">
           <Ellipse x="1" y="1" width="84" height="84">
@@ -251,5 +251,33 @@
       </Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>
+    <!-- The battery, always on screen (the QNH slot took the place it used to fall back to):
+         under the bottom slot, above the 6 o'clock tick. A battery outline filled to the level
+         and the level beside it (no "%": the Template's escape for it is undocumented). The
+         pair is centred on x=225. Dimmer in always-on, fill hidden there (outlines only). -->
+    <PartDraw x="193" y="381" width="34" height="18" name="battery-icon">
+      <RoundRectangle x="1" y="2" width="27" height="14" cornerRadiusX="3" cornerRadiusY="3">
+        <Stroke color="#ff9aa3ad" thickness="2"/>
+      </RoundRectangle>
+      <Rectangle x="29" y="6" width="3" height="6">
+        <Fill color="#ff9aa3ad"/>
+      </Rectangle>
+      <Variant mode="AMBIENT" target="alpha" value="150"/>
+    </PartDraw>
+    <PartDraw x="193" y="381" width="34" height="18" name="battery-fill">
+      <Rectangle x="4" y="5" width="21" height="8">
+        <Transform target="width" value="[BATTERY_PERCENT] * 0.21"/>
+        <Fill color="#ff7fb2e5"/>
+      </Rectangle>
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+    </PartDraw>
+    <PartText x="231" y="376" width="50" height="28" name="battery">
+      <Text align="START">
+        <Font family="SYNC_TO_DEVICE" size="18" color="#ff9aa3ad">
+          <Template>%d<Parameter expression="[BATTERY_PERCENT]"/></Template>
+        </Font>
+      </Text>
+      <Variant mode="AMBIENT" target="alpha" value="150"/>
+    </PartText>
   </Scene>
 </WatchFace>

@@ -12,12 +12,17 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
 // QNH for any watch face, and the NavAid face's second slot: short "29.92" titled with the ICAO
-// of the METAR it comes from; long "QNH 29.92 LLHA". Empty when the phone has no current one.
+// of the METAR it comes from; long "QNH 29.92 LLHA". Empty when neither the watch nor the phone has
+// a current one.
 class QnhComplicationService : SuspendingComplicationDataSourceService() {
     override fun getPreviewData(type: ComplicationType): ComplicationData? = build(type, Qnh.Value("LLHA", "29.92"))
 
-    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? =
-        build(request.complicationType, Qnh.read(this))
+    // Every 15 minutes while on a face: the watch fetches its own setting first, so the face keeps
+    // one with the phone away (QnhStore); the newer of that and the phone's is shown.
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        QnhStore.refresh(this)
+        return build(request.complicationType, Qnh.read(this))
+    }
 
     private fun text(s: String) = PlainComplicationText.Builder(s).build()
 

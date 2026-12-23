@@ -17,6 +17,7 @@ class QnhTest {
         assertEquals("29.92", q.inHg)
         assertEquals("29.92", Qnh.short(q))
         assertEquals("QNH 29.92 LLHA", Qnh.long(q))
+        assertEquals(now - 10 * 60_000, q.at)
     }
 
     @Test fun anOldReportIsNotASetting() {

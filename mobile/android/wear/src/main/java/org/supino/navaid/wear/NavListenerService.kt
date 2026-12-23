@@ -26,6 +26,8 @@ class NavListenerService : WearableListenerService() {
             val json = map.getString("json") ?: continue
             val sentAt = if (map.containsKey("at")) map.getLong("at") else null
             NavStore.save(this, json, NavState.receivedAt(sentAt, System.currentTimeMillis()))
+            // Where the watch is, for its own QNH (QnhStore) once the phone goes quiet.
+            NavState.parse(json)?.let { n -> if (n.fix && n.lat != null && n.lng != null) QnhStore.saveFix(this, n.lat, n.lng, System.currentTimeMillis()) }
             // A new alert buzzes the wrist, app open or not.
             Alerts.maybeBuzz(this, NavState.parse(json))
         }

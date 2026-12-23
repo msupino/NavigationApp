@@ -153,28 +153,40 @@ struct NavAidWatchHome: Widget {
 }
 
 // QNH, a complication of its own (the Pixel face's QNH slot, QnhComplicationService.kt): the
-// nearest current METAR's setting in inches, with its ICAO, from the iPhone's home snapshot.
-// Blank when the iPhone has none, and once it is 90 minutes old.
+// nearest current METAR's setting in inches, with its ICAO. The watch fetches its own every 15
+// minutes or so (as often as watchOS allows), so it keeps one without the iPhone; the newer of
+// that and the iPhone's snapshot is shown. Blank when neither has one under 90 minutes old.
 struct QnhEntry: TimelineEntry {
     let date: Date
     let qnh: WatchQnh?
 }
 
 struct QnhProvider: TimelineProvider {
-    private func raw() -> String? { UserDefaults(suiteName: HomeWidgetStore.group)?.string(forKey: HomeWidgetStore.key) }
+    private var group: UserDefaults? { UserDefaults(suiteName: HomeWidgetStore.group) }
+    private func raw() -> String? { group?.string(forKey: HomeWidgetStore.key) }
     private func nowMs(_ d: Date) -> Int64 { Int64(d.timeIntervalSince1970 * 1000) }
+    private func current(_ now: Date) -> WatchQnh? {
+        WatchQnh.newer(WatchQnh.parse(raw(), now: nowMs(now)), group.flatMap { QnhStore(defaults: $0).own(now: nowMs(now)) })
+    }
     func placeholder(in context: Context) -> QnhEntry { QnhEntry(date: Date(), qnh: WatchQnh(icao: "LLHA", inHg: "29.92")) }
     func getSnapshot(in context: Context, completion: @escaping (QnhEntry) -> Void) {
         let now = Date()
-        completion(QnhEntry(date: now, qnh: WatchQnh.parse(raw(), now: nowMs(now)) ?? (context.isPreview ? placeholder(in: context).qnh : nil)))
+        completion(QnhEntry(date: now, qnh: current(now) ?? (context.isPreview ? placeholder(in: context).qnh : nil)))
     }
-    // Redrawn when the watch app reloads it (a new snapshot); goes blank by itself when too old.
+    // Fetches first (QnhStore, at most every 10 minutes), then asks to be called again in 15;
+    // goes blank by itself when the report is 90 minutes old.
     func getTimeline(in context: Context, completion: @escaping (Timeline<QnhEntry>) -> Void) {
-        let now = Date()
-        let q = WatchQnh.parse(raw(), now: nowMs(now))
-        var entries = [QnhEntry(date: now, qnh: q)]
-        if q != nil { entries.append(QnhEntry(date: now.addingTimeInterval(Double(WatchQnh.maxAgeMs) / 1000), qnh: nil)) }
-        completion(Timeline(entries: entries, policy: .never))
+        Task {
+            if let g = group { await QnhStore(defaults: g).refresh(snapshot: raw(), now: nowMs(Date())) }
+            let now = Date()
+            let q = current(now)
+            var entries = [QnhEntry(date: now, qnh: q)]
+            if let q, q.at > 0 {
+                let gone = Date(timeIntervalSince1970: Double(q.at + WatchQnh.maxAgeMs) / 1000)
+                if gone > now { entries.append(QnhEntry(date: gone, qnh: nil)) }
+            }
+            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60))))
+        }
     }
 }
 
@@ -212,7 +224,7 @@ struct NavAidWatchQnh: Widget {
             QnhView(entry: entry)
         }
         .configurationDisplayName("NavAid QNH")
-        .description("QNH of the nearest airfield with a METAR, in inches.")
+        .description("QNH of the nearest airfield with a METAR, in inches. Updates on the watch itself.")
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline])
     }
 }
