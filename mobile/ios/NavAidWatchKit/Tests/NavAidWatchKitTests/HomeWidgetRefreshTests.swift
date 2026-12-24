@@ -1,0 +1,91 @@
+import XCTest
+
+// The home-screen widget with the app closed (#3226): the same answers as the app and the Android
+// widget, from mobile/testdata/home-widget-cases.json. HomeWidgetModel.swift here is a link to the
+// file the widget extensions compile (App/Shared), so this is their code.
+final class HomeWidgetRefreshTests: XCTestCase {
+    private func cases(_ key: String) throws -> [[String: Any]] {
+        let f = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../../testdata/home-widget-cases.json").standardized
+        let o = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: f)) as? [String: Any])
+        return try XCTUnwrap(o[key] as? [[String: Any]])
+    }
+
+    func testWeatherAsTheApp() throws {
+        let all = try cases("weather")
+        XCTAssertGreaterThanOrEqual(all.count, 8)
+        for c in all {
+            let name = c["name"] as! String, want = c["expect"] as! [String: Any]
+            var home: [String: Any] = [:]
+            HomeWidgetRefresh.weather(&home, metar: c["metar"] as! [String: Any], check: c["check"] as! [String: Any])
+            XCTAssertEqual(home["below"] as? Bool, want["below"] as? Bool, name)
+            XCTAssertEqual(HomeWidgetRefresh.num(home["ceilFt"]), HomeWidgetRefresh.num(want["ceilFt"]), name)
+            let w = home["wind"] as? [String: Any], x = want["wind"] as? [String: Any]
+            XCTAssertEqual(w == nil, x == nil, name)
+            for k in ["dir", "kt", "gust"] { XCTAssertEqual(HomeWidgetRefresh.num(w?[k]), HomeWidgetRefresh.num(x?[k]), name + " " + k) }
+        }
+    }
+
+    func testHoursMoveOnByThemselves() throws {
+        for c in try cases("hours") {
+            let name = c["name"] as! String, want = c["expect"] as! [String: Any]
+            let o: [String: Any] = ["home": ["icao": "LLHZ", "state": "open", "until": "09:99", "hours": c["hours"]!, "hoursTo": c["hoursTo"]!]]
+            let snap = try JSONDecoder().decode(HomeWidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: o))
+            let at = snap.at(Date(timeIntervalSince1970: (c["now"] as! NSNumber).doubleValue / 1000))
+            XCTAssertEqual(at.home?.state, want["state"] as? String, name)
+            XCTAssertEqual(at.home?.until, want["until"] as? String, name)
+            XCTAssertEqual(at.home?.opens, want["opens"] as? String, name)
+        }
+    }
+
+    func testNewNotamsAsTheApp() throws {
+        for c in try cases("notams") {
+            XCTAssertEqual(HomeWidgetRefresh.newNotams(c["list"] as! [[String: Any]], icao: c["icao"] as! String, seen: c["seen"] as? [String],
+                                                       now: (c["now"] as! NSNumber).doubleValue), c["expect"] as? Int, c["name"] as! String)
+        }
+    }
+
+    private let now = 1_798_106_400_000.0
+    private var snap: String { """
+        {"v":1,"at":\(Int(now - 7_200_000)),"lang":"en","home":{"icao":"LLHZ","notams":0,"wxAt":\(Int(now - 7_200_000)),
+         "wind":{"dir":90,"kt":30,"gust":null},"below":true,"check":{"magVar":-5,"ends":[100,280],"minCeilFt":1500,"minVisKm":5,
+         "maxXwKt":15,"wxMaxAgeMin":90,"seen":[]}},"route":{"title":"LLHZ → LLIB","etd":null,"notams":4}}
+        """ }
+    private func read(_ json: String, _ ms: Double) throws -> HomeWidgetText {
+        let d = Date(timeIntervalSince1970: ms / 1000)
+        return HomeWidgetText(s: try JSONDecoder().decode(HomeWidgetSnapshot.self, from: Data(json.utf8)).at(d), now: d)
+    }
+    private let wx = Data(#"{"stations":{"LLHZ":{"metar":{"wdir":275,"wspd":12,"visib":"10+","clouds":[],"obsTime":1798105800}}}}"#.utf8)
+    private let notams = Data(#"{"notams":[{"id":"C1/26","icao":"LLHZ"}]}"#.utf8)
+
+    func testOldWeatherIsNotShownAsCurrent() throws {
+        let t = try read(snap, now)
+        XCTAssertEqual(t.weather, "No current weather")
+        XCTAssertNil(t.warning)
+        XCTAssertEqual(try read(snap, now - 7_000_000).weather, "Wind 090° 30 kt")
+    }
+
+    func testBothFeedsRefreshTheHomeBaseAndTheTime() throws {
+        let t = try read(XCTUnwrap(HomeWidgetRefresh.merge(snap, wx: wx, notams: notams, now: now)), now)
+        XCTAssertEqual(t.weather, "Wind 270° 12 kt")
+        XCTAssertEqual(t.homeNotams, "1 new NOTAM")
+        XCTAssertNil(t.warning)
+        XCTAssertEqual(t.s.at, now)
+        XCTAssertEqual(t.s.route?.notams, 4)
+    }
+
+    func testAMissingFeedKeepsTheOldTimeAndNothingChangesNothing() throws {
+        XCTAssertEqual(try read(XCTUnwrap(HomeWidgetRefresh.merge(snap, wx: wx, notams: nil, now: now)), now).s.at, now - 7_200_000)
+        XCTAssertNil(HomeWidgetRefresh.merge(snap, wx: nil, notams: nil, now: now))
+        XCTAssertNil(HomeWidgetRefresh.merge(snap, wx: Data("<html>".utf8), notams: nil, now: now))
+        XCTAssertNil(HomeWidgetRefresh.merge("", wx: wx, notams: notams, now: now))
+        XCTAssertNil(HomeWidgetRefresh.merge(#"{"home":{"icao":"LLHZ"}}"#, wx: wx, notams: notams, now: now))
+    }
+
+    func testTheTimelineChangesWithTheHoursAndTheWeather() throws {
+        let json = snap.replacingOccurrences(of: #""icao":"LLHZ","#, with: #""icao":"LLHZ","hours":[{"t":0,"state":"open"},{"t":\#(Int(now + 60_000)),"state":"closed"}],"hoursTo":\#(Int(now + 9e8)),"#)
+        let s = try JSONDecoder().decode(HomeWidgetSnapshot.self, from: Data(json.utf8))
+        let from = Date(timeIntervalSince1970: (now - 7_100_000) / 1000)
+        XCTAssertEqual(s.changes(after: from).map { $0.timeIntervalSince1970 * 1000 }, [now - 1_800_000, now + 60_000, now + 9e8 + 1])
+    }
+}

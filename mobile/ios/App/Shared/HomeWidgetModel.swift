@@ -14,6 +14,7 @@ enum HomeWidgetStore {
               let snap = try? JSONDecoder().decode(HomeWidgetSnapshot.self, from: data) else { return HomeWidgetSnapshot() }
         return snap
     }
+    static func raw() -> String? { UserDefaults(suiteName: group)?.string(forKey: key) }
     static func write(_ json: String) {
         UserDefaults(suiteName: group)?.set(json, forKey: key)
     }
@@ -31,16 +32,163 @@ struct HomeWidgetSnapshot: Codable {
         var ceilFt: Double?
         var below: Bool?
         var notams: Int?
+        // The opening hours worked out ahead by the app (home-widget.js), when the METAR was
+        // issued, and what the widget needs to read the feeds itself.
+        var hours: [Hours]?
+        var hoursTo: Double?
+        var wxAt: Double?
+        var check: Check?
+    }
+    struct Hours: Codable { var t: Double; var state: String?; var until: String?; var opens: String? }
+    struct Check: Codable {
+        var magVar: Double?; var ends: [Double]?; var minCeilFt: Double?; var minVisKm: Double?
+        var maxXwKt: Double?; var wxMaxAgeMin: Double?; var seen: [String]?
     }
     struct Route: Codable { var title: String; var etd: String?; var notams: Int? }
     var lang: String? = "en"
     var at: Double? = 0
     var home: Home? = nil
     var route: Route? = nil
+    // Set by at(): there was a METAR, but it is too old to show as current. Not in the JSON.
+    var wxOld = false
+    private enum CodingKeys: String, CodingKey { case lang, at, home, route }
+}
+
+// The snapshot read at another time than it was made: the app may have been closed for hours.
+extension HomeWidgetSnapshot {
+    private var wxGone: Double? {
+        guard let a = home?.wxAt, a > 0, let m = home?.check?.wxMaxAgeMin, m > 0 else { return nil }
+        return a + m * 60_000
+    }
+
+    // The verdict of the last change before `date` (past the end of the hours worked out ahead: not
+    // known, never a stale "Open"), and no weather past its age. Same as HomeWidgetData.java. A
+    // snapshot from an older app carries neither and stands as it is.
+    func at(_ date: Date) -> HomeWidgetSnapshot {
+        let now = (date.timeIntervalSince1970 * 1000).rounded()
+        var s = self
+        if let hours = home?.hours, !hours.isEmpty {
+            let h = now > (home?.hoursTo ?? 0) ? nil : hours.last { $0.t <= now }
+            s.home?.state = h?.state; s.home?.until = h?.until; s.home?.opens = h?.opens
+        }
+        if let gone = wxGone, now >= gone {
+            s.wxOld = true
+            s.home?.wind = nil; s.home?.ceilFt = nil; s.home?.below = false
+        }
+        return s
+    }
+
+    // When the picture changes by itself after `date`: the timeline's entries.
+    func changes(after date: Date) -> [Date] {
+        let now = date.timeIntervalSince1970 * 1000
+        var all = (home?.hours ?? []).map { $0.t }
+        if !all.isEmpty, let to = home?.hoursTo { all.append(to + 1) }
+        if let gone = wxGone { all.append(gone) }
+        return Array(Set(all.filter { $0 > now })).sorted().map { Date(timeIntervalSince1970: $0 / 1000) }
+    }
+}
+
+// The widget with the app closed: the home base's weather and NOTAMs worked out from the two
+// public feeds the app reads, into the snapshot the app last saved. The app's rules
+// (watch-extras.js wxOf, ui.js notamIsNew), as HomeWidgetRefresh.java; held to the same answers by
+// mobile/testdata/home-widget-cases.json. Nothing about the pilot is sent: the files are the same
+// for everyone.
+enum HomeWidgetRefresh {
+    static let wxURL = "https://raw.githubusercontent.com/msupino/NavigationApp/wx-data/wx.json"
+    static let notamURL = "https://raw.githubusercontent.com/msupino/NavigationApp/notam-data/notam.json"
+
+    static func num(_ v: Any?) -> Double? {
+        if let n = v as? NSNumber { return n.doubleValue }
+        return (v as? String).flatMap(Double.init)
+    }
+    private static func orNull(_ v: Double?) -> Any { if let v { return v }; return NSNull() }
+    // JavaScript's Math.round (a half goes up), which the app uses.
+    static func round(_ x: Double) -> Double { (x + 0.5).rounded(.down) }
+
+    static func weather(_ home: inout [String: Any], metar: [String: Any], check: [String: Any]) {
+        let kt = num(metar["wspd"]).map(round), gust = num(metar["wgst"]).map(round)
+        let dir: Double? = num(metar["wdir"]).map {
+            let d = round($0 + (num(check["magVar"]) ?? 0)).truncatingRemainder(dividingBy: 360)
+            return d < 0 ? d + 360 : d
+        }
+        var ceil: Double?
+        for l in metar["clouds"] as? [[String: Any]] ?? [] {
+            guard let base = num(l["base"]), ["BKN", "OVC", "VV"].contains(l["cover"] as? String ?? "") else { continue }
+            if ceil == nil || base < ceil! { ceil = base }
+        }
+        var vis = num(metar["visib"])
+        if vis == nil, let s = metar["visib"] as? String {
+            vis = Double(s.trimmingCharacters(in: .whitespaces).prefix { $0.isNumber || $0 == "." })
+        }
+        // The crosswind on the end a pilot would use: the most headwind.
+        var cross: Double?
+        if let dir, let kt {
+            let s = max(kt, gust ?? 0)
+            var best = -Double.infinity
+            for end in check["ends"] as? [Any] ?? [] {
+                guard let hdg = num(end) else { continue }
+                let off = (dir - hdg) * .pi / 180
+                if s * cos(off) > best { best = s * cos(off); cross = round(abs(s * sin(off))) }
+            }
+        }
+        if let kt { home["wind"] = ["dir": orNull(dir), "kt": kt, "gust": orNull(gust)] as [String: Any] } else { home["wind"] = NSNull() }
+        home["ceilFt"] = orNull(ceil)
+        let low = ceil.flatMap { c in num(check["minCeilFt"]).map { c < $0 } } ?? false
+        let murky = vis.flatMap { v in num(check["minVisKm"]).map { v < $0 } } ?? false
+        let across = cross.flatMap { x in num(check["maxXwKt"]).map { x > $0 } } ?? false
+        home["below"] = low || murky || across
+        let obs = num(metar["obsTime"]) ?? 0
+        home["wxAt"] = obs > 0 ? orNull(obs * 1000) : NSNull()
+    }
+
+    private static func time(_ v: Any?) -> Double? {
+        guard let s = v as? String else { return nil }
+        let f = ISO8601DateFormatter()
+        if let d = f.date(from: s) { return d.timeIntervalSince1970 * 1000 }
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: s).map { $0.timeIntervalSince1970 * 1000 }
+    }
+
+    // In force at the field and not read yet. seen nil: none was ever read here, so none is new.
+    static func newNotams(_ list: [[String: Any]], icao: String, seen: [String]?, now: Double) -> Int {
+        guard let seen else { return 0 }
+        let read = Set(seen)
+        return list.filter { n in
+            guard let id = n["id"] as? String, !id.isEmpty, !read.contains(id),
+                  (n["icao"] as? String ?? "").uppercased() == icao else { return false }
+            if let s = time(n["start"]), s > now { return false }
+            if let e = time(n["end"]), e < now { return false }
+            return true
+        }.count
+    }
+
+    // The snapshot with what the feeds say now. A feed that did not come changes nothing; the
+    // "updated" time moves only when both did. nil: nothing to refresh.
+    static func merge(_ json: String, wx: Data?, notams: Data?, now: Double) -> String? {
+        func object(_ d: Data?) -> [String: Any]? { d.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
+        guard var o = object(json.data(using: .utf8)), var home = o["home"] as? [String: Any],
+              let check = home["check"] as? [String: Any] else { return nil }
+        let icao = (home["icao"] as? String ?? "").uppercased()
+        var gotWx = false, gotNotams = false
+        if let stations = object(wx)?["stations"] as? [String: Any] {
+            if let metar = (stations[icao] as? [String: Any])?["metar"] as? [String: Any] { weather(&home, metar: metar, check: check) }
+            gotWx = true
+        }
+        if let list = object(notams)?["notams"] as? [[String: Any]] {
+            home["notams"] = newNotams(list, icao: icao, seen: check["seen"] as? [String], now: now)
+            gotNotams = true
+        }
+        guard gotWx || gotNotams else { return nil }
+        o["home"] = home
+        if gotWx && gotNotams { o["at"] = now }
+        return (try? JSONSerialization.data(withJSONObject: o)).flatMap { String(data: $0, encoding: .utf8) }
+    }
 }
 
 struct HomeWidgetText {
     let s: HomeWidgetSnapshot
+    // When it is shown: an "updated" time from another day names the day.
+    var now = Date()
     private var he: Bool { s.lang == "he" }
     // Hebrew: a Latin or number run (a code, a time, "1800 ft") is isolated (LRI..PDI) so it
     // keeps its own order, and the line is marked right to left even when it starts with a code.
@@ -86,6 +234,7 @@ struct HomeWidgetText {
         guard let h = s.home else { return [] }
         var out = [WatchLine(text: title, tone: .title)]
         if let st = status { out.append(WatchLine(text: st, tone: isOpen == true ? .open : isOpen == false ? .closed : .unknown)) }
+        if s.wxOld, let w = weather { out.append(WatchLine(text: w, tone: .unknown)) }
         if let kt = h.wind?.kt {
             let dir = h.wind?.dir.map { String(format: "%03d°", Int($0.rounded())) } ?? "VRB"
             var spd = String(Int(kt.rounded()))
@@ -102,6 +251,7 @@ struct HomeWidgetText {
     }
     var isOpen: Bool? { s.home?.state == "open" ? true : s.home?.state == "closed" ? false : nil }
     var weather: String? {
+        if s.home != nil, s.wxOld { return rtl(he ? "אין מזג אוויר עדכני" : "No current weather") }
         guard let h = s.home, let kt = h.wind?.kt else { return nil }
         let dir = h.wind?.dir.map { String(format: "%03d°", Int($0.rounded())) } ?? "VRB"
         var spd = String(Int(kt.rounded()))
@@ -128,7 +278,8 @@ struct HomeWidgetText {
         guard let at = s.at, at > 0 else { return rtl(he ? "פתחו את " + iso("NavAid") + " לעדכון" : "Open NavAid to update")! }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "HH:mm"
-        return rtl((he ? "עודכן " : "Updated ") + iso(f.string(from: Date(timeIntervalSince1970: at / 1000))))!
+        let made = Date(timeIntervalSince1970: at / 1000)
+        f.dateFormat = Calendar.current.isDate(made, inSameDayAs: now) ? "HH:mm" : "dd/MM HH:mm"
+        return rtl((he ? "עודכן " : "Updated ") + iso(f.string(from: made)))!
     }
 }

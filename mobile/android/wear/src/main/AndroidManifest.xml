@@ -68,8 +68,9 @@
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
             </intent-filter>
             <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT" />
-            <!-- Pushed on every picture (NavListenerService); no polling. -->
-            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <!-- Pushed on every picture (NavListenerService); and redrawn every 15 min, so the home
+                 base goes from open to closed with the phone quiet. -->
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="900" />
         </service>
 
         <!-- QNH (nearest METAR): the watch fetches its own every 15 min (QnhStore), and the phone's

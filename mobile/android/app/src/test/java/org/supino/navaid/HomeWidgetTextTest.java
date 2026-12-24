@@ -87,9 +87,9 @@ public class HomeWidgetTextTest {
     HomeWidgetData d = home();
     TimeZone tz = TimeZone.getTimeZone("UTC");
     d.at = 14 * 3600_000L + 5 * 60_000L;
-    assertEquals("Updated 14:05", HomeWidgetText.updated(d, tz));
+    assertEquals("Updated 14:05", HomeWidgetText.updated(d, tz, d.at));
     d.at = 0;
-    assertEquals("Open NavAid to update", HomeWidgetText.updated(new HomeWidgetData(), tz));
+    assertEquals("Open NavAid to update", HomeWidgetText.updated(new HomeWidgetData(), tz, 0));
   }
 
   @Test

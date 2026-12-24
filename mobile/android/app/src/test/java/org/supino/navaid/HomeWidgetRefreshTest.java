@@ -1,0 +1,132 @@
+package org.supino.navaid;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.TimeZone;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+// The widget with the app closed (#3226): the same answers as the app, from the shared cases
+// (mobile/testdata/home-widget-cases.json), and never an old picture shown as current.
+public class HomeWidgetRefreshTest {
+  private static JSONObject cases() throws Exception {
+    return new JSONObject(new String(Files.readAllBytes(Paths.get("../../testdata/home-widget-cases.json")), StandardCharsets.UTF_8));
+  }
+
+  @Test
+  public void weatherAsTheApp() throws Exception {
+    JSONArray all = cases().getJSONArray("weather");
+    assertTrue(all.length() >= 8);
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i), want = c.getJSONObject("expect"), home = new JSONObject();
+      HomeWidgetRefresh.weather(home, c.getJSONObject("metar"), c.getJSONObject("check"));
+      String name = c.getString("name");
+      assertEquals(name, want.getBoolean("below"), home.getBoolean("below"));
+      assertEquals(name, HomeWidgetRefresh.num(want, "ceilFt"), HomeWidgetRefresh.num(home, "ceilFt"));
+      assertEquals(name, want.isNull("wind"), home.isNull("wind"));
+      if (!want.isNull("wind")) for (String k : new String[] { "dir", "kt", "gust" })
+        assertEquals(name + " " + k, HomeWidgetRefresh.num(want.getJSONObject("wind"), k), HomeWidgetRefresh.num(home.getJSONObject("wind"), k));
+    }
+  }
+
+  @Test
+  public void hoursMoveOnByThemselves() throws Exception {
+    JSONArray all = cases().getJSONArray("hours");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i), want = c.getJSONObject("expect");
+      JSONObject home = new JSONObject().put("icao", "LLHZ").put("state", "open").put("until", "09:99")
+          .put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo"));
+      HomeWidgetData d = HomeWidgetData.fromJson(new JSONObject().put("home", home).toString(), c.getLong("now"));
+      assertEquals(c.getString("name"), want.isNull("state") ? null : want.getString("state"), d.state);
+      assertEquals(c.getString("name"), want.isNull("until") ? null : want.getString("until"), d.until);
+      assertEquals(c.getString("name"), want.isNull("opens") ? null : want.getString("opens"), d.opens);
+    }
+  }
+
+  @Test
+  public void newNotamsAsTheApp() throws Exception {
+    JSONArray all = cases().getJSONArray("notams");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i);
+      assertEquals(c.getString("name"), c.getInt("expect"),
+          HomeWidgetRefresh.newNotams(c.getJSONArray("list"), c.getString("icao"), c.optJSONArray("seen"), c.getLong("now")));
+    }
+  }
+
+  private static final long NOW = 1798106400000L;
+  private static String snap() throws Exception {
+    return new JSONObject().put("v", 1).put("at", NOW - 7200_000).put("lang", "en")
+        .put("home", new JSONObject().put("icao", "LLHZ").put("notams", 0).put("wxAt", NOW - 7200_000)
+            .put("wind", new JSONObject().put("dir", 90).put("kt", 30)).put("below", true)
+            .put("check", new JSONObject().put("magVar", -5).put("ends", new JSONArray("[100,280]")).put("minCeilFt", 1500)
+                .put("minVisKm", 5).put("maxXwKt", 15).put("wxMaxAgeMin", 90).put("seen", new JSONArray())))
+        .put("route", new JSONObject().put("title", "LLHZ → LLIB").put("notams", 4)).toString();
+  }
+  private static final String WX = "{\"stations\":{\"LLHZ\":{\"metar\":{\"wdir\":275,\"wspd\":12,\"visib\":\"10+\",\"clouds\":[],\"obsTime\":1798105800}}}}";
+  private static final String NOTAMS = "{\"notams\":[{\"id\":\"C1/26\",\"icao\":\"LLHZ\"}]}";
+
+  @Test
+  public void oldWeatherIsNotShownAsCurrent() throws Exception {
+    HomeWidgetData d = HomeWidgetData.fromJson(snap(), NOW);
+    assertTrue(d.wxOld);
+    assertFalse(d.below);
+    assertEquals("No current weather", HomeWidgetText.weather(d));
+    d.lang = "he";
+    assertEquals("‏אין מזג אוויר עדכני", HomeWidgetText.weather(d));
+    assertEquals("Wind 090° 30 kt", HomeWidgetText.weather(HomeWidgetData.fromJson(snap(), NOW - 7000_000)));
+  }
+
+  @Test
+  public void bothFeedsRefreshTheHomeBaseAndTheTime() throws Exception {
+    HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(snap(), WX, NOTAMS, NOW), NOW);
+    assertEquals("Wind 270° 12 kt", HomeWidgetText.weather(d));
+    assertEquals("1 new NOTAM", HomeWidgetText.homeNotams(d));
+    assertNull(HomeWidgetText.warning(d));
+    assertEquals(NOW, d.at);
+    assertEquals(4, d.routeNotams);                  // the route's count waits for the app
+  }
+
+  @Test
+  public void oneFeedMissingKeepsTheOldTime() throws Exception {
+    HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(snap(), WX, null, NOW), NOW);
+    assertEquals(Integer.valueOf(12), d.windKt);
+    assertEquals(NOW - 7200_000, d.at);
+  }
+
+  @Test
+  public void nothingToRefreshChangesNothing() throws Exception {
+    assertNull(HomeWidgetRefresh.merge(snap(), null, null, NOW));
+    assertNull(HomeWidgetRefresh.merge(snap(), "<html>", null, NOW));
+    assertNull(HomeWidgetRefresh.merge("", WX, NOTAMS, NOW));
+    assertNull(HomeWidgetRefresh.merge("{\"home\":null}", WX, NOTAMS, NOW));
+    // A snapshot from an app that did not send what the refresh needs.
+    assertNull(HomeWidgetRefresh.merge("{\"home\":{\"icao\":\"LLHZ\"}}", WX, NOTAMS, NOW));
+  }
+
+  @Test
+  public void theNextChangeIsTheHoursOrTheWeatherGettingOld() throws Exception {
+    JSONObject o = new JSONObject(snap());
+    JSONObject h = o.getJSONObject("home");
+    h.put("wxAt", NOW - 600_000);
+    assertEquals(NOW - 600_000 + 90 * 60_000L, HomeWidgetRefresh.nextChange(HomeWidgetData.fromJson(o.toString(), NOW), NOW));
+    h.put("hours", new JSONArray("[{\"t\":0,\"state\":\"open\"},{\"t\":" + (NOW + 60_000) + ",\"state\":\"closed\"}]")).put("hoursTo", NOW + 9e8);
+    assertEquals(NOW + 60_000, HomeWidgetRefresh.nextChange(HomeWidgetData.fromJson(o.toString(), NOW), NOW));
+    assertEquals(0, HomeWidgetRefresh.nextChange(new HomeWidgetData(), NOW));
+  }
+
+  @Test
+  public void updatedNamesTheDayWhenItWasNotToday() throws Exception {
+    HomeWidgetData d = HomeWidgetData.fromJson(snap(), NOW);
+    TimeZone utc = TimeZone.getTimeZone("UTC");
+    assertEquals("Updated 08:00", HomeWidgetText.updated(d, utc, NOW));
+    assertEquals("Updated 24/12 08:00", HomeWidgetText.updated(d, utc, NOW + 86_400_000L));
+  }
+}

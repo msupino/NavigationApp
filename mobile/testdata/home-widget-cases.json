@@ -1,0 +1,587 @@
+{
+ "about": "What the home-screen widget must work out with the app closed, the same as the app does. Read by tests/home-widget.spec.js (the app's own rules), HomeWidgetRefreshTest.java, HomeGlanceTest.kt (hours) and HomeWidgetRefreshTests.swift.",
+ "weather": [
+  {
+   "name": "wind to magnetic, no ceiling",
+   "metar": {
+    "wdir": 275,
+    "wspd": 12,
+    "visib": "10+",
+    "clouds": [],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": {
+     "dir": 270,
+     "kt": 12,
+     "gust": null
+    },
+    "ceilFt": null,
+    "below": false
+   }
+  },
+  {
+   "name": "gust and a low broken ceiling",
+   "metar": {
+    "wdir": 275,
+    "wspd": 12,
+    "wgst": 20,
+    "visib": "10+",
+    "clouds": [
+     {
+      "cover": "FEW",
+      "base": 800
+     },
+     {
+      "cover": "OVC",
+      "base": 2500
+     },
+     {
+      "cover": "BKN",
+      "base": 1200
+     }
+    ],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": {
+     "dir": 270,
+     "kt": 12,
+     "gust": 20
+    },
+    "ceilFt": 1200,
+    "below": true
+   }
+  },
+  {
+   "name": "variable wind has no direction and no crosswind",
+   "metar": {
+    "wdir": "VRB",
+    "wspd": 25,
+    "visib": "10+",
+    "clouds": [],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": {
+     "dir": null,
+     "kt": 25,
+     "gust": null
+    },
+    "ceilFt": null,
+    "below": false
+   }
+  },
+  {
+   "name": "low visibility",
+   "metar": {
+    "wdir": 275,
+    "wspd": 12,
+    "visib": "3.5",
+    "clouds": [],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": {
+     "dir": 270,
+     "kt": 12,
+     "gust": null
+    },
+    "ceilFt": null,
+    "below": true
+   }
+  },
+  {
+   "name": "crosswind over the limit, on the gust",
+   "metar": {
+    "wdir": 15,
+    "wspd": 10,
+    "wgst": 18,
+    "visib": "10+",
+    "clouds": [],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": {
+     "dir": 10,
+     "kt": 10,
+     "gust": 18
+    },
+    "ceilFt": null,
+    "below": true
+   }
+  },
+  {
+   "name": "the other runway takes the wind",
+   "metar": {
+    "wdir": 15,
+    "wspd": 10,
+    "wgst": 18,
+    "visib": "10+",
+    "clouds": [],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280,
+     10,
+     190
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": {
+     "dir": 10,
+     "kt": 10,
+     "gust": 18
+    },
+    "ceilFt": null,
+    "below": false
+   }
+  },
+  {
+   "name": "across north",
+   "metar": {
+    "wdir": 2,
+    "wspd": 5,
+    "visib": "10+",
+    "clouds": [],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": {
+     "dir": 357,
+     "kt": 5,
+     "gust": null
+    },
+    "ceilFt": null,
+    "below": false
+   }
+  },
+  {
+   "name": "no wind reported",
+   "metar": {
+    "visib": "10+",
+    "clouds": [],
+    "obsTime": 1798100400
+   },
+   "check": {
+    "magVar": -5,
+    "ends": [
+     100,
+     280
+    ],
+    "minCeilFt": 1500,
+    "minVisKm": 5,
+    "maxXwKt": 15,
+    "wxMaxAgeMin": 90,
+    "seen": []
+   },
+   "expect": {
+    "wind": null,
+    "ceilFt": null,
+    "below": false
+   }
+  }
+ ],
+ "hours": [
+  {
+   "name": "before the first change",
+   "hours": [
+    {
+     "t": 0,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798126200000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300000000,
+   "now": 1798100000000,
+   "expect": {
+    "state": "open",
+    "until": "17:30",
+    "opens": null
+   }
+  },
+  {
+   "name": "a minute after closing",
+   "hours": [
+    {
+     "t": 0,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798126200000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300000000,
+   "now": 1798126260000,
+   "expect": {
+    "state": "closed",
+    "until": null,
+    "opens": null
+   }
+  },
+  {
+   "name": "open again next morning",
+   "hours": [
+    {
+     "t": 0,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798126200000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300000000,
+   "now": 1798180000000,
+   "expect": {
+    "state": "open",
+    "until": "17:30",
+    "opens": null
+   }
+  },
+  {
+   "name": "the rules do not say",
+   "hours": [
+    {
+     "t": 0,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798126200000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300000000,
+   "now": 1798210000000,
+   "expect": {
+    "state": null,
+    "until": null,
+    "opens": null
+   }
+  },
+  {
+   "name": "past what was worked out",
+   "hours": [
+    {
+     "t": 0,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798126200000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "17:30",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300000000,
+   "now": 1798300000001,
+   "expect": {
+    "state": null,
+    "until": null,
+    "opens": null
+   }
+  }
+ ],
+ "notams": [
+  {
+   "name": "in force there and not read",
+   "icao": "LLHZ",
+   "seen": [],
+   "now": 1798106400000,
+   "list": [
+    {
+     "id": "C1/26",
+     "icao": "LLHZ",
+     "start": "2026-12-24T06:00:00Z",
+     "end": "2026-12-24T20:00:00Z"
+    },
+    {
+     "id": "C2/26",
+     "icao": "LLHZ",
+     "start": "2026-12-24T06:00:00Z",
+     "end": "PERM"
+    },
+    {
+     "id": "C3/26",
+     "icao": "LLHZ",
+     "start": "2026-12-25T06:00:00Z",
+     "end": "2026-12-25T20:00:00Z"
+    },
+    {
+     "id": "C4/26",
+     "icao": "LLHZ",
+     "start": "2026-12-23T06:00:00Z",
+     "end": "2026-12-23T20:00:00Z"
+    },
+    {
+     "id": "C5/26",
+     "icao": "LLBG",
+     "start": null,
+     "end": null
+    },
+    {
+     "id": "C6/26",
+     "icao": "llhz",
+     "start": null,
+     "end": null
+    }
+   ],
+   "expect": 3
+  },
+  {
+   "name": "read ones are not counted",
+   "icao": "LLHZ",
+   "seen": [
+    "C1/26",
+    "C6/26"
+   ],
+   "now": 1798106400000,
+   "list": [
+    {
+     "id": "C1/26",
+     "icao": "LLHZ",
+     "start": "2026-12-24T06:00:00Z",
+     "end": "2026-12-24T20:00:00Z"
+    },
+    {
+     "id": "C2/26",
+     "icao": "LLHZ",
+     "start": "2026-12-24T06:00:00Z",
+     "end": "PERM"
+    },
+    {
+     "id": "C3/26",
+     "icao": "LLHZ",
+     "start": "2026-12-25T06:00:00Z",
+     "end": "2026-12-25T20:00:00Z"
+    },
+    {
+     "id": "C4/26",
+     "icao": "LLHZ",
+     "start": "2026-12-23T06:00:00Z",
+     "end": "2026-12-23T20:00:00Z"
+    },
+    {
+     "id": "C5/26",
+     "icao": "LLBG",
+     "start": null,
+     "end": null
+    },
+    {
+     "id": "C6/26",
+     "icao": "llhz",
+     "start": null,
+     "end": null
+    }
+   ],
+   "expect": 1
+  },
+  {
+   "name": "never read any: none is new",
+   "icao": "LLHZ",
+   "seen": null,
+   "now": 1798106400000,
+   "list": [
+    {
+     "id": "C1/26",
+     "icao": "LLHZ",
+     "start": "2026-12-24T06:00:00Z",
+     "end": "2026-12-24T20:00:00Z"
+    },
+    {
+     "id": "C2/26",
+     "icao": "LLHZ",
+     "start": "2026-12-24T06:00:00Z",
+     "end": "PERM"
+    },
+    {
+     "id": "C3/26",
+     "icao": "LLHZ",
+     "start": "2026-12-25T06:00:00Z",
+     "end": "2026-12-25T20:00:00Z"
+    },
+    {
+     "id": "C4/26",
+     "icao": "LLHZ",
+     "start": "2026-12-23T06:00:00Z",
+     "end": "2026-12-23T20:00:00Z"
+    },
+    {
+     "id": "C5/26",
+     "icao": "LLBG",
+     "start": null,
+     "end": null
+    },
+    {
+     "id": "C6/26",
+     "icao": "llhz",
+     "start": null,
+     "end": null
+    }
+   ],
+   "expect": 0
+  }
+ ]
+}

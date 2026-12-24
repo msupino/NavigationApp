@@ -32,8 +32,10 @@ public final class HomeWidgetText {
   }
 
   public static String weather(HomeWidgetData d) {
-    if (!d.hasHome || d.windKt == null) return null;
+    if (!d.hasHome) return null;
     boolean h = he(d);
+    if (d.wxOld) return rtl(d, h ? "אין מזג אוויר עדכני" : "No current weather");
+    if (d.windKt == null) return null;
     String dir = d.windDir == null ? "VRB" : String.format(Locale.ROOT, "%03d°", d.windDir);
     String spd = d.windKt + (d.gustKt != null ? "G" + d.gustKt : "") + " kt";
     String s = (h ? "רוח " : "Wind ") + iso(d, dir + " " + spd);
@@ -65,11 +67,17 @@ public final class HomeWidgetText {
     return rtl(d, s.toString());
   }
 
-  public static String updated(HomeWidgetData d, TimeZone tz) {
+  // The time; with the day too when it was not today.
+  public static String updated(HomeWidgetData d, TimeZone tz, long now) {
     if (d.at <= 0) return rtl(d, he(d) ? "פתחו את " + iso(d, "NavAid") + " לעדכון" : "Open NavAid to update");
     Calendar c = Calendar.getInstance(tz);
     c.setTimeInMillis(d.at);
     String t = String.format(Locale.ROOT, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
+    Calendar today = Calendar.getInstance(tz);
+    today.setTimeInMillis(now);
+    if (c.get(Calendar.YEAR) != today.get(Calendar.YEAR) || c.get(Calendar.DAY_OF_YEAR) != today.get(Calendar.DAY_OF_YEAR)) {
+      t = String.format(Locale.ROOT, "%02d/%02d ", c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1) + t;
+    }
     return rtl(d, (he(d) ? "עודכן " : "Updated ") + iso(d, t));
   }
 }

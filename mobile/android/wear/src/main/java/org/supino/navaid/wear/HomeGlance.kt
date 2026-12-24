@@ -18,6 +18,8 @@ object HomeGlance {
         val state: String?, val until: String?, val opens: String?,
         val windDir: Int?, val windKt: Int?, val gustKt: Int?, val ceilFt: Int?,
         val below: Boolean, val notams: Int,
+        // There was a METAR, but it is too old to show as current.
+        val wxOld: Boolean = false,
     )
 
     enum class Tone { TITLE, OPEN, CLOSED, UNKNOWN, TEXT, WARN, DIM }
@@ -27,17 +29,33 @@ object HomeGlance {
         if (o != null && o.has(k) && !o.isNull(k)) o.optDouble(k).roundToInt() else null
     private fun str(o: JSONObject, k: String): String? = if (o.has(k) && !o.isNull(k)) o.optString(k) else null
 
-    fun parse(json: String?): Home? = try {
+    // The verdict at `now` from the hours the phone worked out ahead (home-widget.js), as the
+    // phone's widget reads them (HomeWidgetData.java): the last change before now; past the end of
+    // them, not known. The phone's own verdict when it sent none (an older app).
+    private fun hoursAt(h: JSONObject, now: Long): Triple<String?, String?, String?> {
+        val hours = h.optJSONArray("hours")
+        if (hours == null || hours.length() == 0) return Triple(str(h, "state"), str(h, "until"), str(h, "opens"))
+        if (now > h.optLong("hoursTo", 0)) return Triple(null, null, null)
+        val x = (0 until hours.length()).mapNotNull { hours.optJSONObject(it) }.lastOrNull { it.optLong("t", 0) <= now }
+            ?: return Triple(null, null, null)
+        return Triple(str(x, "state"), str(x, "until"), str(x, "opens"))
+    }
+
+    fun parse(json: String?, now: Long = System.currentTimeMillis()): Home? = try {
         val o = JSONObject(json ?: "")
         val h = o.optJSONObject("home")
         if (h == null) null else {
-            val w = h.optJSONObject("wind")
+            val maxMin = h.optJSONObject("check")?.optLong("wxMaxAgeMin", 0) ?: 0
+            val wxAt = h.optLong("wxAt", 0)
+            val old = wxAt > 0 && maxMin > 0 && now >= wxAt + maxMin * 60_000
+            val w = if (old) null else h.optJSONObject("wind")
+            val (state, until, opens) = hoursAt(h, now)
             Home(
                 lang = if (o.optString("lang") == "he") "he" else "en", at = o.optLong("at", 0),
                 icao = h.optString("icao", ""), name = str(h, "name"),
-                state = str(h, "state"), until = str(h, "until"), opens = str(h, "opens"),
-                windDir = num(w, "dir"), windKt = num(w, "kt"), gustKt = num(w, "gust"), ceilFt = num(h, "ceilFt"),
-                below = h.optBoolean("below", false), notams = h.optInt("notams", 0),
+                state = state, until = until, opens = opens,
+                windDir = num(w, "dir"), windKt = num(w, "kt"), gustKt = num(w, "gust"), ceilFt = if (old) null else num(h, "ceilFt"),
+                below = !old && h.optBoolean("below", false), notams = h.optInt("notams", 0), wxOld = old,
             )
         }
     } catch (e: Exception) { null }
@@ -96,6 +114,7 @@ object HomeGlance {
         val out = mutableListOf(Line(title(h), Tone.TITLE))
         val (st, tone) = status(h)
         out += Line(st, tone)
+        if (h.wxOld) out += Line(rtl(h, if (he(h)) "אין מזג אוויר עדכני" else "No current weather"), Tone.UNKNOWN)
         wind(h)?.let { out += Line(it, Tone.TEXT) }
         ceiling(h)?.let { out += Line(it, Tone.TEXT) }
         if (h.below) out += Line(rtl(h, if (he(h)) "מתחת למינימום" else "Below minima"), Tone.WARN)
