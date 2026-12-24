@@ -467,3 +467,30 @@ test('app open: with the tour on, the pilot arrow waits for it to close', async 
   await expect(page.locator('#pilot-nudge')).toBeVisible();
   await expect(page.locator('#edit-col-pilot.edit-col-blink')).toHaveCount(1);
 });
+
+// Asked: "its not clear its only english input". Hebrew typed into the name was dropped without a
+// word (the flight-plan message carries only Latin letters). A line under the field says so, and
+// stands out when something was just dropped. Under it, not beside it: the window is no wider.
+for (const lang of ['en', 'he']) {
+  test(`the pilot name says it takes English letters only (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`?lang=${lang}&nogist`);
+    await page.waitForFunction(() => typeof openPilotSettings === 'function');
+    await page.evaluate(() => openPilotSettings());
+    const name = page.locator('#pilot-pic'), hint = page.locator('#pilot-pic-hint');
+    await expect(hint).toHaveText(lang === 'he' ? 'באותיות אנגליות בלבד' : 'English letters only');
+    await expect(name).toHaveAttribute('aria-describedby', 'pilot-pic-hint');
+    const [n, h, other] = [await name.boundingBox(), await hint.boundingBox(), await page.locator('#pilot-license').boundingBox()];
+    if (!n || !h || !other) throw new Error('not drawn');
+    expect(h.y).toBeGreaterThanOrEqual(n.y + n.height);
+    expect(Math.abs(n.width - other.width)).toBeLessThanOrEqual(1);
+    await expect(hint).not.toHaveClass(/pilot-chip-expired/);
+    await name.pressSequentially('ISRAEL');
+    await expect(hint).not.toHaveClass(/pilot-chip-expired/);
+    await name.pressSequentially('ש');
+    await expect(name).toHaveValue('ISRAEL');
+    await expect(hint).toHaveClass(/pilot-chip-expired/);
+    await name.pressSequentially('I');
+    await expect(hint).not.toHaveClass(/pilot-chip-expired/);
+  });
+}

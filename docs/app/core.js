@@ -2789,6 +2789,7 @@ window.S = Object.assign({
   pilotInfoMedicalClass2: '2 (private)',
   // The filing form's field says what the address is for (fplReplyTo); here it is just the pilot's.
   pilotInfoEmail: 'Your email',
+  pilotNameHint: 'English letters only',
   pilotInfoMedicalUntil: 'Medical valid until',
   pilotInfoElpLevel: 'English level (ELP)',
   pilotInfoElpUntil: 'English level valid until',
