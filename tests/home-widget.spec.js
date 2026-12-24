@@ -335,3 +335,15 @@ test('both phones refresh the widget with the app closed, and only from the publ
     expect(src).toContain('https://raw.githubusercontent.com/msupino/NavigationApp/' + f);
   }
 });
+
+// Seen on a phone (1.59): "Hours not known" for Herzliya at 17:19 on a weekday. The hours file is
+// read when an airfield panel opens; the widget never asked for it, and the tests here loaded it
+// themselves. Nothing but the app's own sync runs here.
+test('the opening hours reach the widget without opening any airfield panel', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-24T10:00:00Z'));      // Thursday, 12:00 in Israel
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  const h = (await last(page)).home;
+  expect(h).toMatchObject({ state: 'open', until: '14:00' });
+  expect(h.hours.length).toBeGreaterThan(3);
+});

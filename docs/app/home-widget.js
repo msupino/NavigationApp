@@ -196,7 +196,10 @@
   async function sync(force) {
     const P = plugin();
     if (!P || typeof P.update !== 'function') return null;
-    await refreshWx();
+    // The opening hours are a file of their own, otherwise read only when an airfield panel opens.
+    // Offline it fails quietly and the next sync asks again.
+    const AH = window.NavAid && NavAid.airfieldHours;
+    await Promise.all([refreshWx(), AH && AH.load()]);
     const s = snapshot();
     const body = JSON.stringify(Object.assign({}, s, { at: 0 }));
     // A change goes at once; the same picture is refreshed (for its "updated" time) every 15 min.
