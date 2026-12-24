@@ -178,6 +178,7 @@ function openPilotSettings() {
       i.addEventListener('input', () => {
         const before = i.value, caret = i.selectionStart;
         const after = clean(before);
+        if (opts.onStrip) opts.onStrip(after !== before);
         if (after === before) return;
         const removedBeforeCaret = caret - clean(before.slice(0, caret)).length;
         i.value = after;
@@ -199,7 +200,19 @@ function openPilotSettings() {
   const date = (field) => dateFieldShow(text('pilot-' + field, p[field], v => pilotWrite(field, PILOT_ISO_RE.test(v) ? v : ''), { type: 'date' }));
   const saveFpl = f => v => { try { if (v) localStorage.setItem(fplKey(f), v); else localStorage.removeItem(fplKey(f)); } catch (e) { /* storage off */ } };
 
-  row(S.xcPic || 'Pilot name', text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic'), { strip: /[^A-Za-z .'-]/g }));
+  // English letters only, said under the field (asked: "not clear its only english input"): what
+  // else is typed is dropped, and the line stands out when that has just happened.
+  const picHint = document.createElement('span');
+  picHint.id = 'pilot-pic-hint';
+  picHint.className = 'pilot-hint';
+  picHint.textContent = S.pilotNameHint || 'English letters only';
+  const pic = text('pilot-pic', lsGetSafe(fplKey('pic')), saveFpl('pic'),
+    { strip: /[^A-Za-z .'-]/g, onStrip: (dropped) => picHint.classList.toggle('pilot-chip-expired', dropped) });
+  pic.lang = 'en';
+  pic.setAttribute('aria-describedby', picHint.id);
+  const picCell = document.createElement('div');
+  picCell.append(pic, picHint);
+  row(S.xcPic || 'Pilot name', picCell);
   row(S.fplLicense || 'License number', text('pilot-license', lsGetSafe(fplKey('license')), saveFpl('license'), { inputMode: 'numeric', strip: /[^0-9]/g }));
   // The flight plan's contact fields too (asked: "phone number used in flight plan submit can
   // also come from pilot info, and email"): one value, shown and edited in both places.
