@@ -1,0 +1,40 @@
+From d0760b9ef678330fbba45e90656a1e184c5c0c62 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 24 Dec 2026 15:44:30 +0000
+Subject: [PATCH] Phone layout: the widget shows the nearest airfield's weather
+ when the home base has none, EN and HE
+
+---
+ Phone-Layout-he.md | 2 +-
+ Phone-Layout.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index 69b9c9d..5aa18a0 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -165,7 +165,7 @@
+ 
+ - הוא עובר מפתוח לסגור ובחזרה לפי שעות הפעילות המפורסמות, עד שלושה ימים בלי האפליקציה; אחר כך הוא מציג *שעות הפעילות לא ידועות*;
+ - בערך כל חצי שעה הוא קורא את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (הטלפון קובע מתי בדיוק, ונדרש חיבור לרשת);
+-- מזג אוויר ישן מדי לא מוצג: כתוב *אין מזג אוויר עדכני*.
++- כשאין <span dir="ltr">METAR</span> עדכני בשדה הבית, מוצג זה של השדה הקרוב ביותר, עם הקוד של אותו שדה, והוא לא נבדק מול המינימום שלך; אם אין גם בקרבת מקום, כתוב *אין מזג אוויר עדכני*.
+ 
+ מספר הודעות ה-<span dir="ltr">NOTAM</span> במסלול מתעדכן רק כשהאפליקציה פועלת. בלי שדה בית הוא מבקש להגדיר אחד בפרטי טייס. הוא כתוב בשפת האפליקציה, לא בשפת הטלפון. הקשה פותחת את האפליקציה.
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 8efafe8..02c1721 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -180,7 +180,7 @@ The app refreshes it whenever it runs: at once when something changes, and at le
+ 
+ - it goes from open to closed, and back, by the published hours, for up to three days without the app; after that it says *Hours not known*;
+ - about every half hour it reads the home base's weather and NOTAMs (the phone decides exactly when, and it needs a connection);
+-- weather too old to be current is not shown: it says *No current weather*.
++- when the home base has no current METAR, it shows the nearest airfield's, under that airfield's code (*LLBG: Wind 290° 12 kt*), and does not judge it against your minima; with none nearby either, it says *No current weather*.
+ 
+ The route's NOTAM count is updated only when the app runs. With no home base set, it asks you to set one in Pilot details. It reads in the app's language, not the phone's. A tap opens the app.
+ 
+-- 
+2.43.0
+

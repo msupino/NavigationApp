@@ -18,8 +18,10 @@ object HomeGlance {
         val state: String?, val until: String?, val opens: String?,
         val windDir: Int?, val windKt: Int?, val gustKt: Int?, val ceilFt: Int?,
         val below: Boolean, val notams: Int,
-        // There was a METAR, but it is too old to show as current.
+        // No current METAR, at the home base or near it.
         val wxOld: Boolean = false,
+        // The airfield the weather is from, when not the home base.
+        val wxFrom: String? = null,
     )
 
     enum class Tone { TITLE, OPEN, CLOSED, UNKNOWN, TEXT, WARN, DIM }
@@ -46,16 +48,24 @@ object HomeGlance {
         val h = o.optJSONObject("home")
         if (h == null) null else {
             val maxMin = h.optJSONObject("check")?.optLong("wxMaxAgeMin", 0) ?: 0
-            val wxAt = h.optLong("wxAt", 0)
-            val old = wxAt > 0 && maxMin > 0 && now >= wxAt + maxMin * 60_000
-            val w = if (old) null else h.optJSONObject("wind")
+            fun current(o: JSONObject?): Boolean {
+                val at = o?.optLong("wxAt", 0) ?: 0
+                return at > 0 && maxMin > 0 && now < at + maxMin * 60_000
+            }
+            // The home base's own METAR, else the nearest airfield's, as the phone's widget picks
+            // (HomeWidgetData.java); an older phone app sends no times and is shown as it is.
+            val own = current(h) || h.optJSONObject("check") == null
+            val near = h.optJSONObject("near").takeIf { !own && current(it) }
+            val from = if (own) h else near
+            val w = from?.optJSONObject("wind")
             val (state, until, opens) = hoursAt(h, now)
             Home(
                 lang = if (o.optString("lang") == "he") "he" else "en", at = o.optLong("at", 0),
                 icao = h.optString("icao", ""), name = str(h, "name"),
                 state = state, until = until, opens = opens,
-                windDir = num(w, "dir"), windKt = num(w, "kt"), gustKt = num(w, "gust"), ceilFt = if (old) null else num(h, "ceilFt"),
-                below = !old && h.optBoolean("below", false), notams = h.optInt("notams", 0), wxOld = old,
+                windDir = num(w, "dir"), windKt = num(w, "kt"), gustKt = num(w, "gust"), ceilFt = num(from, "ceilFt"),
+                below = own && h.optBoolean("below", false), notams = h.optInt("notams", 0),
+                wxOld = from == null, wxFrom = near?.let { str(it, "icao") },
             )
         }
     } catch (e: Exception) { null }
@@ -83,15 +93,16 @@ object HomeGlance {
     }
 
     // Wind and ceiling on lines of their own: the phone widget's one line does not fit a round face.
+    private fun from(h: Home) = h.wxFrom?.let { iso(h, it) + ": " } ?: ""
     private fun wind(h: Home): String? {
         val kt = h.windKt ?: return null
         val dir = if (h.windDir == null) "VRB" else String.format(Locale.ROOT, "%03d°", h.windDir)
         val spd = "$kt" + (if (h.gustKt != null) "G${h.gustKt}" else "") + " kt"
-        return rtl(h, (if (he(h)) "רוח " else "Wind ") + iso(h, "$dir $spd"))
+        return rtl(h, from(h) + (if (he(h)) "רוח " else "Wind ") + iso(h, "$dir $spd"))
     }
     private fun ceiling(h: Home): String? {
         val c = h.ceilFt ?: return null
-        return rtl(h, (if (he(h)) "תקרה " else "Ceiling ") + iso(h, "$c ft"))
+        return rtl(h, from(h) + (if (he(h)) "תקרה " else "Ceiling ") + iso(h, "$c ft"))
     }
 
     private fun notams(h: Home): String? {

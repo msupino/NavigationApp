@@ -77,4 +77,14 @@ class HomeGlanceTest {
         val old = HomeGlance.lines(HomeGlance.parse(j, at + 91 * 60_000)!!, utc).map { it.text }
         assertEquals(listOf("LLHZ · Herzliya", "Open until 17:30", "No current weather", "2 new NOTAMs", "Updated 08:00"), old)
     }
+
+    // No METAR at the home base: the nearest airfield's, each line under its code, no minima.
+    @Test fun noMetarAtHomeShowsTheNearestUnderItsCode() {
+        val at = 1766390400000L
+        fun h(lang: String) = HomeGlance.parse("""{"at":$at,"lang":"$lang","home":{"icao":"LLHZ","below":true,"wind":null,"wxAt":null,
+            "check":{"wxMaxAgeMin":90},"near":{"icao":"LLBG","wind":{"dir":290,"kt":12},"ceilFt":900,"wxAt":$at}}}""", at + 60_000)!!
+        assertEquals(listOf("LLHZ", "Hours not known", "LLBG: Wind 290° 12 kt", "LLBG: Ceiling 900 ft", "Updated 08:00"),
+            HomeGlance.lines(h("en"), utc).map { it.text })
+        assertEquals("\u200F\u2066LLBG\u2069: רוח \u2066290° 12 kt\u2069", HomeGlance.lines(h("he"), utc)[2].text)
+    }
 }

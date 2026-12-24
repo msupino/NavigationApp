@@ -583,5 +583,115 @@
    ],
    "expect": 0
   }
+ ],
+ "near": [
+  {
+   "name": "the nearest with a current METAR",
+   "near": [
+    "LLBG",
+    "LLHA"
+   ],
+   "maxAgeMin": 90,
+   "now": 1798125600000,
+   "stations": {
+    "LLHZ": {
+     "taf": {}
+    },
+    "LLBG": {
+     "metar": {
+      "wdir": 275,
+      "wspd": 12,
+      "clouds": [],
+      "visib": "10+",
+      "obsTime": 1798124400
+     }
+    },
+    "LLHA": {
+     "metar": {
+      "wdir": 275,
+      "wspd": 12,
+      "clouds": [],
+      "visib": "10+",
+      "obsTime": 1798124400
+     }
+    }
+   },
+   "expect": "LLBG"
+  },
+  {
+   "name": "the nearest has none: the next",
+   "near": [
+    "LLBG",
+    "LLHA"
+   ],
+   "maxAgeMin": 90,
+   "now": 1798125600000,
+   "stations": {
+    "LLBG": {
+     "taf": {}
+    },
+    "LLHA": {
+     "metar": {
+      "wdir": 275,
+      "wspd": 12,
+      "clouds": [],
+      "visib": "10+",
+      "obsTime": 1798124400
+     }
+    }
+   },
+   "expect": "LLHA"
+  },
+  {
+   "name": "the nearest is too old: the next",
+   "near": [
+    "LLBG",
+    "LLHA"
+   ],
+   "maxAgeMin": 90,
+   "now": 1798125600000,
+   "stations": {
+    "LLBG": {
+     "metar": {
+      "wdir": 275,
+      "wspd": 12,
+      "clouds": [],
+      "visib": "10+",
+      "obsTime": 1798120200
+     }
+    },
+    "LLHA": {
+     "metar": {
+      "wdir": 275,
+      "wspd": 12,
+      "clouds": [],
+      "visib": "10+",
+      "obsTime": 1798120260
+     }
+    }
+   },
+   "expect": "LLHA"
+  },
+  {
+   "name": "none is current",
+   "near": [
+    "LLBG",
+    "LLHA"
+   ],
+   "maxAgeMin": 90,
+   "now": 1798125600000,
+   "stations": {
+    "LLBG": {
+     "metar": {
+      "wdir": 275,
+      "wspd": 12,
+      "clouds": [],
+      "visib": "10+",
+      "obsTime": 1798113600
+     }
+    }
+   },
+   "expect": null
+  }
  ]
 }

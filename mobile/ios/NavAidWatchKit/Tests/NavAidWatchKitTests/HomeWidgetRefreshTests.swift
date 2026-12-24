@@ -88,4 +88,24 @@ final class HomeWidgetRefreshTests: XCTestCase {
         let from = Date(timeIntervalSince1970: (now - 7_100_000) / 1000)
         XCTAssertEqual(s.changes(after: from).map { $0.timeIntervalSince1970 * 1000 }, [now - 1_800_000, now + 60_000, now + 9e8 + 1])
     }
+
+    func testTheNearestCurrentStationAsTheApp() throws {
+        for c in try cases("near") {
+            XCTAssertEqual(HomeWidgetRefresh.nearestCurrent(c["stations"] as! [String: Any], near: c["near"] as! [String],
+                                                            maxAgeMin: (c["maxAgeMin"] as! NSNumber).doubleValue, now: (c["now"] as! NSNumber).doubleValue),
+                           c["expect"] as? String, c["name"] as! String)
+        }
+    }
+
+    func testNoMetarAtHomeShowsTheNearestUnderItsCode() throws {
+        let json = snap.replacingOccurrences(of: #""seen":[]"#, with: #""seen":[],"near":["LLBG"]"#)
+        let feed = Data(#"{"stations":{"LLHZ":{"taf":{}},"LLBG":{"metar":{"wdir":275,"wspd":12,"clouds":[{"cover":"BKN","base":900}],"obsTime":1798105800}}}}"#.utf8)
+        let merged = try XCTUnwrap(HomeWidgetRefresh.merge(json, wx: feed, notams: notams, now: now))
+        let t = try read(merged, now)
+        XCTAssertEqual(t.weather, "LLBG: Wind 270° 12 kt · Ceiling 900 ft")
+        XCTAssertNil(t.warning)
+        XCTAssertTrue(t.watchLines.map(\.text).contains("LLBG: Ceiling 900 ft"))
+        XCTAssertEqual(try read(merged, now + 90 * 60_000).weather, "No current weather")
+        XCTAssertEqual(try read(merged, now - 7_000_000).weather, "Wind 090° 30 kt")
+    }
 }

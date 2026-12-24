@@ -129,4 +129,33 @@ public class HomeWidgetRefreshTest {
     assertEquals("Updated 08:00", HomeWidgetText.updated(d, utc, NOW));
     assertEquals("Updated 24/12 08:00", HomeWidgetText.updated(d, utc, NOW + 86_400_000L));
   }
+
+  @Test
+  public void theNearestCurrentStationAsTheApp() throws Exception {
+    JSONArray all = cases().getJSONArray("near");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i);
+      assertEquals(c.getString("name"), c.isNull("expect") ? null : c.getString("expect"),
+          HomeWidgetRefresh.nearestCurrent(c.getJSONObject("stations"), c.getJSONArray("near"), c.getDouble("maxAgeMin"), c.getLong("now")));
+    }
+  }
+
+  // Herzliya with a forecast only (seen on a phone): Ben Gurion's weather, under its own code, and
+  // no "Below minima" from another field.
+  @Test
+  public void noMetarAtHomeShowsTheNearestUnderItsCode() throws Exception {
+    JSONObject o = new JSONObject(snap());
+    o.getJSONObject("home").getJSONObject("check").put("near", new JSONArray("[\"LLBG\"]"));
+    String wx = WX.replace("\"LLHZ\"", "\"LLHZ\":{\"taf\":{}},\"LLBG\"").replace("\"clouds\":[]", "\"clouds\":[{\"cover\":\"BKN\",\"base\":900}]");
+    HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), wx, NOTAMS, NOW), NOW);
+    assertEquals("LLBG: Wind 270° 12 kt · Ceiling 900 ft", HomeWidgetText.weather(d));
+    assertNull(HomeWidgetText.warning(d));
+    d.lang = "he";
+    assertEquals("\u200F\u2066LLBG\u2069: רוח \u2066270° 12 kt\u2069 · תקרה \u2066900 ft\u2069", HomeWidgetText.weather(d));
+    // It gets old too, and then there is none.
+    assertTrue(HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), wx, NOTAMS, NOW), NOW + 90 * 60_000L).wxOld);
+    // The home base's own comes first while it is current.
+    HomeWidgetData own = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), wx, NOTAMS, NOW), NOW - 7000_000);
+    assertNull(own.wxFrom);
+  }
 }

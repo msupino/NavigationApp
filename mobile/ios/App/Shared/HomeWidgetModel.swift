@@ -38,7 +38,10 @@ struct HomeWidgetSnapshot: Codable {
         var hoursTo: Double?
         var wxAt: Double?
         var check: Check?
+        var near: Near?
     }
+    // The nearest airfield's weather, for a home base without a METAR.
+    struct Near: Codable { var icao: String; var wind: Wind?; var ceilFt: Double?; var wxAt: Double? }
     struct Hours: Codable { var t: Double; var state: String?; var until: String?; var opens: String? }
     struct Check: Codable {
         var magVar: Double?; var ends: [Double]?; var minCeilFt: Double?; var minVisKm: Double?
@@ -49,15 +52,17 @@ struct HomeWidgetSnapshot: Codable {
     var at: Double? = 0
     var home: Home? = nil
     var route: Route? = nil
-    // Set by at(): there was a METAR, but it is too old to show as current. Not in the JSON.
+    // Set by at(), not in the JSON: no current METAR at the home base or near it; and the airfield
+    // the weather is from, when not the home base.
     var wxOld = false
+    var wxFrom: String?
     private enum CodingKeys: String, CodingKey { case lang, at, home, route }
 }
 
 // The snapshot read at another time than it was made: the app may have been closed for hours.
 extension HomeWidgetSnapshot {
-    private var wxGone: Double? {
-        guard let a = home?.wxAt, a > 0, let m = home?.check?.wxMaxAgeMin, m > 0 else { return nil }
+    private func gone(_ wxAt: Double?) -> Double? {
+        guard let a = wxAt, a > 0, let m = home?.check?.wxMaxAgeMin, m > 0 else { return nil }
         return a + m * 60_000
     }
 
@@ -71,9 +76,13 @@ extension HomeWidgetSnapshot {
             let h = now > (home?.hoursTo ?? 0) ? nil : hours.last { $0.t <= now }
             s.home?.state = h?.state; s.home?.until = h?.until; s.home?.opens = h?.opens
         }
-        if let gone = wxGone, now >= gone {
-            s.wxOld = true
-            s.home?.wind = nil; s.home?.ceilFt = nil; s.home?.below = false
+        // The home base's own METAR while it is current; else the nearest airfield's, under its own
+        // code and never judged against the minima; else said to be missing.
+        if let h = home, h.check != nil, !(gone(h.wxAt).map { now < $0 } ?? false) {
+            let near = (gone(h.near?.wxAt).map { now < $0 } ?? false) ? h.near : nil
+            s.home?.wind = near?.wind; s.home?.ceilFt = near?.ceilFt; s.home?.below = false
+            s.wxFrom = near?.icao
+            s.wxOld = near == nil
         }
         return s
     }
@@ -83,7 +92,7 @@ extension HomeWidgetSnapshot {
         let now = date.timeIntervalSince1970 * 1000
         var all = (home?.hours ?? []).map { $0.t }
         if !all.isEmpty, let to = home?.hoursTo { all.append(to + 1) }
-        if let gone = wxGone { all.append(gone) }
+        for g in [gone(home?.wxAt), gone(home?.near?.wxAt)] { if let g { all.append(g) } }
         return Array(Set(all.filter { $0 > now })).sorted().map { Date(timeIntervalSince1970: $0 / 1000) }
     }
 }
@@ -141,6 +150,14 @@ enum HomeWidgetRefresh {
         home["wxAt"] = obs > 0 ? orNull(obs * 1000) : NSNull()
     }
 
+    // The first of the home base's neighbours (nearest first) with a METAR younger than the limit.
+    static func nearestCurrent(_ stations: [String: Any], near: [String], maxAgeMin: Double, now: Double) -> String? {
+        near.first { k in
+            guard let metar = (stations[k] as? [String: Any])?["metar"] as? [String: Any], let obs = num(metar["obsTime"]), obs > 0 else { return false }
+            return now < obs * 1000 + maxAgeMin * 60_000
+        }
+    }
+
     private static func time(_ v: Any?) -> Double? {
         guard let s = v as? String else { return nil }
         let f = ISO8601DateFormatter()
@@ -172,6 +189,13 @@ enum HomeWidgetRefresh {
         var gotWx = false, gotNotams = false
         if let stations = object(wx)?["stations"] as? [String: Any] {
             if let metar = (stations[icao] as? [String: Any])?["metar"] as? [String: Any] { weather(&home, metar: metar, check: check) }
+            if let k = nearestCurrent(stations, near: check["near"] as? [String] ?? [], maxAgeMin: num(check["wxMaxAgeMin"]) ?? 0, now: now),
+               let metar = (stations[k] as? [String: Any])?["metar"] as? [String: Any] {
+                var near: [String: Any] = ["icao": k]
+                weather(&near, metar: metar, check: check)
+                near["below"] = nil       // the minima are for the home base's own weather
+                home["near"] = near
+            } else { home["near"] = NSNull() }
             gotWx = true
         }
         if let list = object(notams)?["notams"] as? [[String: Any]] {
@@ -196,6 +220,7 @@ struct HomeWidgetText {
     private func iso(_ x: String) -> String { he ? "\u{2066}" + x + "\u{2069}" : x }
     private func rtl(_ x: String?) -> String? { x.map { he ? "\u{200F}" + $0 : $0 } }
 
+    private var from: String { s.wxFrom.map { iso($0) + ": " } ?? "" }
     var title: String {
         guard let h = s.home else { return rtl(he ? "הגדירו שדה בית בפרטי טייס" : "Set a home base in Pilot details")! }
         if let n = h.name, !n.isEmpty, n != h.icao { return rtl(iso(h.icao) + " · " + n)! }
@@ -239,10 +264,10 @@ struct HomeWidgetText {
             let dir = h.wind?.dir.map { String(format: "%03d°", Int($0.rounded())) } ?? "VRB"
             var spd = String(Int(kt.rounded()))
             if let g = h.wind?.gust { spd += "G" + String(Int(g.rounded())) }
-            out.append(WatchLine(text: rtl((he ? "רוח " : "Wind ") + iso(dir + " " + spd + " kt"))!, tone: .text))
+            out.append(WatchLine(text: rtl(from + (he ? "רוח " : "Wind ") + iso(dir + " " + spd + " kt"))!, tone: .text))
         }
         if let c = h.ceilFt {
-            out.append(WatchLine(text: rtl((he ? "תקרה " : "Ceiling ") + iso(String(Int(c.rounded())) + " ft"))!, tone: .text))
+            out.append(WatchLine(text: rtl(from + (he ? "תקרה " : "Ceiling ") + iso(String(Int(c.rounded())) + " ft"))!, tone: .text))
         }
         if let w = warning { out.append(WatchLine(text: w, tone: .warn)) }
         else if let n = homeNotams { out.append(WatchLine(text: n, tone: .warn)) }
@@ -256,7 +281,7 @@ struct HomeWidgetText {
         let dir = h.wind?.dir.map { String(format: "%03d°", Int($0.rounded())) } ?? "VRB"
         var spd = String(Int(kt.rounded()))
         if let g = h.wind?.gust { spd += "G" + String(Int(g.rounded())) }
-        var line = (he ? "רוח " : "Wind ") + iso(dir + " " + spd + " kt")
+        var line = from + (he ? "רוח " : "Wind ") + iso(dir + " " + spd + " kt")
         if let c = h.ceilFt { line += (he ? " · תקרה " : " · Ceiling ") + iso(String(Int(c.rounded())) + " ft") }
         return rtl(line)
     }

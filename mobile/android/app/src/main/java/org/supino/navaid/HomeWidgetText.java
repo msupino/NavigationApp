@@ -36,9 +36,10 @@ public final class HomeWidgetText {
     boolean h = he(d);
     if (d.wxOld) return rtl(d, h ? "אין מזג אוויר עדכני" : "No current weather");
     if (d.windKt == null) return null;
+    String from = d.wxFrom == null ? "" : iso(d, d.wxFrom) + ": ";
     String dir = d.windDir == null ? "VRB" : String.format(Locale.ROOT, "%03d°", d.windDir);
     String spd = d.windKt + (d.gustKt != null ? "G" + d.gustKt : "") + " kt";
-    String s = (h ? "רוח " : "Wind ") + iso(d, dir + " " + spd);
+    String s = from + (h ? "רוח " : "Wind ") + iso(d, dir + " " + spd);
     if (d.ceilFt != null) s += (h ? " · תקרה " : " · Ceiling ") + iso(d, d.ceilFt + " ft");
     return rtl(d, s);
   }

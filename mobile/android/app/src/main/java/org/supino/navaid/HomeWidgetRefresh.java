@@ -80,6 +80,16 @@ public final class HomeWidgetRefresh {
     home.put("wxAt", obs == null || obs <= 0 ? JSONObject.NULL : (long) (obs * 1000));
   }
 
+  // The first of the home base's neighbours (nearest first) with a METAR younger than the limit.
+  static String nearestCurrent(JSONObject stations, JSONArray near, double maxAgeMin, long now) {
+    for (int i = 0; near != null && i < near.length(); i++) {
+      JSONObject st = stations.optJSONObject(near.optString(i));
+      Double obs = num(st == null ? null : st.optJSONObject("metar"), "obsTime");
+      if (obs != null && obs > 0 && now < obs * 1000 + maxAgeMin * 60_000) return near.optString(i);
+    }
+    return null;
+  }
+
   private static Long time(JSONObject n, String k) {
     if (n.isNull(k)) return null;
     String v = n.optString(k);
@@ -121,6 +131,15 @@ public final class HomeWidgetRefresh {
           JSONObject st = stations.optJSONObject(icao);
           JSONObject metar = st == null ? null : st.optJSONObject("metar");
           if (metar != null) weather(home, metar, check);
+          Double maxAge = num(check, "wxMaxAgeMin");
+          String k = nearestCurrent(stations, check.optJSONArray("near"), maxAge == null ? 0 : maxAge, now);
+          JSONObject near = null;
+          if (k != null) {
+            near = new JSONObject().put("icao", k);
+            weather(near, stations.getJSONObject(k).getJSONObject("metar"), check);
+            near.remove("below");     // the minima are for the home base's own weather
+          }
+          home.put("near", near == null ? JSONObject.NULL : near);
           gotWx = true;
         }
       }

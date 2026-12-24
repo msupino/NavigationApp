@@ -347,3 +347,29 @@ test('the opening hours reach the widget without opening any airfield panel', as
   expect(h).toMatchObject({ state: 'open', until: '14:00' });
   expect(h.hours.length).toBeGreaterThan(3);
 });
+
+test('the shared nearest-station cases are what the app itself picks', async ({ page }) => {
+  await boot(page);
+  for (const c of CASES.near) {
+    expect(await page.evaluate((c) => NavAid.homeWidget._nearestCurrent(c.stations, c.near, c.maxAgeMin, c.now), c), c.name).toBe(c.expect);
+  }
+});
+
+// Seen on a phone: Herzliya had a forecast only, and the widget left the weather out without a
+// word. The nearest airfield's goes along in a field of its own: a widget that does not know the
+// field (1.59) must never show it as Herzliya's.
+test('no METAR at the home base: the nearest one is sent apart, never as the home base\'s own', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => {
+    const obsTime = Math.floor(Date.now() / 1000) - 600;
+    window.loadWxFile = async () => ({ t: Date.now(), stations: { LLHZ: { taf: {} },
+      LLHA: { metar: { wdir: 140, wspd: 11, visib: '10+', clouds: [], obsTime } },
+      LLBG: { metar: { wdir: 275, wspd: 12, visib: '2', clouds: [{ cover: 'BKN', base: 900 }], obsTime } } } });
+  });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  const h = (await last(page)).home;
+  expect(h).toMatchObject({ wind: null, ceilFt: null, below: false, wxAt: null });
+  expect(h.near).toMatchObject({ icao: 'LLBG', ceilFt: 900, wind: { kt: 12 } });
+  expect(h.near).not.toHaveProperty('below');
+  expect(h.check.near).toEqual(['LLBG', 'LLHA']);
+});

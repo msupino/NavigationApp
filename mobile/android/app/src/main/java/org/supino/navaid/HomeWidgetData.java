@@ -20,7 +20,8 @@ public class HomeWidgetData {
   public Integer ceilFt = null;
   public boolean below = false;       // below the watch minima (ceiling, visibility, crosswind)
   public int homeNotams = 0;
-  public boolean wxOld = false;       // there was a METAR, but it is too old to show as current
+  public String wxFrom = null;        // the airfield the weather is from, when not the home base
+  public boolean wxOld = false;       // no current METAR, at the home base or near it
   public long[] changes = new long[0]; // when this picture changes by itself (hours, weather age)
   public boolean hasRoute = false;
   public String routeTitle = "";
@@ -50,13 +51,20 @@ public class HomeWidgetData {
     }
   }
 
-  private static long[] changes(JSONObject h, long wxGone) {
+  private void weather(JSONObject o) {
+    JSONObject w = o.optJSONObject("wind");
+    if (w != null) { windDir = num(w, "dir"); windKt = num(w, "kt"); gustKt = num(w, "gust"); }
+    ceilFt = num(o, "ceilFt");
+  }
+
+  private static long[] changes(JSONObject h, long wxGone, long nearGone) {
     JSONArray hours = h.optJSONArray("hours");
     int n = hours == null ? 0 : hours.length();
-    long[] out = new long[n + 2];
+    long[] out = new long[n + 3];
     for (int i = 0; i < n; i++) out[i] = hours.optJSONObject(i) == null ? 0 : hours.optJSONObject(i).optLong("t", 0);
     out[n] = n > 0 ? h.optLong("hoursTo", 0) + 1 : 0;
     out[n + 1] = wxGone;
+    out[n + 2] = nearGone;
     return out;
   }
 
@@ -75,21 +83,27 @@ public class HomeWidgetData {
         d.state = str(h, "state");
         d.until = str(h, "until");
         d.opens = str(h, "opens");
-        JSONObject w = h.optJSONObject("wind");
-        if (w != null) { d.windDir = num(w, "dir"); d.windKt = num(w, "kt"); d.gustKt = num(w, "gust"); }
-        d.ceilFt = num(h, "ceilFt");
-        d.below = h.optBoolean("below", false);
         d.homeNotams = h.optInt("notams", 0);
         d.hoursAt(h, now);
-        // Weather past its age is not shown as if it were current.
         JSONObject check = h.optJSONObject("check");
         long wxAt = h.optLong("wxAt", 0), maxMin = check == null ? 0 : check.optLong("wxMaxAgeMin", 0);
         long gone = wxAt > 0 && maxMin > 0 ? wxAt + maxMin * 60_000L : 0;
-        if (gone > 0 && now >= gone) {
+        JSONObject near = h.optJSONObject("near");
+        long nearAt = near == null ? 0 : near.optLong("wxAt", 0);
+        long nearGone = nearAt > 0 && maxMin > 0 ? nearAt + maxMin * 60_000L : 0;
+        // The home base's own METAR while it is current; else the nearest airfield's, under its own
+        // code and never judged against the minima; else said to be missing. (No times at all: a
+        // snapshot from an older app, shown as it is.)
+        if (gone > 0 ? now < gone : check == null) {
+          d.weather(h);
+          d.below = h.optBoolean("below", false);
+        } else if (nearGone > 0 && now < nearGone) {
+          d.weather(near);
+          d.wxFrom = str(near, "icao");
+        } else {
           d.wxOld = true;
-          d.windDir = null; d.windKt = null; d.gustKt = null; d.ceilFt = null; d.below = false;
         }
-        d.changes = changes(h, gone);
+        d.changes = changes(h, gone, nearGone);
       }
       JSONObject r = o.optJSONObject("route");
       if (r != null) {

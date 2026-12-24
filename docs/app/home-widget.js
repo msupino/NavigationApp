@@ -11,9 +11,13 @@
 //              days, change by change (t: ms, the first 0), so the widgets switch by themselves,
 //              wind: { dir (deg magnetic, null if variable), kt, gust } or null, ceilFt, below,
 //              wxAt: when that METAR was issued, or null, notams: new NOTAMs there,
+//              near: { icao, wind, ceilFt, wxAt } from the nearest airfield with a current METAR, or
+//              null: shown, under its own code, when the home base has none. Apart from `wind`, so an
+//              older widget that does not know it never passes it off as the home base's,
 //              check: what the phone widget needs to read the weather and NOTAM feeds itself with
 //              the app closed -- { magVar, ends (runway headings), minCeilFt, minVisKm, maxXwKt,
-//              wxMaxAgeMin, seen (NOTAM ids there already read; null: count none) } },
+//              wxMaxAgeMin, near (the other stations, nearest first), seen (NOTAM ids there already
+//              read; null: count none) } },
 //     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
 //
 // Opening hours are the airfield-hours rules (the panel's own); the wind, ceiling and "below
@@ -103,6 +107,28 @@
     } catch (e) { return { hours: [], hoursTo: null }; }
   }
 
+  // The other airfields in the weather file, nearest to the home base first.
+  function stationsNear(icao, af) {
+    if (!af || !wx || !wx.stations || typeof geo !== 'function') return [];
+    return Object.keys(wx.stations).filter(k => k !== icao).map(k => ({ k, f: fieldOf(k) })).filter(x => x.f)
+      .map(x => ({ k: x.k, d: geo(af, x.f).dist })).sort((a, b) => a.d - b.d).map(x => x.k);
+  }
+  const obsAt = (m) => { const t = Number(m && m.obsTime) * 1000; return t > 0 ? t : null; };
+  // The first of them with a METAR younger than the app's own age limit.
+  function nearestCurrent(stations, near, maxAgeMin, now) {
+    return near.find(k => {
+      const at = obsAt(stations && stations[k] && stations[k].metar);
+      return at && now < at + maxAgeMin * 60e3;
+    }) || null;
+  }
+  function nearPart(check, now) {
+    const k = nearestCurrent(wx && wx.stations, check.near, check.wxMaxAgeMin, now);
+    const we = window.NavAid && NavAid.watchExtras;
+    const w = k && we && typeof we.wxOf === 'function' ? we.wxOf(wx.stations[k].metar, null, now) : null;
+    return w ? { icao: k, wind: w.kt !== null ? { dir: w.dirMag, kt: w.kt, gust: w.gust } : null,
+      ceilFt: w.ceilFt, wxAt: obsAt(wx.stations[k].metar) } : null;
+  }
+
   function checkPart(icao, af) {
     const tn = (k, d) => { const v = typeof tune === 'function' ? Number(tune(k)) : NaN; return Number.isFinite(v) ? v : d; };
     const ends = [];
@@ -114,7 +140,7 @@
     return {
       magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends,
       minCeilFt: tn('watchMinCeilingFt', 1500), minVisKm: tn('watchMinVisKm', 5), maxXwKt: tn('watchMaxCrosswindKt', 15),
-      wxMaxAgeMin: tn('wxStaleAfterMin', 90), seen: seenAt(icao),
+      wxMaxAgeMin: tn('wxStaleAfterMin', 90), near: stationsNear(icao, af), seen: seenAt(icao),
     };
   }
 
@@ -131,6 +157,7 @@
     const out = { icao, name: af ? ((lang() === 'he' ? af.he : af.en) || icao) : icao,
       state: null, until: null, opens: null, wind: null, ceilFt: null, below: false, wxAt: null, notams: newAt(icao),
       check: checkPart(icao, af) };
+    out.near = nearPart(out.check, now);
     const AH = window.NavAid && NavAid.airfieldHours;
     if (AH && af) {
       try {
@@ -219,5 +246,5 @@
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot };
+  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent };
 })();
