@@ -1,8 +1,9 @@
 // The iPhone app's widget extension: the in-flight Live Activity (NavAidLiveActivity.swift) and
 // the home-screen widget (#3226) -- the home base (open or closed, wind and ceiling, new NOTAMs)
 // and the loaded route (departure time, new NOTAMs), from the snapshot the app last saved
-// (Shared/HomeWidgetModel.swift). It runs no app code: the app reloads it when the picture
-// changes, and it says how old the picture is. A tap opens the app.
+// (Shared/HomeWidgetModel.swift). The app reloads it when the picture changes. With the app closed
+// it reads the home base's weather and NOTAMs itself about every half hour (iOS decides when), goes
+// from open to closed at the minute, and says how old the picture is. A tap opens the app.
 import SwiftUI
 import WidgetKit
 
@@ -22,11 +23,36 @@ struct HomeEntry: TimelineEntry {
 struct HomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> HomeEntry { HomeEntry(date: Date(), snap: HomeWidgetSnapshot()) }
     func getSnapshot(in context: Context, completion: @escaping (HomeEntry) -> Void) {
-        completion(HomeEntry(date: Date(), snap: HomeWidgetStore.read()))
+        completion(HomeEntry(date: Date(), snap: HomeWidgetStore.read().at(Date())))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<HomeEntry>) -> Void) {
-        // The app reloads the widget with every new snapshot; nothing to schedule here.
-        completion(Timeline(entries: [HomeEntry(date: Date(), snap: HomeWidgetStore.read())], policy: .never))
+        Task {
+            await refresh()
+            let now = Date()
+            let snap = HomeWidgetStore.read()
+            // One entry now and one at every change known ahead: iOS draws them on time by itself.
+            let entries = ([now] + snap.changes(after: now).prefix(20)).map { HomeEntry(date: $0, snap: snap.at($0)) }
+            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
+        }
+    }
+
+    // Fresh weather and NOTAMs, unless the app (or this) saved a picture in the last 20 minutes.
+    private func refresh() async {
+        let snap = HomeWidgetStore.read()
+        guard snap.home?.check != nil, Date().timeIntervalSince1970 * 1000 - (snap.at ?? 0) > 20 * 60_000 else { return }
+        async let wx = Self.get(HomeWidgetRefresh.wxURL)
+        async let notams = Self.get(HomeWidgetRefresh.notamURL)
+        let (w, n) = await (wx, notams)
+        // Read again after the download: the app may have saved a newer one meanwhile.
+        if let json = HomeWidgetStore.raw(), let merged = HomeWidgetRefresh.merge(json, wx: w, notams: n, now: (Date().timeIntervalSince1970 * 1000).rounded()) {
+            HomeWidgetStore.write(merged)
+        }
+    }
+    private static func get(_ url: String) async -> Data? {
+        guard let u = URL(string: url) else { return nil }
+        guard let (d, r) = try? await URLSession.shared.data(for: URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)),
+              (r as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return d
     }
 }
 
@@ -36,7 +62,7 @@ struct HomeWidgetView: View {
     private let amber = Color(red: 1.0, green: 0.70, blue: 0.0)
 
     var body: some View {
-        let t = HomeWidgetText(s: entry.snap)
+        let t = HomeWidgetText(s: entry.snap, now: entry.date)
         VStack(alignment: .leading, spacing: 2) {
             Text(t.title).font(.headline).lineLimit(2).foregroundStyle(.white)
             if let s = t.status {

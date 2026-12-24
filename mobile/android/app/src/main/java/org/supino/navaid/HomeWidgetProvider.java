@@ -1,8 +1,10 @@
 package org.supino.navaid;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.view.View;
@@ -13,6 +15,9 @@ import java.util.TimeZone;
 // The NavAid home-screen widget (#3226): the home base -- open or closed, wind and ceiling,
 // new NOTAMs -- and the loaded route with its departure time and new NOTAMs, from the snapshot
 // the app last handed over (HomeWidgetPlugin), with when that was. A tap opens the app.
+// With the app closed: Android calls onUpdate every half hour (home_widget_info.xml), which redraws
+// and asks HomeWidgetJob for fresh weather and NOTAMs; and an alarm redraws it when the field opens
+// or closes, or the weather gets too old to show.
 public class HomeWidgetProvider extends AppWidgetProvider {
 
   private static void line(RemoteViews v, int id, String text) {
@@ -24,7 +29,8 @@ public class HomeWidgetProvider extends AppWidgetProvider {
   public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
     String json = ctx.getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE)
         .getString(HomeWidgetPlugin.KEY, null);
-    HomeWidgetData d = HomeWidgetData.fromJson(json);
+    long now = System.currentTimeMillis();
+    HomeWidgetData d = HomeWidgetData.fromJson(json, now);
     Intent open = new Intent(ctx, MainActivity.class);
     open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     PendingIntent tap = PendingIntent.getActivity(ctx, 0, open,
@@ -37,7 +43,7 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       line(v, R.id.hw_warning, HomeWidgetText.warning(d));
       line(v, R.id.hw_home_notams, HomeWidgetText.homeNotams(d));
       line(v, R.id.hw_route, HomeWidgetText.route(d));
-      v.setTextViewText(R.id.hw_updated, HomeWidgetText.updated(d, TimeZone.getDefault()));
+      v.setTextViewText(R.id.hw_updated, HomeWidgetText.updated(d, TimeZone.getDefault(), now));
       // The app's language decides the reading direction, not the phone's.
       v.setInt(R.id.hw_root, "setLayoutDirection",
           "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -46,5 +52,46 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       v.setOnClickPendingIntent(R.id.hw_root, tap);
       mgr.updateAppWidget(id, v);
     }
+    scheduleRedraw(ctx, d, now);
+    if (d.hasHome && now - d.at > FRESH_MS) HomeWidgetJob.schedule(ctx);
+  }
+
+  // The last widget is gone: nothing more to fetch or redraw.
+  @Override
+  public void onDisabled(Context ctx) {
+    HomeWidgetJob.cancel(ctx);
+    AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+    if (am != null) am.cancel(redrawIntent(ctx, new int[0]));
+  }
+
+  // A picture younger than this is not fetched again.
+  private static final long FRESH_MS = 20 * 60_000L;
+
+  private static int[] ids(Context ctx) {
+    return AppWidgetManager.getInstance(ctx).getAppWidgetIds(new ComponentName(ctx, HomeWidgetProvider.class));
+  }
+
+  private static Intent update(Context ctx, int[] ids) {
+    Intent i = new Intent(ctx, HomeWidgetProvider.class);
+    i.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+    i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+    return i;
+  }
+
+  private static PendingIntent redrawIntent(Context ctx, int[] ids) {
+    return PendingIntent.getBroadcast(ctx, 1, update(ctx, ids), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+  }
+
+  // Every placed widget, from the snapshot as it is now.
+  static void redraw(Context ctx) {
+    int[] ids = ids(ctx);
+    if (ids.length > 0) ctx.sendBroadcast(update(ctx, ids));
+  }
+
+  // Not exact, and it does not wake the phone: a few minutes late is fine on a home screen.
+  private static void scheduleRedraw(Context ctx, HomeWidgetData d, long now) {
+    long next = HomeWidgetRefresh.nextChange(d, now);
+    AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+    if (am != null && next > 0) am.set(AlarmManager.RTC, next + 1000, redrawIntent(ctx, ids(ctx)));
   }
 }

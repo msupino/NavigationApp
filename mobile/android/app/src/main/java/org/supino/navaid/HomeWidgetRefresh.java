@@ -1,0 +1,145 @@
+package org.supino.navaid;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+// The home-screen widget with the app closed (#3226): the home base's weather and NOTAMs worked out
+// from the two public feeds the app itself reads, into the snapshot the app last saved. The rules
+// are the app's (watch-extras.js wxOf, airfield-wind.js, ui.js notamIsNew); what depends on the
+// pilot -- the variation, the runways, the minima, the NOTAMs already read -- comes in the
+// snapshot's home.check. mobile/testdata/home-widget-cases.json holds this, the iPhone's
+// (HomeWidgetModel.swift) and the app to the same answers. Pure, for tests; HomeWidgetJob fetches.
+public final class HomeWidgetRefresh {
+  private HomeWidgetRefresh() {}
+
+  static final String WX_URL = "https://raw.githubusercontent.com/msupino/NavigationApp/wx-data/wx.json";
+  static final String NOTAM_URL = "https://raw.githubusercontent.com/msupino/NavigationApp/notam-data/notam.json";
+  private static final Pattern LEADING_NUMBER = Pattern.compile("^\\s*(\\d+(?:\\.\\d+)?)");
+
+  static Double num(JSONObject o, String k) {
+    if (o == null || !o.has(k) || o.isNull(k)) return null;
+    Object v = o.opt(k);
+    if (v instanceof Number) return ((Number) v).doubleValue();
+    try { return Double.valueOf(String.valueOf(v)); } catch (NumberFormatException e) { return null; }
+  }
+
+  // One METAR into home.wind, home.ceilFt, home.below and home.wxAt.
+  static void weather(JSONObject home, JSONObject metar, JSONObject check) throws JSONException {
+    Double dirTrue = num(metar, "wdir"), kt = num(metar, "wspd"), gust = num(metar, "wgst");
+    Long dir = null;
+    Double var = num(check, "magVar");
+    if (dirTrue != null) dir = Math.floorMod(Math.round(dirTrue + (var == null ? 0 : var)), 360L);
+
+    Double ceil = null;
+    JSONArray clouds = metar.optJSONArray("clouds");
+    for (int i = 0; clouds != null && i < clouds.length(); i++) {
+      JSONObject l = clouds.optJSONObject(i);
+      Double base = num(l, "base");
+      if (base != null && l.optString("cover").matches("BKN|OVC|VV") && (ceil == null || base < ceil)) ceil = base;
+    }
+    Double vis = null;
+    if (metar.has("visib") && !metar.isNull("visib")) {
+      Matcher m = LEADING_NUMBER.matcher(metar.optString("visib"));
+      if (m.find()) vis = Double.valueOf(m.group(1));
+    }
+    // The crosswind on the end a pilot would use: the most headwind.
+    Long cross = null;
+    JSONArray ends = check == null ? null : check.optJSONArray("ends");
+    if (dir != null && kt != null && ends != null) {
+      double s = Math.max(Math.round(kt), gust == null ? 0 : Math.round(gust));
+      double best = Double.NEGATIVE_INFINITY;
+      for (int i = 0; i < ends.length(); i++) {
+        double off = Math.toRadians(dir - ends.optDouble(i));
+        double head = s * Math.cos(off);
+        if (head > best) { best = head; cross = Math.round(Math.abs(s * Math.sin(off))); }
+      }
+    }
+    if (kt == null) home.put("wind", JSONObject.NULL);
+    else {
+      JSONObject w = new JSONObject();
+      w.put("dir", dir == null ? JSONObject.NULL : dir);
+      w.put("kt", Math.round(kt));
+      w.put("gust", gust == null ? JSONObject.NULL : Math.round(gust));
+      home.put("wind", w);
+    }
+    home.put("ceilFt", ceil == null ? JSONObject.NULL : ceil);
+    Double minCeil = num(check, "minCeilFt"), minVis = num(check, "minVisKm"), maxXw = num(check, "maxXwKt");
+    home.put("below", (ceil != null && minCeil != null && ceil < minCeil) ||
+        (vis != null && minVis != null && vis < minVis) ||
+        (cross != null && maxXw != null && cross > maxXw));
+    Double obs = num(metar, "obsTime");
+    home.put("wxAt", obs == null || obs <= 0 ? JSONObject.NULL : (long) (obs * 1000));
+  }
+
+  private static Long time(JSONObject n, String k) {
+    if (n.isNull(k)) return null;
+    String v = n.optString(k);
+    try { return Instant.parse(v).toEpochMilli(); } catch (RuntimeException e) { /* an offset, or not a time */ }
+    try { return OffsetDateTime.parse(v).toInstant().toEpochMilli(); } catch (RuntimeException e) { return null; }
+  }
+
+  // NOTAMs in force at the field that the pilot has not read. seen null: none was ever read here,
+  // so none is "new" (a new phone).
+  static int newNotams(JSONArray list, String icao, JSONArray seen, long now) {
+    if (seen == null || list == null) return 0;
+    Set<String> read = new HashSet<>();
+    for (int i = 0; i < seen.length(); i++) read.add(seen.optString(i));
+    int n = 0;
+    for (int i = 0; i < list.length(); i++) {
+      JSONObject o = list.optJSONObject(i);
+      if (o == null || o.optString("id").isEmpty() || read.contains(o.optString("id"))) continue;
+      if (!o.optString("icao").toUpperCase(Locale.ROOT).equals(icao)) continue;
+      Long start = time(o, "start"), end = time(o, "end");
+      if ((start != null && start > now) || (end != null && end < now)) continue;
+      n++;
+    }
+    return n;
+  }
+
+  // The snapshot with what the feeds say now. A feed that did not come (null) changes nothing; the
+  // "updated" time moves only when both did. Null when there is nothing to refresh.
+  public static String merge(String json, String wx, String notams, long now) {
+    try {
+      JSONObject o = new JSONObject(json);
+      JSONObject home = o.optJSONObject("home");
+      JSONObject check = home == null ? null : home.optJSONObject("check");
+      if (check == null) return null;
+      String icao = home.optString("icao").toUpperCase(Locale.ROOT);
+      boolean gotWx = false, gotNotams = false;
+      if (wx != null) {
+        JSONObject stations = new JSONObject(wx).optJSONObject("stations");
+        if (stations != null) {
+          JSONObject st = stations.optJSONObject(icao);
+          JSONObject metar = st == null ? null : st.optJSONObject("metar");
+          if (metar != null) weather(home, metar, check);
+          gotWx = true;
+        }
+      }
+      if (notams != null) {
+        JSONArray list = new JSONObject(notams).optJSONArray("notams");
+        if (list != null) { home.put("notams", newNotams(list, icao, check.optJSONArray("seen"), now)); gotNotams = true; }
+      }
+      if (!gotWx && !gotNotams) return null;
+      if (gotWx && gotNotams) o.put("at", now);
+      return o.toString();
+    } catch (JSONException e) {
+      return null;      // not a snapshot, or a broken feed: keep what is shown
+    }
+  }
+
+  // When the picture next changes by itself: the field opens or closes, or the weather gets too old.
+  public static long nextChange(HomeWidgetData d, long now) {
+    long next = Long.MAX_VALUE;
+    for (long t : d.changes) if (t > now && t < next) next = t;
+    return next == Long.MAX_VALUE ? 0 : next;
+  }
+}

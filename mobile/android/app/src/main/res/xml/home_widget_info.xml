@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The NavAid home-screen widget. Data comes from the app (no periodic update of its own). -->
+<!-- The NavAid home-screen widget. Data comes from the app; every half hour it
+     reads the home base's weather and NOTAMs itself (HomeWidgetJob). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="180dp"
     android:minHeight="110dp"
@@ -8,7 +9,7 @@
     android:minResizeWidth="110dp"
     android:minResizeHeight="70dp"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/home_widget"
     android:description="@string/home_widget_desc"
     android:widgetCategory="home_screen" />
