@@ -137,27 +137,72 @@ public struct MapView: View {
                     onPan(proj.panned(dx: dx, dy: dy))
                 }
                 .onEnded { _ in lastDrag = .zero })
-            ZStack { overlays(s) }.padding(inset)
+            topStrip(size: size, height: Self.stripPt(inset))
+            ZStack { overlays(s) }.padding(Self.labelInsets(inset))
         }
         .task(id: inView) { tiles?.want(inView.union(TileMath.fallbacks(inView))) }
+    }
+
+    // The clock's strip along the top (at least as high as the smallest watch's).
+    static func stripPt(_ inset: EdgeInsets) -> CGFloat { max(inset.top, 31) }
+    // Where the bottom label and the buttons may go: below the clock's strip, and down to just above
+    // the page dots -- the system's own bottom inset leaves a wide empty band over them.
+    static func labelInsets(_ inset: EdgeInsets) -> EdgeInsets {
+        EdgeInsets(top: stripPt(inset), leading: inset.leading, bottom: min(inset.bottom, dotsPt), trailing: inset.trailing)
+    }
+    static let dotsPt: CGFloat = 20
+    // The clock and its margin, at the strip's far end; and the rounded corner at the near one.
+    static let clockPt: CGFloat = 72
+    static let stripEdgePt: CGFloat = 14
+
+    // The track and the time on this leg, up beside the clock, so the chart below stays clear
+    // (asked: "move text outside of center of screen"). At the end across from the clock, which
+    // follows the watch's own language, as the pages do. On one line, or on two where a small watch
+    // has no room. A tap switches magnetic / true, where both are known.
+    @ViewBuilder
+    private func topStrip(size: CGSize, height: CGFloat) -> some View {
+        if let track = trackText {
+            let canSwitch = trackCanSwitch && onToggleMagnetic != nil
+            let words = [track, legText].compactMap { $0 }.joined(separator: "  ")
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    ViewThatFits(in: .horizontal) {
+                        plate { Text(words).font(.system(size: 12)).lineLimit(1).fixedSize() }
+                        plate {
+                            VStack(spacing: 0) {
+                                Text(track).lineLimit(1)
+                                if let legText { Text(legText).lineLimit(1) }
+                            }
+                            .font(.system(size: 10.5)).minimumScaleFactor(0.8)
+                        }
+                    }
+                    .frame(maxWidth: max(0, size.width - Self.stripEdgePt - Self.clockPt), alignment: .leading)
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, Self.stripEdgePt)
+                // Level with the clock, which sits a little below the strip's middle.
+                .padding(.top, height * 0.16)
+                .frame(height: height)
+                .contentShape(Rectangle())
+                .onTapGesture { onTouch(); if canSwitch { onToggleMagnetic?() } }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(words)
+                .accessibilityHint(canSwitch ? (magnetic ? l.trackToTrue : l.trackToMagnetic) : "")
+                .accessibilityAddTraits(canSwitch ? .isButton : [])
+                Spacer(minLength: 0)
+            }
+            .environment(\.layoutDirection, pageDirection)
+        }
+    }
+
+    private func plate<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        content().foregroundColor(.white).padding(.horizontal, 6).padding(.vertical, 1)
+            .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 8))
     }
 
     @ViewBuilder
     private func overlays(_ s: MapSubject) -> some View {
         VStack(spacing: 0) {
-            if let top = topText {
-                // A tap switches magnetic / true, where both are known.
-                if trackCanSwitch, let flip = onToggleMagnetic {
-                    plateText(top, size: 12).padding(.top, 6)
-                        .frame(minWidth: 120, minHeight: 44, alignment: .top).contentShape(Rectangle())
-                        .onTapGesture { onTouch(); flip() }
-                        .accessibilityLabel(top).accessibilityHint(magnetic ? l.trackToTrue : l.trackToMagnetic)
-                        .accessibilityAddTraits(.isButton)
-                        .padding(.horizontal, Self.cornerPt)
-                } else {
-                    plateText(top, size: 12).padding(.top, 6).padding(.horizontal, Self.cornerPt)
-                }
-            }
             Spacer()
             plateText(bottomText.0, size: 13, color: bottomText.1 ? WatchColors.warn : .white, weight: .semibold)
                 .onTapGesture(perform: onCard)
@@ -216,8 +261,6 @@ public struct MapView: View {
 
     // The label at the bottom (and the chart's credit under it): the corner buttons sit above it.
     static let labelRowPt: CGFloat = 24
-    // What the top corner buttons cover on each side: the track plate stays between them.
-    static let cornerPt: CGFloat = 40
 
     // The range, and over it the way back to following.
     private func rangeCorner(leading: Bool) -> some View {
@@ -262,11 +305,12 @@ public struct MapView: View {
         return nil
     }
     private var trackCanSwitch: Bool { trackLabel?.canSwitch == true }
-    private var topText: String? {
-        guard let n = live else { return own.map { _ in Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°T")) } }
-        var s = Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°"))
-        if let start = n.legStartAt { s += "   " + l.leg + " " + Fmt.ete(Int(max(0, (now - start) / 1000))) }
-        return s
+    private var trackText: String? {
+        if live != nil { return Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°")) }
+        return own.map { _ in Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°T")) }
+    }
+    private var legText: String? {
+        live?.legStartAt.map { l.leg + " " + Fmt.ete(Int(max(0, (now - $0) / 1000))) }
     }
 
     // Bottom: the next waypoint (or off route / no route / no position); tap for the card.
