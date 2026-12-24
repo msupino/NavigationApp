@@ -189,3 +189,22 @@ test.describe('SEO URLs', () => {
   });
 
 });
+
+// The two store apps, tied to the site for a search engine: each its own MobileApplication, with
+// the listing's real address (the same ones the guide pages link) and a category Google accepts.
+test('structured data names the Android and iPhone apps with their store pages', async ({ page }) => {
+  await page.goto('?lang=en&nogist');
+  const nodes = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph'];
+  const apps = nodes.filter((/** @type {any} */ n) => n['@type'] === 'MobileApplication');
+  const by = (/** @type {string} */ os) => apps.find((/** @type {any} */ a) => a.operatingSystem.includes(os));
+  expect(apps).toHaveLength(2);
+  expect(by('Android').downloadUrl).toBe('https://play.google.com/store/apps/details?id=org.supino.navaid');
+  expect(by('iOS').downloadUrl).toBe('https://apps.apple.com/app/id6824476911');
+  for (const a of apps) {
+    expect(a.applicationCategory).toBe('TravelApplication');
+    expect(a.offers.price).toBe('0');
+    expect(a.isPartOf['@id']).toBe('https://navaid.supino.org/#website');
+    // Never invented: a rating belongs here only if it is real.
+    expect(a.aggregateRating).toBeUndefined();
+  }
+});
