@@ -74,7 +74,7 @@ private fun LiveCard(view: View.Live, magnetic: Boolean, onToggleMagnetic: (() -
             view.ageSec?.let { age ->
                 Text(
                     stringResource(R.string.age, age), color = Warn, fontSize = 12.sp,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).fitRound(fade = false),
                 )
             }
             // Below the age line, and faded: these are the last known figures, not current ones.
@@ -152,13 +152,14 @@ private fun Figures(nav: NavState, now: Long) {
     Text(
         stringResource(R.string.gs) + " " + (nav.gs?.toString() ?: "--") + " " + stringResource(R.string.unit_kt) +
             "   " + alt + " " + stringResource(R.string.unit_ft),
-        color = Dim, fontSize = 13.sp,
+        color = Dim, fontSize = 13.sp, modifier = Modifier.fitRound(fade = false),
     )
     nav.dest?.let { d ->
         Text(
             stringResource(R.string.dest) + " " + Fmt.name(d.name) + " " + Fmt.distNm(d.distNm) + " · " +
                 Fmt.ete(Fmt.eteNow(d.etaUtc, now) ?: d.eteSec),
             color = Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fitRound(fade = false),
         )
     }
 }
