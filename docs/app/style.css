@@ -1427,8 +1427,10 @@ body.theme-dark #map-crosshair::after {
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + 2px) !important;
 }
 body.deck-on .leaflet-control.edit-col-ctrl {
-  /* The map runs under the deck's top strip: start below it. */
-  margin-top: calc(var(--navaid-deck-strip-h, 46px) + 10px) !important;
+  /* The map runs under the deck's top strip: start below it. The strip's height holds the status
+     bar already, and .leaflet-top adds it again: taken off here, or the column starts a whole
+     notch too low. */
+  margin-top: calc(var(--navaid-deck-strip-h, 46px) - env(safe-area-inset-top, 0px) + 10px) !important;
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + env(safe-area-inset-left, 0px)) !important;
 }
 .leaflet-control.edit-col-ctrl button {
@@ -11458,13 +11460,18 @@ body.deck-on .legend-ctrl.legend-docked .legend-dock {
   align-items: flex-start;
 }
 /* With the totals above it, the button itself can sit on the coordinate readout's row, left of
-   it (the readout starts well right of the 44 px button): the dock drops back down to the corner
-   (asked: "can lower legend and summary"). The pill above the button clears the readout. */
+   it (the readout starts well right of the 44 px button): the dock drops down to the corner
+   (asked: "can lower legend and summary", then "move legend down" -- the button column's last
+   button covered it). Nothing else is in this corner, so no room is kept under it. */
+body.deck-on .leaflet-bottom.leaflet-left { bottom: 0; }
 body.deck-on .legend-ctrl.legend-docked { margin-bottom: 10px; }
+/* The totals: beside the button column, not over its last buttons, and above the readout. */
+body.deck-on .legend-ctrl.legend-docked .legend-dock { gap: 28px; }
 body.deck-on .legend-ctrl.legend-docked #route-summary {
   box-sizing: border-box;
+  margin-left: 52px;
   /* The bottom row's clearance: only the controls that come down to this row (ui.js). */
-  max-width: calc(100vw - 20px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px);
+  max-width: calc(100vw - 72px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px);
   height: auto;
   min-height: 32px;
   padding: 6px 12px;
@@ -11484,13 +11491,10 @@ body.deck-on .legend-ctrl.legend-docked .map-legend {
   width: min(248px, calc(100vw - 62px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px));
 }
 body.deck-on .legend-ctrl.legend-docked .map-legend::after { content: none; }
-/* A short phone (the edit column reaches down to that row): the totals stay beside the button,
-   with the same corrected width -- padding included, clear of the right-hand column. */
+/* A short phone: the button column reaches the bottom row, so the Legend button steps out beside
+   it, under the totals, still left of the readout. */
 @media (max-height: 700px) {
-  /* ...where it is beside the button, it is on the readout's row, so the dock stays one row up. */
-  body.deck-on .legend-ctrl.legend-docked { margin-bottom: 58px; }
-  body.deck-on .legend-ctrl.legend-docked .legend-dock { flex-direction: row; align-items: center; }
-  body.deck-on .legend-ctrl.legend-docked #route-summary { max-width: calc(100vw - 72px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px); }
+  body.deck-on .legend-ctrl.legend-docked .legend-toggle { margin-left: 52px; }
 }
 
 /* Settings -> Route -> Aircraft (ui.js wireAircraftSettings): the flight plan's aircraft panel in a
