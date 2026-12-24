@@ -461,7 +461,7 @@ NavAid.tuningDefaults = {
   activityDropZoneDotPx: { value: 1.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring dot (px)' },
   activityDropZoneGapPx: { value: 2.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring gap (px)' },
   airfieldRunwayWidthM: { value: 30, min: 10, max: 80, step: 5, label: 'Airfield runway width when drawn to scale (m)' },
-  airfieldRunwayMinPx: { value: 40, min: 20, max: 120, step: 2, label: 'Airfield runways: smallest drawn length (px) before the symbol' },
+  airfieldRunwayMinPx: { value: 20, min: 10, max: 120, step: 2, label: 'Airfield runways: smallest drawn length (px) before the symbol' },
   airfieldRunwayMinZoom: { value: 10, min: 5, max: 14, step: 1, label: 'Airfield runways: below this zoom, the symbol instead' },
   airfieldStrokeWidthPx: { value: 1.5, min: 0.25, max: 8, step: 0.25, label: 'Airfield runway and ARP line width (px)' },
   airfieldLabelFontPx: { value: 11, min: 4, max: 30, step: 1, label: 'Airfield label text size (px)' },

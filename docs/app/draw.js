@@ -4146,7 +4146,7 @@ function drawRunwayBars(ctx, geom, r, blue, halo, lw, chartWidths) {
   // size about their middle, in their own shape and direction (LLBG's crossing runways stay
   // crossed). Below airfieldRunwayMinZoom the symbol takes over, as before, for the
   // country-wide view.
-  const minPx = Number(tune('airfieldRunwayMinPx')) || 40;
+  const minPx = Number(tune('airfieldRunwayMinPx')) || 20;
   // Metres to pixels at the map's true scale, before any stretching: the width is drawn from
   // this, so only the length is held at the minimum. Scaling the width by the same factor made
   // a short, wide-barred field balloon as the map zoomed out (reported: "some airfields grow
