@@ -1,5 +1,6 @@
 package org.supino.navaid;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 // The snapshot the app hands the home-screen widget (docs/app/home-widget.js), read once per
@@ -19,6 +20,8 @@ public class HomeWidgetData {
   public Integer ceilFt = null;
   public boolean below = false;       // below the watch minima (ceiling, visibility, crosswind)
   public int homeNotams = 0;
+  public boolean wxOld = false;       // there was a METAR, but it is too old to show as current
+  public long[] changes = new long[0]; // when this picture changes by itself (hours, weather age)
   public boolean hasRoute = false;
   public String routeTitle = "";
   public String etd = null;
@@ -31,7 +34,33 @@ public class HomeWidgetData {
     return o != null && o.has(k) && !o.isNull(k) ? o.optString(k, null) : null;
   }
 
-  public static HomeWidgetData fromJson(String json) {
+  // The verdict at `now` from the hours the app worked out ahead: the last change before it. Past
+  // the end of those, the hours are not known (never a stale "Open"). A snapshot from an older app
+  // has none: its own verdict stands, as before.
+  private void hoursAt(JSONObject h, long now) {
+    JSONArray hours = h.optJSONArray("hours");
+    if (hours == null || hours.length() == 0) return;
+    state = null; until = null; opens = null;
+    long to = h.optLong("hoursTo", 0);
+    if (now > to) return;
+    for (int i = 0; i < hours.length(); i++) {
+      JSONObject x = hours.optJSONObject(i);
+      if (x == null || x.optLong("t", 0) > now) break;
+      state = str(x, "state"); until = str(x, "until"); opens = str(x, "opens");
+    }
+  }
+
+  private static long[] changes(JSONObject h, long wxGone) {
+    JSONArray hours = h.optJSONArray("hours");
+    int n = hours == null ? 0 : hours.length();
+    long[] out = new long[n + 2];
+    for (int i = 0; i < n; i++) out[i] = hours.optJSONObject(i) == null ? 0 : hours.optJSONObject(i).optLong("t", 0);
+    out[n] = n > 0 ? h.optLong("hoursTo", 0) + 1 : 0;
+    out[n + 1] = wxGone;
+    return out;
+  }
+
+  public static HomeWidgetData fromJson(String json, long now) {
     HomeWidgetData d = new HomeWidgetData();
     if (json == null || json.isEmpty()) return d;
     try {
@@ -51,6 +80,16 @@ public class HomeWidgetData {
         d.ceilFt = num(h, "ceilFt");
         d.below = h.optBoolean("below", false);
         d.homeNotams = h.optInt("notams", 0);
+        d.hoursAt(h, now);
+        // Weather past its age is not shown as if it were current.
+        JSONObject check = h.optJSONObject("check");
+        long wxAt = h.optLong("wxAt", 0), maxMin = check == null ? 0 : check.optLong("wxMaxAgeMin", 0);
+        long gone = wxAt > 0 && maxMin > 0 ? wxAt + maxMin * 60_000L : 0;
+        if (gone > 0 && now >= gone) {
+          d.wxOld = true;
+          d.windDir = null; d.windKt = null; d.gustKt = null; d.ceilFt = null; d.below = false;
+        }
+        d.changes = changes(h, gone);
       }
       JSONObject r = o.optJSONObject("route");
       if (r != null) {

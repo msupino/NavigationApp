@@ -7,15 +7,23 @@
 //   { v: 1, at, lang,
 //     home:  the pilot's home base (Pilot info), or null --
 //            { icao, name, state: 'open' | 'closed' | null, until, opens ('HH:MM' or null),
+//              hours: [{ t, state, until, opens }], hoursTo: the same verdict for the next three
+//              days, change by change (t: ms, the first 0), so the widgets switch by themselves,
 //              wind: { dir (deg magnetic, null if variable), kt, gust } or null, ceilFt, below,
-//              notams: new NOTAMs there },
+//              wxAt: when that METAR was issued, or null, notams: new NOTAMs there,
+//              check: what the phone widget needs to read the weather and NOTAM feeds itself with
+//              the app closed -- { magVar, ends (runway headings), minCeilFt, minVisKm, maxXwKt,
+//              wxMaxAgeMin, seen (NOTAM ids there already read; null: count none) } },
 //     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
 //
 // Opening hours are the airfield-hours rules (the panel's own); the wind, ceiling and "below
 // minima" are the watch's reading of the METAR (watch-extras.js wxOf, its minima tunables); the
 // NOTAM counts are the list's "new" (not yet read), the route's the app-icon badge's. Sent when
 // something changed, every minute while the app runs and on going to the background; `at` lets
-// the widget say how old the picture is. In a browser there is no plugin and nothing is sent.
+// the widget say how old the picture is. With the app closed the phone's widget reads the home
+// base's METAR and NOTAMs itself about every half hour (HomeWidgetRefresh.java,
+// HomeWidgetModel.swift: mobile/testdata/home-widget-cases.json holds them to the rules here);
+// the route's NOTAM count waits for the app. In a browser there is no plugin and nothing is sent.
 (function () {
   const REFRESH_MS = 60000;
 
@@ -47,6 +55,69 @@
       String(n && n.icao || '').toUpperCase() === icao).length;
   }
 
+  // Read or not, by id: what the widget must not count again. Null before the list was ever read
+  // (a new phone: nothing is "new" there yet, as in newAt).
+  function seenAt(icao) {
+    if (typeof notamSeenRead !== 'function' || typeof notams === 'undefined' || !Array.isArray(notams)) return null;
+    const seen = notamSeenRead();
+    if (!Object.keys(seen).length) return null;
+    return notams.filter(n => n && n.id && String(n.icao || '').toUpperCase() === icao &&
+      Object.prototype.hasOwnProperty.call(seen, n.id)).map(n => String(n.id)).sort();
+  }
+
+  // The opening hours ahead: the verdict at each change over HOURS_AHEAD, found by stepping
+  // through the panel's own rules and narrowing each change to its minute. The span ends on a
+  // six-hour mark, so an unchanged picture stays the same text; worked out once per span.
+  const HOURS_AHEAD = 72 * 3600e3, STEP = 15 * 60e3, MARK = 6 * 3600e3;
+  let ahead = null;
+  function hoursAhead(icao, af, now) {
+    const AH = window.NavAid && NavAid.airfieldHours;
+    if (!AH || !af) return { hours: [], hoursTo: null };
+    const entry = typeof AH.entryFor === 'function' ? AH.entryFor(icao) : null;   // null until the file is in
+    const to = Math.ceil(now / MARK) * MARK + HOURS_AHEAD;
+    const at = (t) => {
+      const st = AH.status(icao, af, new Date(t), k => fieldOf(k));
+      const known = st && (st.state === 'open' || st.state === 'closed');
+      return { state: known ? st.state : null, until: (known && st.until) || null, opens: (known && st.opens) || null };
+    };
+    const same = (a, b) => a.state === b.state && a.until === b.until && a.opens === b.opens;
+    try {
+      const first = at(now);
+      if (ahead && ahead.icao === icao && ahead.entry === entry && ahead.to === to && same(first, ahead.pick(now))) return ahead.out;
+      const hours = [Object.assign({ t: 0 }, first)];
+      let prev = first, t0 = now;
+      for (let t = Math.floor(now / STEP) * STEP + STEP; t <= to; t += STEP) {
+        const v = at(t);
+        if (!same(v, prev)) {
+          let lo = t0, hi = t;
+          while (hi - lo > 60e3) { const m = Math.floor((lo + hi) / 2); if (same(at(m), prev)) lo = m; else hi = m; }
+          const change = Math.floor(hi / 60e3) * 60e3;
+          hours.push(Object.assign({ t: change }, at(change + 1000)));
+          prev = v;
+        }
+        t0 = t;
+      }
+      const pick = (n) => { let h = hours[0]; for (const x of hours) if (x.t <= n) h = x; return h; };
+      ahead = { icao, entry, to, pick, out: { hours, hoursTo: to } };
+      return ahead.out;
+    } catch (e) { return { hours: [], hoursTo: null }; }
+  }
+
+  function checkPart(icao, af) {
+    const tn = (k, d) => { const v = typeof tune === 'function' ? Number(tune(k)) : NaN; return Number.isFinite(v) ? v : d; };
+    const ends = [];
+    for (const pair of (af && Array.isArray(af.runways) ? af.runways : [])) {
+      for (const e of String(typeof pair === 'string' ? pair : (pair && pair.name) || '').split('/')) {
+        if (/^\d{1,2}[LRC]?$/.test(e.trim())) ends.push((parseInt(e, 10) * 10) % 360);
+      }
+    }
+    return {
+      magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends,
+      minCeilFt: tn('watchMinCeilingFt', 1500), minVisKm: tn('watchMinVisKm', 5), maxXwKt: tn('watchMaxCrosswindKt', 15),
+      wxMaxAgeMin: tn('wxStaleAfterMin', 90), seen: seenAt(icao),
+    };
+  }
+
   let wx = null;          // the weather file last read (loadWxFile caches it for 5 min)
   async function refreshWx() {
     if (typeof window.loadWxFile !== 'function') return;
@@ -58,7 +129,8 @@
     if (!icao) return null;
     const af = fieldOf(icao);
     const out = { icao, name: af ? ((lang() === 'he' ? af.he : af.en) || icao) : icao,
-      state: null, until: null, opens: null, wind: null, ceilFt: null, below: false, notams: newAt(icao) };
+      state: null, until: null, opens: null, wind: null, ceilFt: null, below: false, wxAt: null, notams: newAt(icao),
+      check: checkPart(icao, af) };
     const AH = window.NavAid && NavAid.airfieldHours;
     if (AH && af) {
       try {
@@ -68,6 +140,7 @@
         }
       } catch (e) { /* rules could not decide */ }
     }
+    Object.assign(out, hoursAhead(icao, af, now));
     const m = wx && wx.stations && wx.stations[icao] && wx.stations[icao].metar;
     const we = window.NavAid && NavAid.watchExtras;
     if (m && we && typeof we.wxOf === 'function') {
@@ -76,6 +149,8 @@
         if (w.kt !== null) out.wind = { dir: w.dirMag, kt: w.kt, gust: w.gust };
         out.ceilFt = w.ceilFt;
         out.below = !!w.below;
+        const at = Number(m.obsTime) * 1000;
+        out.wxAt = at > 0 ? at : ((typeof wxIssuedAt === 'function' && wxIssuedAt(m, now)) || null);
       }
     }
     return out;

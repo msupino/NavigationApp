@@ -25,19 +25,22 @@ struct WatchHomeEntry: TimelineEntry {
 struct WatchHomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> WatchHomeEntry { WatchHomeEntry(date: Date(), snap: HomeWidgetSnapshot()) }
     func getSnapshot(in context: Context, completion: @escaping (WatchHomeEntry) -> Void) {
-        completion(WatchHomeEntry(date: Date(), snap: HomeWidgetStore.read()))
+        completion(WatchHomeEntry(date: Date(), snap: HomeWidgetStore.read().at(Date())))
     }
     // Redrawn when the watch app reloads it. In flight: the flight now, the home base once the
-    // flight's time is up (two minutes past the ETA) unless a reload comes first.
+    // flight's time is up (two minutes past the ETA) unless a reload comes first. The home base
+    // goes from open to closed, and drops weather that got too old, by itself.
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchHomeEntry>) -> Void) {
         let now = Date()
         let snap = HomeWidgetStore.read()
         let f = WatchFlight.parse(UserDefaults(suiteName: HomeWidgetStore.group)?.string(forKey: WatchFlight.key))
-        var entries = [WatchHomeEntry(date: now, snap: snap)]
+        var entries: [WatchHomeEntry] = []
+        var start = now
         if let f, Int64(now.timeIntervalSince1970 * 1000) < f.until {
-            entries = [WatchHomeEntry(date: now, snap: snap, flight: f),
-                       WatchHomeEntry(date: Date(timeIntervalSince1970: Double(f.until) / 1000), snap: snap)]
+            entries.append(WatchHomeEntry(date: now, snap: snap, flight: f))
+            start = Date(timeIntervalSince1970: Double(f.until) / 1000)
         }
+        entries += ([start] + snap.changes(after: start).prefix(20)).map { WatchHomeEntry(date: $0, snap: snap.at($0)) }
         completion(Timeline(entries: entries, policy: .never))
     }
 }
@@ -86,7 +89,7 @@ struct WatchHomeView: View {
     // The home base, as the Pixel watch tile and complication (HomeGlance); nothing at all when
     // there is no home base (the Pixel complication's NoData).
     @ViewBuilder private var home: some View {
-        let t = HomeWidgetText(s: entry.snap)
+        let t = HomeWidgetText(s: entry.snap, now: entry.date)
         let col: Color = t.isOpen == true ? .green : t.isOpen == false ? Color(red: 1, green: 0.54, blue: 0.5) : .gray
         Group {
             if entry.snap.home == nil {

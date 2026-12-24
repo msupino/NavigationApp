@@ -28,9 +28,10 @@ async function boot(page, opts = {}) {
     Array.isArray(window.airfields) && window.airfields.length > 0);
   // A METAR for the home base, as the weather file carries it (true wind, kt, km, clouds).
   await page.evaluate(() => {
+    const obsTime = Math.floor(Date.now() / 1000) - 600;
     window.loadWxFile = async () => ({ t: Date.now(), stations: {
       LLHZ: { metar: { wdir: 275, wspd: 12, wgst: 20, visib: '10', clouds: [{ cover: 'BKN', base: 1200 }],
-        obsTime: Math.floor(Date.now() / 1000) - 600 } } } });
+        obsTime } } } });
   });
 }
 const last = (page) => page.evaluate(() => window.__widget.at(-1));
@@ -237,4 +238,100 @@ test('the watch halves are wired: Wear OS path and tile/complication, Apple Watc
   expect(r('mobile/android/wear/src/main/java/org/supino/navaid/wear/NavComplicationService.kt')).toContain('complicationLong(g,');
   // Balanced braces: a hand-edited project that Xcode cannot open fails here, not on CI.
   expect((pbx.match(/\{/g) || []).length).toBe((pbx.match(/\}/g) || []).length);
+});
+
+// --- With the app closed (#3226) -------------------------------------------------------------
+// The phone's widget works the weather and the NOTAMs out itself. These shared cases hold the
+// app's own rules, the Android widget (HomeWidgetRefreshTest.java) and the iPhone's
+// (HomeWidgetRefreshTests.swift) to the same answers.
+const CASES = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'mobile/testdata/home-widget-cases.json'), 'utf8'));
+
+test('the shared weather cases are what the app itself works out', async ({ page }) => {
+  await boot(page);
+  const got = await page.evaluate((cases) => cases.map((c) => {
+    NavAid.tuning.magVarAuto = false; NavAid.tuning.magneticVariationDeg = c.check.magVar;
+    const runways = [];
+    for (let i = 0; i < c.check.ends.length; i += 2) runways.push([c.check.ends[i], c.check.ends[i + 1]].map(d => String(d / 10).padStart(2, '0')).join('/'));
+    const w = NavAid.watchExtras.wxOf(c.metar, { runways }, c.metar.obsTime * 1000);
+    return { wind: w.kt === null ? null : { dir: w.dirMag, kt: w.kt, gust: w.gust }, ceilFt: w.ceilFt, below: w.below };
+  }), CASES.weather);
+  CASES.weather.forEach((c, i) => expect(got[i], c.name).toEqual(c.expect));
+});
+
+test('the shared NOTAM cases are what the app itself counts as new', async ({ page }) => {
+  await boot(page);
+  for (const c of CASES.notams) {
+    const n = await page.evaluate((c) => {
+      const seen = Object.fromEntries((c.seen || []).map(id => [id, 1]));
+      // An empty list of read ones is not "never read any": something else was read.
+      if (c.seen) seen.OTHER = 1;
+      return c.list.filter(x => notamActive(x, c.now) && notamIsNew(x, seen, Object.keys(seen).length === 0) &&
+        x.icao.toUpperCase() === c.icao).length;
+    }, c);
+    expect(n, c.name).toBe(c.expect);
+  }
+});
+
+test('the opening hours are sent for the days ahead and agree with the panel at any time', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  const r = await page.evaluate(async () => {
+    await NavAid.airfieldHours.load();
+    const now = Date.now();
+    const t0 = performance.now();
+    const h = NavAid.homeWidget.snapshot(now).home;
+    const ms = performance.now() - t0;
+    const af = airfields.find(a => a.name === 'LLHZ');
+    const bad = [];
+    for (let t = now; t < h.hoursTo; t += 37 * 60e3) {
+      const st = NavAid.airfieldHours.status('LLHZ', af, new Date(t), k => airfields.find(a => a.name === k) || null);
+      const want = st && (st.state === 'open' || st.state === 'closed') ? st.state : null;
+      let got = null;
+      for (const x of h.hours) if (x.t <= t) got = x.state;
+      if (got !== want) bad.push([new Date(t).toISOString(), got, want]);
+    }
+    // The same picture a minute later: the hours text has not changed, so nothing is re-sent.
+    const later = NavAid.homeWidget.snapshot(now + 60e3).home;
+    return { bad, ms, n: h.hours.length, span: h.hoursTo - now, first: h.hours[0].t,
+      steady: JSON.stringify(later.hours) === JSON.stringify(h.hours) || later.state !== h.state };
+  });
+  expect(r.bad).toEqual([]);
+  expect(r.first).toBe(0);
+  expect(r.n).toBeGreaterThan(3);                      // three days: it opens and closes
+  expect(r.span).toBeGreaterThanOrEqual(72 * 3600e3);
+  expect(r.steady).toBe(true);
+  expect(r.ms, 'working the hours out').toBeLessThan(400);
+});
+
+test('the snapshot carries what the widget needs to refresh itself', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => {
+    notams = [{ id: 'C1/26', icao: 'LLHZ' }, { id: 'C2/26', icao: 'LLHZ' }, { id: 'C3/26', icao: 'LLBG' }];
+    localStorage.setItem('navaid.notamSeen', JSON.stringify({ 'C1/26': Date.now(), 'C3/26': Date.now() }));
+  });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  const h = (await last(page)).home;
+  expect(h.check).toMatchObject({ ends: [100, 280], minCeilFt: 1500, minVisKm: 5, maxXwKt: 15, seen: ['C1/26'] });
+  expect(h.check.wxMaxAgeMin).toBeGreaterThan(0);
+  expect(Number.isFinite(h.check.magVar)).toBe(true);
+  expect(Math.abs(h.wxAt - (Date.now() - 600e3))).toBeLessThan(30e3);
+  await page.evaluate(() => localStorage.removeItem('navaid.notamSeen'));
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  expect((await last(page)).home.check.seen).toBeNull();
+});
+
+test('both phones refresh the widget with the app closed, and only from the public feeds', () => {
+  const fs = require('fs'), path = require('path');
+  const r = (/** @type {string} */ p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  expect(r('mobile/android/app/src/main/res/xml/home_widget_info.xml')).toContain('android:updatePeriodMillis="1800000"');
+  expect(r('mobile/android/app/src/main/AndroidManifest.xml')).toMatch(/\.HomeWidgetJob"\s+android:permission="android\.permission\.BIND_JOB_SERVICE"\s+android:exported="false"/);
+  // Our own redraw never asks for a fetch: a feed that keeps failing would be asked again at once.
+  const prov = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetProvider.java');
+  expect(prov).toContain('if (mayFetch && ');
+  expect(prov).toContain('i.putExtra(REDRAW_ONLY, true);');
+  expect(r('mobile/ios/App/NavAidWidgets/NavAidWidgetsBundle.swift')).toContain('policy: .after(');
+  const java = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetRefresh.java');
+  const swift = r('mobile/ios/App/Shared/HomeWidgetModel.swift');
+  for (const f of ['wx-data/wx.json', 'notam-data/notam.json']) for (const src of [java, swift]) {
+    expect(src).toContain('https://raw.githubusercontent.com/msupino/NavigationApp/' + f);
+  }
 });

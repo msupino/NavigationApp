@@ -53,4 +53,28 @@ class HomeGlanceTest {
         assertEquals("\u200F2 הודעות \u2066NOTAM\u2069 חדשות", l[4])
         assertEquals("פתוח", HomeGlance.short(h))
     }
+
+    // The phone quiet: the hours move on by themselves (the cases the phone's widget and the app
+    // are held to as well), and weather past its age is not shown as current.
+    @Test fun hoursMoveOnByThemselves() {
+        val all = org.json.JSONObject(java.io.File("../../testdata/home-widget-cases.json").readText()).getJSONArray("hours")
+        for (i in 0 until all.length()) {
+            val c = all.getJSONObject(i)
+            val want = c.getJSONObject("expect")
+            val home = org.json.JSONObject().put("icao", "LLHZ").put("state", "open").put("until", "09:99")
+                .put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo"))
+            val h = HomeGlance.parse(org.json.JSONObject().put("home", home).toString(), c.getLong("now"))!!
+            val name = c.getString("name")
+            assertEquals(name, if (want.isNull("state")) null else want.getString("state"), h.state)
+            assertEquals(name, if (want.isNull("until")) null else want.getString("until"), h.until)
+        }
+    }
+
+    @Test fun oldWeatherIsNotShownAsCurrent() {
+        val at = 1766390400000L
+        val j = json(below = true).replace("\"below\"", "\"wxAt\":$at,\"check\":{\"wxMaxAgeMin\":90},\"below\"")
+        assertEquals("Wind 290° 12G22 kt", HomeGlance.lines(HomeGlance.parse(j, at + 60_000)!!, utc)[2].text)
+        val old = HomeGlance.lines(HomeGlance.parse(j, at + 91 * 60_000)!!, utc).map { it.text }
+        assertEquals(listOf("LLHZ · Herzliya", "Open until 17:30", "No current weather", "2 new NOTAMs", "Updated 08:00"), old)
+    }
 }
