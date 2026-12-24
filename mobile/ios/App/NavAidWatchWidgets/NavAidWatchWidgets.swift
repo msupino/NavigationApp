@@ -40,7 +40,7 @@ struct WatchHomeProvider: TimelineProvider {
             entries.append(WatchHomeEntry(date: now, snap: snap, flight: f))
             start = Date(timeIntervalSince1970: Double(f.until) / 1000)
         }
-        entries += ([start] + snap.changes(after: start).prefix(20)).map { WatchHomeEntry(date: $0, snap: snap.at($0)) }
+        entries += ([start] + snap.changes(after: start).prefix(60)).map { WatchHomeEntry(date: $0, snap: snap.at($0)) }
         completion(Timeline(entries: entries, policy: .never))
     }
 }

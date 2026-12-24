@@ -31,6 +31,7 @@ public class HomeWidgetRefreshTest {
       String name = c.getString("name");
       assertEquals(name, want.getBoolean("below"), home.getBoolean("below"));
       assertEquals(name, HomeWidgetRefresh.num(want, "ceilFt"), HomeWidgetRefresh.num(home, "ceilFt"));
+      assertEquals(name, HomeWidgetRefresh.num(want, "qnh"), HomeWidgetRefresh.num(home, "qnh"));
       assertEquals(name, want.isNull("wind"), home.isNull("wind"));
       if (!want.isNull("wind")) for (String k : new String[] { "dir", "kt", "gust" })
         assertEquals(name + " " + k, HomeWidgetRefresh.num(want.getJSONObject("wind"), k), HomeWidgetRefresh.num(home.getJSONObject("wind"), k));
@@ -128,5 +129,72 @@ public class HomeWidgetRefreshTest {
     TimeZone utc = TimeZone.getTimeZone("UTC");
     assertEquals("Updated 08:00", HomeWidgetText.updated(d, utc, NOW));
     assertEquals("Updated 24/12 08:00", HomeWidgetText.updated(d, utc, NOW + 86_400_000L));
+  }
+
+  @Test
+  public void theNearestCurrentStationAsTheApp() throws Exception {
+    JSONArray all = cases().getJSONArray("near");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i);
+      assertEquals(c.getString("name"), c.isNull("expect") ? null : c.getString("expect"),
+          HomeWidgetRefresh.nearestCurrent(c.getJSONObject("stations"), c.getJSONArray("near"), c.getDouble("maxAgeMin"), c.getLong("now")));
+    }
+  }
+
+  // Herzliya with a forecast only (seen on a phone): Ben Gurion's weather, under its own code, and
+  // no "Below minima" from another field.
+  @Test
+  public void noMetarAtHomeShowsTheNearestUnderItsCode() throws Exception {
+    JSONObject o = new JSONObject(snap());
+    o.getJSONObject("home").getJSONObject("check").put("near", new JSONArray("[\"LLBG\"]"));
+    String wx = WX.replace("\"LLHZ\"", "\"LLHZ\":{\"taf\":{}},\"LLBG\"").replace("\"clouds\":[]", "\"clouds\":[{\"cover\":\"BKN\",\"base\":900}]");
+    HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), wx, NOTAMS, NOW), NOW);
+    assertEquals("LLBG: Wind 270° 12 kt · Ceiling 900 ft", HomeWidgetText.weather(d));
+    assertNull(HomeWidgetText.warning(d));
+    d.lang = "he";
+    assertEquals("\u200F\u2066LLBG\u2069: רוח \u2066270° 12 kt\u2069 · תקרה \u2066900 ft\u2069", HomeWidgetText.weather(d));
+    // It gets old too, and then there is none.
+    assertTrue(HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), wx, NOTAMS, NOW), NOW + 90 * 60_000L).wxOld);
+    // The home base's own comes first while it is current.
+    HomeWidgetData own = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), wx, NOTAMS, NOW), NOW - 7000_000);
+    assertNull(own.windFrom);
+    assertNull(own.airFrom);
+  }
+
+  @Test
+  public void theForecastHourAsShared() throws Exception {
+    JSONArray all = cases().getJSONArray("forecast");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i);
+      JSONArray r = HomeWidgetRefresh.forecastAt(c.getJSONArray("rows"), c.getLong("now"));
+      assertEquals(c.getString("name"), c.isNull("expect") ? null : Long.valueOf(c.getLong("expect")), r == null ? null : Long.valueOf(r.getLong(0)));
+    }
+  }
+
+  // The wind is the home base's own even without a METAR; the QNH and ceiling the nearest airfield's.
+  @Test
+  public void homeForecastWindWithTheNearestQnh() throws Exception {
+    JSONObject o = new JSONObject(snap());
+    JSONObject h = o.getJSONObject("home").put("wind", JSONObject.NULL).put("wxAt", JSONObject.NULL).put("below", false)
+        .put("fc", new JSONArray("[[" + NOW + ",290,12,20]]"))
+        .put("near", new JSONObject("{\"icao\":\"LLBG\",\"wind\":{\"dir\":90,\"kt\":3},\"ceilFt\":900,\"qnh\":1015.2,\"wxAt\":" + NOW + "}"));
+    HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertEquals("Wind 290° 12G20 kt (forecast)", HomeWidgetText.weather(d));
+    assertEquals("LLBG: Ceiling 900 ft · QNH 29.98\u2033", HomeWidgetText.air(d));
+    d.lang = "he";
+    assertEquals("\u200Fרוח \u2066290° 12G20 kt\u2069 (תחזית)", HomeWidgetText.weather(d));
+    assertEquals("\u200F\u2066LLBG\u2069: תקרה \u2066900 ft\u2069 · \u2066QNH 29.98\u2033\u2069", HomeWidgetText.air(d));
+    h.getJSONObject("check").put("qnhUnit", "hPa");
+    assertEquals("LLBG: Ceiling 900 ft · QNH 1015 hPa", HomeWidgetText.air(HomeWidgetData.fromJson(o.toString(), NOW)));
+    // No forecast: the nearest airfield's wind, on one line with its ceiling.
+    h.put("fc", JSONObject.NULL);
+    d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertEquals("LLBG: Wind 090° 3 kt · Ceiling 900 ft", HomeWidgetText.weather(d));
+    assertEquals("LLBG: QNH 1015 hPa", HomeWidgetText.air(d));
+    // Its own METAR: no code anywhere.
+    h.put("wxAt", NOW).put("wind", new JSONObject("{\"dir\":270,\"kt\":9}")).put("ceilFt", 1800).put("qnh", 1016);
+    d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertEquals("Wind 270° 9 kt · Ceiling 1800 ft", HomeWidgetText.weather(d));
+    assertEquals("QNH 1016 hPa", HomeWidgetText.air(d));
   }
 }
