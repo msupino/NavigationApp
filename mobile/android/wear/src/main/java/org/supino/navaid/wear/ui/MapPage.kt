@@ -58,7 +58,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.wear.compose.foundation.CurvedLayout
+import androidx.wear.compose.foundation.CurvedModifier
+import androidx.wear.compose.foundation.background
+import androidx.wear.compose.foundation.padding
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.curvedText
 import org.supino.navaid.wear.Fmt
 import org.supino.navaid.wear.MapProjection
 import org.supino.navaid.wear.NavState
@@ -172,7 +179,7 @@ internal fun MapPage(
         }
         val top = when {
             live != null -> Fmt.name(track?.first ?: (Fmt.heading(null) + "°")) +
-                (live.legStartAt?.let { "   " + stringResource(R.string.leg) + " " + Fmt.ete(((view as View.Live).now - it).div(1000).toInt().coerceAtLeast(0)) } ?: "")
+                (live.legStartAt?.let { "  " + stringResource(R.string.leg) + " " + Fmt.ete(((view as View.Live).now - it).div(1000).toInt().coerceAtLeast(0)) } ?: "")
             own != null -> Fmt.name(track?.first ?: (Fmt.heading(null) + "°T"))
             else -> null
         }
@@ -182,11 +189,9 @@ internal fun MapPage(
             Box(
                 Modifier.align(Alignment.TopCenter).size(width = 140.dp, height = 48.dp)
                     .then(if (canSwitch) Modifier.clickable { poke(); onToggleMagnetic?.invoke() }
-                        .semantics { contentDescription = switchDesc } else Modifier),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Text(it, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp).fitRound(fade = false).plate())
-            }
+                        .semantics { contentDescription = "$it, $switchDesc" } else Modifier.semantics { contentDescription = it }),
+            )
+            TopRim(it)
         }
         // The range: the ring's distance ("Auto" = the next waypoint on the ring). A tap steps
         // 5 / 10 / 20 NM / Auto -- easier with gloves than the crown. Without a handler (or with
@@ -292,6 +297,18 @@ internal fun MapPage(
         }
     }
 }
+
+// The track and the time on this leg, curved along the top of the glass, so the chart under it stays
+// clear (asked: "move text outside of center of screen"). Between the two top buttons, which leave
+// it TOP_SWEEP degrees.
+@Composable
+private fun TopRim(text: String) {
+    CurvedLayout(Modifier.fillMaxSize().padding(2.dp).clearAndSetSemantics {}, anchor = 270f) {
+        curvedText(text, color = Color.White, fontSize = 11.sp, maxSweepAngle = TOP_SWEEP, overflow = TextOverflow.Ellipsis,
+            modifier = CurvedModifier.background(Color(0xCC000000), StrokeCap.Round).padding(1.dp))
+    }
+}
+private const val TOP_SWEEP = 76f
 
 // Where the buttons sit: out at the round screen's rim, so the middle of the chart stays clear
 // (asked: "push them to the outer of the screen"). Biases, not paddings, so a 34-dp disc in its
