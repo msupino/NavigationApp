@@ -12,14 +12,15 @@ const RECORDER = `({
   set lineJoin(v) {}, set lineWidth(v) {}, set strokeStyle(v) {}, set fillStyle(v) {}, set lineCap(v) {},
 })`;
 
-async function barsAt(page, icao, z) {
-  return page.evaluate(([icao, z, rec]) => {
+// chart: the bars as measured off the CVFR chart, which is what that layer draws.
+async function barsAt(page, icao, z, chart = false) {
+  return page.evaluate(([icao, z, rec, chart]) => {
     const af = airfields.find(a => a.name === icao);
     map.setView([af.lat, af.lng], z, { animate: false });
     const ctx = (0, eval)(rec);
-    const ok = drawRunwayBars(ctx, af.runwayGeom, tune('airfieldMarkerRadiusPx'), '#1d6fe0', '#fff', 1.5, false);
+    const ok = drawRunwayBars(ctx, chart ? af.runwayChart : af.runwayGeom, tune('airfieldMarkerRadiusPx'), '#1d6fe0', '#fff', 1.5, chart);
     return { ok, longest: Math.max(0, ...ctx.rects.map(r => r.w)), n: ctx.rects.length };
-  }, [icao, z, RECORDER]);
+  }, [icao, z, RECORDER, chart]);
 }
 
 test('LLBG holds its crossing runways at the minimum size when zoomed out, then the symbol', async ({ page }) => {
@@ -43,6 +44,27 @@ test('a short runway (LLHZ, 900 m) is drawn at the minimum size at zoom 10, not 
   const z10 = await barsAt(page, 'LLHZ', 10);         // ~6 px on the map at this zoom
   expect(z10.ok).toBe(true);
   expect(z10.longest).toBeGreaterThanOrEqual(minPx - 1);
+});
+
+// Reported at zoom 10.25, "llhz for example": zoomed out, a short field was drawn as long as LLBG.
+// The minimum was 40 px where LLHZ's 900 m is about 8, so LLHZ, LLRS and LLBG all came out alike. A
+// short field is now about the size of the symbol that replaces it below airfieldRunwayMinZoom.
+test('zoomed out, a short field is drawn well under LLBG, and close to the symbol it becomes', async ({ page }) => {
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof drawRunwayBars === 'function' && Array.isArray(airfields) && airfields.length);
+  const symbol = await page.evaluate(() => {
+    map.setView([32.0, 34.85], 9.75, { animate: false });
+    return tune('airfieldMarkerRadiusPx') * symbolZoomScale() * chartZoomOutScale() * 3.6;
+  });
+  for (const z of [10, 10.25, 10.5]) {
+    const big = await barsAt(page, 'LLBG', z, true);
+    for (const icao of ['LLHZ', 'LLRS']) {
+      const small = await barsAt(page, icao, z, true);
+      expect(small.ok).toBe(true);
+      expect(small.longest, `${icao} against LLBG at z${z}`).toBeLessThan(big.longest * 0.75);
+      expect(small.longest, `${icao} against the symbol at z${z}`).toBeLessThan(symbol * 1.3);
+    }
+  }
 });
 
 // Reported: "some airfields grow out of proportion to the zoom, LLBG looks ok". Held at the
