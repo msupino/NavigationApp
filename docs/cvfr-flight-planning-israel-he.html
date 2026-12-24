@@ -38,6 +38,13 @@
            box-sizing: border-box; border-radius: 8px; background: #1d6fe0; color: #fff;
            font-weight: 600; text-decoration: none; }
     .cta:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+    /* The stores' own badges, untouched. Google's image carries its required clear space, so it is
+       drawn larger and pulled back in to stand level with Apple's. */
+    .stores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 1.5rem; }
+    .stores a { display: block; height: 48px; overflow: hidden; border-radius: 8px; }
+    .stores a:focus-visible { outline-offset: 3px; }
+    .stores img { display: block; height: 48px; width: auto; }
+    .stores .play img { height: 71px; margin: -11.5px -12px; }
     ol.steps > li { margin-bottom: .8rem; }
     .note { background: var(--card); border: 1px solid var(--rule); border-radius: 8px;
             padding: .8rem 1rem; }
@@ -58,6 +65,10 @@
     <p>היישום פועל בדפדפן במחשב, בטאבלט ובטלפון. אין צורך בחשבון, והמסלולים נשמרים במכשיר
       שלך, אלא אם תבחר לגבות אותם ל-Google Drive הפרטי שלך.</p>
     <p><a class="cta" href="./">פתח את NavAid</a></p>
+    <div class="stores" role="group" aria-label="הורדת היישום">
+      <a class="play" href="https://play.google.com/store/apps/details?id=org.supino.navaid" target="_blank" rel="noopener noreferrer"><img src="assets/badge-google-play-he.png" width="183" height="71" alt="כעת ב-Google Play"></a>
+      <a href="https://apps.apple.com/app/id6824476911" target="_blank" rel="noopener noreferrer"><img src="assets/badge-app-store-he.svg" width="139" height="48" alt="להורדה ב-App Store"></a>
+    </div>
 
     <div class="note">
       <p><strong>אמצעי תכנון, לא תדריך.</strong> לפני כל טיסה יש לבדוק את המקורות הרשמיים
