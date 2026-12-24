@@ -69,3 +69,27 @@ test('the guides send Android users to the Play Store, not GitHub releases', () 
     expect(html).not.toContain('github.com/msupino/NavigationApp/releases');
   }
 });
+
+// The official store badges, near the top of both guides, in the page's language. Not on About,
+// Privacy or Terms: the installed apps open those, and Apple does not allow one there.
+for (const g of GUIDES) {
+  test(`${g.file}: the store badges are in view and lead to the listings`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(g.file);
+    const badges = page.locator('.stores a');
+    await expect(badges).toHaveCount(2);
+    await expect(badges.nth(0)).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=org.supino.navaid');
+    await expect(badges.nth(1)).toHaveAttribute('href', 'https://apps.apple.com/app/id6824476911');
+    for (let i = 0; i < 2; i++) {
+      const box = await badges.nth(i).boundingBox();
+      expect(box && box.height).toBeGreaterThanOrEqual(44);
+      const img = badges.nth(i).locator('img');
+      expect((await img.getAttribute('alt') || '').length).toBeGreaterThan(5);
+      await expect.poll(() => img.evaluate((/** @type {HTMLImageElement} */ e) => e.naturalWidth)).toBeGreaterThan(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+test('no store badge on the pages the installed apps open', () => {
+  for (const f of ['about.html', 'privacy.html', 'terms.html']) expect(read(f)).not.toContain('assets/badge-');
+});
