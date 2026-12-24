@@ -98,6 +98,7 @@ private fun AirspaceLine(nav: NavState) {
         if (a.inSec <= 0) stringResource(R.string.alert_airspace_inside, Fmt.name(a.name))
         else stringResource(R.string.alert_airspace_ahead, Fmt.name(a.name), Fmt.ltr(Fmt.ete(a.inSec))),
         color = Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fitRound(fade = false),
     )
 }
 
@@ -140,14 +141,14 @@ private fun InfoBody(live: View.Live, scroll: ScrollState) {
     val nav = live.nav
     val now = live.now
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 30.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         nav.freq?.let { f ->
             if (f.now.isNotEmpty()) Text(stringResource(R.string.com) + " " + Fmt.ltr(Fmt.freq(f.now)), color = Color.White,
-                fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
             if (f.next.isNotEmpty()) Text(stringResource(R.string.freq_next, Fmt.ltr(Fmt.freq(f.next)), Fmt.name(f.nextAt)),
-                color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center)
+                color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
         }
         nav.destFreq?.let { d ->
             val parts = listOfNotNull(
@@ -155,12 +156,12 @@ private fun InfoBody(live: View.Live, scroll: ScrollState) {
                 d.atis.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.atis) + " " + Fmt.ltr(it) },
             )
             Text(stringResource(R.string.dest) + " " + nav.dest?.name?.let { Fmt.name(it) + " " }.orEmpty() + parts.joinToString(" · "),
-                color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center)
+                color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
         }
         Spacer(Modifier.height(6.dp))
         val w = nav.wx
         if (w == null) {
-            if (nav.dest != null) Text(stringResource(R.string.no_wx), color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center)
+            if (nav.dest != null) Text(stringResource(R.string.no_wx), color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
         } else {
             val col = if (w.below) Warn else Color.White
             // The report's figures, one left-to-right run under the label.
@@ -169,37 +170,37 @@ private fun InfoBody(live: View.Live, scroll: ScrollState) {
                 w.visKm?.let { Fmt.vis(it) },
                 w.ceilFt?.let { "CIG $it" },
             ).joinToString(" · ")
-            Text(stringResource(R.string.wx), color = Dim, fontSize = 12.sp)
-            Text(Fmt.ltr(line1), color = col, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.wx), color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
+            Text(Fmt.ltr(line1), color = col, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
             if (w.rwy != null) {
                 Text(stringResource(R.string.rwy) + " " + Fmt.ltr(w.rwy) + " · " + stringResource(R.string.xw) + " " +
                     Fmt.ltr((w.xwKt ?: 0).toString() + " " + stringResource(R.string.unit_kt) + (if (w.xwSide.isNotEmpty()) " " + w.xwSide else "")),
-                    color = col, fontSize = 13.sp)
+                    color = col, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
             }
-            if (w.below) Text(stringResource(R.string.wx_below), color = Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            w.ageMin?.let { Text(stringResource(R.string.wx_age, it), color = Dim, fontSize = 11.sp) }
+            if (w.below) Text(stringResource(R.string.wx_below), color = Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
+            w.ageMin?.let { Text(stringResource(R.string.wx_age, it), color = Dim, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound()) }
         }
         Spacer(Modifier.height(6.dp))
         nav.flight?.let { f ->
             if (f.onAt == null) {
                 Text(stringResource(R.string.airborne) + " " + Fmt.ltr(Fmt.hm(now - f.offAt) + "  (" + Fmt.zulu(f.offAt) + ")"),
-                    color = Color.White, fontSize = 14.sp)
+                    color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
             } else {
                 Text(stringResource(R.string.landed) + " " + Fmt.ltr(Fmt.zulu(f.onAt) + " · " + Fmt.hm(f.onAt - f.offAt)),
-                    color = Dim, fontSize = 13.sp)
+                    color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
             }
         }
         nav.fuel?.let { f ->
             val due = ((f.nextAt - now) / 60_000).toInt().coerceAtLeast(0)
-            Text(stringResource(R.string.fuel_check) + " " + Fmt.ltr(Fmt.zulu(f.nextAt) + " (" + due + "′)"), color = Dim, fontSize = 13.sp)
+            Text(stringResource(R.string.fuel_check) + " " + Fmt.ltr(Fmt.zulu(f.nextAt) + " (" + due + "′)"), color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
         }
         if (nav.log.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.flights), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.flights), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fitRound())
             for (e in nav.log) {
                 Text(
                     Fmt.ltr(e.from.ifEmpty { "?" } + "→" + e.to.ifEmpty { "?" } + "  " + Fmt.zulu(e.offAt) + "  " + Fmt.hm(e.onAt - e.offAt)),
-                    color = Color.White, fontSize = 12.sp, maxLines = 1,
+                    color = Color.White, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fitRound(),
                 )
             }
         }
@@ -216,18 +217,18 @@ internal fun NearestPage(view: View, scroll: ScrollState = rememberScrollState()
 private fun NearestBody(live: View.Live, scroll: ScrollState, onPick: (NavState.Field) -> Unit) {
         val nav = live.nav
         Column(
-            Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 26.dp),
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.divert), color = Dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.divert), color = Dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fitRound())
             if (nav.nearest.isEmpty()) {
                 Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.no_fields), color = Dim, fontSize = 14.sp)
+                Text(stringResource(R.string.no_fields), color = Dim, fontSize = 14.sp, modifier = Modifier.fitRound())
             }
             for (f in nav.nearest) {
                 Spacer(Modifier.height(4.dp))
                 Column(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).fitRound()
                         .background(Color(0xFF1C2430), RoundedCornerShape(14.dp))
                         .clickable { onPick(f) }.padding(horizontal = 10.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -247,7 +248,7 @@ internal fun AlertBanner(a: NavState.Alert, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val text = Alerts.text(a) { id, args -> ctx.getString(id, *args) }
     if (text.isEmpty()) return
-    Box(modifier.padding(top = 18.dp, start = 26.dp, end = 26.dp)
+    Box(modifier.padding(top = 18.dp, start = 26.dp, end = 26.dp).fitRound(fade = false)
         .background(if (Alerts.urgent(a)) Warn else Color(0xFF2E7D32), RoundedCornerShape(12.dp))
         .padding(horizontal = 10.dp, vertical = 6.dp)) {
         Text(text, color = if (Alerts.urgent(a)) Color.Black else Color.White, fontSize = 14.sp,
@@ -282,7 +283,7 @@ private fun Pill(label: String, color: Color, onClick: () -> Unit) {
 
 @Composable
 internal fun Note(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.padding(bottom = 26.dp).background(Color(0xFF263238), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+    Box(modifier.padding(bottom = 26.dp).fitRound(fade = false).background(Color(0xFF263238), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {
         Text(text, color = Color.White, fontSize = 13.sp)
     }
 }

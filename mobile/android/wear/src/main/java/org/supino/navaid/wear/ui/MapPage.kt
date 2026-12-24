@@ -185,7 +185,7 @@ internal fun MapPage(
                         .semantics { contentDescription = switchDesc } else Modifier),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                Text(it, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp).plate())
+                Text(it, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp).fitRound(fade = false).plate())
             }
         }
         // The range: the ring's distance ("Auto" = the next waypoint on the ring). A tap steps
@@ -206,14 +206,14 @@ internal fun MapPage(
                 ) {
                     Text(rangeText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, softWrap = false,
-                        modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(12.dp))
+                        modifier = Modifier.fitRound(fade = false).background(Color(0xCC000000), RoundedCornerShape(12.dp))
                             .padding(horizontal = 7.dp, vertical = 5.dp))
                 }
             }
         }
         if (rangeNm != null && (onRange == null || !shown)) {
             Box(Modifier.align(RANGE_AT).widthIn(min = 60.dp).height(48.dp), contentAlignment = Alignment.Center) {
-                Text(rangeText, color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.plate())
+                Text(rangeText, color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.fitRound(fade = false).plate())
             }
         }
         // The chart: which layer the watch draws (LayerPicker).
@@ -283,12 +283,12 @@ internal fun MapPage(
         }
         Text(
             bottom, color = if (warn) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).clickable(onClick = onCard).plate(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).fitRound(fade = false).clickable(onClick = onCard).plate(),
         )
         // The credit the tile server's terms ask for (OpenStreetMap, Esri), under the label.
         if (tiles != null) ChartLayer.credit(layer)?.let {
             Text(it, color = Color(0xCCFFFFFF), fontSize = 8.sp,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp))
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp).fitRound(fade = false))
         }
     }
 }
