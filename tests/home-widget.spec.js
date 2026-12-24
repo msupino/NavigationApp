@@ -324,6 +324,10 @@ test('both phones refresh the widget with the app closed, and only from the publ
   const r = (/** @type {string} */ p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
   expect(r('mobile/android/app/src/main/res/xml/home_widget_info.xml')).toContain('android:updatePeriodMillis="1800000"');
   expect(r('mobile/android/app/src/main/AndroidManifest.xml')).toMatch(/\.HomeWidgetJob"\s+android:permission="android\.permission\.BIND_JOB_SERVICE"\s+android:exported="false"/);
+  // Our own redraw never asks for a fetch: a feed that keeps failing would be asked again at once.
+  const prov = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetProvider.java');
+  expect(prov).toContain('if (mayFetch && ');
+  expect(prov).toContain('i.putExtra(REDRAW_ONLY, true);');
   expect(r('mobile/ios/App/NavAidWidgets/NavAidWidgetsBundle.swift')).toContain('policy: .after(');
   const java = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetRefresh.java');
   const swift = r('mobile/ios/App/Shared/HomeWidgetModel.swift');

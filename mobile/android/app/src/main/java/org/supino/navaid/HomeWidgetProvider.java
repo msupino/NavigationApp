@@ -25,6 +25,17 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     v.setViewVisibility(id, text == null ? View.GONE : View.VISIBLE);
   }
 
+  // Our own redraws (a new snapshot, a finished fetch, the alarm) carry this: only Android's own
+  // half-hourly update may ask for a fetch, or a feed that keeps failing would be asked again at once.
+  private static final String REDRAW_ONLY = "org.supino.navaid.REDRAW_ONLY";
+  private boolean mayFetch = true;
+
+  @Override
+  public void onReceive(Context ctx, Intent intent) {
+    mayFetch = !intent.getBooleanExtra(REDRAW_ONLY, false);
+    super.onReceive(ctx, intent);
+  }
+
   @Override
   public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
     String json = ctx.getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE)
@@ -53,7 +64,7 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       mgr.updateAppWidget(id, v);
     }
     scheduleRedraw(ctx, d, now);
-    if (d.hasHome && now - d.at > FRESH_MS) HomeWidgetJob.schedule(ctx);
+    if (mayFetch && d.hasHome && now - d.at > FRESH_MS) HomeWidgetJob.schedule(ctx);
   }
 
   // The last widget is gone: nothing more to fetch or redraw.
@@ -75,6 +86,7 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     Intent i = new Intent(ctx, HomeWidgetProvider.class);
     i.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
     i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+    i.putExtra(REDRAW_ONLY, true);
     return i;
   }
 
