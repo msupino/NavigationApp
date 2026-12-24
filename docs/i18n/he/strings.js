@@ -831,6 +831,7 @@ window.S = {
   pilotInfoMedicalClass1: '1 (מסחרי)',
   pilotInfoMedicalClass2: '2 (פרטי)',
   pilotInfoEmail: 'הדואל שלך',
+  pilotNameHint: 'באותיות אנגליות בלבד',
   pilotInfoMedicalUntil: 'תעודה רפואית בתוקף עד',
   pilotInfoElpLevel: 'רמת אנגלית (ELP)',
   pilotInfoElpUntil: 'רמת אנגלית בתוקף עד',
