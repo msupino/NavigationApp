@@ -87,4 +87,26 @@ class HomeGlanceTest {
             HomeGlance.lines(h("en"), utc).map { it.text })
         assertEquals("\u200F\u2066LLBG\u2069: רוח \u2066290° 12 kt\u2069", HomeGlance.lines(h("he"), utc)[2].text)
     }
+
+    // The wind stays the home base's own, as a forecast; the ceiling is the nearest airfield's.
+    @Test fun homeForecastWind() {
+        val at = 1766390400000L
+        val h = HomeGlance.parse("""{"at":$at,"lang":"en","home":{"icao":"LLHZ","wind":null,"wxAt":null,"check":{"wxMaxAgeMin":90},
+            "fc":[[${at - 3_600_000},200,5,null],[$at,290,12,20]],"near":{"icao":"LLBG","wind":{"dir":90,"kt":3},"ceilFt":900,"wxAt":$at}}}""", at + 60_000)!!
+        val l = HomeGlance.lines(h, utc).map { it.text }
+        assertEquals("Forecast 290° 12G20 kt", l[2])
+        assertEquals("LLBG: Ceiling 900 ft", l[3])
+    }
+
+    @Test fun theForecastHourAsShared() {
+        val all = org.json.JSONObject(java.io.File("../../testdata/home-widget-cases.json").readText()).getJSONArray("forecast")
+        for (i in 0 until all.length()) {
+            val c = all.getJSONObject(i)
+            val rows = c.getJSONArray("rows")
+            val home = org.json.JSONObject().put("icao", "LLHZ").put("check", org.json.JSONObject().put("wxMaxAgeMin", 90)).put("fc", rows)
+            val h = HomeGlance.parse(org.json.JSONObject().put("home", home).toString(), c.getLong("now"))!!
+            val want = (0 until rows.length()).map { rows.getJSONArray(it) }.firstOrNull { !c.isNull("expect") && it.getLong(0) == c.getLong("expect") }
+            assertEquals(c.getString("name"), want?.getInt(2), h.windKt)
+        }
+    }
 }

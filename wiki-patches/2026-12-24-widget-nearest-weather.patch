@@ -1,37 +1,55 @@
-From d0760b9ef678330fbba45e90656a1e184c5c0c62 Mon Sep 17 00:00:00 2001
+From 3a3db0b32202802f34c7d2d28a94edb27ad86324 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Thu, 24 Dec 2026 15:44:30 +0000
-Subject: [PATCH] Phone layout: the widget shows the nearest airfield's weather
- when the home base has none, EN and HE
+Subject: [PATCH] Phone layout: the widget shows QNH, and the home base's
+ forecast wind when it has no METAR, EN and HE
 
 ---
- Phone-Layout-he.md | 2 +-
- Phone-Layout.md    | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ Phone-Layout-he.md | 4 ++--
+ Phone-Layout.md    | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
-index 69b9c9d..5aa18a0 100644
+index 69b9c9d..a8b8eb3 100644
 --- a/Phone-Layout-he.md
 +++ b/Phone-Layout-he.md
+@@ -156,7 +156,7 @@
+ *(אפליקציית iPhone ו-Android.)* הוסיפו את הווידג'ט **NavAid** למסך הבית (לחיצה ארוכה על מסך הבית ← ווידג'טים). הוא מציג:
+ 
+ - את **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו, לפי שעות הפעילות המפורסמות, ועד מתי או ממתי;
+-- הרוח והתקרה בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
++- הרוח, התקרה וה-<span dir="ltr">QNH</span> (ביחידת הלחץ שבחרת) בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
+ - הודעות <span dir="ltr">NOTAM</span> חדשות בשדה הבית, שעוד לא קראתם;
+ - את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
+ - **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום.
 @@ -165,7 +165,7 @@
  
  - הוא עובר מפתוח לסגור ובחזרה לפי שעות הפעילות המפורסמות, עד שלושה ימים בלי האפליקציה; אחר כך הוא מציג *שעות הפעילות לא ידועות*;
  - בערך כל חצי שעה הוא קורא את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (הטלפון קובע מתי בדיוק, ונדרש חיבור לרשת);
 -- מזג אוויר ישן מדי לא מוצג: כתוב *אין מזג אוויר עדכני*.
-+- כשאין <span dir="ltr">METAR</span> עדכני בשדה הבית, מוצג זה של השדה הקרוב ביותר, עם הקוד של אותו שדה, והוא לא נבדק מול המינימום שלך; אם אין גם בקרבת מקום, כתוב *אין מזג אוויר עדכני*.
++- כשאין <span dir="ltr">METAR</span> עדכני בשדה הבית, הרוח היא ה**תחזית** לשדה הבית עצמו (מסומנת *תחזית*), והתקרה וה-<span dir="ltr">QNH</span> הם של השדה הקרוב ביותר, עם הקוד שלו (למשל <span dir="ltr">LLBG</span>). הם לא נבדקים מול המינימום שלך. כשאין מה להציג, כתוב *אין מזג אוויר עדכני*.
  
  מספר הודעות ה-<span dir="ltr">NOTAM</span> במסלול מתעדכן רק כשהאפליקציה פועלת. בלי שדה בית הוא מבקש להגדיר אחד בפרטי טייס. הוא כתוב בשפת האפליקציה, לא בשפת הטלפון. הקשה פותחת את האפליקציה.
  
 diff --git a/Phone-Layout.md b/Phone-Layout.md
-index 8efafe8..02c1721 100644
+index 8efafe8..0b3071f 100644
 --- a/Phone-Layout.md
 +++ b/Phone-Layout.md
+@@ -171,7 +171,7 @@ and sides, the deck at the bottom and sides, the map controls in their corners.
+ *(iPhone and Android app.)* Add the **NavAid** widget to the home screen (long-press the home screen → Widgets). It shows:
+ 
+ - your **home base** (Pilot details): open or closed now, by the airfield's published hours, and until or from when;
+-- the home base's wind and ceiling from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
++- the home base's wind, ceiling and QNH (in your pressure unit) from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
+ - the home base's new NOTAMs, the ones you haven't read yet;
+ - the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
+ - **Updated HH:MM**: when it was last refreshed, with the day if that was not today.
 @@ -180,7 +180,7 @@ The app refreshes it whenever it runs: at once when something changes, and at le
  
  - it goes from open to closed, and back, by the published hours, for up to three days without the app; after that it says *Hours not known*;
  - about every half hour it reads the home base's weather and NOTAMs (the phone decides exactly when, and it needs a connection);
 -- weather too old to be current is not shown: it says *No current weather*.
-+- when the home base has no current METAR, it shows the nearest airfield's, under that airfield's code (*LLBG: Wind 290° 12 kt*), and does not judge it against your minima; with none nearby either, it says *No current weather*.
++- when the home base has no current METAR, the wind is the **forecast** for the home base itself (*Wind 290° 12 kt (forecast)*), and the ceiling and QNH are the nearest airfield's, under its code (*LLBG: Ceiling 3500 ft · QNH 29.97″*). Neither is judged against your minima. With nothing at all to show, it says *No current weather*.
  
  The route's NOTAM count is updated only when the app runs. With no home base set, it asks you to set one in Pilot details. It reads in the app's language, not the phone's. A tap opens the app.
  

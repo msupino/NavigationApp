@@ -8,7 +8,8 @@
     "wspd": 12,
     "visib": "10+",
     "clouds": [],
-    "obsTime": 1798100400
+    "obsTime": 1798100400,
+    "altim": 1015
    },
    "check": {
     "magVar": -5,
@@ -29,7 +30,8 @@
      "gust": null
     },
     "ceilFt": null,
-    "below": false
+    "below": false,
+    "qnh": 1015
    }
   },
   {
@@ -53,7 +55,8 @@
       "base": 1200
      }
     ],
-    "obsTime": 1798100400
+    "obsTime": 1798100400,
+    "altim": 29.98
    },
    "check": {
     "magVar": -5,
@@ -74,7 +77,8 @@
      "gust": 20
     },
     "ceilFt": 1200,
-    "below": true
+    "below": true,
+    "qnh": null
    }
   },
   {
@@ -105,7 +109,8 @@
      "gust": null
     },
     "ceilFt": null,
-    "below": false
+    "below": false,
+    "qnh": null
    }
   },
   {
@@ -115,7 +120,8 @@
     "wspd": 12,
     "visib": "3.5",
     "clouds": [],
-    "obsTime": 1798100400
+    "obsTime": 1798100400,
+    "altim": 1013.2
    },
    "check": {
     "magVar": -5,
@@ -136,7 +142,8 @@
      "gust": null
     },
     "ceilFt": null,
-    "below": true
+    "below": true,
+    "qnh": 1013.2
    }
   },
   {
@@ -147,7 +154,8 @@
     "wgst": 18,
     "visib": "10+",
     "clouds": [],
-    "obsTime": 1798100400
+    "obsTime": 1798100400,
+    "altim": 1200
    },
    "check": {
     "magVar": -5,
@@ -168,7 +176,8 @@
      "gust": 18
     },
     "ceilFt": null,
-    "below": true
+    "below": true,
+    "qnh": null
    }
   },
   {
@@ -179,7 +188,8 @@
     "wgst": 18,
     "visib": "10+",
     "clouds": [],
-    "obsTime": 1798100400
+    "obsTime": 1798100400,
+    "altim": 1015
    },
    "check": {
     "magVar": -5,
@@ -202,7 +212,8 @@
      "gust": 18
     },
     "ceilFt": null,
-    "below": false
+    "below": false,
+    "qnh": 1015
    }
   },
   {
@@ -212,7 +223,8 @@
     "wspd": 5,
     "visib": "10+",
     "clouds": [],
-    "obsTime": 1798100400
+    "obsTime": 1798100400,
+    "altim": 1015
    },
    "check": {
     "magVar": -5,
@@ -233,7 +245,8 @@
      "gust": null
     },
     "ceilFt": null,
-    "below": false
+    "below": false,
+    "qnh": 1015
    }
   },
   {
@@ -241,7 +254,8 @@
    "metar": {
     "visib": "10+",
     "clouds": [],
-    "obsTime": 1798100400
+    "obsTime": 1798100400,
+    "altim": 1015
    },
    "check": {
     "magVar": -5,
@@ -258,7 +272,8 @@
    "expect": {
     "wind": null,
     "ceilFt": null,
-    "below": false
+    "below": false,
+    "qnh": 1015
    }
   }
  ],
@@ -691,6 +706,132 @@
      }
     }
    },
+   "expect": null
+  }
+ ],
+ "forecast": [
+  {
+   "name": "on the hour",
+   "rows": [
+    [
+     1798124400000,
+     290,
+     10,
+     null
+    ],
+    [
+     1798128000000,
+     291,
+     11,
+     null
+    ],
+    [
+     1798131600000,
+     292,
+     12,
+     20
+    ],
+    [
+     1798135200000,
+     293,
+     13,
+     null
+    ]
+   ],
+   "now": 1798124400000,
+   "expect": 1798124400000
+  },
+  {
+   "name": "the nearest hour",
+   "rows": [
+    [
+     1798124400000,
+     290,
+     10,
+     null
+    ],
+    [
+     1798128000000,
+     291,
+     11,
+     null
+    ],
+    [
+     1798131600000,
+     292,
+     12,
+     20
+    ],
+    [
+     1798135200000,
+     293,
+     13,
+     null
+    ]
+   ],
+   "now": 1798126800000,
+   "expect": 1798128000000
+  },
+  {
+   "name": "a little past the end",
+   "rows": [
+    [
+     1798124400000,
+     290,
+     10,
+     null
+    ],
+    [
+     1798128000000,
+     291,
+     11,
+     null
+    ],
+    [
+     1798131600000,
+     292,
+     12,
+     20
+    ],
+    [
+     1798135200000,
+     293,
+     13,
+     null
+    ]
+   ],
+   "now": 1798138800000,
+   "expect": 1798135200000
+  },
+  {
+   "name": "too far past the end",
+   "rows": [
+    [
+     1798124400000,
+     290,
+     10,
+     null
+    ],
+    [
+     1798128000000,
+     291,
+     11,
+     null
+    ],
+    [
+     1798131600000,
+     292,
+     12,
+     20
+    ],
+    [
+     1798135200000,
+     293,
+     13,
+     null
+    ]
+   ],
+   "now": 1798142400000,
    "expect": null
   }
  ]

@@ -51,6 +51,7 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       v.setTextViewText(R.id.hw_title, HomeWidgetText.title(d));
       line(v, R.id.hw_status, HomeWidgetText.status(d));
       line(v, R.id.hw_weather, HomeWidgetText.weather(d));
+      line(v, R.id.hw_air, HomeWidgetText.air(d));
       line(v, R.id.hw_warning, HomeWidgetText.warning(d));
       line(v, R.id.hw_home_notams, HomeWidgetText.homeNotams(d));
       line(v, R.id.hw_route, HomeWidgetText.route(d));

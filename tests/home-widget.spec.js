@@ -253,7 +253,7 @@ test('the shared weather cases are what the app itself works out', async ({ page
     const runways = [];
     for (let i = 0; i < c.check.ends.length; i += 2) runways.push([c.check.ends[i], c.check.ends[i + 1]].map(d => String(d / 10).padStart(2, '0')).join('/'));
     const w = NavAid.watchExtras.wxOf(c.metar, { runways }, c.metar.obsTime * 1000);
-    return { wind: w.kt === null ? null : { dir: w.dirMag, kt: w.kt, gust: w.gust }, ceilFt: w.ceilFt, below: w.below };
+    return { wind: w.kt === null ? null : { dir: w.dirMag, kt: w.kt, gust: w.gust }, ceilFt: w.ceilFt, below: w.below, qnh: NavAid.homeWidget._qnhOf(c.metar) };
   }), CASES.weather);
   CASES.weather.forEach((c, i) => expect(got[i], c.name).toEqual(c.expect));
 });
@@ -372,4 +372,42 @@ test('no METAR at the home base: the nearest one is sent apart, never as the hom
   expect(h.near).toMatchObject({ icao: 'LLBG', ceilFt: 900, wind: { kt: 12 } });
   expect(h.near).not.toHaveProperty('below');
   expect(h.check.near).toEqual(['LLBG', 'LLHA']);
+});
+
+// Asked: "add qnh to widget, and wind on home field". With no METAR there the wind is still the
+// home base's own, from the airfield-wind layer's forecast, sent apart so it is shown as one.
+test('no METAR at the home base: its own forecast wind and the nearest QNH are sent', async ({ page }) => {
+  const asked = [];
+  await page.route('**/api.open-meteo.com/**', (route) => {
+    const u = new URL(route.request().url());
+    asked.push(u.searchParams.get('latitude').split(',').length);
+    const h0 = Math.floor(Date.now() / 3600e3) * 3600e3, time = [], sp = [], di = [], gs = [];
+    for (let i = 0; i < 30; i++) { time.push(new Date(h0 + i * 3600e3).toISOString().slice(0, 16)); sp.push(12); di.push(275); gs.push(i ? 14 : 20); }
+    const loc = { hourly: { time, wind_speed_10m: sp, wind_direction_10m: di, wind_gusts_10m: gs } };
+    return route.fulfill({ json: Array.from({ length: asked[asked.length - 1] }, () => loc) });
+  });
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => {
+    const obsTime = Math.floor(Date.now() / 1000) - 600;
+    window.__own = null;
+    window.loadWxFile = async () => ({ t: Date.now(), stations: { LLHZ: window.__own || { taf: {} },
+      LLBG: { metar: { wdir: 90, wspd: 3, altim: 1015, clouds: [], obsTime } } } });
+    window.__own = null;
+  });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  const h = (await last(page)).home;
+  expect(h).toMatchObject({ wind: null, qnh: null });
+  expect(h.fc.length).toBeGreaterThan(20);
+  expect(h.fc[0].slice(2)).toEqual([12, 20]);
+  expect(h.fc[1].slice(2)).toEqual([12, null]);                  // 14 over 12 is no gust to report
+  expect(h.near).toMatchObject({ icao: 'LLBG', qnh: 1015 });
+  expect(h.check.qnhUnit).toBe('inHg');
+  // Every airfield is asked for, never just this one: the request does not give the home base away.
+  expect(Math.min(...asked)).toBeGreaterThan(20);
+  // Its own METAR again: no forecast is sent, or asked for.
+  const n = asked.length;
+  await page.evaluate(() => { window.__own = { metar: { wdir: 275, wspd: 9, altim: 1016, clouds: [], obsTime: Math.floor(Date.now() / 1000) - 60 } }; });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  expect((await last(page)).home).toMatchObject({ fc: null, qnh: 1016, wind: { kt: 9 } });
+  expect(asked.length).toBe(n);
 });

@@ -31,7 +31,7 @@ struct HomeProvider: TimelineProvider {
             let now = Date()
             let snap = HomeWidgetStore.read()
             // One entry now and one at every change known ahead: iOS draws them on time by itself.
-            let entries = ([now] + snap.changes(after: now).prefix(20)).map { HomeEntry(date: $0, snap: snap.at($0)) }
+            let entries = ([now] + snap.changes(after: now).prefix(60)).map { HomeEntry(date: $0, snap: snap.at($0)) }
             completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
         }
     }
@@ -70,6 +70,7 @@ struct HomeWidgetView: View {
                     .foregroundStyle(t.isOpen == true ? Color.green : t.isOpen == false ? Color.red : Color.gray)
             }
             if let w = t.weather { Text(w).font(.caption).lineLimit(2).foregroundStyle(.white.opacity(0.9)) }
+            if let a = t.air { Text(a).font(.caption).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.9)) }
             if let w = t.warning { Text(w).font(.caption.bold()).foregroundStyle(amber) }
             if let n = t.homeNotams { Text(n).font(.caption).foregroundStyle(amber) }
             if family != .systemSmall, let r = t.route {
@@ -91,7 +92,7 @@ struct NavAidHomeWidget: Widget {
             HomeWidgetView(entry: entry)
         }
         .configurationDisplayName("NavAid")
-        .description("Home base hours, wind and NOTAMs, and your loaded route")
+        .description("Home base hours, wind, QNH and NOTAMs, and your loaded route")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

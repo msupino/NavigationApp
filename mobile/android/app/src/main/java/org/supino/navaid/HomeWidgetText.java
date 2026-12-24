@@ -31,17 +31,38 @@ public final class HomeWidgetText {
     return rtl(d, h ? "שעות הפעילות לא ידועות" : "Hours not known");
   }
 
+  private static String from(HomeWidgetData d, String icao) { return icao == null ? "" : iso(d, icao) + ": "; }
+
+  private static String ceiling(HomeWidgetData d) {
+    return d.ceilFt == null ? null : (he(d) ? "תקרה " : "Ceiling ") + iso(d, d.ceilFt + " ft");
+  }
+
+  // The ceiling goes on the wind's line when both are from one METAR.
+  private static boolean oneSource(HomeWidgetData d) {
+    return d.windKt != null && !d.windForecast && (d.windFrom == null ? d.airFrom == null : d.windFrom.equals(d.airFrom));
+  }
+
   public static String weather(HomeWidgetData d) {
     if (!d.hasHome) return null;
     boolean h = he(d);
     if (d.wxOld) return rtl(d, h ? "אין מזג אוויר עדכני" : "No current weather");
     if (d.windKt == null) return null;
-    String from = d.wxFrom == null ? "" : iso(d, d.wxFrom) + ": ";
     String dir = d.windDir == null ? "VRB" : String.format(Locale.ROOT, "%03d°", d.windDir);
     String spd = d.windKt + (d.gustKt != null ? "G" + d.gustKt : "") + " kt";
-    String s = from + (h ? "רוח " : "Wind ") + iso(d, dir + " " + spd);
-    if (d.ceilFt != null) s += (h ? " · תקרה " : " · Ceiling ") + iso(d, d.ceilFt + " ft");
+    String s = from(d, d.windFrom) + (h ? "רוח " : "Wind ") + iso(d, dir + " " + spd);
+    if (d.windForecast) s += h ? " (תחזית)" : " (forecast)";
+    else if (oneSource(d) && d.ceilFt != null) s += " · " + ceiling(d);
     return rtl(d, s);
+  }
+
+  // The QNH in the pilot's unit, and the ceiling when it is not on the wind's line.
+  public static String air(HomeWidgetData d) {
+    if (!d.hasHome) return null;
+    String ceil = oneSource(d) ? null : ceiling(d);
+    String q = d.qnh == null ? null : iso(d, "QNH " + (d.qnhInches
+        ? String.format(Locale.ROOT, "%.2f\u2033", d.qnh / 33.8639) : Math.round(d.qnh) + " hPa"));
+    if (ceil == null && q == null) return null;
+    return rtl(d, from(d, d.airFrom) + (ceil == null ? q : q == null ? ceil : ceil + " · " + q));
   }
 
   public static String warning(HomeWidgetData d) {

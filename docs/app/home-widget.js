@@ -11,12 +11,16 @@
 //              days, change by change (t: ms, the first 0), so the widgets switch by themselves,
 //              wind: { dir (deg magnetic, null if variable), kt, gust } or null, ceilFt, below,
 //              wxAt: when that METAR was issued, or null, notams: new NOTAMs there,
-//              near: { icao, wind, ceilFt, wxAt } from the nearest airfield with a current METAR, or
-//              null: shown, under its own code, when the home base has none. Apart from `wind`, so an
+//              qnh: that METAR's, hPa,
+//              fc: [[t, dir (magnetic), kt, gust]] hourly, the forecast wind AT the home base, when it
+//              has no current METAR: shown as a forecast (asked: "wind on home field"),
+//              near: { icao, wind, ceilFt, qnh, wxAt } from the nearest airfield with a current METAR,
+//              or null: its QNH and ceiling, under its own code, when the home base has none, and its
+//              wind only without a forecast. Apart from `wind`, so an
 //              older widget that does not know it never passes it off as the home base's,
 //              check: what the phone widget needs to read the weather and NOTAM feeds itself with
 //              the app closed -- { magVar, ends (runway headings), minCeilFt, minVisKm, maxXwKt,
-//              wxMaxAgeMin, near (the other stations, nearest first), seen (NOTAM ids there already
+//              wxMaxAgeMin, qnhUnit ('inHg' or 'hPa', the pilot's), near (the other stations, nearest first), seen (NOTAM ids there already
 //              read; null: count none) } },
 //     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
 //
@@ -121,12 +125,37 @@
       return at && now < at + maxAgeMin * 60e3;
     }) || null;
   }
+  const qnhOf = (m) => { const v = Number(m && m.altim); return v >= 900 && v <= 1100 ? v : null; };
+
+  // The forecast wind at the home base itself, hour by hour, from the airfield-wind layer's own
+  // request: every airfield at once, so it says nothing about whose home base is where.
+  let fcReady = false;
+  async function refreshForecast(now) {
+    const icao = homeIcao(), m = wx && wx.stations && wx.stations[icao] && wx.stations[icao].metar;
+    const at = obsAt(m), aw = window.NavAid && NavAid.afWind;
+    const maxMin = typeof tune === 'function' ? Number(tune('wxStaleAfterMin')) || 90 : 90;
+    fcReady = false;
+    if (!icao || (at && now < at + maxMin * 60e3) || !aw || typeof aw.fetchWinds !== 'function') return;
+    try { fcReady = !!(await aw.fetchWinds(fields())); } catch (e) { /* offline: no forecast */ }
+  }
+  function forecastPart(af, now) {
+    if (!fcReady || !af) return null;
+    const rows = [], H = 3600e3, from = Math.floor(now / H) * H;
+    for (let t = from; t <= from + 48 * H; t += H) {
+      const s = NavAid.afWind.sampleFor(af, 0, t);
+      if (!s || s.t !== t) continue;
+      const gust = s.gustKt !== null && s.gustKt >= s.kt + 5 ? s.gustKt : null;
+      rows.push([t, typeof toMagnetic === 'function' ? toMagnetic(s.dirTrue) : s.dirTrue, s.kt, gust]);
+    }
+    return rows.length ? rows : null;
+  }
+
   function nearPart(check, now) {
     const k = nearestCurrent(wx && wx.stations, check.near, check.wxMaxAgeMin, now);
     const we = window.NavAid && NavAid.watchExtras;
     const w = k && we && typeof we.wxOf === 'function' ? we.wxOf(wx.stations[k].metar, null, now) : null;
     return w ? { icao: k, wind: w.kt !== null ? { dir: w.dirMag, kt: w.kt, gust: w.gust } : null,
-      ceilFt: w.ceilFt, wxAt: obsAt(wx.stations[k].metar) } : null;
+      ceilFt: w.ceilFt, qnh: qnhOf(wx.stations[k].metar), wxAt: obsAt(wx.stations[k].metar) } : null;
   }
 
   function checkPart(icao, af) {
@@ -140,7 +169,8 @@
     return {
       magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends,
       minCeilFt: tn('watchMinCeilingFt', 1500), minVisKm: tn('watchMinVisKm', 5), maxXwKt: tn('watchMaxCrosswindKt', 15),
-      wxMaxAgeMin: tn('wxStaleAfterMin', 90), near: stationsNear(icao, af), seen: seenAt(icao),
+      wxMaxAgeMin: tn('wxStaleAfterMin', 90), near: stationsNear(icao, af),
+      qnhUnit: typeof pressureUnit === 'function' ? pressureUnit() : 'inHg', seen: seenAt(icao),
     };
   }
 
@@ -150,14 +180,16 @@
     try { wx = await window.loadWxFile(); } catch (e) { /* offline: keep the last */ }
   }
 
+  const homeIcao = () => (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
   function homePart(now) {
-    const icao = (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
+    const icao = homeIcao();
     if (!icao) return null;
     const af = fieldOf(icao);
     const out = { icao, name: af ? ((lang() === 'he' ? af.he : af.en) || icao) : icao,
-      state: null, until: null, opens: null, wind: null, ceilFt: null, below: false, wxAt: null, notams: newAt(icao),
+      state: null, until: null, opens: null, wind: null, ceilFt: null, below: false, wxAt: null, qnh: null, notams: newAt(icao),
       check: checkPart(icao, af) };
     out.near = nearPart(out.check, now);
+    out.fc = forecastPart(af, now);
     const AH = window.NavAid && NavAid.airfieldHours;
     if (AH && af) {
       try {
@@ -176,6 +208,7 @@
         if (w.kt !== null) out.wind = { dir: w.dirMag, kt: w.kt, gust: w.gust };
         out.ceilFt = w.ceilFt;
         out.below = !!w.below;
+        out.qnh = qnhOf(m);
         const at = Number(m.obsTime) * 1000;
         out.wxAt = at > 0 ? at : ((typeof wxIssuedAt === 'function' && wxIssuedAt(m, now)) || null);
       }
@@ -227,6 +260,7 @@
     // Offline it fails quietly and the next sync asks again.
     const AH = window.NavAid && NavAid.airfieldHours;
     await Promise.all([refreshWx(), AH && AH.load()]);
+    await refreshForecast(Date.now());
     const s = snapshot();
     const body = JSON.stringify(Object.assign({}, s, { at: 0 }));
     // A change goes at once; the same picture is refreshed (for its "updated" time) every 15 min.
@@ -246,5 +280,5 @@
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent };
+  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf };
 })();

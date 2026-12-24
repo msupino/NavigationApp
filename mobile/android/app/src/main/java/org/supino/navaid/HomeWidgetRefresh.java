@@ -76,6 +76,8 @@ public final class HomeWidgetRefresh {
     home.put("below", (ceil != null && minCeil != null && ceil < minCeil) ||
         (vis != null && minVis != null && vis < minVis) ||
         (cross != null && maxXw != null && cross > maxXw));
+    Double q = num(metar, "altim");
+    home.put("qnh", q == null || q < 900 || q > 1100 ? JSONObject.NULL : q);
     Double obs = num(metar, "obsTime");
     home.put("wxAt", obs == null || obs <= 0 ? JSONObject.NULL : (long) (obs * 1000));
   }
@@ -88,6 +90,19 @@ public final class HomeWidgetRefresh {
       if (obs != null && obs > 0 && now < obs * 1000 + maxAgeMin * 60_000) return near.optString(i);
     }
     return null;
+  }
+
+  // The forecast hour nearest to now ([t, dir, kt, gust]); none within an hour and a half, null.
+  static JSONArray forecastAt(JSONArray rows, long now) {
+    JSONArray best = null;
+    long gap = 90 * 60_000L;
+    for (int i = 0; rows != null && i < rows.length(); i++) {
+      JSONArray r = rows.optJSONArray(i);
+      if (r == null || r.isNull(2)) continue;
+      long g = Math.abs(r.optLong(0) - now);
+      if (g < gap) { gap = g; best = r; }
+    }
+    return best;
   }
 
   private static Long time(JSONObject n, String k) {

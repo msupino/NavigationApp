@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // The home base at a glance, for the tile and the complication when there is no flight: the
@@ -20,8 +21,9 @@ object HomeGlance {
         val below: Boolean, val notams: Int,
         // No current METAR, at the home base or near it.
         val wxOld: Boolean = false,
-        // The airfield the weather is from, when not the home base.
-        val wxFrom: String? = null,
+        // The airfields the wind and the ceiling are from, when not the home base; and whether the
+        // wind is the home base's forecast.
+        val windFrom: String? = null, val ceilFrom: String? = null, val windForecast: Boolean = false,
     )
 
     enum class Tone { TITLE, OPEN, CLOSED, UNKNOWN, TEXT, WARN, DIM }
@@ -57,7 +59,13 @@ object HomeGlance {
             val own = current(h) || h.optJSONObject("check") == null
             val near = h.optJSONObject("near").takeIf { !own && current(it) }
             val from = if (own) h else near
-            val w = from?.optJSONObject("wind")
+            // Without a METAR the wind stays the home base's own: its forecast hour nearest to now.
+            val fc = if (own) null else h.optJSONArray("fc")?.let { rows ->
+                (0 until rows.length()).mapNotNull { rows.optJSONArray(it) }.filter { !it.isNull(2) && abs(it.optLong(0) - now) < 90 * 60_000 }
+                    .minByOrNull { abs(it.optLong(0) - now) }
+            }
+            val w = if (fc != null) JSONObject().put("dir", fc.opt(1)).put("kt", fc.opt(2)).put("gust", fc.opt(3)) else from?.optJSONObject("wind")
+            val nearIcao = near?.let { str(it, "icao") }
             val (state, until, opens) = hoursAt(h, now)
             Home(
                 lang = if (o.optString("lang") == "he") "he" else "en", at = o.optLong("at", 0),
@@ -65,7 +73,8 @@ object HomeGlance {
                 state = state, until = until, opens = opens,
                 windDir = num(w, "dir"), windKt = num(w, "kt"), gustKt = num(w, "gust"), ceilFt = num(from, "ceilFt"),
                 below = own && h.optBoolean("below", false), notams = h.optInt("notams", 0),
-                wxOld = from == null, wxFrom = near?.let { str(it, "icao") },
+                wxOld = from == null && fc == null, windFrom = if (fc == null) nearIcao else null, ceilFrom = nearIcao,
+                windForecast = fc != null,
             )
         }
     } catch (e: Exception) { null }
@@ -93,16 +102,16 @@ object HomeGlance {
     }
 
     // Wind and ceiling on lines of their own: the phone widget's one line does not fit a round face.
-    private fun from(h: Home) = h.wxFrom?.let { iso(h, it) + ": " } ?: ""
+    private fun from(h: Home, icao: String?) = icao?.let { iso(h, it) + ": " } ?: ""
     private fun wind(h: Home): String? {
         val kt = h.windKt ?: return null
         val dir = if (h.windDir == null) "VRB" else String.format(Locale.ROOT, "%03d°", h.windDir)
         val spd = "$kt" + (if (h.gustKt != null) "G${h.gustKt}" else "") + " kt"
-        return rtl(h, from(h) + (if (he(h)) "רוח " else "Wind ") + iso(h, "$dir $spd"))
+        return rtl(h, from(h, h.windFrom) + (if (h.windForecast) (if (he(h)) "תחזית " else "Forecast ") else if (he(h)) "רוח " else "Wind ") + iso(h, "$dir $spd"))
     }
     private fun ceiling(h: Home): String? {
         val c = h.ceilFt ?: return null
-        return rtl(h, from(h) + (if (he(h)) "תקרה " else "Ceiling ") + iso(h, "$c ft"))
+        return rtl(h, from(h, h.ceilFrom) + (if (he(h)) "תקרה " else "Ceiling ") + iso(h, "$c ft"))
     }
 
     private fun notams(h: Home): String? {

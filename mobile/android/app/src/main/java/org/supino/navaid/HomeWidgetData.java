@@ -20,7 +20,11 @@ public class HomeWidgetData {
   public Integer ceilFt = null;
   public boolean below = false;       // below the watch minima (ceiling, visibility, crosswind)
   public int homeNotams = 0;
-  public String wxFrom = null;        // the airfield the weather is from, when not the home base
+  public String windFrom = null;      // the airfield the wind is from, when not the home base
+  public boolean windForecast = false; // the wind is the forecast at the home base, not a METAR
+  public String airFrom = null;       // the airfield the ceiling and QNH are from, likewise
+  public Double qnh = null;           // hPa
+  public boolean qnhInches = true;    // the pilot's pressure unit
   public boolean wxOld = false;       // no current METAR, at the home base or near it
   public long[] changes = new long[0]; // when this picture changes by itself (hours, weather age)
   public boolean hasRoute = false;
@@ -51,10 +55,13 @@ public class HomeWidgetData {
     }
   }
 
-  private void weather(JSONObject o) {
+  private void wind(JSONObject o) {
     JSONObject w = o.optJSONObject("wind");
     if (w != null) { windDir = num(w, "dir"); windKt = num(w, "kt"); gustKt = num(w, "gust"); }
+  }
+  private void air(JSONObject o) {
     ceilFt = num(o, "ceilFt");
+    qnh = HomeWidgetRefresh.num(o, "qnh");
   }
 
   private static long[] changes(JSONObject h, long wxGone, long nearGone) {
@@ -95,14 +102,27 @@ public class HomeWidgetData {
         // code and never judged against the minima; else said to be missing. (No times at all: a
         // snapshot from an older app, shown as it is.)
         if (gone > 0 ? now < gone : check == null) {
-          d.weather(h);
+          d.wind(h);
+          d.air(h);
           d.below = h.optBoolean("below", false);
-        } else if (nearGone > 0 && now < nearGone) {
-          d.weather(near);
-          d.wxFrom = str(near, "icao");
         } else {
-          d.wxOld = true;
+          // The wind stays the home base's own: its forecast (asked: "wind on home field"). QNH and
+          // ceiling have none to take: the nearest airfield's. Its wind only without a forecast.
+          boolean nearby = nearGone > 0 && now < nearGone;
+          JSONArray fc = HomeWidgetRefresh.forecastAt(h.optJSONArray("fc"), now);
+          if (nearby) { d.air(near); d.airFrom = str(near, "icao"); }
+          if (fc != null) {
+            d.windForecast = true;
+            d.windDir = fc.isNull(1) ? null : Integer.valueOf((int) Math.round(fc.optDouble(1)));
+            d.windKt = Integer.valueOf((int) Math.round(fc.optDouble(2)));
+            d.gustKt = fc.isNull(3) ? null : Integer.valueOf((int) Math.round(fc.optDouble(3)));
+          } else if (nearby) {
+            d.wind(near);
+            d.windFrom = d.airFrom;
+          }
+          d.wxOld = fc == null && !nearby;
         }
+        d.qnhInches = check == null || !"hPa".equals(check.optString("qnhUnit"));
         d.changes = changes(h, gone, nearGone);
       }
       JSONObject r = o.optJSONObject("route");

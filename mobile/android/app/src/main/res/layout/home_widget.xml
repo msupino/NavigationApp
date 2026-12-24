@@ -17,6 +17,9 @@
     <TextView android:id="@+id/hw_weather" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#FFE3E7EC" android:textSize="13sp" android:maxLines="2" android:ellipsize="end"
         android:textAlignment="viewStart" />
+    <TextView android:id="@+id/hw_air" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#FFE3E7EC" android:textSize="13sp" android:maxLines="1" android:ellipsize="end"
+        android:textAlignment="viewStart" />
     <TextView android:id="@+id/hw_warning" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#FFFFB300" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
         android:textAlignment="viewStart" />
