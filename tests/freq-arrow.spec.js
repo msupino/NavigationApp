@@ -103,7 +103,7 @@ test.describe('on a phone', () => {
       };
       send('touchstart', from); send('touchmove', to); send('touchend', to);
     }, { from: g.tail, to });
-    expect(await page.evaluate(() => state.notes[0].rot)).toBe(270);
+    expect(Math.abs(await page.evaluate(() => state.notes[0].rot) - 270)).toBeLessThanOrEqual(1);
     const after = await geom(page);
     expect(Math.abs(after.len - 120)).toBeLessThan(6);
   });
@@ -165,6 +165,67 @@ for (const lang of ['en', 'he']) {
   });
 }
 
+// Reported: "the arrow you made is not identical to the one that is in the code".
+test('it is drawn exactly as the route\'s own frequency callout, at every zoom', async ({ page }) => {
+  await boot(page);
+  const out = await page.evaluate(() => {
+    const wp = k => { const w = navWP.find(x => x.code === k || x.name === k); return { lat: w.lat, lng: w.lng, name: k }; };
+    state.waypoints = ['BAZRA', 'DEROR', 'SHARO', 'HADRA'].map(wp); syncLegs(); seedCommChangeNotes();
+    const cc = state.notes.find(n => n.cc), lines = noteLines(cc);
+    // What each call puts on the canvas, from the arrow's own point.
+    const record = (n, tip) => {
+      const ops = [], keep = {};
+      for (const f of ['moveTo', 'lineTo', 'fillText', 'strokeText', 'stroke', 'fill']) {
+        keep[f] = octx[f];
+        octx[f] = function (...a) {
+          const m = octx.getTransform(), k = m0.a;
+          const pt = f.endsWith('Text') ? [a[1], a[2]] : a.length >= 2 ? [a[0], a[1]] : null;
+          ops.push([f, f.endsWith('Text') ? a[0] : '', ...(pt ? [(m.a * pt[0] + m.c * pt[1] + m.e - m0.e) / k - tip.x,
+            (m.b * pt[0] + m.d * pt[1] + m.f - m0.f) / k - tip.y, m.a / k, m.b / k] : []),
+            octx.lineWidth, String(octx.strokeStyle), String(octx.fillStyle), octx.font]);
+          return keep[f].apply(this, a);
+        };
+      }
+      const m0 = octx.getTransform();
+      try { drawCommCallout(n, false); } finally { for (const f in keep) octx[f] = keep[f]; }
+      return ops;
+    };
+    let worst = 0, count = 0; const differ = [], newLen = [];
+    for (const z of [10, 11, 12, 13]) {
+      map.setView([cc.lat, cc.lng], z, { animate: false }); draw();
+      const g = commCalloutGeom(cc);
+      const at = map.containerPointToLatLng([g.target.x, g.target.y]);
+      const fa = { lat: at.lat, lng: at.lng, fa: 1, freqName: lines[0], freq: lines[1] };
+      fa.flen = g.len / freqArrowPxPerDeg(fa);
+      fa.rot = (Math.atan2(g.uy, g.ux) - freqArrowScreenAngle(fa)) * 180 / Math.PI;
+      const a = record(cc, g.target), b = record(fa, commCalloutGeom(fa).target);
+      count += a.length;
+      if (a.length !== b.length) differ.push([z, a.length, b.length]);
+      a.forEach((op, i) => op.forEach((v, j) => {
+        if (typeof v === 'number') worst = Math.max(worst, Math.abs(v - b[i][j]));
+        else if (v !== b[i][j]) differ.push([z, v, b[i][j]]);
+      }));
+      if (z === 11) newLen.push(g.len, freqArrowNewLength(at) * freqArrowPxPerDeg(fa));
+    }
+    return { worst, count, differ, newLen };
+  });
+  expect(out.differ).toEqual([]);
+  expect(out.count).toBeGreaterThan(40);
+  expect(out.worst).toBeLessThan(0.05);
+  expect(Math.abs(out.newLen[0] - out.newLen[1])).toBeLessThan(3);   // placed as long as a new one
+});
+
+test('it grows with the chart as the callout does, its text the same size', async ({ page }) => {
+  await boot(page);
+  await place(page, { freqName: 'פלוטו מערב', freq: '118.40' });
+  const read = () => page.evaluate(() => { const g = commCalloutGeom(state.notes[0]); return { len: g.len, px: g.text.namePx }; });
+  const a = await read();
+  await page.evaluate(() => { map.setZoom(12, { animate: false }); draw(); });
+  const b = await read();
+  expect(b.len / a.len).toBeCloseTo(2, 1);
+  expect(b.px).toBe(a.px);
+});
+
 test('on a turned chart the arrow turns with it and the text still reads upright', async ({ page }) => {
   await boot(page);
   await place(page, { freqName: 'פלוטו מערב', freq: '118.40' });
@@ -218,8 +279,9 @@ test('rotation and size sliders and the tail handle change the same arrow', asyn
   await page.mouse.move(down.tip.x, down.tip.y - 100, { steps: 5 });
   await page.mouse.up();
   const up = await geom(page);
-  expect(await page.evaluate(() => state.notes[0].rot)).toBe(270);
-  expect(Math.abs(up.len - 100)).toBeLessThan(6);
+  expect(Math.abs(await page.evaluate(() => state.notes[0].rot) - 270)).toBeLessThanOrEqual(1);
+  expect(Math.abs(up.len - 100)).toBeLessThan(2);
+  expect(await page.evaluate(() => state.notes[0].size)).toBe(2);        // stretched, not rescaled
   expect(Math.hypot(up.tip.x - down.tip.x, up.tip.y - down.tip.y)).toBeLessThan(1);
 });
 
@@ -251,9 +313,13 @@ test('a dragged tail survives a reload', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(g.tip.x, g.tip.y + 110, { steps: 5 });
   await page.mouse.up();
+  const read = () => page.evaluate(() => [state.notes[0].rot, state.notes[0].flen]);
+  const was = await read();
+  expect(Math.abs(was[0] - 90)).toBeLessThanOrEqual(1);   // whole pixels
+  expect(was[1]).toBeGreaterThan(0);
   await page.reload();
   await page.waitForFunction(() => typeof state !== 'undefined' && state.notes.length === 1);
-  expect(await page.evaluate(() => state.notes[0].rot)).toBe(90);
+  expect(await read()).toEqual(was);
 });
 
 test('the frequency-change layer does not hide it, and it can be deleted', async ({ page }) => {

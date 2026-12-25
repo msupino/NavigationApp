@@ -779,6 +779,9 @@ function validateRoute(d) {
       if (Object.prototype.hasOwnProperty.call(n, 'fa') && n.fa !== 1) {
         errs.push(p + '.fa: expected 1, got ' + JSON.stringify(n.fa));
       }
+      if (Object.prototype.hasOwnProperty.call(n, 'flen') && !(Number.isFinite(n.flen) && n.flen > 0)) {
+        errs.push(p + '.flen: expected a positive number');
+      }
       if (Object.prototype.hasOwnProperty.call(n, 'noFrame') && n.noFrame !== 1) {
         errs.push(p + '.noFrame: expected 1, got ' + JSON.stringify(n.noFrame));
       }
@@ -1322,7 +1325,7 @@ function serializeRoute() {
       ...(n.shape === 'line' && Number.isFinite(n.endLat) && Number.isFinite(n.endLng)
         ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
       ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
-      ...(n.fa ? { fa: 1 } : {}),      // a frequency arrow the pilot placed
+      ...(n.fa ? { fa: 1, ...(n.flen > 0 ? { flen: r5(n.flen) } : {}) } : {}),   // a frequency arrow the pilot placed
       ...(n.freqName ? { freqName: n.freqName } : {}),
       ...(n.freq ? { freq: n.freq } : {}),
       ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -3427,7 +3430,7 @@ function applyRouteData(d) {
     text: n.text, color: n.color, shape: n.shape,
     ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
-    ...(n.fa ? { fa: 1 } : {}),
+    ...(n.fa ? { fa: 1, ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
     ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -8423,7 +8426,7 @@ function restoreRoute() {
     text: n.text, color: n.color, shape: n.shape,
     ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),
-    ...(n.fa ? { fa: 1 } : {}),
+    ...(n.fa ? { fa: 1, ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
     ...(n.freqAuto === true ? { freqAuto: true } : {}),

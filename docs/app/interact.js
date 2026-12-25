@@ -69,7 +69,7 @@ function hitCommCallout(px, py, note) {
   }
 
   const maxTextW = Math.max(g.text.nameW, g.text.freqW);
-  const textH = g.text.namePx + g.text.freqPx + (g.textClear + g.textGap) * 2;
+  const textH = g.text.namePx + g.text.freqPx + g.width + g.textGap * 2;
   const dx = px - g.textX;
   const dy = py - g.textY;
   const c = Math.cos(g.textAngle);
@@ -6426,7 +6426,7 @@ function editableConnector() {
 // tap, one arrow: the tool goes back so the next touch can turn, size or move the new one.
 function addFreqArrow(at) {
   state.notes.push({ lat: r5(at.lat), lng: r5(at.lng), text: '', color: '', shape: 'rect',
-                     fa: 1, freqName: '', freq: '' });
+                     fa: 1, freqName: '', freq: '', flen: freqArrowNewLength(at) });
   if (typeof setMode === 'function') setMode(null);
   state.selected = { type: 'note', index: state.notes.length - 1 };
   if (typeof persist === 'function') persist();
