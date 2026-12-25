@@ -491,3 +491,27 @@ test('the frequency-change layer does not hide it, and it can be deleted', async
   await page.locator('#insp-body .insp-btn-danger').click();
   expect(await page.evaluate(() => state.notes.length)).toBe(0);
 });
+
+// Asked, beside an existing callout reading the other way: "rotated to route direction".
+test('with "Turn names with the kites" the text reads the way of the nearest leg, as the callouts do', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    // South down the west side, then north up the east side.
+    state.waypoints = [{ lat: 32.3, lng: 34.8, name: 'A' }, { lat: 31.9, lng: 34.8, name: 'B' },
+      { lat: 31.9, lng: 35.2, name: 'C' }, { lat: 32.3, lng: 35.2, name: 'D' }];
+    syncLegs();
+    const arrow = (lng, rot) => ({ lat: 32.1, lng, fa: 1, shape: 'rect', text: '', color: '', freqName: 'בדיקה', freq: '130.00', flen: 0.08, rot });
+    const up = n => Math.round(Math.cos(freqArrowGeom(n).textAngle) * 100) / 100;
+    const all = () => [0, 180].map(rot => [up(arrow(34.82, rot)), up(arrow(35.18, rot))]);
+    const out = {};
+    autoWpNameAngle = true; out.kites = all();
+    // Figures on the southbound leg's own kite: upside down on a north-up screen.
+    autoWpNameAngle = false; out.upright = all();
+    autoWpNameAngle = true; map.setBearing(180); out.turned = all(); map.setBearing(0);
+    state.waypoints = []; state.legs = []; out.noRoute = all();
+    return out;
+  });
+  for (const [south, north] of r.kites) { expect(south).toBeLessThan(-0.9); expect(north).toBeGreaterThan(0.9); }
+  for (const [south, north] of r.turned) { expect(south).toBeGreaterThan(0.9); expect(north).toBeLessThan(-0.9); }
+  for (const row of [...r.upright, ...r.noRoute]) for (const v of row) expect(v).toBeGreaterThan(0.9);
+});

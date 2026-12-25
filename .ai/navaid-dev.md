@@ -428,7 +428,8 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   - `draw()` rebuilds the open panel when what it shows has changed (`refreshFreqArrowPanel`), and
     a known arrow loads the catalog itself, as the frequency-change layer may be off.
   - The name is always Hebrew in either app language, drawn with `octx.direction = 'rtl'` (the
-    frequency with `'ltr'`), turned to its upright way round.
+    frequency with `'ltr'`), turned to its upright way round -- or, with "Turn names with the
+    kites" on and a route loaded, the way nearer the kite figures of the closest leg, as the callouts.
   - **No sliders** (owner's request): dragging the arrow moves it, dragging its tail handle turns
     and stretches it (`setFreqArrowTail`, a `note` drag with `end: 'tail'`). The size is the
     callout's.
