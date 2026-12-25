@@ -34,6 +34,10 @@ on:
         description: 'Upload the iOS app to TestFlight'
         type: boolean
         default: true
+      external:
+        description: 'iOS: also send it to the external testers (Apple reviews every version first)'
+        type: boolean
+        default: false
       status:
         description: 'Play release status (auto = internal testing goes live at once, other tracks draft; draft = never auto-goes-live)'
         type: choice
@@ -105,6 +109,7 @@ jobs:
             echo "- Wear OS watch: ${{ inputs.wear }} (code $(( 100000 + code )))"
             echo "- Watch face: ${{ inputs.face }} (code $code)"
             echo "- iOS TestFlight: ${{ inputs.ios && format('yes (build {0}.{1})', '$code', github.run_number) || 'no' }}"
+            echo "- iOS external testers: ${{ inputs.ios && inputs.external && 'yes, after Apple reviews it' || 'no' }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   android:
@@ -129,5 +134,15 @@ jobs:
       version: ${{ needs.version.outputs.name }}
       charts: ${{ inputs.charts }}
       # Rises with every release (the code) and every run of one code (the run number).
+      build: ${{ needs.version.outputs.code }}.${{ github.run_number }}
+    secrets: inherit
+
+  # Off unless asked for. After the upload, on a cheap runner: it waits for Apple's processing.
+  external:
+    needs: [version, ios]
+    if: ${{ inputs.ios && inputs.external }}
+    uses: ./.github/workflows/testflight-external.yml
+    with:
+      version: ${{ needs.version.outputs.name }}
       build: ${{ needs.version.outputs.code }}.${{ github.run_number }}
     secrets: inherit
