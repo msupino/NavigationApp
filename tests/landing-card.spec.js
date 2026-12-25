@@ -175,3 +175,17 @@ test('Hebrew: right to left, the figures kept in order', async ({ page }) => {
   await expect(line(page)).toContainText('נחיתה: ⁦28⁩');
   await expect(line(page)).toContainText('רוח צד');
 });
+
+test('every fix brings it up to date, and an error in it never stops the watch feed', async ({ page }) => {
+  await boot(page);
+  await fly(page, 'LLHZ', { nm: 30, wx: [285, 12] });
+  const ok = await page.evaluate(async (T0) => {
+    const af = airfields.find(a => a.name === 'LLHZ');
+    gpsOwn = { lat: af.lat - 0.05, lng: af.lng - 0.04, hdg: 37, t: T0 };
+    await NavAid.wear.publish(false, T0);
+    const shown = !!document.getElementById('landing-card');
+    NavAid.landingCard.tick = () => { throw new Error('x'); };
+    return shown && await NavAid.wear.publish(true, T0).then(() => true, () => false);
+  }, T0);
+  expect(ok).toBe(true);
+});
