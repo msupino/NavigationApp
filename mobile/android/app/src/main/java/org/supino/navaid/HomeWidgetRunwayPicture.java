@@ -14,11 +14,11 @@ final class HomeWidgetRunwayPicture {
   private HomeWidgetRunwayPicture() {}
   private static final int GREEN = 0xFF8BD88F, DARK = 0xFF12301A, WHITE = 0xFFFFFFFF;
 
-  static Bitmap draw(String painted, HomeWidgetRunway r, boolean strong, float density) {
+  static Bitmap draw(String painted, HomeWidgetRunway r, boolean strong, boolean shut, float density) {
     Bitmap b = Bitmap.createBitmap(Math.round(150 * density), Math.round(140 * density), Bitmap.Config.ARGB_8888);
     Canvas c = new Canvas(b);
     c.scale(density, density);
-    draw(c, painted, r, strong);
+    draw(c, painted, r, strong, shut);
     return b;
   }
 
@@ -47,25 +47,41 @@ final class HomeWidgetRunwayPicture {
     c.drawPath(p, stroke(DARK, 1.1f));
   }
 
-  static void draw(Canvas c, String painted, HomeWidgetRunway r, boolean strong) {
+  // A cross lying on the runway between y0 and y1, following its edges.
+  private static void cross(Canvas c, float y0, float y1, float w) {
+    float a = .6f * (5 + (y0 - 62) / 76 * 52), b = .6f * (5 + (y1 - 62) / 76 * 52);
+    c.drawLine(75 - a, y0, 75 + b, y1, stroke(WHITE, w));
+    c.drawLine(75 + a, y0, 75 - b, y1, stroke(WHITE, w));
+  }
+
+  static void draw(Canvas c, String painted, HomeWidgetRunway r, boolean strong, boolean shut) {
     c.drawLine(6, 62, 144, 62, stroke(0xFF5D6875, 1));
     c.drawPath(poly(70, 62, 80, 62, 132, 138, 18, 138), fill(0xFF4A525E));
     c.drawLine(70, 62, 18, 138, stroke(0xFFE8ECF1, 1.6f));
     c.drawLine(80, 62, 132, 138, stroke(0xFFE8ECF1, 1.6f));
     // Past the number, an arrow the way the plane goes: a departure, not a landing (asked).
-    c.drawPath(poly(75, 70, 83.5f, 84, 78, 84, 79.2f, 100, 70.8f, 100, 72, 84, 66.5f, 84), fill(GREEN));
+    if (!shut) c.drawPath(poly(75, 70, 83.5f, 84, 78, 84, 79.2f, 100, 70.8f, 100, 72, 84, 66.5f, 84), fill(GREEN));
     for (float x : new float[] { -46, -39, -32, 28.6f, 35.6f, 42.6f })
       c.drawPath(poly(75 + x * .93f, 128, 78 + x * .93f, 128, 78.4f + x, 136, 75 + x, 136), fill(WHITE));
     Paint t = fill(WHITE);
     t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-    t.setTextAlign(Paint.Align.CENTER);
-    t.setTextSize(painted.length() > 3 ? 20 : 26);
-    c.save();
-    c.translate(75, 121);
-    c.scale(1.25f, .85f);
-    c.drawText(painted, 0, 0, t);
-    c.restore();
+    if (!shut) {
+      t.setTextAlign(Paint.Align.CENTER);
+      t.setTextSize(painted.length() > 3 ? 20 : 26);
+      c.save();
+      c.translate(75, 121);
+      c.scale(1.25f, .85f);
+      c.drawText(painted, 0, 0, t);
+      c.restore();
+    }
 
+    if (shut) {
+      // Closed: a white cross at each end, as ICAO marks it (asked), the far one smaller; and nothing
+      // takes off. Its number is in the line below.
+      cross(c, 92, 123, 6);
+      cross(c, 67, 81, 2.6f);
+      return;
+    }
     c.drawOval(new RectF(66, 64.5f, 84, 67.5f), fill(0x73000000));
     c.save();
     c.translate(75, 33);

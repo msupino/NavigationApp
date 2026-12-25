@@ -440,3 +440,20 @@ test('the refresh button fetches at once on both phones, and an offline tap ends
   expect(ios).toContain('Button(intent: RefreshHomeWidget())');
   expect(ios).toContain('HomeProvider.refresh(force: true)');
 });
+
+// Asked: "runway closed shows preferred?" It did: the wind alone picked it.
+test('the shared runway-closure cases are what the app itself reads', async ({ page }) => {
+  await boot(page);
+  for (const c of CASES.closures) {
+    expect(await page.evaluate((c) => NavAid.homeWidget._closedEnds(c.notam, c.icao, c.runways), c), c.name).toEqual(c.expect);
+  }
+});
+
+test('a runway closed by NOTAM is sent with its times, also one still to come', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => { notams = [
+    { id: 'C1/26', icao: 'LLHZ', type: 'MRLC', text: 'RWY 10/28 CLSD.', start: '2027-01-02T06:00:00Z', end: '2027-01-02T09:00:00Z' },
+    { id: 'C2/26', icao: 'LLHZ', type: 'OBCE', text: 'CRANE ERECTED.' }]; });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  expect((await last(page)).home.rwyClosed).toEqual([{ ends: ['10', '28'], from: Date.parse('2027-01-02T06:00:00Z'), to: Date.parse('2027-01-02T09:00:00Z') }]);
+});

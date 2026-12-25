@@ -2,7 +2,10 @@ package org.supino.navaid;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -130,6 +133,41 @@ public final class HomeWidgetRefresh {
     return n;
   }
 
+  // The runway ends a NOTAM closes for take-off, as home-widget.js closedEnds.
+  private static final Pattern RWY_CLOSED = Pattern.compile(
+      "(\\S+\\s+)?\\bRWY\\s*(\\d{2}[LRC]?)(?:\\s*/\\s*(\\d{2}[LRC]?))?\\s+(?:IS\\s+)?(?:CLSD|CLOSED)\\b([^.]*)");
+  private static final Pattern FIELD_CLOSED = Pattern.compile("^\\W*AD\\s+(CLSD|CLOSED)\\b");
+  private static final Pattern BIG_ONLY = Pattern.compile("\\bACFT\\b|WINGSPAN|MTOW");
+  private static final Pattern LANDING = Pattern.compile("\\b(LDG|LANDING)\\b"), DEPARTING = Pattern.compile("TKOF|TAKE-?OFF|DEP");
+
+  static List<String> closedEnds(JSONObject n, String icao, JSONArray runways) {
+    List<String> out = new ArrayList<>(), all = new ArrayList<>();
+    if (n == null || runways == null || !n.optString("icao").toUpperCase(Locale.ROOT).equals(icao)) return out;
+    for (int i = 0; i < runways.length(); i++) all.addAll(Arrays.asList(runways.optString(i).split("/")));
+    String t = n.optString("text").toUpperCase(Locale.ROOT);
+    if (n.optString("type").startsWith("FA") && FIELD_CLOSED.matcher(t).find()) return all;
+    Matcher m = RWY_CLOSED.matcher(t);
+    while (m.find()) {
+      if (m.group(1) != null && m.group(1).startsWith("OF")) continue;
+      String tail = m.group(4);
+      if (BIG_ONLY.matcher(tail).find() || (LANDING.matcher(tail).find() && !DEPARTING.matcher(tail).find())) continue;
+      for (String e : new String[] { m.group(2), m.group(3) }) if (e != null && all.contains(e) && !out.contains(e)) out.add(e);
+    }
+    return out;
+  }
+
+  private static JSONArray closures(JSONArray list, String icao, JSONArray runways) throws JSONException {
+    JSONArray out = new JSONArray();
+    for (int i = 0; i < list.length(); i++) {
+      JSONObject n = list.optJSONObject(i);
+      List<String> ends = closedEnds(n, icao, runways);
+      if (ends.isEmpty()) continue;
+      Long from = time(n, "start"), to = time(n, "end");
+      out.put(new JSONObject().put("ends", new JSONArray(ends)).put("from", from == null ? JSONObject.NULL : from).put("to", to == null ? JSONObject.NULL : to));
+    }
+    return out;
+  }
+
   // The snapshot with what the feeds say now. A feed that did not come (null) changes nothing; the
   // "updated" time moves only when both did. Null when there is nothing to refresh.
   public static String merge(String json, String wx, String notams, long now) {
@@ -160,7 +198,7 @@ public final class HomeWidgetRefresh {
       }
       if (notams != null) {
         JSONArray list = new JSONObject(notams).optJSONArray("notams");
-        if (list != null) { home.put("notams", newNotams(list, icao, check.optJSONArray("seen"), now)); gotNotams = true; }
+        if (list != null) { home.put("notams", newNotams(list, icao, check.optJSONArray("seen"), now)); home.put("rwyClosed", closures(list, icao, check.optJSONArray("runways"))); gotNotams = true; }
       }
       if (!gotWx && !gotNotams) return null;
       if (gotWx && gotNotams) o.put("at", now);

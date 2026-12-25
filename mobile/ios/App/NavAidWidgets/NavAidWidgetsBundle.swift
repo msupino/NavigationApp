@@ -109,8 +109,8 @@ struct HomeWidgetView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if picture, let p = t.painted {
                 VStack(spacing: 1) {
-                    RunwayPicture(painted: p, runway: t.runway, strong: t.strongSide)
-                    Text(t.runwayText ?? "").font(.caption2).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.75))
+                    RunwayPicture(painted: p, runway: t.runway, strong: t.strongSide, shut: t.runwayShut)
+                    Text(t.runwayText ?? "").font(.caption2).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(t.runwayShut ? Color(red: 1, green: 0.54, blue: 0.5) : .white.opacity(0.75))
                 }
                 .frame(width: 112)
                 .accessibilityElement(children: .ignore)

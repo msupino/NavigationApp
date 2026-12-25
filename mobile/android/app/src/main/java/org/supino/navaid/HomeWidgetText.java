@@ -73,6 +73,11 @@ public final class HomeWidgetText {
   public static String runway(HomeWidgetData d) {
     if (HomeWidgetRunway.painted(d) == null) return null;
     boolean h = he(d);
+    if (d.fieldClosed) return rtl(d, h ? "השדה סגור" : "Field closed");
+    if (HomeWidgetRunway.shut(d)) {
+      String p = iso(d, HomeWidgetRunway.painted(d));
+      return rtl(d, h ? "מסלול " + p + " סגור" : "Runway " + p + " closed");
+    }
     if (d.runway != null) return rtl(d, h ? "מסלול עדיף: " + iso(d, d.runway.end) : "Wind favours " + d.runway.end);
     return rtl(d, d.windDir == null ? (h ? "רוח משתנה" : "Variable wind") : (h ? "רוח שקטה" : "Calm wind"));
   }
@@ -80,7 +85,7 @@ public final class HomeWidgetText {
   // The picture in words, for a screen reader.
   public static String runwaySpoken(HomeWidgetData d) {
     String s = runway(d);
-    if (s == null || d.runway == null || d.runway.side.isEmpty() || d.runway.crossKt < 1) return s;
+    if (s == null || d.runway == null || HomeWidgetRunway.shut(d) || d.runway.side.isEmpty() || d.runway.crossKt < 1) return s;
     boolean h = he(d), right = d.runway.side.equals("R");
     return s + (h ? ", רוח צד " + (d.strongSide ? "חזקה " : "") + d.runway.crossKt + " קשר " + (right ? "מימין" : "משמאל")
         : (d.strongSide ? ", strong crosswind " : ", crosswind ") + d.runway.crossKt + " kt from the " + (right ? "right" : "left"));

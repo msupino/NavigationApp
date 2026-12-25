@@ -3,6 +3,9 @@ package org.supino.navaid;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.HashSet;
+import java.util.Set;
+
 // The snapshot the app hands the home-screen widget (docs/app/home-widget.js), read once per
 // widget update. Plain fields so the widget's text (HomeWidgetText) is testable without Android.
 public class HomeWidgetData {
@@ -19,6 +22,8 @@ public class HomeWidgetData {
   public Integer gustKt = null;
   public Integer ceilFt = null;
   public String[] runways = new String[0]; // "10/28", the home base's
+  public Set<String> closedEnds = new HashSet<>(); // runway ends closed for take-off by NOTAM now
+  public boolean fieldClosed = false;     // outside its hours, and not yet time to start engines
   public boolean strongSide = false;       // the side wind is over the app's crosswind limit
   public HomeWidgetRunway runway = null;   // the end the home base's wind favours; null = none
   public boolean below = false;       // below the watch minima (ceiling, visibility, crosswind)
@@ -47,14 +52,20 @@ public class HomeWidgetData {
   // has none: its own verdict stands, as before.
   private void hoursAt(JSONObject h, long now) {
     JSONArray hours = h.optJSONArray("hours");
+    fieldClosed = "closed".equals(state);
     if (hours == null || hours.length() == 0) return;
-    state = null; until = null; opens = null;
+    state = null; until = null; opens = null; fieldClosed = false;
     long to = h.optLong("hoursTo", 0);
     if (now > to) return;
     for (int i = 0; i < hours.length(); i++) {
       JSONObject x = hours.optJSONObject(i);
       if (x == null || x.optLong("t", 0) > now) break;
       state = str(x, "state"); until = str(x, "until"); opens = str(x, "opens");
+    }
+    fieldClosed = "closed".equals(state);
+    for (int i = 0; i < hours.length(); i++) {
+      JSONObject x = hours.optJSONObject(i);
+      if (x != null && "open".equals(str(x, "state")) && x.optLong("t", 0) > now && x.optLong("t", 0) - startMs(h) <= now) fieldClosed = false;
     }
   }
 
@@ -67,11 +78,25 @@ public class HomeWidgetData {
     qnh = HomeWidgetRefresh.num(o, "qnh");
   }
 
+  private static long startMs(JSONObject h) {
+    JSONObject check = h.optJSONObject("check");
+    return (check == null ? 0 : check.optLong("startMin", 0)) * 60_000L;
+  }
+
   private static long[] changes(JSONObject h, long wxGone, long nearGone) {
     JSONArray hours = h.optJSONArray("hours");
     int n = hours == null ? 0 : hours.length();
-    long[] out = new long[n + 3];
+    JSONArray shut = h.optJSONArray("rwyClosed");
+    int m = shut == null ? 0 : shut.length();
+    long[] out = new long[2 * n + 3 + 2 * m];
+    for (int i = 0; i < m; i++) {
+      JSONObject x = shut.optJSONObject(i);
+      out[n + 3 + 2 * i] = x == null ? 0 : x.optLong("from", 0);
+      out[n + 4 + 2 * i] = x == null ? 0 : x.optLong("to", 0) + 1;
+    }
     for (int i = 0; i < n; i++) out[i] = hours.optJSONObject(i) == null ? 0 : hours.optJSONObject(i).optLong("t", 0);
+    // Engine start, a little before it opens.
+    for (int i = 0; i < n; i++) out[n + 3 + 2 * m + i] = out[i] == 0 ? 0 : out[i] - startMs(h);
     out[n] = n > 0 ? h.optLong("hoursTo", 0) + 1 : 0;
     out[n + 1] = wxGone;
     out[n + 2] = nearGone;
@@ -130,8 +155,15 @@ public class HomeWidgetData {
           d.runways = new String[rw.length()];
           for (int i = 0; i < d.runways.length; i++) d.runways[i] = rw.optString(i);
         }
+        JSONArray shut = h.optJSONArray("rwyClosed");
+        for (int i = 0; shut != null && i < shut.length(); i++) {
+          JSONObject x = shut.optJSONObject(i);
+          JSONArray e = x == null ? null : x.optJSONArray("ends");
+          if (e == null || (!x.isNull("from") && x.optLong("from") > now) || (!x.isNull("to") && x.optLong("to") < now)) continue;
+          for (int k = 0; k < e.length(); k++) d.closedEnds.add(e.optString(k));
+        }
         // Only the home base's own wind, reported or forecast, picks its runway.
-        if (d.windFrom == null && d.windKt != null) d.runway = HomeWidgetRunway.favoured(d.runways, d.windDir, d.windKt, d.gustKt, check == null ? 2 : check.optDouble("calmKt", 2));
+        if (d.windFrom == null && d.windKt != null) d.runway = HomeWidgetRunway.favoured(d.runways, d.windDir, d.windKt, d.gustKt, check == null ? 2 : check.optDouble("calmKt", 2), d.closedEnds);
         d.strongSide = d.runway != null && check != null && d.runway.crossKt > check.optDouble("maxXwKt", 15);
         d.qnhInches = check == null || !"hPa".equals(check.optString("qnhUnit"));
         d.changes = changes(h, gone, nearGone);

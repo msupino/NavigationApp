@@ -90,9 +90,10 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       v.setViewVisibility(R.id.hw_runway_box, painted == null ? View.GONE : View.VISIBLE);
       if (painted != null) {
         float px = Math.min(3f, ctx.getResources().getDisplayMetrics().density);
-        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, d.strongSide, px));
+        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, d.strongSide, HomeWidgetRunway.shut(d), px));
         v.setContentDescription(R.id.hw_runway, HomeWidgetText.runwaySpoken(d));
         v.setTextViewText(R.id.hw_runway_text, HomeWidgetText.runway(d));
+        v.setTextColor(R.id.hw_runway_text, HomeWidgetRunway.shut(d) ? 0xFFFF8A80 : 0xFFC3CAD3);
       }
       v.setOnClickPendingIntent(R.id.hw_root, tap);
       Intent again = new Intent(ctx, HomeWidgetProvider.class);
