@@ -403,7 +403,7 @@ struct HomeWidgetText {
         guard painted != nil else { return nil }
         if s.fieldClosed { return rtl(he ? "השדה סגור" : "Field closed") }
         if runwayShut { return rtl(he ? "מסלול סגור" : "Runway closed") }
-        if let r = runway { return rtl(he ? "מסלול עדיף: " + iso(r.end) : "Wind favours " + r.end) }
+        if let r = runway { return rtl(he ? "מסלול משוער: " + iso(r.end) : "Wind favours " + r.end) }
         return rtl(s.home?.wind?.dir == nil ? (he ? "רוח משתנה" : "Variable wind") : (he ? "רוח שקטה" : "Calm wind"))
     }
     // The picture in words, for VoiceOver.
