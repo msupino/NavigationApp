@@ -65,6 +65,29 @@ public final class HomeWidgetText {
     return rtl(d, from(d, d.airFrom) + (ceil == null ? q : q == null ? ceil : ceil + " · " + q));
   }
 
+  // The refresh button, and its line while it works.
+  public static String refresh(HomeWidgetData d) { return he(d) ? "רענון" : "Refresh"; }
+  public static String refreshing(HomeWidgetData d) { return rtl(d, he(d) ? "מתעדכן…" : "Refreshing…"); }
+
+  // Under the runway picture. "Favours", never "in use": the tower picks the runway.
+  public static String runway(HomeWidgetData d) {
+    if (HomeWidgetRunway.painted(d) == null) return null;
+    boolean h = he(d);
+    if (d.fieldClosed) return rtl(d, h ? "השדה סגור" : "Field closed");
+    if (HomeWidgetRunway.shut(d)) return rtl(d, h ? "מסלול סגור" : "Runway closed");
+    if (d.runway != null) return rtl(d, h ? "מסלול עדיף: " + iso(d, d.runway.end) : "Wind favours " + d.runway.end);
+    return rtl(d, d.windDir == null ? (h ? "רוח משתנה" : "Variable wind") : (h ? "רוח שקטה" : "Calm wind"));
+  }
+
+  // The picture in words, for a screen reader.
+  public static String runwaySpoken(HomeWidgetData d) {
+    String s = runway(d);
+    if (s == null || d.runway == null || HomeWidgetRunway.shut(d) || d.runway.side.isEmpty() || d.runway.crossKt < 1) return s;
+    boolean h = he(d), right = d.runway.side.equals("R");
+    return s + (h ? ", רוח צד " + (d.strongSide ? "חזקה " : "") + d.runway.crossKt + " קשר " + (right ? "מימין" : "משמאל")
+        : (d.strongSide ? ", strong crosswind " : ", crosswind ") + d.runway.crossKt + " kt from the " + (right ? "right" : "left"));
+  }
+
   public static String warning(HomeWidgetData d) {
     if (!d.hasHome || !d.below) return null;
     return rtl(d, he(d) ? "מתחת למינימום" : "Below minima");

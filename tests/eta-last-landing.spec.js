@@ -620,6 +620,7 @@ for (const [season, date, local, zulu] of [['summer', '2027-06-21', '10:00', '07
 // the destination's last landing -- Herzliya on Sunday 29 Nov 2026: twilight end minus 10 min,
 // about 16:53.
 test('an arrival near sunset says the destination\'s last landing', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-29T10:00:00'));    // else a departure in the past is judged as today's
   await boot(page);
   await page.evaluate(() => { state.waypoints.reverse(); syncLegs(); draw(); });   // LLHA -> LLHZ
   await openFlightPlan(page);

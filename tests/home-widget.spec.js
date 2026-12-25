@@ -411,3 +411,49 @@ test('no METAR at the home base: its own forecast wind and the nearest QNH are s
   expect((await last(page)).home).toMatchObject({ fc: null, qnh: 1016, wind: { kt: 9 } });
   expect(asked.length).toBe(n);
 });
+
+test('the shared runway cases are what the app itself picks', async ({ page }) => {
+  await boot(page);
+  const picked = CASES.runway.filter((c) => c.expect);          // calm and variable are the widget's own rule
+  const got = await page.evaluate((cases) => cases.map((c) => {
+    NavAid.tuning.magVarAuto = false; NavAid.tuning.magneticVariationDeg = 0;
+    const w = NavAid.watchExtras.wxOf({ wdir: c.wind.dir, wspd: c.wind.kt, wgst: c.wind.gust || undefined }, { runways: c.runways }, Date.now());
+    return { end: w.rwy, xwKt: w.xwKt, xwSide: w.xwSide };
+  }), picked);
+  picked.forEach((c, i) => expect(got[i], c.name).toEqual(c.expect));
+});
+
+test('the runways and the calm limit are sent for the runway picture', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  expect((await last(page)).home.check).toMatchObject({ runways: ['10/28'], calmKt: 2 });
+});
+
+test('the refresh button fetches at once on both phones, and an offline tap ends', () => {
+  const fs = require('fs'), path = require('path');
+  const r = (/** @type {string} */ f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const prov = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetProvider.java');
+  expect(prov).toContain('setOnClickPendingIntent(R.id.hw_refresh,');
+  // Whatever happens, the widget is drawn again and the broadcast let go.
+  expect(prov).toMatch(/finally \{\s+redraw\(ctx\);[^\n]*\n\s+pending\.finish\(\);/);
+  const ios = r('mobile/ios/App/NavAidWidgets/NavAidWidgetsBundle.swift');
+  expect(ios).toContain('Button(intent: RefreshHomeWidget())');
+  expect(ios).toContain('HomeProvider.refresh(force: true)');
+});
+
+// Asked: "runway closed shows preferred?" It did: the wind alone picked it.
+test('the shared runway-closure cases are what the app itself reads', async ({ page }) => {
+  await boot(page);
+  for (const c of CASES.closures) {
+    expect(await page.evaluate((c) => NavAid.homeWidget._closedEnds(c.notam, c.icao, c.runways), c), c.name).toEqual(c.expect);
+  }
+});
+
+test('a runway closed by NOTAM is sent with its times, also one still to come', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => { notams = [
+    { id: 'C1/26', icao: 'LLHZ', type: 'MRLC', text: 'RWY 10/28 CLSD.', start: '2027-01-02T06:00:00Z', end: '2027-01-02T09:00:00Z' },
+    { id: 'C2/26', icao: 'LLHZ', type: 'OBCE', text: 'CRANE ERECTED.' }]; });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  expect((await last(page)).home.rwyClosed).toEqual([{ ends: ['10', '28'], from: Date.parse('2027-01-02T06:00:00Z'), to: Date.parse('2027-01-02T09:00:00Z') }]);
+});

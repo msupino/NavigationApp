@@ -834,5 +834,779 @@
    "now": 1798142400000,
    "expect": null
   }
+ ],
+ "runway": [
+  {
+   "name": "down the runway",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 12,
+    "gust": null
+   },
+   "expect": {
+    "end": "28",
+    "xwKt": 0,
+    "xwSide": ""
+   }
+  },
+  {
+   "name": "side wind from the right",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 310,
+    "kt": 12,
+    "gust": null
+   },
+   "expect": {
+    "end": "28",
+    "xwKt": 6,
+    "xwSide": "R"
+   }
+  },
+  {
+   "name": "side wind from the left, on the gust",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 250,
+    "kt": 8,
+    "gust": 14
+   },
+   "expect": {
+    "end": "28",
+    "xwKt": 7,
+    "xwSide": "L"
+   }
+  },
+  {
+   "name": "the other end",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 110,
+    "kt": 9,
+    "gust": null
+   },
+   "expect": {
+    "end": "10",
+    "xwKt": 2,
+    "xwSide": "R"
+   }
+  },
+  {
+   "name": "across north",
+   "runways": [
+    "01/19"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 340,
+    "kt": 20,
+    "gust": null
+   },
+   "expect": {
+    "end": "01",
+    "xwKt": 10,
+    "xwSide": "L"
+   }
+  },
+  {
+   "name": "the runway most into the wind",
+   "runways": [
+    "08/26",
+    "12/30",
+    "03/21"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 310,
+    "kt": 15,
+    "gust": null
+   },
+   "expect": {
+    "end": "30",
+    "xwKt": 3,
+    "xwSide": "R"
+   }
+  },
+  {
+   "name": "left and right runways keep their letter",
+   "runways": [
+    "08L/26R"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 80,
+    "kt": 10,
+    "gust": null
+   },
+   "expect": {
+    "end": "08L",
+    "xwKt": 0,
+    "xwSide": ""
+   }
+  },
+  {
+   "name": "calm picks none",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 2,
+    "gust": null
+   },
+   "expect": null
+  },
+  {
+   "name": "variable picks none",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": null,
+    "kt": 8,
+    "gust": null
+   },
+   "expect": null
+  },
+  {
+   "name": "no runways",
+   "runways": [],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 12,
+    "gust": null
+   },
+   "expect": null
+  }
+ ],
+ "closures": [
+  {
+   "name": "a pair",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLC",
+    "text": "RWY 10/28 CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "10",
+    "28"
+   ]
+  },
+  {
+   "name": "spelled out, with a reason",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLC",
+    "text": "RWY 10/28 CLOSED DUE WIP.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "10",
+    "28"
+   ]
+  },
+  {
+   "name": "one end, for take-off",
+   "icao": "LLHZ",
+   "runways": [
+    "08/26",
+    "12/30",
+    "03/21"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLT",
+    "text": "RWY 12 CLSD FOR TKOF ONLY.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "12"
+   ]
+  },
+  {
+   "name": "for landing only: it still departs",
+   "icao": "LLHZ",
+   "runways": [
+    "08/26",
+    "12/30",
+    "03/21"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLT",
+    "text": "RWY 12 CLSD FOR LDG ONLY.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
+   "name": "two runways",
+   "icao": "LLHZ",
+   "runways": [
+    "08/26",
+    "12/30",
+    "03/21"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLC",
+    "text": "RWY 08/26 CLSD. RWY 03/21 CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "08",
+    "26",
+    "03",
+    "21"
+   ]
+  },
+  {
+   "name": "the whole field",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "FALC",
+    "text": "AD CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "10",
+    "28"
+   ]
+  },
+  {
+   "name": "a taxiway by a runway",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MXLC",
+    "text": "TWY A S OF RWY 10/28 CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
+   "name": "a taxiway after a runway",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MXLC",
+    "text": "RWY 10/28 AVBL, TWY B CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
+   "name": "may be closed",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLT",
+    "text": "RWY 10/28 MAY BE CLSD AT SHORT NOTICE.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
+   "name": "only for big aircraft",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLT",
+    "text": "RWY 10/28 CLSD FOR ACFT WITH WINGSPAN ABV 24M.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
+   "name": "obstacles near a runway",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "MRLT",
+    "text": "POLES HEIGHT 1.20M AGL E OF RWY 28. CTN ADZ.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
+   "name": "another airfield",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHA",
+    "type": "MRLC",
+    "text": "RWY 10/28 CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  }
+ ],
+ "closedRunway": [
+  {
+   "name": "the favoured pair is closed",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 12,
+    "gust": null
+   },
+   "closed": [
+    "10",
+    "28"
+   ],
+   "painted": "28",
+   "shut": true
+  },
+  {
+   "name": "closed for take-off, the other end is downwind",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 12,
+    "gust": null
+   },
+   "closed": [
+    "28"
+   ],
+   "painted": "28",
+   "shut": true
+  },
+  {
+   "name": "another runway into the wind",
+   "runways": [
+    "08/26",
+    "12/30",
+    "03/21"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 120,
+    "kt": 12,
+    "gust": null
+   },
+   "closed": [
+    "12"
+   ],
+   "painted": "08",
+   "shut": false
+  },
+  {
+   "name": "the closed one is not the favoured",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 12,
+    "gust": null
+   },
+   "closed": [
+    "10"
+   ],
+   "painted": "28",
+   "shut": false
+  },
+  {
+   "name": "calm, both closed",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 1,
+    "gust": null
+   },
+   "closed": [
+    "10",
+    "28"
+   ],
+   "painted": "10/28",
+   "shut": true
+  },
+  {
+   "name": "calm, one end left",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 1,
+    "gust": null
+   },
+   "closed": [
+    "28"
+   ],
+   "painted": "10",
+   "shut": false
+  },
+  {
+   "name": "calm, all open",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 1,
+    "gust": null
+   },
+   "closed": [],
+   "painted": "10/28",
+   "shut": false
+  }
+ ],
+ "fieldClosed": [
+  {
+   "name": "closed at night",
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": "16:00"
+    },
+    {
+     "t": 1798207200000,
+     "state": "open",
+     "until": "16:50",
+     "opens": null
+    },
+    {
+     "t": 1798246800000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798434000000,
+   "startMin": 15,
+   "now": 1798171200000,
+   "expect": true
+  },
+  {
+   "name": "16 minutes before opening",
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": "16:00"
+    },
+    {
+     "t": 1798207200000,
+     "state": "open",
+     "until": "16:50",
+     "opens": null
+    },
+    {
+     "t": 1798246800000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798434000000,
+   "startMin": 15,
+   "now": 1798173840000,
+   "expect": true
+  },
+  {
+   "name": "15 minutes before: engine start",
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": "16:00"
+    },
+    {
+     "t": 1798207200000,
+     "state": "open",
+     "until": "16:50",
+     "opens": null
+    },
+    {
+     "t": 1798246800000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798434000000,
+   "startMin": 15,
+   "now": 1798173900000,
+   "expect": false
+  },
+  {
+   "name": "open",
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": "16:00"
+    },
+    {
+     "t": 1798207200000,
+     "state": "open",
+     "until": "16:50",
+     "opens": null
+    },
+    {
+     "t": 1798246800000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798434000000,
+   "startMin": 15,
+   "now": 1798174860000,
+   "expect": false
+  },
+  {
+   "name": "the midday break",
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": "16:00"
+    },
+    {
+     "t": 1798207200000,
+     "state": "open",
+     "until": "16:50",
+     "opens": null
+    },
+    {
+     "t": 1798246800000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798434000000,
+   "startMin": 15,
+   "now": 1798200060000,
+   "expect": true
+  },
+  {
+   "name": "15 minutes before the afternoon",
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": "16:00"
+    },
+    {
+     "t": 1798207200000,
+     "state": "open",
+     "until": "16:50",
+     "opens": null
+    },
+    {
+     "t": 1798246800000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798434000000,
+   "startMin": 15,
+   "now": 1798206300000,
+   "expect": false
+  },
+  {
+   "name": "hours not known",
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": "16:00"
+    },
+    {
+     "t": 1798207200000,
+     "state": "open",
+     "until": "16:50",
+     "opens": null
+    },
+    {
+     "t": 1798246800000,
+     "state": null,
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798434000000,
+   "startMin": 15,
+   "now": 1798250400000,
+   "expect": false
+  }
  ]
 }
