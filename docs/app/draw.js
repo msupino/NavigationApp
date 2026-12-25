@@ -7031,17 +7031,14 @@ function drawDistanceBadge(cx, cy, dist, ang) {
 // 1:250,000 scale (× the wpSize selector) — so it scales with the map like its
 // position and prints WYSIWYG at the intended physical mm. (Falls back to the
 // base-px × zoom size before the map is ready.)
-function waypointScale() {
-  const ppm = printPxPerMm();
-  return ppm
-    ? (tune('waypointPrintDiaMm') / 2) * ppm * wpSize / tune('waypointBaseRadiusPx')
-    : wpSize * Math.max(tune('waypointMinZoomScale'), Math.pow(2, map.getZoom() - 12));
-}
 function waypointGeom(i) {
   const wp = state.waypoints[i];
   // Match wpLabel() / inspector placeholder ("WP N"), not a bare digit.
   const label = showWpNames ? waypointDisplayLabel(wp, i) : '';
-  const scale = waypointScale();
+  const ppm = printPxPerMm();
+  const scale = ppm
+    ? (tune('waypointPrintDiaMm') / 2) * ppm * wpSize / tune('waypointBaseRadiusPx')
+    : wpSize * Math.max(tune('waypointMinZoomScale'), Math.pow(2, map.getZoom() - 12));
   // Every waypoint circle is the SAME size (radius depends only on the wpSize
   // slider × scale, never on the label). The text shrinks to fit instead of the
   // circle growing — so a 5-letter code and a single digit share one disc.
@@ -7271,8 +7268,7 @@ function freqArrowGeom(n) {
   const lines = noteLines(n);
   const ang = freqArrowScreenAngle(n) + (Number.isFinite(n.rot) ? n.rot : 0) * Math.PI / 180;
   const ux = Math.cos(ang), uy = Math.sin(ang);
-  const ground = n.flen > 0 ? n.flen : Math.abs(tune('commChangeNoteLngOffset'));
-  const len = ground * freqArrowPxPerDeg(n) * freqArrowSize(n);
+  const len = (n.flen > 0 ? n.flen : freqArrowStdLength()) * freqArrowPxPerDeg(n) * freqArrowSize(n);
   const tp = proj(n);
   const g = commArrowShape(tp, { x: tp.x + ux * len, y: tp.y + uy * len }, ux, uy, sc);
   // Upright to read, as the callout: past the vertical the text turns to its other way round.
@@ -7285,16 +7281,18 @@ function freqArrowPxPerDeg(n) {
   const a = proj({ lat: n.lat - 0.25, lng: n.lng }), b = proj({ lat: n.lat + 0.25, lng: n.lng });
   return Math.hypot(b.x - a.x, b.y - a.y) * 2;
 }
-// A new arrow is as long as a new callout: its offset from the waypoint, less the circle and gap
-// the callout starts clear of. Zoomed far out or in that is a stub or runs off the screen, so it
-// is kept between freqArrowMinLengthPx and 40% of the map's shorter side.
-function freqArrowNewLength(at) {
+// 100% on the length slider, in degrees of latitude: as long as a new callout, which is its offset
+// from the waypoint less the circle and gap it starts clear of (about 15% of it).
+function freqArrowStdLength() { return Math.abs(tune('commChangeNoteLngOffset')) * 0.85; }
+// Where a new arrow's tail goes: a callout's length, on the side of the map with more room, since
+// the name and frequency sit at the tail. Far out that length is a stub and close in it runs off
+// the screen, so it is kept between freqArrowMinLengthPx and 80% of the map's shorter side.
+function freqArrowNewTail(at) {
   const perDeg = freqArrowPxPerDeg(at), size = map.getSize();
-  const clear = tune('waypointBaseRadiusPx') * waypointScale()
-    + tune('waypointStrokeWidthPx') / 2 + Math.max(0, tune('commChangeArrowStartGapPx'));
-  const px = Math.min(0.4 * Math.min(size.x, size.y),
-    Math.max(tune('freqArrowMinLengthPx'), Math.abs(tune('commChangeNoteLngOffset')) * perDeg - clear));
-  return r5(px / perDeg);
+  const px = Math.min(0.8 * Math.min(size.x, size.y),
+    Math.max(tune('freqArrowMinLengthPx'), freqArrowStdLength() * perDeg));
+  const east = Math.cos(freqArrowScreenAngle(at)) >= 0 ? 1 : -1;   // the way rot 0 lays the tail
+  return { flen: r5(px / perDeg), rot: (size.x / 2 - proj(at).x) * east >= 0 ? 0 : 180 };
 }
 // Turn and stretch a frequency arrow so its tail lies at `at`: the drag of its end handle. As
 // when a callout is dragged, the line gets longer or shorter and the text keeps its size.

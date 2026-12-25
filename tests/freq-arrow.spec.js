@@ -205,14 +205,15 @@ test('it is drawn exactly as the route\'s own frequency callout, at every zoom',
         if (typeof v === 'number') worst = Math.max(worst, Math.abs(v - b[i][j]));
         else if (v !== b[i][j]) differ.push([z, v, b[i][j]]);
       }));
-      if (z === 11) newLen.push(g.len, freqArrowNewLength(at) * freqArrowPxPerDeg(fa));
+      if (z >= 11) newLen.push(Math.round(freqArrowNewTail(at).flen * freqArrowPxPerDeg(fa) / g.len * 100));
     }
     return { worst, count, differ, newLen };
   });
   expect(out.differ).toEqual([]);
   expect(out.count).toBeGreaterThan(40);
   expect(out.worst).toBeLessThan(0.05);
-  expect(Math.abs(out.newLen[0] - out.newLen[1])).toBeLessThan(3);   // placed as long as a new one
+  // Placed as long as a new callout, zoomed in too.
+  for (const pct of out.newLen) expect(Math.abs(pct - 100)).toBeLessThan(6);
 });
 
 test('it grows with the chart as the callout does, its text the same size', async ({ page }) => {
@@ -267,7 +268,7 @@ test('rotation and size sliders and the tail handle change the same arrow', asyn
   await place(page);
   const small = await geom(page);
   const sliders = page.locator('#insp-body input[type="range"]');
-  await sliders.nth(1).fill('2');
+  await sliders.nth(2).fill('2');
   const big = await geom(page);
   expect(big.len / small.len).toBeCloseTo(2, 1);
   await sliders.nth(0).fill('90');
@@ -285,6 +286,43 @@ test('rotation and size sliders and the tail handle change the same arrow', asyn
   expect(Math.hypot(up.tip.x - down.tip.x, up.tip.y - down.tip.y)).toBeLessThan(1);
 });
 
+// Asked: "let me change the length".
+test('the length slider stretches the line and leaves the text and the point alone', async ({ page }) => {
+  await boot(page);
+  await place(page, { freqName: 'פלוטו מערב', freq: '118.40' });
+  const row = page.locator('#insp-body .row', { hasText: 'אורך' });
+  const slider = row.locator('input[type="range"]');
+  await expect(row.locator('.slider-val')).toHaveText('100%');
+  const px = () => page.evaluate(() => commCalloutGeom(state.notes[0]).text.namePx);
+  const a = await geom(page), aPx = await px();
+  await slider.fill('2');
+  const b = await geom(page);
+  expect(b.len / a.len).toBeCloseTo(2, 1);
+  expect(await px()).toBe(aPx);
+  expect(b.tip).toEqual(a.tip);
+  // Dragging the tail moves the slider too.
+  await page.mouse.move(b.tail.x, b.tail.y);
+  await page.mouse.down();
+  await page.mouse.move(b.tip.x + a.len, b.tip.y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs(Number(await slider.inputValue()) - 1)).toBeLessThan(0.06);
+});
+
+test('a new arrow and its text are on the screen wherever it is placed', async ({ page }) => {
+  await boot(page, { size: PHONE });
+  for (const z of [9, 11, 12, 14]) for (const x of [70, 320]) {
+    const out = await page.evaluate(({ z, x }) => {
+      state.notes = []; map.setView([32.1, 34.95], z, { animate: false });
+      const at = map.containerPointToLatLng([x, 400]);
+      addFreqArrow({ lat: at.lat, lng: at.lng });
+      const g = commCalloutGeom(state.notes[0]);
+      return { tail: g.tail.x, text: g.textX, half: g.text.nameW / 2, w: map.getSize().x };
+    }, { z, x });
+    expect(out.text - out.half, `zoom ${z}, x ${x}`).toBeGreaterThanOrEqual(0);
+    expect(out.text + out.half, `zoom ${z}, x ${x}`).toBeLessThanOrEqual(out.w);
+  }
+});
+
 test('it is saved with the route, reloads, and opens as a note in an app without it', async ({ page }) => {
   await boot(page);
   await place(page);
@@ -292,7 +330,7 @@ test('it is saved with the route, reloads, and opens as a note in an app without
   await page.locator('.freq-arrow-freq-row input').fill('120.15');
   await page.locator('.freq-arrow-freq-row input').blur();
   await page.locator('#insp-body input[type="range"]').nth(0).fill('45');
-  await page.locator('#insp-body input[type="range"]').nth(1).fill('1.5');
+  await page.locator('#insp-body input[type="range"]').nth(2).fill('1.5');
   const saved = await page.evaluate(() => {
     const d = JSON.parse(JSON.stringify(serializeRoute()));
     return { err: validateRoute(d), bad: validateRoute({ ...d, notes: [{ ...d.notes[0], fa: 'x' }] }), note: d.notes[0] };

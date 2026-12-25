@@ -1995,6 +1995,7 @@ window.S = Object.assign({
   tbAddFreqArrow: 'Frequency arrow',
   tbAddFreqArrowTitle: 'Tap the chart to place a frequency arrow there',
   freqArrowTitle: 'Frequency arrow',
+  freqArrowLength: 'Length',
   freqArrowName: 'Station name',
   freqArrowHebrewOnly: 'Hebrew letters only',
   deleteFreqArrow: '🗑 Delete frequency arrow',

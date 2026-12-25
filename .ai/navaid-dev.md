@@ -422,14 +422,16 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   always Hebrew in either app language: `freqArrowHebrewName()` turns a catalog station typed in
   English into its Hebrew name and refuses other Latin text. It is drawn with
   `octx.direction = 'rtl'`, the frequency with `'ltr'`, along the arrow and turned to its upright
-  way round. The inspector edits name, frequency, rotation and size; choosing a catalog station
+  way round. The inspector edits name, frequency, rotation, length and size; choosing a catalog station
   fills its frequency unless the pilot typed one. The selected arrow's tail has a handle that
   turns and stretches it (`setFreqArrowTail`, a `note` drag with `end: 'tail'`); the text keeps
   its size, as when a callout is dragged. The
   frequency-change layer switch does not hide these arrows. Like other free notes they travel in
   saved routes and JSON files, not in share links. The length is on
   the ground (`flen`, degrees of latitude), so it grows with the chart like the callout's; a new
-  arrow gets a new callout's length (`freqArrowNewLength`), at least `freqArrowMinLengthPx`.
+  arrow gets a new callout's length, at least `freqArrowMinLengthPx` and at most 80% of the map's
+  shorter side, its tail toward the roomier side (`freqArrowNewTail`). The length slider changes
+  `flen` alone; the size slider scales line and text.
 - **Chart symbols:** follow the CAAI CVFR chart's own legend (the מקרא on the chart's east
   edge), which is also ICAO Annex 4 App. 2 for reporting points. Each has one painter in
   draw.js used by the map, the PNG export and the legend:

@@ -26,6 +26,7 @@ window.S = {
   tbAddFreqArrow: 'חץ תדר',
   tbAddFreqArrowTitle: 'הקישו על המפה כדי להניח שם חץ תדר',
   freqArrowTitle: 'חץ תדר',
+  freqArrowLength: 'אורך',
   freqArrowName: 'שם התחנה',
   freqArrowHebrewOnly: 'אותיות בעברית בלבד',
   deleteFreqArrow: '🗑 מחק חץ תדר',

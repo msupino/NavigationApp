@@ -5740,7 +5740,7 @@ function appendNoteRotationRow(body, note) {
     }, 0));   // ↻ lays it straight again
 }
 // A frequency arrow's own rows: station name (Hebrew, in either app language), frequency,
-// rotation and size.
+// rotation, length and size.
 function appendFreqArrowRows(body, note) {
   const save = () => { syncFreqArrowText(note); if (typeof persist === 'function') persist(); draw(); };
   const nameRow = inputRow(S.freqArrowName || 'Station name', note.freqName, () => {});
@@ -5795,6 +5795,9 @@ function appendFreqArrowRows(body, note) {
   nameIn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } };
   body.append(nameRow, hint, list, freqRow);
   appendNoteRotationRow(body, note);
+  // The line alone, longer or shorter; the size below scales line and text together.
+  body.appendChild(rangeRow(S.freqArrowLength || 'Length', (note.flen || freqArrowStdLength()) / freqArrowStdLength(), 0.05, 4, 0.05,
+    v => Math.round(v * 100) + '%', v => { note.flen = r5(v * freqArrowStdLength()); save(); }, 1));
   body.appendChild(rangeRow(S.noteSize || 'Size', freqArrowSize(note), FREQ_ARROW_MIN_SIZE, FREQ_ARROW_MAX_SIZE, 0.05,
     v => Math.round(v * 100) + '%', v => { note.size = v; save(); }, 1));
 }
@@ -6426,7 +6429,7 @@ function editableConnector() {
 // tap, one arrow: the tool goes back so the next touch can turn, size or move the new one.
 function addFreqArrow(at) {
   state.notes.push({ lat: r5(at.lat), lng: r5(at.lng), text: '', color: '', shape: 'rect',
-                     fa: 1, freqName: '', freq: '', flen: freqArrowNewLength(at) });
+                     fa: 1, freqName: '', freq: '', ...freqArrowNewTail(at) });
   if (typeof setMode === 'function') setMode(null);
   state.selected = { type: 'note', index: state.notes.length - 1 };
   if (typeof persist === 'function') persist();
