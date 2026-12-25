@@ -1,4 +1,4 @@
-From a7c7f35f16ee7a5fae0ee20a77a9d3a051667971 Mon Sep 17 00:00:00 2001
+From 308acc7a21263d7009193919d5077a0bc910d42c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 10:53:28 +0000
 Subject: [PATCH] Frequency changes: placing your own frequency arrows, EN and
@@ -7,12 +7,14 @@ Subject: [PATCH] Frequency changes: placing your own frequency arrows, EN and
 ---
  Frequency-Changes-he.md | 10 ++++++++++
  Frequency-Changes.md    | 10 ++++++++++
+ Phone-Layout-he.md      |  2 +-
+ Phone-Layout.md         |  3 ++-
  Toolbar-he.md           |  3 ++-
  Toolbar.md              |  3 ++-
- 4 files changed, 24 insertions(+), 2 deletions(-)
+ 6 files changed, 27 insertions(+), 4 deletions(-)
 
 diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
-index 43e898b..e9ce545 100644
+index 43e898b..3ed9303 100644
 --- a/Frequency-Changes-he.md
 +++ b/Frequency-Changes-he.md
 @@ -198,6 +198,16 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
@@ -21,7 +23,7 @@ index 43e898b..e9ce545 100644
  
 +## חצי תדר משלכם
 +
-+אפשר לרשום תדר בכל מקום על המפה, לא רק בנקודה של המסלול. בחרו **חץ תדר** בקטע "עריכה" (או בכפתור שלו בעמודת העריכה שעל המפה) והקישו על המפה: מופיע חץ שהראש שלו בנקודה שהקשתם. כל הקשה מניחה חץ אחד.
++אפשר לרשום תדר בכל מקום על המפה, לא רק בנקודה של המסלול. בחרו **חץ תדר** בקטע "עריכה" (או הקישו על כפתור הקו בעמודת העריכה שעל המפה, ואז על **חץ תדר**) והקישו על המפה: מופיע חץ שהראש שלו בנקודה שהקשתם. כל הקשה מניחה חץ אחד.
 +
 +- **שם התחנה** נכתב מעל החץ, תמיד בעברית. בחירה באחת התחנות המפורסמות ממלאת גם את התדר שלה; תחנה שהוקלדה באנגלית נכתבת בשמה העברי.
 +- **התדר** נכתב מתחת לחץ.
@@ -33,7 +35,7 @@ index 43e898b..e9ce545 100644
  
  תווית הקריאה יושבת הרחק מנקודת הציון בזווית קבועה ביחס למסלול הקטע — **230°-** כברירת מחדל
 diff --git a/Frequency-Changes.md b/Frequency-Changes.md
-index 858d8e9..f1a8f92 100644
+index 858d8e9..23e9f82 100644
 --- a/Frequency-Changes.md
 +++ b/Frequency-Changes.md
 @@ -178,6 +178,16 @@ A frequency a NOTAM states outright is the value **in force**, and the table sho
@@ -42,7 +44,7 @@ index 858d8e9..f1a8f92 100644
  
 +## Your own frequency arrows
 +
-+A frequency can be written anywhere on the chart, not only at a route point. Choose **Frequency arrow** in Edit (or its button in the map's edit column) and tap the chart: an arrow appears with its point on the spot you tapped. One tap places one arrow.
++A frequency can be written anywhere on the chart, not only at a route point. Choose **Frequency arrow** in Edit (or tap the line button in the map's edit column, then **Frequency arrow**) and tap the chart: an arrow appears with its point on the spot you tapped. One tap places one arrow.
 +
 +- **Station name** is written above the arrow, always in Hebrew. Pick one of the published stations and its frequency is filled in; a station typed in English is written by its Hebrew name.
 +- **Frequency** is written below it.
@@ -53,6 +55,33 @@ index 858d8e9..f1a8f92 100644
  ## Data source
  
  The CVFR data lives in `docs/data/cvfr-route-graph.json`; LSA and helicopter
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index e9ad7a8..b6573e5 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -59,7 +59,7 @@
+ 
+ ## עמודת העריכה
+ 
+-למעלה משמאל, מתחת לרצועה: **בדיקת מסלול** (סימן ✓), ואחריו **הוסף ציון דרך**, **הוסף הערה**, **ביטול**
++למעלה משמאל, מתחת לרצועה: **בדיקת מסלול** (סימן ✓), ואחריו **הוסף ציון דרך**, **הוסף הערה**, כפתור הקו (פותח את **חבר נקודות** ואת [**חץ תדר**](Frequency-Changes-he#חצי-תדר-משלכם)), **ביטול**
+ ו**נקה מפה**, בסדר של תפריט העריכה, ואחריהם **התאם** (מסגרת "[ ]"), **הסתר מסלול** (מסלול, ציוני דרך מחוברים בקטעים) ו**פרטי טייס** (ראש וכתפיים), ככפתורים עגולים מזכוכית כהה
+ כמו עמודת הטיסה מימין.
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 03b7648..bf0ce69 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -62,7 +62,8 @@ green of a live fix.
+ 
+ ## The edit column
+ 
+-Top left, below the strip: **Route check** (a tick), then **Add waypoint**, **Add note**, **Undo**
++Top left, below the strip: **Route check** (a tick), then **Add waypoint**, **Add note**, the line button
++(opens **Connect spots** and [**Frequency arrow**](Frequency-Changes#your-own-frequency-arrows)), **Undo**
+ and **Clear map**, in the Edit menu's order, then **Fit** (a "[ ]" frame), **Hide route** (a route, waypoints joined by legs) and **Pilot details** (a
+ head-and-shoulders), as round dark-glass
+ buttons like the in-flight column on the right.
 diff --git a/Toolbar-he.md b/Toolbar-he.md
 index 026024f..2d59c6c 100644
 --- a/Toolbar-he.md

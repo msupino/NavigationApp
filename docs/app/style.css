@@ -1448,9 +1448,11 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   -webkit-tap-highlight-color: transparent;
 }
 .leaflet-control.edit-col-ctrl button svg { display: block; }
-/* A short phone: closer together, so the last button stays above the bottom bar. */
-@media (max-height: 700px) {
-  body.deck-on .leaflet-control.edit-col-ctrl { gap: 3px; }
+/* The line / frequency-arrow button holds two tools: a small corner mark says it opens. */
+.leaflet-control.edit-col-ctrl #edit-col-line { position: relative; }
+.leaflet-control.edit-col-ctrl #edit-col-line::after {
+  content: ''; position: absolute; right: 7px; bottom: 7px;
+  border: 3px solid transparent; border-right-color: currentColor; border-bottom-color: currentColor;
 }
 /* The instructor station (simcontrol.js), only while a simulator answers: beside Quick layers,
    out of the column's flow, so the column never moves when it comes and goes. */
@@ -1508,6 +1510,9 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 .quick-layers .ql-row:hover { background: rgba(255, 255, 255, 0.08); }
 .quick-layers .ql-row:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
 .quick-layers .ql-row.is-dim { opacity: 0.45; }
+.quick-layers.draw-tools { min-width: 0; padding: 6px; }
+.quick-layers.draw-tools .ql-row { justify-content: flex-start; }
+.quick-layers.draw-tools .ql-row svg { display: block; }
 /* The chart in use: a filled dot at the row's end, as a radio reads. */
 .quick-layers .ql-radio::after {
   content: ''; flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%;

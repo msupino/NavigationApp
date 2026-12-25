@@ -10,7 +10,7 @@ async function boot(page, { lang = 'he', size = DESKTOP } = {}) {
   await page.setViewportSize(size);
   await page.goto(`?lang=${lang}&nogist`);
   await page.waitForFunction(() => typeof setMode === 'function' &&
-    !!document.getElementById('edit-col-freq') && Object.keys(commChangeCallSigns).length > 0);
+    !!document.getElementById('edit-col-line') && Object.keys(commChangeCallSigns).length > 0);
   await expect(page.locator('#boot-loading')).toBeHidden({ timeout: 10000 });   // it covers the map
   await page.evaluate(() => {
     state.waypoints = []; state.legs = []; state.notes = []; state.selected = null;
@@ -37,7 +37,8 @@ const nameInput = page => page.locator('.freq-arrow-name-row input');
 
 test('one tap puts an arrow there, pointing at the spot, and the tool goes back', async ({ page }) => {
   await boot(page);
-  await page.locator('#edit-col-freq').click();
+  await page.locator('#edit-col-line').click();
+  await page.locator('#draw-tools [data-mode="freq"]').click();
   await expect(page.locator('#tool-freq')).toHaveAttribute('aria-pressed', 'true');
   await page.mouse.click(600, 420);
   const out = await page.evaluate(() => {
@@ -87,7 +88,8 @@ test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true });
   test('a finger tap places it, and its tail handle turns and sizes it', async ({ page }) => {
     await boot(page, { size: PHONE });
-    await page.locator('#edit-col-freq').tap();
+    await page.locator('#edit-col-line').tap();
+    await page.locator('#draw-tools [data-mode="freq"]').tap();
     await page.touchscreen.tap(200, 300);
     await expect.poll(() => page.evaluate(() => state.notes.length)).toBe(1);
     const g = await geom(page);

@@ -1990,6 +1990,8 @@ window.S = Object.assign({
   tbAddWpTitle: 'Click map to drop a waypoint (click button again to stop)',
   tbAddLine: 'Connect spots',
   tbAddLineTitle: 'Drag between two chart points, or tap twice to connect them',
+  tbDrawTools: 'Line or frequency arrow',
+  tbDrawToolsTitle: 'Draw a line or place a frequency arrow',
   tbAddFreqArrow: 'Frequency arrow',
   tbAddFreqArrowTitle: 'Tap the chart to place a frequency arrow there',
   freqArrowTitle: 'Frequency arrow',

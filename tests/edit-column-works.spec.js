@@ -18,6 +18,7 @@ for (const [lang, w, h] of [['he', 1280, 800], ['en', 1280, 800], ['he', 390, 84
     await page.locator('#edit-col-note').click();
     expect(await page.evaluate(() => state.mode)).toBe('note');
     await page.locator('#edit-col-line').click();
+    await page.locator('#draw-tools [data-mode="line"]').click();
     expect(await page.evaluate(() => state.mode)).toBe('line');
     await page.locator('#edit-col-line').click();
     expect(await page.evaluate(() => state.mode)).toBeNull();

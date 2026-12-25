@@ -27,8 +27,8 @@ test('on a phone: quick layers, route check, then the menu\'s five, top left, dr
     };
   });
   expect(out.visible).toBe(true);
-  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-line', 'edit-col-freq', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
-  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'connector', 'freqArrow', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
+  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-line', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
+  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'connector', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
   expect(out.left).toBeLessThan(40);                 // the left edge, opposite the live column
   expect(out.top).toBeGreaterThanOrEqual(out.stripBottom);   // below the top strip, not under it
 });
@@ -95,12 +95,60 @@ test('map tools switch on and off, and only one mode is active at a time', async
   await expect(add).not.toHaveClass(/edit-col-on/);
   await expect(note).toHaveClass(/edit-col-on/);
   await line.click();
+  await page.locator('#draw-tools [data-mode="line"]').click();
   expect(await page.evaluate(() => state.mode)).toBe('line');
   await expect(note).not.toHaveClass(/edit-col-on/);
   await expect(line).toHaveClass(/edit-col-on/);
   await line.click();                                   // again: off
   expect(await page.evaluate(() => state.mode)).toBe(null);
   await expect(line).not.toHaveClass(/edit-col-on/);
+});
+
+// Requested: no room for another button, "add the arrow's button to the line's button".
+test('the line button holds the frequency arrow too: it opens both, and shows the one in use', async ({ page }) => {
+  for (const size of [PHONE, { width: 1280, height: 800 }]) {
+    await boot(page, size);
+    const btn = page.locator('#edit-col-line');
+    const pop = page.locator('#draw-tools');
+    await btn.click();
+    await expect(pop.locator('.ql-row')).toHaveText(['Connect spots', 'Frequency arrow']);
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    const box = await page.evaluate(() => {
+      const p = document.getElementById('draw-tools').getBoundingClientRect();
+      const b = document.getElementById('edit-col-line').getBoundingClientRect();
+      return { beside: p.left >= b.right, inside: p.right <= innerWidth && p.bottom <= innerHeight,
+               rows: [...document.querySelectorAll('#draw-tools .ql-row')].map(r => r.getBoundingClientRect().height) };
+    });
+    expect(box).toMatchObject({ beside: true, inside: true });
+    expect(Math.min(...box.rows)).toBeGreaterThanOrEqual(44);
+    await pop.locator('[data-mode="freq"]').click();
+    await expect(pop).toHaveCount(0);
+    expect(await page.evaluate(() => state.mode)).toBe('freq');
+    await expect(btn).toHaveClass(/edit-col-on/);
+    await expect(btn).toHaveAttribute('data-icon', 'freqArrow');
+    await btn.click();                                    // again: off, the line's icon back
+    expect(await page.evaluate(() => state.mode)).toBeNull();
+    await expect(pop).toHaveCount(0);
+    await expect(btn).toHaveAttribute('data-icon', 'connector');
+  }
+});
+
+test('the line button\'s choices close on the button, Escape, Back and a tap elsewhere', async ({ page }) => {
+  await boot(page);
+  const btn = page.locator('#edit-col-line');
+  const pop = page.locator('#draw-tools');
+  const closers = [() => btn.click(), () => page.keyboard.press('Escape'), () => page.locator('#edit-col-add').click(),
+    () => page.evaluate(() => backButtonStep())];
+  for (const close of closers) {
+    await page.evaluate(() => { if (state.mode) setMode(state.mode); });
+    await btn.click();
+    await expect(pop).toHaveCount(1);
+    await close();
+    await expect(pop).toHaveCount(0);
+  }
+  await page.evaluate(() => { window.editLocked = true; refreshEditLockControl(); });
+  await btn.click({ force: true });
+  await expect(pop).toHaveCount(0);                       // locked: refused, with the reason
 });
 
 // Requested: "add the check route button above add waypoint, a V icon", "dimmed if no route".

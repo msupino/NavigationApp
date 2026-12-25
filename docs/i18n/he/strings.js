@@ -21,6 +21,8 @@ window.S = {
   tbAddWpTitle: 'לחץ על המפה להוספת ציון דרך (לחץ שוב לעצירה)',
   tbAddLine: 'חבר נקודות',
   tbAddLineTitle: 'גררו בין שתי נקודות במפה, או הקישו פעמיים כדי לחבר ביניהן',
+  tbDrawTools: 'קו או חץ תדר',
+  tbDrawToolsTitle: 'ציור קו או הנחת חץ תדר',
   tbAddFreqArrow: 'חץ תדר',
   tbAddFreqArrowTitle: 'הקישו על המפה כדי להניח שם חץ תדר',
   freqArrowTitle: 'חץ תדר',

@@ -1671,7 +1671,7 @@ refreshEditLockControl();
 // covers the map, and adding a point meant opening it, choosing Add, and finding the map again;
 // on the desktop it saves the trip to the menubar. Their lit Add / Add note button is also the
 // mode cue and the way out (the blue "Adding waypoints" chip it replaced is gone).
-// Same order as the menu (Add waypoint, Add note, Connect spots, Frequency arrow, Undo, Clear map), same round buttons as the
+// Same order as the menu (Add waypoint, Add note, Connect spots with Frequency arrow, Undo, Clear map), same round buttons as the
 // in-flight column, on the other side of the screen from it. Each one presses the menu's own
 // control, so lock rules, the clear question and the undo stack stay in one place.
 const editColCtrl = L.control({ position: 'topleft' });
@@ -1685,8 +1685,9 @@ editColCtrl.onAdd = function () {
     ['edit-col-check', 'routeCheck', 'tbRouteCheckTitle', 'tbRouteCheck'],
     ['edit-col-add', 'addWp', 'tbAddWpTitle', 'tbAddWp'],
     ['edit-col-note', 'addNote', 'tbAddNoteTitle', 'tbAddNote'],
-    ['edit-col-line', 'connector', 'tbAddLineTitle', 'tbAddLine'],
-    ['edit-col-freq', 'freqArrow', 'tbAddFreqArrowTitle', 'tbAddFreqArrow'],
+    // One button for both things drawn on the chart, the line and the frequency arrow: the column
+    // has no room for another (asked). It opens the two beside it (toggleDrawTools).
+    ['edit-col-line', 'connector', 'tbDrawToolsTitle', 'tbDrawTools'],
     ['edit-col-undo', 'undo', 'tbUndoTitle', 'tbUndo'],
     ['edit-col-clear', 'clearMap', 'tbClearTitle', 'tbClear'],
     // Last, under Clear map: the F key's fit, for a phone that has no F key. The selected page
@@ -1708,8 +1709,7 @@ editColCtrl.onAdd = function () {
     'edit-col-check': () => document.getElementById('route-check-btn').click(),
     'edit-col-add': () => setMode('add'),
     'edit-col-note': () => setMode('note'),
-    'edit-col-line': () => setMode('line'),
-    'edit-col-freq': () => setMode('freq'),
+    'edit-col-line': () => toggleDrawTools(),
     'edit-col-undo': () => document.getElementById('undo').click(),
     'edit-col-clear': () => document.getElementById('clear').click(),
     'edit-col-fit': () => { if (typeof fitToScreen === 'function') fitToScreen(); },
@@ -1726,6 +1726,7 @@ editColCtrl.onAdd = function () {
     b.setAttribute('aria-label', name || S[titleKey] || id);
     b.title = S[titleKey] || name;
     if (id === 'edit-col-layers') { b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); }
+    if (id === 'edit-col-line') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
     wrap.appendChild(b);
   }
   L.DomEvent.disableClickPropagation(wrap);
@@ -1986,6 +1987,72 @@ function toggleQuickLayers() {
   const first = p.querySelector('.ql-row[aria-checked="true"], .ql-row');
   if (first) first.focus();
 }
+// --- Line / frequency arrow -------------------------------------------------------------------
+// The column's draw button: a tap opens its two tools beside it, in the Quick layers popover's
+// look; choosing one arms it. While one is armed the button is lit, shows that tool's icon, and a
+// tap puts it away, like Add and Add note.
+function closeDrawTools() {
+  const p = document.getElementById('draw-tools');
+  if (!p) return false;
+  p.remove();
+  document.removeEventListener('pointerdown', drawToolsOutside, true);
+  document.removeEventListener('keydown', drawToolsKey, true);
+  window.removeEventListener('resize', closeDrawTools);
+  const b = document.getElementById('edit-col-line');
+  if (b) b.setAttribute('aria-expanded', 'false');
+  return true;
+}
+function drawToolsOutside(e) {
+  const p = document.getElementById('draw-tools');
+  const b = document.getElementById('edit-col-line');
+  if (p && !p.contains(e.target) && !(b && b.contains(e.target))) closeDrawTools();
+}
+function drawToolsKey(e) {
+  const p = document.getElementById('draw-tools');
+  if (!p) return;
+  const b = document.getElementById('edit-col-line');
+  if (e.key === 'Escape') {
+    closeDrawTools();
+    if (b) b.focus();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const rows = [...p.querySelectorAll('.ql-row')];
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    rows[(rows.indexOf(document.activeElement) + step + rows.length) % rows.length].focus();
+  } else return;
+  e.stopImmediatePropagation(); e.preventDefault();
+}
+function toggleDrawTools() {
+  const b = document.getElementById('edit-col-line');
+  if (!b || b.classList.contains('is-dim')) return;        // the shared handler says why
+  if (closeDrawTools()) return;
+  if (state.mode === 'line' || state.mode === 'freq') { setMode(state.mode); return; }   // again: off
+  const p = document.createElement('div');
+  p.id = 'draw-tools';
+  p.className = 'quick-layers draw-tools';
+  p.setAttribute('role', 'menu');
+  p.setAttribute('aria-label', S.tbDrawTools);
+  for (const [mode, icon, name, title] of [
+    ['line', 'connector', S.tbAddLine, S.tbAddLineTitle],
+    ['freq', 'freqArrow', S.tbAddFreqArrow, S.tbAddFreqArrowTitle],
+  ]) {
+    const r = document.createElement('button');
+    r.type = 'button'; r.className = 'ql-row'; r.dataset.mode = mode; r.title = title;
+    r.setAttribute('role', 'menuitem');
+    const i = document.createElement('span'); i.setAttribute('aria-hidden', 'true');
+    setMapIcon(i, icon);
+    const t = document.createElement('span'); t.textContent = name;
+    r.append(i, t);
+    r.addEventListener('click', () => { closeDrawTools(); setMode(mode); });
+    p.appendChild(r);
+  }
+  document.body.appendChild(p);
+  placeQuickLayers(p, b);
+  b.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', drawToolsOutside, true);
+  document.addEventListener('keydown', drawToolsKey, true);
+  window.addEventListener('resize', closeDrawTools);       // as Quick layers: the column moves
+  p.querySelector('.ql-row').focus();
+}
 // Mirrors of the menu's state: map tools lit while armed, Undo dim when there is nothing to
 // undo, and editing tools dim while the route is locked.
 function refreshEditColumn() {
@@ -1993,17 +2060,16 @@ function refreshEditColumn() {
   if (!add) return;
   const note = document.getElementById('edit-col-note');
   const line = document.getElementById('edit-col-line');
-  const freq = document.getElementById('edit-col-freq');
   const undoBtn = document.getElementById('edit-col-undo');
   const menuUndo = document.getElementById('undo');
   add.classList.toggle('edit-col-on', state.mode === 'add');
   note.classList.toggle('edit-col-on', state.mode === 'note');
-  line.classList.toggle('edit-col-on', state.mode === 'line');
-  freq.classList.toggle('edit-col-on', state.mode === 'freq');
+  const drawing = state.mode === 'line' || state.mode === 'freq';
+  line.classList.toggle('edit-col-on', drawing);
+  setMapIcon(line, state.mode === 'freq' ? 'freqArrow' : 'connector');
   add.setAttribute('aria-pressed', String(state.mode === 'add'));
   note.setAttribute('aria-pressed', String(state.mode === 'note'));
-  line.setAttribute('aria-pressed', String(state.mode === 'line'));
-  freq.setAttribute('aria-pressed', String(state.mode === 'freq'));
+  line.setAttribute('aria-pressed', String(drawing));
   const locked = typeof routeEditLocked === 'function' && routeEditLocked();
   // A locked route (the padlock, or a live position) locks all map-edit tools, with the message the
   // lock already uses; otherwise Undo / Clear say when there is nothing for them to do.
@@ -2023,7 +2089,6 @@ function refreshEditColumn() {
   setButtonWhy(add, lockWhy);
   setButtonWhy(note, lockWhy);
   setButtonWhy(line, lockWhy);
-  setButtonWhy(freq, lockWhy);
   setButtonWhy(undoBtn, lockWhy || ((menuUndo && menuUndo.disabled) ? (S.whyNothingToUndo || 'Nothing to undo') : null));
   setButtonWhy(document.getElementById('edit-col-clear'), lockWhy || (empty ? (S.whyNothingToClear || 'The map is already empty') : null));
   // The menu's Clear map is the same action: the same dim, the same reason.
@@ -14659,6 +14724,7 @@ function backButtonStep() {
   // The tour sits over everything: Back ends it, as its own Skip does.
   if (document.getElementById('map-tour') && window.NavAid && NavAid.tour) { NavAid.tour.close(); return true; }
   if (typeof closeQuickLayers === 'function' && closeQuickLayers()) return true;
+  if (closeDrawTools()) return true;
   // A popover inside a panel closes before the panel (the flight plan's departure / Columns /
   // the aircraft's Figures).
   const pop = document.querySelector('details.fp-when[open], details.fp-columns[open], details.ac-custom[open]');

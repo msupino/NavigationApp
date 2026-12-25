@@ -413,7 +413,8 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   reconciliation removes both automatic and manual callouts there without
   creating a permanent suppression, and the inspector and `Z` shortcut do not
   offer to recreate one while that waypoint remains the turn.
-- **Placed frequency arrows (Edit, Frequency arrow; mode `'freq'`):** one tap puts an arrow with
+- **Placed frequency arrows (Edit, Frequency arrow; mode `'freq'`; in the map's edit column both
+  it and Connect spots open from the line button, `toggleDrawTools`):** one tap puts an arrow with
   its point at the tap, on open chart, a leg or a waypoint alike, selects it and leaves the mode.
   `freqArrowGeom()` returns the same shape as `commCalloutGeom()` (both from `commArrowShape()`),
   so drawing, hit-testing, print and the selection glow are the callout's. The station name is
