@@ -11859,3 +11859,65 @@ body.deck-on #landing-card.lc-line { bottom: calc(var(--navaid-deck-bar-h, 52px)
 .lc-pic .lc-xw text { fill: #cfe6ff; font-size: 13px; font-weight: 700; }
 .lc-pic .lc-xw.lc-strong path { stroke: #ff5a4f; stroke-width: 4; }
 .lc-pic .lc-xw.lc-strong text { fill: #ff5a4f; font-size: 15px; }
+
+/* Phone Settings: a list, not a stack of fields and buttons (asked). Named groups; one row height;
+   the name at the start and its value, switch or chevron at the end, all on one edge. */
+.tb-group-phone { display: none; }
+body.deck-on #deck-sheet #toolbar { background: transparent; }
+body.deck-on #deck-sheet #toolbar .tb-section-head { align-items: center; }
+/* The same arrow, in the same place, on every row (Edit's was set apart for the stacked desktop menu). */
+body.deck-on #deck-sheet #toolbar .tb-section[data-sec="build"] .tb-section-head::after { position: static; }
+/* One background from the search box to the footer links. */
+body.deck-on #deck-sheet #toolbar > #footer-links,
+body.deck-on #deck-sheet #search-overlay.deck-hosted-search { background: transparent; border-color: transparent; box-shadow: none; }
+body.deck-on #deck-sheet #toolbar .tb-section { border-top: 0; margin-top: 0; padding-top: 0; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body { gap: 0; padding: 0 0 12px; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-group-separator { display: none; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-group {
+  display: block; margin: 0; padding: 20px 8px 6px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #0b62d6;
+}
+body.theme-dark.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-group { color: #8fc0ff; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-group::after { content: none; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > .navtoggle:not([hidden]),
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > button:not([hidden]) {
+  display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box;
+  min-height: 52px; margin: 0; padding: 4px 8px;
+  border: 0; border-bottom: 1px solid rgba(127, 140, 153, .25); border-radius: 0;
+  background: none; box-shadow: none; font-size: 15px; font-weight: 500; text-align: start;
+}
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > button:active { background: rgba(127, 140, 153, .18); }
+/* A choice reads as its value and a chevron; a number keeps a field, being typed into. */
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .navtoggle select {
+  border-color: transparent; background-color: transparent; font-weight: 600; text-align: end; text-align-last: end;
+}
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .navtoggle select { padding-inline: 8px 18px; background-position: right 2px center; }
+html[dir="rtl"] body.deck-on #deck-sheet #toolbar [data-sec="settings"] .navtoggle select { background-position: left 2px center; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .navtoggle input[type="number"] { width: 64px; text-align: center; border-radius: 8px; font-weight: 600; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .slider-reset { border-color: transparent; background: none; }
+/* On or off: a switch at the row's end, like the values above it. */
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > .navtoggle > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; order: 2; position: relative;
+  width: 46px !important; height: 28px !important;    /* the app-wide box size is !important too */
+  margin: 0; border: 0; border-radius: 14px; background: #7d8896; transition: background .15s;
+}
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > .navtoggle > input[type="checkbox"] + span { flex: 1 1 auto; min-width: 0; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > .navtoggle > input[type="checkbox"]::before {
+  content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px;
+  border-radius: 50%; background: #fff; transition: inset-inline-start .15s;
+}
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > .navtoggle > input[type="checkbox"]:checked { background: #1d6fe0; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > .navtoggle > input[type="checkbox"]:checked::before { inset-inline-start: 21px; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] #brightness-row > input[type="range"] { flex: 0 1 150px; width: 150px; margin-block: 0; }
+/* A row that opens something: its icon, its name, a chevron. */
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > button > .mi-icon { flex: none; width: 24px; margin: 0; vertical-align: 0; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > button > .mi-icon svg { width: 20px; height: 20px; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > button::after {
+  content: ''; flex: none; width: 7px; height: 7px; margin-inline: auto 5px;
+  border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: .55;
+}
+html[dir="rtl"] body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > button::after { transform: rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) {
+  body.deck-on #deck-sheet #toolbar [data-sec="settings"] .navtoggle > input[type="checkbox"],
+  body.deck-on #deck-sheet #toolbar [data-sec="settings"] .navtoggle > input[type="checkbox"]::before { transition: none; }
+}

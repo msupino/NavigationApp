@@ -212,6 +212,7 @@ const MENU_ICONS = {
   'lsa-list-btn': 'list', 'mosaic-btn': 'mosaic', 'offline-tiles-btn': 'download',
   load: 'upload', 'route-library': 'folder', share: 'link', fly: 'plane', 'follow-me-new': 'key',
   'clear-store': 'trash', 'print-fit-screen': 'fit', 'print-fit': 'expand', print: 'print',
+  'tour-replay': 'map', 'storage-manage': 'storage', 'memory-status': 'memory', 'ble-gps-btn': 'broadcast',
 };
 // "+" and the full-width "＋" too: both are mapped to the plus icon (GLYPH_ICONS), and a label
 // that kept its own plus showed two ("+ + Add identification-point marker").
