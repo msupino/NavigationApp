@@ -65,6 +65,23 @@ public final class HomeWidgetText {
     return rtl(d, from(d, d.airFrom) + (ceil == null ? q : q == null ? ceil : ceil + " · " + q));
   }
 
+  // Under the runway picture. "Favours", never "in use": the tower picks the runway.
+  public static String runway(HomeWidgetData d) {
+    if (HomeWidgetRunway.painted(d) == null) return null;
+    boolean h = he(d);
+    if (d.runway != null) return rtl(d, (h ? "הרוח מעדיפה " : "Wind favours ") + iso(d, d.runway.end));
+    return rtl(d, d.windDir == null ? (h ? "רוח משתנה" : "Variable wind") : (h ? "רוח שקטה" : "Calm wind"));
+  }
+
+  // The picture in words, for a screen reader.
+  public static String runwaySpoken(HomeWidgetData d) {
+    String s = runway(d);
+    if (s == null || d.runway == null || d.runway.side.isEmpty() || d.runway.crossKt < 1) return s;
+    boolean h = he(d), right = d.runway.side.equals("R");
+    return s + (h ? ", רוח צד " + d.runway.crossKt + " קשר " + (right ? "מימין" : "משמאל")
+        : ", crosswind " + d.runway.crossKt + " kt from the " + (right ? "right" : "left"));
+  }
+
   public static String warning(HomeWidgetData d) {
     if (!d.hasHome || !d.below) return null;
     return rtl(d, he(d) ? "מתחת למינימום" : "Below minima");

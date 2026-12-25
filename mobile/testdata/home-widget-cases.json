@@ -834,5 +834,165 @@
    "now": 1798142400000,
    "expect": null
   }
+ ],
+ "runway": [
+  {
+   "name": "down the runway",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 12,
+    "gust": null
+   },
+   "expect": {
+    "end": "28",
+    "xwKt": 0,
+    "xwSide": ""
+   }
+  },
+  {
+   "name": "side wind from the right",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 310,
+    "kt": 12,
+    "gust": null
+   },
+   "expect": {
+    "end": "28",
+    "xwKt": 6,
+    "xwSide": "R"
+   }
+  },
+  {
+   "name": "side wind from the left, on the gust",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 250,
+    "kt": 8,
+    "gust": 14
+   },
+   "expect": {
+    "end": "28",
+    "xwKt": 7,
+    "xwSide": "L"
+   }
+  },
+  {
+   "name": "the other end",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 110,
+    "kt": 9,
+    "gust": null
+   },
+   "expect": {
+    "end": "10",
+    "xwKt": 2,
+    "xwSide": "R"
+   }
+  },
+  {
+   "name": "across north",
+   "runways": [
+    "01/19"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 340,
+    "kt": 20,
+    "gust": null
+   },
+   "expect": {
+    "end": "01",
+    "xwKt": 10,
+    "xwSide": "L"
+   }
+  },
+  {
+   "name": "the runway most into the wind",
+   "runways": [
+    "08/26",
+    "12/30",
+    "03/21"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 310,
+    "kt": 15,
+    "gust": null
+   },
+   "expect": {
+    "end": "30",
+    "xwKt": 3,
+    "xwSide": "R"
+   }
+  },
+  {
+   "name": "left and right runways keep their letter",
+   "runways": [
+    "08L/26R"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 80,
+    "kt": 10,
+    "gust": null
+   },
+   "expect": {
+    "end": "08L",
+    "xwKt": 0,
+    "xwSide": ""
+   }
+  },
+  {
+   "name": "calm picks none",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 2,
+    "gust": null
+   },
+   "expect": null
+  },
+  {
+   "name": "variable picks none",
+   "runways": [
+    "10/28"
+   ],
+   "calmKt": 2,
+   "wind": {
+    "dir": null,
+    "kt": 8,
+    "gust": null
+   },
+   "expect": null
+  },
+  {
+   "name": "no runways",
+   "runways": [],
+   "calmKt": 2,
+   "wind": {
+    "dir": 280,
+    "kt": 12,
+    "gust": null
+   },
+   "expect": null
+  }
  ]
 }

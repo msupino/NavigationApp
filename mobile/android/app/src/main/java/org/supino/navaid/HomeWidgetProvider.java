@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -61,11 +62,32 @@ public class HomeWidgetProvider extends AppWidgetProvider {
           "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
       int col = "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4;
       v.setTextColor(R.id.hw_status, col);
+      String painted = roomForRunway(mgr.getAppWidgetOptions(id)) ? HomeWidgetRunway.painted(d) : null;
+      v.setViewVisibility(R.id.hw_runway_box, painted == null ? View.GONE : View.VISIBLE);
+      if (painted != null) {
+        float px = Math.min(3f, ctx.getResources().getDisplayMetrics().density);
+        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, px));
+        v.setContentDescription(R.id.hw_runway, HomeWidgetText.runwaySpoken(d));
+        v.setTextViewText(R.id.hw_runway_text, HomeWidgetText.runway(d));
+      }
       v.setOnClickPendingIntent(R.id.hw_root, tap);
       mgr.updateAppWidget(id, v);
     }
     scheduleRedraw(ctx, d, now);
     if (mayFetch && d.hasHome && now - d.at > FRESH_MS) HomeWidgetJob.schedule(ctx);
+  }
+
+  // The runway picture beside the lines only where both have room (the widget's size in dp).
+  private static boolean roomForRunway(Bundle o) {
+    return o != null && o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= 270
+        && o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) >= 190;
+  }
+
+  // Resized: the picture may fit now, or no longer.
+  @Override
+  public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager mgr, int id, Bundle options) {
+    mayFetch = false;
+    onUpdate(ctx, mgr, new int[] { id });
   }
 
   // The last widget is gone: nothing more to fetch or redraw.

@@ -18,6 +18,8 @@ public class HomeWidgetData {
   public Integer windKt = null;
   public Integer gustKt = null;
   public Integer ceilFt = null;
+  public String[] runways = new String[0]; // "10/28", the home base's
+  public HomeWidgetRunway runway = null;   // the end the home base's wind favours; null = none
   public boolean below = false;       // below the watch minima (ceiling, visibility, crosswind)
   public int homeNotams = 0;
   public String windFrom = null;      // the airfield the wind is from, when not the home base
@@ -122,6 +124,13 @@ public class HomeWidgetData {
           }
           d.wxOld = fc == null && !nearby;
         }
+        JSONArray rw = check == null ? null : check.optJSONArray("runways");
+        if (rw != null) {
+          d.runways = new String[rw.length()];
+          for (int i = 0; i < d.runways.length; i++) d.runways[i] = rw.optString(i);
+        }
+        // Only the home base's own wind, reported or forecast, picks its runway.
+        if (d.windFrom == null && d.windKt != null) d.runway = HomeWidgetRunway.favoured(d.runways, d.windDir, d.windKt, d.gustKt, check == null ? 2 : check.optDouble("calmKt", 2));
         d.qnhInches = check == null || !"hPa".equals(check.optString("qnhUnit"));
         d.changes = changes(h, gone, nearGone);
       }

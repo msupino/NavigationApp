@@ -411,3 +411,20 @@ test('no METAR at the home base: its own forecast wind and the nearest QNH are s
   expect((await last(page)).home).toMatchObject({ fc: null, qnh: 1016, wind: { kt: 9 } });
   expect(asked.length).toBe(n);
 });
+
+test('the shared runway cases are what the app itself picks', async ({ page }) => {
+  await boot(page);
+  const picked = CASES.runway.filter((c) => c.expect);          // calm and variable are the widget's own rule
+  const got = await page.evaluate((cases) => cases.map((c) => {
+    NavAid.tuning.magVarAuto = false; NavAid.tuning.magneticVariationDeg = 0;
+    const w = NavAid.watchExtras.wxOf({ wdir: c.wind.dir, wspd: c.wind.kt, wgst: c.wind.gust || undefined }, { runways: c.runways }, Date.now());
+    return { end: w.rwy, xwKt: w.xwKt, xwSide: w.xwSide };
+  }), picked);
+  picked.forEach((c, i) => expect(got[i], c.name).toEqual(c.expect));
+});
+
+test('the runways and the calm limit are sent for the runway picture', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  expect((await last(page)).home.check).toMatchObject({ runways: ['10/28'], calmKt: 2 });
+});

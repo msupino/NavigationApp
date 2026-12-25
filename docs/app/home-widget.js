@@ -20,7 +20,8 @@
 //              older widget that does not know it never passes it off as the home base's,
 //              check: what the phone widget needs to read the weather and NOTAM feeds itself with
 //              the app closed -- { magVar, ends (runway headings), minCeilFt, minVisKm, maxXwKt,
-//              wxMaxAgeMin, qnhUnit ('inHg' or 'hPa', the pilot's), near (the other stations, nearest first), seen (NOTAM ids there already
+//              wxMaxAgeMin, runways ("10/28") and calmKt (for the runway the wind favours, drawn on
+//              the phone widget), qnhUnit ('inHg' or 'hPa', the pilot's), near (the other stations, nearest first), seen (NOTAM ids there already
 //              read; null: count none) } },
 //     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
 //
@@ -160,14 +161,17 @@
 
   function checkPart(icao, af) {
     const tn = (k, d) => { const v = typeof tune === 'function' ? Number(tune(k)) : NaN; return Number.isFinite(v) ? v : d; };
-    const ends = [];
+    const ends = [], runways = [];
     for (const pair of (af && Array.isArray(af.runways) ? af.runways : [])) {
-      for (const e of String(typeof pair === 'string' ? pair : (pair && pair.name) || '').split('/')) {
+      const name = String(typeof pair === 'string' ? pair : (pair && pair.name) || '');
+      if (/^\d{1,2}[LRC]?\/\d{1,2}[LRC]?$/.test(name)) runways.push(name);
+      for (const e of name.split('/')) {
         if (/^\d{1,2}[LRC]?$/.test(e.trim())) ends.push((parseInt(e, 10) * 10) % 360);
       }
     }
     return {
-      magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends,
+      magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends, runways,
+      calmKt: tn('afWindCalmMaxKt', 2),
       minCeilFt: tn('watchMinCeilingFt', 1500), minVisKm: tn('watchMinVisKm', 5), maxXwKt: tn('watchMaxCrosswindKt', 15),
       wxMaxAgeMin: tn('wxStaleAfterMin', 90), near: stationsNear(icao, af),
       qnhUnit: typeof pressureUnit === 'function' ? pressureUnit() : 'inHg', seen: seenAt(icao),

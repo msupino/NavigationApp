@@ -1,0 +1,38 @@
+From e65006cda6a3ce226a9c671a7d7844be0d38b1e0 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 25 Dec 2026 02:58:18 +0000
+Subject: [PATCH] Phone layout: the widget draws the runway the wind favours,
+ EN and HE
+
+---
+ Phone-Layout-he.md | 1 +
+ Phone-Layout.md    | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index a8b8eb3..e0b5fea 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -157,6 +157,7 @@
+ 
+ - את **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו, לפי שעות הפעילות המפורסמות, ועד מתי או ממתי;
+ - הרוח, התקרה וה-<span dir="ltr">QNH</span> (ביחידת הלחץ שבחרת) בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
++- **מסלול ומטוס ממריא ממנו**, עם מספר המסלול שהרוח מעדיפה, וכשיש רוח צד גם חץ מהצד שממנו היא נושבת ועוצמתה בקשרים (לפי המשב). זה מחושב מהרוח בשדה הבית עצמו, מדווחת או תחזית; זה **לא** המסלול שבשימוש, שאותו קובע המגדל. ברוח שקטה או משתנה מוצגים שני המספרים. לא מוצג בווידג'ט קטן;
+ - הודעות <span dir="ltr">NOTAM</span> חדשות בשדה הבית, שעוד לא קראתם;
+ - את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
+ - **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום.
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 0b3071f..ad69460 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -172,6 +172,7 @@ and sides, the deck at the bottom and sides, the map controls in their corners.
+ 
+ - your **home base** (Pilot details): open or closed now, by the airfield's published hours, and until or from when;
+ - the home base's wind, ceiling and QNH (in your pressure unit) from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
++- a **runway with a plane climbing away**, with the number of the runway the wind favours and, when there is a side wind, an arrow from the side it blows from with its knots (on the gust). It is worked out from the home base's own wind, reported or forecast; it is **not** the runway in use, which the tower decides. In calm or variable wind it shows both numbers. Left out on a small widget;
+ - the home base's new NOTAMs, the ones you haven't read yet;
+ - the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
+ - **Updated HH:MM**: when it was last refreshed, with the day if that was not today.
+-- 
+2.43.0
+

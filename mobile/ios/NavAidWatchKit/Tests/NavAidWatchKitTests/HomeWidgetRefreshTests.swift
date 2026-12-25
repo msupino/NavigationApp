@@ -1,4 +1,6 @@
 import XCTest
+import SwiftUI
+import ImageIO
 
 // The home-screen widget with the app closed (#3226): the same answers as the app and the Android
 // widget, from mobile/testdata/home-widget-cases.json. HomeWidgetModel.swift here is a link to the
@@ -133,5 +135,34 @@ final class HomeWidgetRefreshTests: XCTestCase {
         let near = try read(json("null", "hPa"), now)
         XCTAssertEqual(near.weather, "LLBG: Wind 090° 3 kt · Ceiling 900 ft")
         XCTAssertEqual(near.air, "LLBG: QNH 1015 hPa")
+    }
+
+    func testTheFavouredRunwayAsTheApp() throws {
+        for c in try cases("runway") {
+            let w = c["wind"] as! [String: Any], want = c["expect"] as? [String: Any], name = c["name"] as! String
+            let r = HomeWidgetRefresh.favoured(c["runways"] as! [String], dir: HomeWidgetRefresh.num(w["dir"]), kt: HomeWidgetRefresh.num(w["kt"])!,
+                                               gust: HomeWidgetRefresh.num(w["gust"]), calmKt: HomeWidgetRefresh.num(c["calmKt"])!)
+            XCTAssertEqual(r?.end, want?["end"] as? String, name)
+            XCTAssertEqual(r?.crossKt, (want?["xwKt"] as? NSNumber)?.intValue, name)
+            XCTAssertEqual(r?.side, want?["xwSide"] as? String, name)
+        }
+    }
+
+    // The picture drawn (the widget extension's own code), and kept for review when $SNAPSHOT_DIR is set.
+    @MainActor func testTheRunwayPicture() throws {
+        let shots: [(String, String, HomeWidgetRefresh.Runway?)] = [
+            ("28-right", "28", .init(end: "28", crossKt: 6, side: "R")), ("10-left", "10", .init(end: "10", crossKt: 11, side: "L")), ("calm", "10/28", nil)]
+        for (name, painted, r) in shots {
+            let v = RunwayPicture(painted: painted, runway: r).frame(width: 150, height: 140).background(Color(red: 0.12, green: 0.14, blue: 0.16))
+            let img = ImageRenderer(content: v)
+            img.scale = 2
+            let cg = try XCTUnwrap(img.cgImage, name)
+            XCTAssertEqual(cg.width, 300)
+            guard let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { continue }
+            let url = URL(fileURLWithPath: dir).appendingPathComponent("widget-runway-\(name).png")
+            let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+            CGImageDestinationAddImage(dest, cg, nil)
+            XCTAssertTrue(CGImageDestinationFinalize(dest))
+        }
     }
 }

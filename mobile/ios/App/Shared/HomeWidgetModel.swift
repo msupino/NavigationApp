@@ -3,7 +3,7 @@
 // through NavAidHomeWidgetPlugin (App/AppDelegate.swift) and is kept in the App Group's
 // UserDefaults, the one place both can read. Words in the app's language (the snapshot's
 // `lang`), the app's own labels -- the same lines as Android's HomeWidgetText.java.
-import Foundation
+import SwiftUI
 
 enum HomeWidgetStore {
     static let group = "group.org.supino.navaid"
@@ -49,6 +49,7 @@ struct HomeWidgetSnapshot: Codable {
     struct Check: Codable {
         var magVar: Double?; var ends: [Double]?; var minCeilFt: Double?; var minVisKm: Double?
         var maxXwKt: Double?; var wxMaxAgeMin: Double?; var seen: [String]?; var qnhUnit: String?
+        var runways: [String]?; var calmKt: Double?
     }
     struct Route: Codable { var title: String; var etd: String?; var notams: Int? }
     var lang: String? = "en"
@@ -163,6 +164,28 @@ enum HomeWidgetRefresh {
         home["qnh"] = orNull(num(metar["altim"]).flatMap { $0 >= 900 && $0 <= 1100 ? $0 : nil })
         let obs = num(metar["obsTime"]) ?? 0
         home["wxAt"] = obs > 0 ? orNull(obs * 1000) : NSNull()
+    }
+
+    struct Runway: Equatable { let end: String; let crossKt: Int; let side: String }
+
+    // The runway end the wind favours: the most headwind, with the crosswind on it (side "R" from the
+    // right, "L", or ""). nil: calm, variable, or no runway known. Not the runway in use: the tower
+    // decides that, and no feed says it. As HomeWidgetRunway.java.
+    static func favoured(_ pairs: [String], dir: Double?, kt: Double, gust: Double?, calmKt: Double) -> Runway? {
+        guard let dir, kt > calmKt else { return nil }
+        let s = max(kt, gust ?? 0)
+        var best = -Double.infinity
+        var out: Runway?
+        for end in pairs.flatMap({ $0.split(separator: "/") }) {
+            guard let n = Double(end.prefix { $0.isNumber }) else { continue }
+            let off = ((dir - n * 10 + 540).truncatingRemainder(dividingBy: 360) - 180) * .pi / 180
+            let head = s * cos(off), cross = s * sin(off)
+            if head > best {
+                best = head
+                out = Runway(end: String(end), crossKt: Int(round(abs(cross))), side: abs(cross) < 0.5 ? "" : cross > 0 ? "R" : "L")
+            }
+        }
+        return out
     }
 
     // The first of the home base's neighbours (nearest first) with a METAR younger than the limit.
@@ -314,6 +337,31 @@ struct HomeWidgetText {
     private var ceiling: String? { s.home?.ceilFt.map { (he ? "תקרה " : "Ceiling ") + iso(String(Int($0.rounded())) + " ft") } }
     // The ceiling goes on the wind's line when both are from one METAR.
     private var oneSource: Bool { s.home?.wind?.kt != nil && !s.windForecast && s.windFrom == s.airFrom }
+    // The runway the home base's own wind favours, for the picture; painted: what is on it (with no
+    // favourite, both ends of a field's only runway); nil: no picture.
+    var runway: HomeWidgetRefresh.Runway? {
+        guard let h = s.home, s.windFrom == nil, let w = h.wind, let kt = w.kt else { return nil }
+        return HomeWidgetRefresh.favoured(h.check?.runways ?? [], dir: w.dir, kt: kt, gust: w.gust, calmKt: h.check?.calmKt ?? 2)
+    }
+    var painted: String? {
+        if let r = runway { return r.end }
+        guard let h = s.home, s.windFrom == nil, h.wind?.kt != nil, let r = h.check?.runways, r.count == 1 else { return nil }
+        return r[0]
+    }
+    // "Favours", never "in use": the tower picks the runway.
+    var runwayText: String? {
+        guard painted != nil else { return nil }
+        if let r = runway { return rtl((he ? "הרוח מעדיפה " : "Wind favours ") + iso(r.end)) }
+        return rtl(s.home?.wind?.dir == nil ? (he ? "רוח משתנה" : "Variable wind") : (he ? "רוח שקטה" : "Calm wind"))
+    }
+    // The picture in words, for VoiceOver.
+    var runwaySpoken: String {
+        guard let t = runwayText else { return "" }
+        guard let r = runway, !r.side.isEmpty, r.crossKt >= 1 else { return t }
+        return t + (he ? ", רוח צד \(r.crossKt) קשר " + (r.side == "R" ? "מימין" : "משמאל")
+                       : ", crosswind \(r.crossKt) kt from the " + (r.side == "R" ? "right" : "left"))
+    }
+
     // The QNH in the pilot's unit, and the ceiling when it is not on the wind's line.
     var air: String? {
         guard let h = s.home else { return nil }
@@ -342,5 +390,90 @@ struct HomeWidgetText {
         let made = Date(timeIntervalSince1970: at / 1000)
         f.dateFormat = Calendar.current.isDate(made, inSameDayAs: now) ? "HH:mm" : "dd/MM HH:mm"
         return rtl((he ? "עודכן " : "Updated ") + iso(f.string(from: made)))!
+    }
+}
+
+// The home base's runway from its threshold, a plane climbing away over it, its number on it, and a
+// side wind as an arrow from the side it blows from. Drawn in a 150 x 140 space, the same as
+// Android's (HomeWidgetRunwayPicture.java).
+struct RunwayPicture: View {
+    let painted: String
+    let runway: HomeWidgetRefresh.Runway?
+
+    private static func rgb(_ v: Int) -> Color {
+        Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+    }
+    private static let green = rgb(0x8BD88F), dark = rgb(0x12301A), sky = rgb(0x9CC8FF)
+    private func poly(_ p: [(Double, Double)]) -> Path {
+        Path { q in q.addLines(p.map { CGPoint(x: $0.0, y: $0.1) }); q.closeSubpath() }
+    }
+    private func line(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) -> Path {
+        Path { q in q.move(to: CGPoint(x: x1, y: y1)); q.addLine(to: CGPoint(x: x2, y: y2)) }
+    }
+    private func pen(_ w: Double) -> StrokeStyle { StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round) }
+
+    var body: some View {
+        Canvas { ctx, size in
+            let k = min(size.width / 150, size.height / 140)
+            ctx.translateBy(x: (size.width - 150 * k) / 2, y: (size.height - 140 * k) / 2)
+            ctx.scaleBy(x: k, y: k)
+            ground(ctx)
+            plane(ctx)
+            sideWind(ctx)
+        }
+        .aspectRatio(150.0 / 140.0, contentMode: .fit)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func ground(_ ctx: GraphicsContext) {
+        let edge = Self.rgb(0xE8ECF1)
+        ctx.stroke(line(6, 62, 144, 62), with: .color(Self.rgb(0x5D6875)), style: pen(1))
+        ctx.fill(poly([(70, 62), (80, 62), (132, 138), (18, 138)]), with: .color(Self.rgb(0x4A525E)))
+        ctx.stroke(line(70, 62, 18, 138), with: .color(edge), style: pen(1.6))
+        ctx.stroke(line(80, 62, 132, 138), with: .color(edge), style: pen(1.6))
+        let dashes: [(Double, Double, Double)] = [(66, 68, 0.6), (72, 75.5, 0.9), (80, 85, 1.3), (90, 97, 1.9)]
+        for (a, b, w) in dashes {
+            ctx.fill(poly([(75 - w * 0.8, a), (75 + w * 0.8, a), (75 + w, b), (75 - w, b)]), with: .color(.white))
+        }
+        let bars: [Double] = [-46, -39, -32, 28.6, 35.6, 42.6]
+        for x in bars {
+            ctx.fill(poly([(75 + x * 0.93, 128), (78 + x * 0.93, 128), (78.4 + x, 136), (75 + x, 136)]), with: .color(.white))
+        }
+        var t = ctx
+        t.translateBy(x: 75, y: 121)
+        t.scaleBy(x: 1.25, y: 0.85)
+        t.draw(Text(verbatim: painted).font(.system(size: painted.count > 3 ? 20 : 26, weight: .bold)).foregroundColor(.white), at: CGPoint(x: 0, y: 5), anchor: .bottom)
+    }
+
+    private func plane(_ base: GraphicsContext) {
+        base.fill(Path(ellipseIn: CGRect(x: 62, y: 76, width: 26, height: 4)), with: .color(.black.opacity(0.45)))
+        var ctx = base
+        ctx.translateBy(x: 75, y: 33)
+        func both(_ p: Path) {
+            ctx.fill(p, with: .color(Self.green))
+            ctx.stroke(p, with: .color(Self.dark), style: pen(1.1))
+        }
+        for s in [-1.0, 1.0] {
+            ctx.stroke(line(s * 5, 8, s * 12, 17), with: .color(Self.green), style: pen(2))
+            ctx.fill(Path(ellipseIn: CGRect(x: s * 12.5 - 1.9, y: 15.1, width: 3.8, height: 6.8)), with: .color(Self.rgb(0x9AA3AE)))
+        }
+        both(poly([(-46, -6.5), (0, -9.5), (46, -6.5), (46, -4), (0, -5), (-46, -4)]))
+        for s in [-1.0, 1.0] { ctx.stroke(line(s * 7, 8, s * 26, -5), with: .color(Self.rgb(0x5FAE66)), style: pen(1.4)) }
+        both(Path(ellipseIn: CGRect(x: -8, y: -7.5, width: 16, height: 19)))
+        ctx.fill(poly([(-5.6, -3.6), (0, -5.8), (5.6, -3.6), (4.6, 0.6), (-4.6, 0.6)]), with: .color(Self.rgb(0x2B3F4D)))
+        both(poly([(-17, 3.2), (17, 3.2), (17, 5.4), (-17, 5.4)]))
+        both(poly([(-1.5, 4), (-1.1, -17), (1.1, -17), (1.5, 4)]))
+    }
+
+    // At the edge it comes from, blowing in over the runway.
+    private func sideWind(_ ctx: GraphicsContext) {
+        guard let r = runway, !r.side.isEmpty, r.crossKt >= 1 else { return }
+        let left = r.side == "L"
+        let a: Double = left ? 4 : 146, z: Double = left ? 36 : 114, s: Double = left ? 1 : -1
+        for p in [line(a, 76, z, 76), line(z, 76, z - s * 7, 70), line(z, 76, z - s * 7, 82)] {
+            ctx.stroke(p, with: .color(Self.sky), style: pen(2.6))
+        }
+        ctx.draw(Text(verbatim: "\(r.crossKt) kt").font(.system(size: 13, weight: .bold)).foregroundColor(Self.sky),
+                 at: CGPoint(x: left ? 3 : 147, y: 92), anchor: left ? .leading : .trailing)
     }
 }

@@ -1,0 +1,99 @@
+package org.supino.navaid;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+
+// The home base's runway from its threshold, a plane climbing away over it (asked: "runway in the
+// front, plane flies away from us"), its number on it, and a side wind as an arrow from the side it
+// blows from. Drawn in a 150 x 140 space, the same as the iPhone's (HomeWidgetModel.swift RunwayPicture).
+final class HomeWidgetRunwayPicture {
+  private HomeWidgetRunwayPicture() {}
+  private static final int GREEN = 0xFF8BD88F, DARK = 0xFF12301A, WHITE = 0xFFFFFFFF;
+
+  static Bitmap draw(String painted, HomeWidgetRunway r, float density) {
+    Bitmap b = Bitmap.createBitmap(Math.round(150 * density), Math.round(140 * density), Bitmap.Config.ARGB_8888);
+    Canvas c = new Canvas(b);
+    c.scale(density, density);
+    draw(c, painted, r);
+    return b;
+  }
+
+  private static Paint fill(int color) {
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    p.setColor(color);
+    return p;
+  }
+  private static Paint stroke(int color, float w) {
+    Paint p = fill(color);
+    p.setStyle(Paint.Style.STROKE);
+    p.setStrokeWidth(w);
+    p.setStrokeJoin(Paint.Join.ROUND);
+    p.setStrokeCap(Paint.Cap.ROUND);
+    return p;
+  }
+  private static Path poly(float... xy) {
+    Path p = new Path();
+    p.moveTo(xy[0], xy[1]);
+    for (int i = 2; i < xy.length; i += 2) p.lineTo(xy[i], xy[i + 1]);
+    p.close();
+    return p;
+  }
+  private static void both(Canvas c, Path p, int color) {
+    c.drawPath(p, fill(color));
+    c.drawPath(p, stroke(DARK, 1.1f));
+  }
+
+  static void draw(Canvas c, String painted, HomeWidgetRunway r) {
+    c.drawLine(6, 62, 144, 62, stroke(0xFF5D6875, 1));
+    c.drawPath(poly(70, 62, 80, 62, 132, 138, 18, 138), fill(0xFF4A525E));
+    c.drawLine(70, 62, 18, 138, stroke(0xFFE8ECF1, 1.6f));
+    c.drawLine(80, 62, 132, 138, stroke(0xFFE8ECF1, 1.6f));
+    float[][] dash = { { 66, 68, .6f }, { 72, 75.5f, .9f }, { 80, 85, 1.3f }, { 90, 97, 1.9f } };
+    for (float[] m : dash) c.drawPath(poly(75 - m[2] * .8f, m[0], 75 + m[2] * .8f, m[0], 75 + m[2], m[1], 75 - m[2], m[1]), fill(WHITE));
+    for (float x : new float[] { -46, -39, -32, 28.6f, 35.6f, 42.6f })
+      c.drawPath(poly(75 + x * .93f, 128, 78 + x * .93f, 128, 78.4f + x, 136, 75 + x, 136), fill(WHITE));
+    Paint t = fill(WHITE);
+    t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+    t.setTextAlign(Paint.Align.CENTER);
+    t.setTextSize(painted.length() > 3 ? 20 : 26);
+    c.save();
+    c.translate(75, 121);
+    c.scale(1.25f, .85f);
+    c.drawText(painted, 0, 0, t);
+    c.restore();
+
+    c.drawOval(new RectF(62, 76, 88, 80), fill(0x73000000));
+    c.save();
+    c.translate(75, 33);
+    c.drawLine(-5, 8, -12, 17, stroke(GREEN, 2));
+    c.drawLine(5, 8, 12, 17, stroke(GREEN, 2));
+    for (int s : new int[] { -1, 1 }) c.drawOval(new RectF(s * 12.5f - 1.9f, 15.1f, s * 12.5f + 1.9f, 21.9f), fill(0xFF9AA3AE));
+    both(c, poly(-46, -6.5f, 0, -9.5f, 46, -6.5f, 46, -4, 0, -5, -46, -4), GREEN);
+    c.drawLine(-7, 8, -26, -5, stroke(0xFF5FAE66, 1.4f));
+    c.drawLine(7, 8, 26, -5, stroke(0xFF5FAE66, 1.4f));
+    c.drawOval(new RectF(-8, -7.5f, 8, 11.5f), fill(GREEN));
+    c.drawOval(new RectF(-8, -7.5f, 8, 11.5f), stroke(DARK, 1.1f));
+    c.drawPath(poly(-5.6f, -3.6f, 0, -5.8f, 5.6f, -3.6f, 4.6f, .6f, -4.6f, .6f), fill(0xFF2B3F4D));
+    both(c, poly(-17, 3.2f, 17, 3.2f, 17, 5.4f, -17, 5.4f), GREEN);
+    both(c, poly(-1.5f, 4, -1.1f, -17, 1.1f, -17, 1.5f, 4), GREEN);
+    c.restore();
+
+    if (r == null || r.side.isEmpty() || r.crossKt < 1) return;
+    // The side wind, at the edge it comes from, blowing in over the runway.
+    boolean left = r.side.equals("L");
+    float a = left ? 4 : 146, z = left ? 36 : 114, s = left ? 1 : -1;
+    Paint w = stroke(0xFF9CC8FF, 2.6f);
+    c.drawLine(a, 76, z, 76, w);
+    c.drawLine(z, 76, z - s * 7, 70, w);
+    c.drawLine(z, 76, z - s * 7, 82, w);
+    Paint k = fill(0xFF9CC8FF);
+    k.setTypeface(t.getTypeface());
+    k.setTextSize(13);
+    k.setTextAlign(left ? Paint.Align.LEFT : Paint.Align.RIGHT);
+    c.drawText(r.crossKt + " kt", left ? 3 : 147, 97, k);
+  }
+}

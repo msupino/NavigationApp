@@ -197,4 +197,41 @@ public class HomeWidgetRefreshTest {
     assertEquals("Wind 270° 9 kt · Ceiling 1800 ft", HomeWidgetText.weather(d));
     assertEquals("QNH 1016 hPa", HomeWidgetText.air(d));
   }
+
+  @Test
+  public void theFavouredRunwayAsTheApp() throws Exception {
+    JSONArray all = cases().getJSONArray("runway");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i), w = c.getJSONObject("wind");
+      String[] rw = new String[c.getJSONArray("runways").length()];
+      for (int k = 0; k < rw.length; k++) rw[k] = c.getJSONArray("runways").getString(k);
+      HomeWidgetRunway r = HomeWidgetRunway.favoured(rw, w.isNull("dir") ? null : w.getInt("dir"), w.getInt("kt"), w.isNull("gust") ? null : w.getInt("gust"), c.getDouble("calmKt"));
+      String name = c.getString("name");
+      if (c.isNull("expect")) { assertNull(name, r); continue; }
+      JSONObject want = c.getJSONObject("expect");
+      assertEquals(name, want.getString("end"), r.end);
+      assertEquals(name, want.getInt("xwKt"), r.crossKt);
+      assertEquals(name, want.getString("xwSide"), r.side);
+    }
+  }
+
+  @Test
+  public void theRunwayPictureSaysWhatTheWindDoes() throws Exception {
+    JSONObject o = new JSONObject(snap());
+    JSONObject h = o.getJSONObject("home").put("wxAt", NOW).put("wind", new JSONObject("{\"dir\":310,\"kt\":12}"));
+    h.getJSONObject("check").put("runways", new JSONArray("[\"10/28\"]"));
+    HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertEquals("28", HomeWidgetRunway.painted(d));
+    assertEquals("Wind favours 28", HomeWidgetText.runway(d));
+    assertEquals("Wind favours 28, crosswind 6 kt from the right", HomeWidgetText.runwaySpoken(d));
+    d.lang = "he";
+    assertEquals("\u200Fהרוח מעדיפה \u206628\u2069", HomeWidgetText.runway(d));
+    h.put("wind", new JSONObject("{\"dir\":310,\"kt\":1}"));
+    d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertEquals("10/28", HomeWidgetRunway.painted(d));
+    assertEquals("Calm wind", HomeWidgetText.runway(d));
+    // Another airfield's wind says nothing about this runway.
+    h.put("wxAt", JSONObject.NULL).put("near", new JSONObject("{\"icao\":\"LLBG\",\"wind\":{\"dir\":90,\"kt\":9},\"wxAt\":" + NOW + "}"));
+    assertNull(HomeWidgetText.runway(HomeWidgetData.fromJson(o.toString(), NOW)));
+  }
 }

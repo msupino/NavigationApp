@@ -4,9 +4,12 @@
     android:id="@+id/hw_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:orientation="horizontal"
     android:padding="12dp"
     android:background="@drawable/home_widget_bg">
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:orientation="vertical">
 
     <TextView android:id="@+id/hw_title" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold"
@@ -18,7 +21,7 @@
         android:textColor="#FFE3E7EC" android:textSize="13sp" android:maxLines="2" android:ellipsize="end"
         android:textAlignment="viewStart" />
     <TextView android:id="@+id/hw_air" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FFE3E7EC" android:textSize="13sp" android:maxLines="1" android:ellipsize="end"
+        android:textColor="#FFE3E7EC" android:textSize="13sp" android:maxLines="2" android:ellipsize="end"
         android:textAlignment="viewStart" />
     <TextView android:id="@+id/hw_warning" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#FFFFB300" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
@@ -31,4 +34,14 @@
     <TextView android:id="@+id/hw_updated" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="4dp" android:textColor="#FF9AA3AE" android:textSize="11sp" android:maxLines="1"
         android:textAlignment="viewStart" />
+    </LinearLayout>
+
+    <!-- The runway the wind favours (HomeWidgetRunwayPicture): GONE on a small widget. -->
+    <LinearLayout android:id="@+id/hw_runway_box" android:layout_width="wrap_content" android:layout_height="match_parent"
+        android:layout_marginStart="6dp" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+        <ImageView android:id="@+id/hw_runway" android:layout_width="124dp" android:layout_height="112dp"
+            android:scaleType="fitCenter" android:contentDescription="@null" />
+        <TextView android:id="@+id/hw_runway_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFC3CAD3" android:textSize="12sp" android:maxLines="1" android:importantForAccessibility="no" />
+    </LinearLayout>
 </LinearLayout>

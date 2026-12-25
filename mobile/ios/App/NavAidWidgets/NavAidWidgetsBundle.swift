@@ -63,21 +63,35 @@ struct HomeWidgetView: View {
 
     var body: some View {
         let t = HomeWidgetText(s: entry.snap, now: entry.date)
-        VStack(alignment: .leading, spacing: 2) {
-            Text(t.title).font(.headline).lineLimit(2).foregroundStyle(.white)
-            if let s = t.status {
-                Text(s).font(.subheadline.bold()).lineLimit(1)
-                    .foregroundStyle(t.isOpen == true ? Color.green : t.isOpen == false ? Color.red : Color.gray)
+        // The runway the wind favours, beside the lines where there is room.
+        let picture = family != .systemSmall && t.painted != nil
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.title).font(.headline).lineLimit(2).foregroundStyle(.white)
+                if let s = t.status {
+                    Text(s).font(.subheadline.bold()).lineLimit(1)
+                        .foregroundStyle(t.isOpen == true ? Color.green : t.isOpen == false ? Color.red : Color.gray)
+                }
+                if let w = t.weather { Text(w).font(.caption).lineLimit(picture ? 1 : 2).minimumScaleFactor(0.7).foregroundStyle(.white.opacity(0.9)) }
+                if let a = t.air { Text(a).font(.caption).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.white.opacity(0.9)) }
+                if let w = t.warning { Text(w).font(.caption.bold()).foregroundStyle(amber) }
+                if let n = t.homeNotams { Text(n).font(.caption).foregroundStyle(amber) }
+                if family != .systemSmall, let r = t.route {
+                    Text(r).font(.caption).lineLimit(2).foregroundStyle(.white.opacity(0.9)).padding(.top, 4)
+                }
+                Spacer(minLength: 0)
+                Text(t.updated).font(.caption2).foregroundStyle(.white.opacity(0.6))
             }
-            if let w = t.weather { Text(w).font(.caption).lineLimit(2).foregroundStyle(.white.opacity(0.9)) }
-            if let a = t.air { Text(a).font(.caption).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.9)) }
-            if let w = t.warning { Text(w).font(.caption.bold()).foregroundStyle(amber) }
-            if let n = t.homeNotams { Text(n).font(.caption).foregroundStyle(amber) }
-            if family != .systemSmall, let r = t.route {
-                Text(r).font(.caption).lineLimit(2).foregroundStyle(.white.opacity(0.9)).padding(.top, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if picture, let p = t.painted {
+                VStack(spacing: 1) {
+                    RunwayPicture(painted: p, runway: t.runway)
+                    Text(t.runwayText ?? "").font(.caption2).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.75))
+                }
+                .frame(width: 112)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(t.runwaySpoken)
             }
-            Spacer(minLength: 0)
-            Text(t.updated).font(.caption2).foregroundStyle(.white.opacity(0.6))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // The app's language decides the reading direction, not the phone's.
