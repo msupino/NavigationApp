@@ -21,6 +21,12 @@ window.S = {
   tbAddWpTitle: 'לחץ על המפה להוספת ציון דרך (לחץ שוב לעצירה)',
   tbAddLine: 'חבר נקודות',
   tbAddLineTitle: 'גררו בין שתי נקודות במפה, או הקישו פעמיים כדי לחבר ביניהן',
+  tbAddFreqArrow: 'חץ תדר',
+  tbAddFreqArrowTitle: 'הקישו על המפה כדי להניח שם חץ תדר',
+  freqArrowTitle: 'חץ תדר',
+  freqArrowName: 'שם התחנה',
+  freqArrowHebrewOnly: 'אותיות בעברית בלבד',
+  deleteFreqArrow: '🗑 מחק חץ תדר',
   tbShowHotspots: 'הצג נקודות חמות',
   tbShowHotspotsTitle: 'הצג הדגשת נקודות חמות מבלי לשנות את הגדרות ציוני הדרך',
   tbShowWpNames: 'הצג שמות ציוני דרך',              // מתג בקטע תצוגה

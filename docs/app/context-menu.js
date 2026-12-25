@@ -275,7 +275,9 @@
       });
     } else if (target.type === 'note') {
       // Delete is the note inspector's own button, mirrored below.
-      extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit', run: () => focusInspectorField('textarea') });
+      const arrow = isFreqArrow(state.notes[target.index]);
+      extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit',
+        run: () => focusInspectorField(arrow ? '.freq-arrow-name-row input' : 'textarea') });
     }
     const title = (document.getElementById('insp-title') || {}).value || '';
     // Insert / rename first, then the inspector's own actions in its order, Delete last.

@@ -190,7 +190,12 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
     apply to annotation boxes. Hit-testing excludes the arrowhead's empty
     corners in the note's rotated frame; connector hit-testing follows its
     rendered segment.
-  - `state.mode` = `'add' | 'note' | 'line' | null` (null = inspect);
+    A frequency arrow the pilot placed is `{lat, lng, fa: 1, freqName, freq, rot?, size?}`: the
+    comm-change callout's lightning arrow without a waypoint. `lat/lng` is its point; `rot` is
+    clockwise degrees on the chart from pointing left, so it turns with the chart. It is stored
+    as a `'rect'` note whose `text` repeats name and frequency, so an app version that does not
+    know `fa` shows an ordinary note instead of refusing the route.
+  - `state.mode` = `'add' | 'note' | 'line' | 'freq' | null` (null = inspect);
     `state.selected` = `{type:'wp'|'leg'|'note', index}` or `null`.
   - Top-level globals: `showReturn`, `showMidLeg`, `showCumTime`,
     `highlightDiff`, `showNavWP`, `navWP`, `showHotspots` (stored under
@@ -408,6 +413,18 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   reconciliation removes both automatic and manual callouts there without
   creating a permanent suppression, and the inspector and `Z` shortcut do not
   offer to recreate one while that waypoint remains the turn.
+- **Placed frequency arrows (Edit, Frequency arrow; mode `'freq'`):** one tap puts an arrow with
+  its point at the tap, on open chart, a leg or a waypoint alike, selects it and leaves the mode.
+  `freqArrowGeom()` returns the same shape as `commCalloutGeom()` (both from `commArrowShape()`),
+  so drawing, hit-testing, print and the selection glow are the callout's. The station name is
+  always Hebrew in either app language: `freqArrowHebrewName()` turns a catalog station typed in
+  English into its Hebrew name and refuses other Latin text. It is drawn with
+  `octx.direction = 'rtl'`, the frequency with `'ltr'`, along the arrow and turned to its upright
+  way round. The inspector edits name, frequency, rotation and size; choosing a catalog station
+  fills its frequency unless the pilot typed one. The selected arrow's tail has a handle that
+  turns and sizes it at once (`setFreqArrowTail`, a `note` drag with `end: 'tail'`). The
+  frequency-change layer switch does not hide these arrows. Like other free notes they travel in
+  saved routes and JSON files, not in share links. `freqArrowLengthPx` is the length at 100%.
 - **Chart symbols:** follow the CAAI CVFR chart's own legend (the מקרא on the chart's east
   edge), which is also ICAO Annex 4 App. 2 for reporting points. Each has one painter in
   draw.js used by the map, the PNG export and the legend:

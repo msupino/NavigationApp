@@ -27,8 +27,8 @@ test('on a phone: quick layers, route check, then the menu\'s five, top left, dr
     };
   });
   expect(out.visible).toBe(true);
-  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-line', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
-  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'connector', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
+  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-line', 'edit-col-freq', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
+  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'connector', 'freqArrow', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
   expect(out.left).toBeLessThan(40);                 // the left edge, opposite the live column
   expect(out.top).toBeGreaterThanOrEqual(out.stripBottom);   // below the top strip, not under it
 });
@@ -57,6 +57,17 @@ test('a short phone: the open legend steps clear of the column', async ({ page }
     return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   });
   expect(hit).toBe(false);
+});
+
+test('a short phone: the whole column is above the bottom bar, its buttons still 44 px', async ({ page }) => {
+  await boot(page, { width: 360, height: 640 });
+  const out = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.edit-col-ctrl button')].map(x => x.getBoundingClientRect());
+    return { bottom: Math.max(...b.map(r => r.bottom)), min: Math.min(...b.map(r => Math.min(r.width, r.height))),
+             dock: document.querySelector('.deck-btn-menu').getBoundingClientRect().top };
+  });
+  expect(out.bottom).toBeLessThanOrEqual(out.dock);
+  expect(out.min).toBeGreaterThanOrEqual(44);
 });
 
 test('add mode has no chip over the chart: the lit Add button is the cue and the way out', async ({ page }) => {
