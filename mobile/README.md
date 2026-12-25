@@ -140,6 +140,8 @@ Actions → **Release (Android, watch, iOS)** (`.github/workflows/release.yml`),
   and uploads them to Google Play, by default to internal testing and Wear internal.
 - **iOS:** embeds, archives and uploads the iPhone app with its Apple Watch app to TestFlight
   (`ios-testflight.yml`).
+  External testers get it only with the `external` box on, or later with **TestFlight external**
+  (`testflight-external.yml`); Apple reviews the first build of every version for them.
 - **Versions:** `versionCode` = Play's highest + 1 unless typed in; `versionName` and the iOS
   marketing version are "1.<code>".
 - **Drafts:** Play uploads are drafts by default. A person reviews and rolls them out in
