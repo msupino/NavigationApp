@@ -74,10 +74,7 @@ public final class HomeWidgetText {
     if (HomeWidgetRunway.painted(d) == null) return null;
     boolean h = he(d);
     if (d.fieldClosed) return rtl(d, h ? "השדה סגור" : "Field closed");
-    if (HomeWidgetRunway.shut(d)) {
-      String p = iso(d, HomeWidgetRunway.painted(d));
-      return rtl(d, h ? "מסלול " + p + " סגור" : "Runway " + p + " closed");
-    }
+    if (HomeWidgetRunway.shut(d)) return rtl(d, h ? "מסלול סגור" : "Runway closed");
     if (d.runway != null) return rtl(d, h ? "מסלול עדיף: " + iso(d, d.runway.end) : "Wind favours " + d.runway.end);
     return rtl(d, d.windDir == null ? (h ? "רוח משתנה" : "Variable wind") : (h ? "רוח שקטה" : "Calm wind"));
   }

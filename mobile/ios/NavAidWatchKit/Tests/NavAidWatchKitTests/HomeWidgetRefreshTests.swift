@@ -193,7 +193,7 @@ final class HomeWidgetRefreshTests: XCTestCase {
             let t = try read(json, now), name = c["name"] as! String
             XCTAssertEqual(t.painted, c["painted"] as? String, name)
             XCTAssertEqual(t.runwayShut, c["shut"] as? Bool, name)
-            if t.runwayShut { XCTAssertEqual(t.runwaySpoken, "Runway \(t.painted!) closed", name) }
+            if t.runwayShut { XCTAssertEqual(t.runwaySpoken, "Runway closed", name) }
             XCTAssertFalse(try read(json, now + 2000).runwayShut, name)
         }
     }

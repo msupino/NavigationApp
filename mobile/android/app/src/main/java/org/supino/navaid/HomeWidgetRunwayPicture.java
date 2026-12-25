@@ -77,7 +77,7 @@ final class HomeWidgetRunwayPicture {
 
     if (shut) {
       // Closed: a white cross at each end, as ICAO marks it (asked), the far one smaller; and nothing
-      // takes off. Its number is in the line below.
+      // takes off. No number (asked).
       cross(c, 92, 123, 6);
       cross(c, 67, 81, 2.6f);
       return;

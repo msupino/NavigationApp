@@ -262,7 +262,7 @@ public class HomeWidgetRefreshTest {
       HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), NOW);
       assertEquals(c.getString("name"), c.getString("painted"), HomeWidgetRunway.painted(d));
       assertEquals(c.getString("name"), c.getBoolean("shut"), HomeWidgetRunway.shut(d));
-      if (c.getBoolean("shut")) assertEquals("Runway " + c.getString("painted") + " closed", HomeWidgetText.runwaySpoken(d));
+      if (c.getBoolean("shut")) assertEquals("Runway closed", HomeWidgetText.runwaySpoken(d));
       // Once it is over, it is open again by itself.
       assertFalse(HomeWidgetRunway.shut(HomeWidgetData.fromJson(o.toString(), NOW + 2000)));
     }
@@ -274,9 +274,9 @@ public class HomeWidgetRefreshTest {
     o.getJSONObject("home").getJSONObject("check").put("runways", new JSONArray("[\"10/28\"]"));
     String feed = "{\"notams\":[{\"id\":\"C9/26\",\"icao\":\"LLHZ\",\"type\":\"MRLC\",\"text\":\"RWY 10/28 CLSD.\"}]}";
     HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), WX, feed, NOW), NOW);
-    assertEquals("Runway 28 closed", HomeWidgetText.runway(d));
+    assertEquals("Runway closed", HomeWidgetText.runway(d));
     d.lang = "he";
-    assertEquals("\u200Fמסלול \u206628\u2069 סגור", HomeWidgetText.runway(d));
+    assertEquals("\u200Fמסלול סגור", HomeWidgetText.runway(d));
   }
 
   // Outside its hours the field is shown closed, until engine start 15 minutes before it opens.

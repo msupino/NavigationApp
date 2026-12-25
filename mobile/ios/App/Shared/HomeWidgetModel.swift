@@ -393,9 +393,9 @@ struct HomeWidgetText {
     var strongSide: Bool { runway.map { Double($0.crossKt) > (s.home?.check?.maxXwKt ?? 15) } ?? false }
     // "Favours", never "in use": the tower picks the runway.
     var runwayText: String? {
-        guard let p = painted else { return nil }
+        guard painted != nil else { return nil }
         if s.fieldClosed { return rtl(he ? "השדה סגור" : "Field closed") }
-        if runwayShut { return rtl(he ? "מסלול " + iso(p) + " סגור" : "Runway " + p + " closed") }
+        if runwayShut { return rtl(he ? "מסלול סגור" : "Runway closed") }
         if let r = runway { return rtl(he ? "מסלול עדיף: " + iso(r.end) : "Wind favours " + r.end) }
         return rtl(s.home?.wind?.dir == nil ? (he ? "רוח משתנה" : "Variable wind") : (he ? "רוח שקטה" : "Calm wind"))
     }
@@ -467,7 +467,7 @@ struct RunwayPicture: View {
             ground(ctx)
             if shut {
                 // Closed: a white cross at each end, as ICAO marks it (asked), the far one smaller; and
-                // nothing takes off. Its number is in the line below.
+                // nothing takes off. No number (asked).
                 cross(ctx, 92, 123, 6)
                 cross(ctx, 67, 81, 2.6)
             } else {
