@@ -162,6 +162,11 @@ public class HomeWidgetData {
           if (e == null || (!x.isNull("from") && x.optLong("from") > now) || (!x.isNull("to") && x.optLong("to") < now)) continue;
           for (int k = 0; k < e.length(); k++) d.closedEnds.add(e.optString(k));
         }
+        // Every runway closed by NOTAM: closed, whatever its hours say (not "open until 20:00" beside
+        // a closed runway).
+        boolean allShut = d.runways.length > 0;
+        for (String pair : d.runways) for (String end : pair.split("/")) allShut &= d.closedEnds.contains(end);
+        if (allShut) { if (!"closed".equals(d.state)) d.opens = null; d.state = "closed"; d.until = null; }
         // Only the home base's own wind, reported or forecast, picks its runway.
         if (d.windFrom == null && d.windKt != null) d.runway = HomeWidgetRunway.favoured(d.runways, d.windDir, d.windKt, d.gustKt, check == null ? 2 : check.optDouble("calmKt", 2), d.closedEnds);
         d.strongSide = d.runway != null && check != null && d.runway.crossKt > check.optDouble("maxXwKt", 15);

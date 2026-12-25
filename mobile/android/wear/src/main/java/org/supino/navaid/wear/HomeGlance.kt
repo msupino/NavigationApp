@@ -45,6 +45,21 @@ object HomeGlance {
         return Triple(str(x, "state"), str(x, "until"), str(x, "opens"))
     }
 
+    // Every runway closed by NOTAM now: the field is closed, whatever its hours (as HomeWidgetData.java).
+    private fun allShut(h: JSONObject, now: Long): Boolean {
+        val pairs = h.optJSONObject("check")?.optJSONArray("runways") ?: return false
+        val all = h.optJSONArray("rwyClosed") ?: return false
+        val shut = mutableSetOf<String>()
+        for (i in 0 until all.length()) {
+            val x = all.optJSONObject(i) ?: continue
+            if ((!x.isNull("from") && x.optLong("from") > now) || (!x.isNull("to") && x.optLong("to") < now)) continue
+            val e = x.optJSONArray("ends") ?: continue
+            for (k in 0 until e.length()) shut += e.optString(k)
+        }
+        val ends = (0 until pairs.length()).flatMap { pairs.optString(it).split("/") }
+        return ends.isNotEmpty() && shut.containsAll(ends)
+    }
+
     fun parse(json: String?, now: Long = System.currentTimeMillis()): Home? = try {
         val o = JSONObject(json ?: "")
         val h = o.optJSONObject("home")
@@ -66,7 +81,8 @@ object HomeGlance {
             }
             val w = if (fc != null) JSONObject().put("dir", fc.opt(1)).put("kt", fc.opt(2)).put("gust", fc.opt(3)) else from?.optJSONObject("wind")
             val nearIcao = near?.let { str(it, "icao") }
-            val (state, until, opens) = hoursAt(h, now)
+            var (state, until, opens) = hoursAt(h, now)
+            if (allShut(h, now)) { if (state != "closed") opens = null; state = "closed"; until = null }
             Home(
                 lang = if (o.optString("lang") == "he") "he" else "en", at = o.optLong("at", 0),
                 icao = h.optString("icao", ""), name = str(h, "name"),

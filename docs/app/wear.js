@@ -239,6 +239,8 @@
   async function publish(force, now) {
     // The iPhone's lock screen hears every fix too, watch or no watch (live-activity.js).
     if (window.NavAid.liveActivity) window.NavAid.liveActivity.tick(force, now);
+    // The landing card, in any browser too. An error in it never stops the watch feed.
+    try { if (window.NavAid.landingCard) window.NavAid.landingCard.tick(now); } catch (e) { /* the next fix */ }
     if (!on()) return;
     const P = plugin();
     if (!P || typeof P.publishNav !== 'function') return;
