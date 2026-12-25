@@ -52,8 +52,8 @@ final class HomeWidgetRunwayPicture {
     c.drawPath(poly(70, 62, 80, 62, 132, 138, 18, 138), fill(0xFF4A525E));
     c.drawLine(70, 62, 18, 138, stroke(0xFFE8ECF1, 1.6f));
     c.drawLine(80, 62, 132, 138, stroke(0xFFE8ECF1, 1.6f));
-    float[][] dash = { { 66, 68, .6f }, { 72, 75.5f, .9f }, { 80, 85, 1.3f }, { 90, 97, 1.9f } };
-    for (float[] m : dash) c.drawPath(poly(75 - m[2] * .8f, m[0], 75 + m[2] * .8f, m[0], 75 + m[2], m[1], 75 - m[2], m[1]), fill(WHITE));
+    // Past the number, an arrow the way the plane goes: a departure, not a landing (asked).
+    c.drawPath(poly(75, 70, 83.5f, 84, 78, 84, 79.2f, 100, 70.8f, 100, 72, 84, 66.5f, 84), fill(GREEN));
     for (float x : new float[] { -46, -39, -32, 28.6f, 35.6f, 42.6f })
       c.drawPath(poly(75 + x * .93f, 128, 78 + x * .93f, 128, 78.4f + x, 136, 75 + x, 136), fill(WHITE));
     Paint t = fill(WHITE);
@@ -66,7 +66,7 @@ final class HomeWidgetRunwayPicture {
     c.drawText(painted, 0, 0, t);
     c.restore();
 
-    c.drawOval(new RectF(62, 76, 88, 80), fill(0x73000000));
+    c.drawOval(new RectF(66, 64.5f, 84, 67.5f), fill(0x73000000));
     c.save();
     c.translate(75, 33);
     c.drawLine(-5, 8, -12, 17, stroke(GREEN, 2));

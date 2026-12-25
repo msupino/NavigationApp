@@ -434,10 +434,8 @@ struct RunwayPicture: View {
         ctx.fill(poly([(70, 62), (80, 62), (132, 138), (18, 138)]), with: .color(Self.rgb(0x4A525E)))
         ctx.stroke(line(70, 62, 18, 138), with: .color(edge), style: pen(1.6))
         ctx.stroke(line(80, 62, 132, 138), with: .color(edge), style: pen(1.6))
-        let dashes: [(Double, Double, Double)] = [(66, 68, 0.6), (72, 75.5, 0.9), (80, 85, 1.3), (90, 97, 1.9)]
-        for (a, b, w) in dashes {
-            ctx.fill(poly([(75 - w * 0.8, a), (75 + w * 0.8, a), (75 + w, b), (75 - w, b)]), with: .color(.white))
-        }
+        // Past the number, an arrow the way the plane goes: a departure, not a landing (asked).
+        ctx.fill(poly([(75, 70), (83.5, 84), (78, 84), (79.2, 100), (70.8, 100), (72, 84), (66.5, 84)]), with: .color(Self.green))
         let bars: [Double] = [-46, -39, -32, 28.6, 35.6, 42.6]
         for x in bars {
             ctx.fill(poly([(75 + x * 0.93, 128), (78 + x * 0.93, 128), (78.4 + x, 136), (75 + x, 136)]), with: .color(.white))
@@ -449,7 +447,7 @@ struct RunwayPicture: View {
     }
 
     private func plane(_ base: GraphicsContext) {
-        base.fill(Path(ellipseIn: CGRect(x: 62, y: 76, width: 26, height: 4)), with: .color(.black.opacity(0.45)))
+        base.fill(Path(ellipseIn: CGRect(x: 66, y: 64.5, width: 18, height: 3)), with: .color(.black.opacity(0.45)))
         var ctx = base
         ctx.translateBy(x: 75, y: 33)
         func both(_ p: Path) {
