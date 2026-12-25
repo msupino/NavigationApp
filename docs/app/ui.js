@@ -212,6 +212,7 @@ const MENU_ICONS = {
   'lsa-list-btn': 'list', 'mosaic-btn': 'mosaic', 'offline-tiles-btn': 'download',
   load: 'upload', 'route-library': 'folder', share: 'link', fly: 'plane', 'follow-me-new': 'key',
   'clear-store': 'trash', 'print-fit-screen': 'fit', 'print-fit': 'expand', print: 'print',
+  'tour-replay': 'map', 'storage-manage': 'storage', 'memory-status': 'memory', 'ble-gps-btn': 'broadcast',
 };
 // "+" and the full-width "＋" too: both are mapped to the plus icon (GLYPH_ICONS), and a label
 // that kept its own plus showed two ("+ + Add identification-point marker").
@@ -232,7 +233,14 @@ function dressMenuItem(btn) {
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const v = n.nodeValue.replace(LEADING_GLYPHS, '');
       if (v !== n.nodeValue) n.nodeValue = v;
-      if (v.trim()) break;
+      if (!v.trim()) continue;
+      // "Find (Ctrl-F)": the shortcut in a span of its own, which the phone's menu does not show.
+      const key = /\s*\((?:Ctrl-)?[A-Z]\)\s*$/.exec(v);
+      if (key && !n.parentElement.closest('.mi-key')) {
+        const k = document.createElement('span'); k.className = 'mi-key'; k.textContent = key[0];
+        n.nodeValue = v.slice(0, key.index); n.after(k);
+      }
+      break;
     }
     let ic = btn.querySelector(':scope > .mi-icon');
     if (!ic) { ic = document.createElement('span'); ic.className = 'mi-icon'; ic.setAttribute('aria-hidden', 'true'); btn.prepend(ic); }
