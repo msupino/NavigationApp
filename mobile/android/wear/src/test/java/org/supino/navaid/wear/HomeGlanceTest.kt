@@ -109,4 +109,11 @@ class HomeGlanceTest {
             assertEquals(c.getString("name"), want?.getInt(2), h.windKt)
         }
     }
+
+    @Test fun everyRunwayClosedIsAClosedField() {
+        val home = """{"home":{"icao":"LLHA","check":{"runways":["15/33"]},"hours":[{"t":0,"state":"open","until":"20:00"}],"hoursTo":9000,"rwyClosed":[{"ends":["15","33"],"from":1000,"to":2000}]}}"""
+        assertEquals("closed", HomeGlance.parse(home, 1500)!!.state)
+        assertEquals(null, HomeGlance.parse(home, 1500)!!.until)
+        assertEquals("open", HomeGlance.parse(home, 2500)!!.state)
+    }
 }

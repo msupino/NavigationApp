@@ -92,6 +92,13 @@ extension HomeWidgetSnapshot {
         }
         let start = (home?.check?.startMin ?? 0) * 60_000
         s.fieldClosed = s.home?.state == "closed" && !(home?.hours ?? []).contains { $0.state == "open" && $0.t > now && $0.t - start <= now }
+        // Every runway closed by NOTAM: closed, whatever its hours say (not "open until 20:00" beside a
+        // closed runway).
+        let ends = (home?.check?.runways ?? []).flatMap { $0.split(separator: "/").map(String.init) }
+        if !ends.isEmpty, ends.allSatisfy({ s.closedEnds.contains($0) }) {
+            if s.home?.state != "closed" { s.home?.opens = nil }
+            s.home?.state = "closed"; s.home?.until = nil
+        }
         // The home base's own METAR while it is current; else the nearest airfield's, under its own
         // code and never judged against the minima; else said to be missing.
         if let h = home, h.check != nil, !(gone(h.wxAt).map { now < $0 } ?? false) {

@@ -299,4 +299,20 @@ public class HomeWidgetRefreshTest {
     long now = c.getLong("now");
     assertEquals(now + 60_000, HomeWidgetRefresh.nextChange(HomeWidgetData.fromJson(o.toString(), now), now));
   }
+
+  // The whole field closed by NOTAM inside its hours: the status says so too.
+  @Test
+  public void everyRunwayClosedIsAClosedField() throws Exception {
+    JSONObject o = new JSONObject(snap()), h = o.getJSONObject("home");
+    h.put("hours", new JSONArray("[{\"t\":0,\"state\":\"open\",\"until\":\"20:00\"}]")).put("hoursTo", NOW + 1_000_000);
+    h.getJSONObject("check").put("runways", new JSONArray("[\"15/33\"]"));
+    for (String ends : new String[] {"[\"15\"]", "[\"15\",\"33\"]"}) {
+      h.put("rwyClosed", new JSONArray().put(new JSONObject().put("ends", new JSONArray(ends)).put("from", NOW - 1000).put("to", NOW + 1000)));
+      boolean all = ends.contains("33");
+      HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), NOW);
+      assertEquals(ends, all ? "closed" : "open", d.state);
+      assertEquals(ends, all ? null : "20:00", d.until);
+      assertEquals("open", HomeWidgetData.fromJson(o.toString(), NOW + 2000).state);
+    }
+  }
 }

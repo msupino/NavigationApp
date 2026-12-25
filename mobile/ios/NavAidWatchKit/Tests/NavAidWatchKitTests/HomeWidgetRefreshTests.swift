@@ -210,4 +210,19 @@ final class HomeWidgetRefreshTests: XCTestCase {
             XCTAssertEqual(t.runwayText, shut ? "Field closed" : "Wind favours 28", name)
         }
     }
+
+    // The whole field closed by NOTAM inside its hours: the status says so too.
+    func testEveryRunwayClosedIsAClosedField() throws {
+        let at = 1_798_174_800_000.0
+        for ends in [["15"], ["15", "33"]] {
+            let check: [String: Any] = ["wxMaxAgeMin": 90, "calmKt": 2, "runways": ["15/33"]]
+            let home: [String: Any] = ["icao": "LLHA", "check": check, "hours": [["t": 0, "state": "open", "until": "20:00"] as [String: Any]],
+                                       "hoursTo": at + 1_000_000, "rwyClosed": [["ends": ends, "from": at - 1000, "to": at + 1000] as [String: Any]]]
+            let data = try JSONSerialization.data(withJSONObject: ["lang": "en", "home": home] as [String: Any])
+            let json = String(data: data, encoding: .utf8)!, all = ends.count == 2
+            XCTAssertEqual(try read(json, at).s.home?.state, all ? "closed" : "open")
+            XCTAssertEqual(try read(json, at).s.home?.until, all ? nil : "20:00")
+            XCTAssertEqual(try read(json, at + 2000).s.home?.state, "open")
+        }
+    }
 }

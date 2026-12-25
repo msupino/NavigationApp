@@ -239,6 +239,7 @@
   async function publish(force, now) {
     // The iPhone's lock screen hears every fix too, watch or no watch (live-activity.js).
     if (window.NavAid.liveActivity) window.NavAid.liveActivity.tick(force, now);
+    if (window.NavAid.landingCard) window.NavAid.landingCard.tick(now);     // the landing card, in any browser too
     if (!on()) return;
     const P = plugin();
     if (!P || typeof P.publishNav !== 'function') return;
