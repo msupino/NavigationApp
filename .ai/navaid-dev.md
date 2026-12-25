@@ -816,10 +816,10 @@ as a machine-readable registry.
   It was versioned as the allowed range changed. `adoptRangedNumber()` adopts a
   legacy value inside the current range; only an out-of-range value uses the default.
 - `navaid.driftLineWidth2` — drift-line width scale (default 1, range 0.2–1.8).
-- `navaid.wpLineWidth`, `navaid.rpLineWidth` — outline width scales of the route's waypoint circles
-  and of the identification-point ovals (default 1, range 0.5–4), over `waypointStrokeWidthPx` and
-  `noteStrokeWidthPx`. Read them through `waypointStrokePx()` / `reportStrokePx()` (draw.js).
   It was versioned when the range narrowed; valid legacy values are adopted.
+- `navaid.wpLineWidth`, `navaid.rpLineWidth` — outline width scales of the route's waypoint circles
+  and of the identification-point ovals (default 1; range 0.5–3 and 0.5–4, as a thicker circle
+  covers part of the name in it), over `waypointStrokeWidthPx` and `noteStrokeWidthPx`. Read them through `waypointStrokePx()` / `reportStrokePx()` (draw.js).
 - `navaid.showReturn` — `'0'` / `'1'` for the return-leg overlay.
 - `navaid.showMidLeg` — `'0'` / `'1'` for the mid-leg distance badge.
 - `navaid.showCumTime` — `'0'` / `'1'` for cumulative-time kites.

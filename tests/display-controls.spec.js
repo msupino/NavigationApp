@@ -429,8 +429,8 @@ test('identification points have their own opacity, apart from the leg arrows', 
 });
 
 // Asked: the thickness of a waypoint and of an identification point, in the Display menu.
-for (const [id, name, other, base] of [['wp-line-width', 'wpLineWidth', 'rp', 'waypointStrokeWidthPx'],
-  ['rp-line-width', 'rpLineWidth', 'wp', 'noteStrokeWidthPx']]) {
+for (const [id, name, other, base, max] of [['wp-line-width', 'wpLineWidth', 'rp', 'waypointStrokeWidthPx', '3'],
+  ['rp-line-width', 'rpLineWidth', 'wp', 'noteStrokeWidthPx', '4']]) {
   test(`${id} thickens that outline alone, is kept after a reload and resets`, async ({ page }) => {
     await boot(page);
     const lines = () => page.evaluate(() => {
@@ -455,6 +455,7 @@ for (const [id, name, other, base] of [['wp-line-width', 'wpLineWidth', 'rp', 'w
     const before = await lines();
     const px = await page.evaluate(b => tune(b), base);
     expect(before[own][0]).toBeCloseTo(px, 5);
+    await expect(page.locator('#' + id)).toHaveAttribute('max', max);   // a waypoint's name stays clear of its line
     const slide = v => page.evaluate(([i, x]) => {
       const el = document.getElementById(i); el.value = x; el.dispatchEvent(new Event('input', { bubbles: true }));
     }, [id, v]);

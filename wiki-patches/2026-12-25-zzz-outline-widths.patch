@@ -44,7 +44,7 @@ index 269b755..7e4092a 100644
  | **Map text size** | 0.6 – 2.0 | Yes | Text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM / SIGMET tags, wind. Screen only; a print keeps the standard size. |
  | **Text grows with zoom** | On / off | Yes | On by default: the map text grows gently as you zoom in (from zoom 10, up to 1.6×), on top of Map text size; the readout beside it shows the growth at the current zoom. Airfields and reporting points, and their names, shrink as you zoom out below zoom 12, partly with the chart (names never under 9 px), so they do not crowd it. Screen only. |
  | **Waypoint size** | 0.6 – 2.0 | Yes | Waypoint circle and name size. |
-+| **Waypoint line width** | 0.5 – 4.0 | Yes | Outline of the waypoint circles, as a multiple of the standard line. |
++| **Waypoint line width** | 0.5 – 3.0 | Yes | Outline of the waypoint circles, as a multiple of the standard line. |
 +| **Identification point line width** | 0.5 – 4.0 | Yes | Outline of the identification-point ovals, as a multiple of the standard line. |
  | **Leg arrow size** | 0.3 – 2.0 | Yes | Leg info marker (heading / altitude / time) size. |
  
