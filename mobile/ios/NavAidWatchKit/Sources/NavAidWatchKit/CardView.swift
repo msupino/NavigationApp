@@ -102,12 +102,29 @@ public struct CardView: View {
                     .font(.system(size: 15)).foregroundColor(.white)
                     .environment(\.layoutDirection, .leftToRight)
                 figures(nav, now: now)
+            } else if nav.dest == nil && nav.airborne {
+                freeFigures(nav)
             } else {
                 Text(l.noRoute).font(.system(size: 18)).foregroundColor(WatchColors.dim)
                 figures(nav, now: now)
             }
         }
         .minimumScaleFactor(0.8)
+    }
+
+    // In the air with no route: track, speed and altitude, large -- all there is to say, and what the
+    // dimmed screen shows.
+    @ViewBuilder
+    private func freeFigures(_ nav: NavState) -> some View {
+        let trk = Fmt.track(nav.trkTrue, mag: nav.trkMag, magVar: nav.magVar, magnetic: magnetic)?.text ?? (Fmt.heading(nil) + "°")
+        ForEach([[l.trk, trk, ""], [l.gs, nav.gs.map(String.init) ?? "--", l.kt], [l.alt, nav.alt.map(String.init) ?? "--", l.ft]], id: \.self) { r in
+            HStack(alignment: .lastTextBaseline, spacing: 5) {
+                Text(r[0]).font(.system(size: 14)).foregroundColor(WatchColors.dim)
+                Text(r[1]).font(.system(size: 30, weight: .bold)).foregroundColor(.white)
+                Text(r[2]).font(.system(size: 14)).foregroundColor(WatchColors.dim)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+        }
     }
 
     // GS and altitude (with the planned one), then the destination.

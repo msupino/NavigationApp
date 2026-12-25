@@ -52,6 +52,9 @@ public struct NavState: Equatable {
         self.magVar = magVar; self.extras = extras
     }
 
+    // In the air: took off and not landed, as the phone or the watch itself saw it.
+    public var airborne: Bool { extras.flight.map { $0.onAt == nil } ?? false }
+
     public static let version = 1
     // The phone sends once a second while it has fixes; this long without one and the watch says
     // so instead of showing an old picture as if it were live.
@@ -245,11 +248,12 @@ public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64, startedAt: I
     }
 }
 
-// A flight running: a picture (live, or late but not gone) with somewhere to go. While it is,
-// the app shows the next-waypoint card dimmed when the watch dims (Always On), and the first
+// A flight running: a picture (live, or late but not gone) with somewhere to go, or in the air with
+// no route or off it. While it is, the app shows the next-waypoint card (or, with no route, track,
+// speed and altitude) dimmed when the watch dims (Always On), and the first
 // time tells the pilot how to keep NavAid on screen (L10n keepOnHint). Same rule as the Pixel
 // Watch's stayOn (NavAidWearApp.kt).
 public func stayOn(_ view: WatchView) -> Bool {
-    if case let .live(nav, _, _) = view { return nav.next != nil || nav.dest != nil }
+    if case let .live(nav, _, _) = view { return nav.next != nil || nav.dest != nil || nav.airborne }
     return false
 }

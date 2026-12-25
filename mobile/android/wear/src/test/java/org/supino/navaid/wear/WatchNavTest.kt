@@ -145,4 +145,20 @@ class WatchNavTest {
         assertEquals(1, n.areas.size)
         assertFalse(n.areas[0].ring.isEmpty())
     }
+
+    // No route: only in the air, with the track, speed and altitude, until half a minute after landing.
+    @Test fun withNoRouteItFollowsAFlightOnly() {
+        val tr = WatchNav.Tracker()
+        fun at(sec: Int, gs: Int) = WatchNav.free(null, -5.0, OwnFix(32.1, 34.9, 90, gs, 1500, t0 + sec * 1000L), t0 + sec * 1000L, tr)
+        assertNull(at(0, 12))                                   // taxiing
+        val up = at(10, 70)!!
+        assertTrue(up.airborne)
+        assertNull(up.next); assertNull(up.dest); assertFalse(up.offRoute)
+        assertEquals(listOf(85, 70, 1500), listOf(up.trkMag, up.gs, up.alt))
+        assertNotNull(at(100, 20)); assertNotNull(at(120, 20))
+        assertNull(at(131, 20))                                 // landed
+        // No magnetic variation known: the track stays true, never a wrong magnetic one.
+        val t = WatchNav.free(null, null, OwnFix(32.1, 34.9, 90, 80, 1500, t0 + 200_000), t0 + 200_000, tr)!!
+        assertNull(t.trkMag); assertNull(t.magVar); assertEquals(90, t.trkTrue)
+    }
 }

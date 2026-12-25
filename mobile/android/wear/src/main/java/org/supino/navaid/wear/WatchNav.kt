@@ -315,6 +315,15 @@ object WatchNav {
         return msg.copy(alert = tr.last)
     }
 
+    // One fix with no route: speed, altitude, track, and the flight times. Only in the air; on the
+    // ground there is nothing to navigate, and the phone's picture (or its absence) is what shows.
+    // nav: what the phone last sent, for its thresholds and areas. magVar null: the track stays true.
+    fun free(nav: RouteNav?, magVar: Double?, fix: OwnFix, now: Long, tr: Tracker): NavState? {
+        val m = step(RouteState(emptyList()), (nav ?: RouteNav()).copy(magVar = magVar ?: 0.0, legs = emptyList()), fix, now, tr)
+        if (!tr.airborne) return null
+        return if (magVar != null) m else m.copy(trkMag = null, magVar = null)
+    }
+
     private fun fieldAt(nav: RouteNav, lat: Double, lng: Double): String =
         nav.fields.map { it to geo(lat, lng, it.lat, it.lng).dist }.minByOrNull { it.second }
             ?.takeIf { it.second <= nav.tune.logFieldNm }?.first?.icao ?: ""
