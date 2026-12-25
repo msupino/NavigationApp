@@ -265,6 +265,18 @@ public enum WatchNav {
         return msg
     }
 
+    // One fix with no route: speed, altitude, track, and the flight times. Only in the air; on the
+    // ground there is nothing to navigate, and the phone's picture (or its absence) is what shows.
+    // nav: what the phone last sent, for its thresholds and areas. magVar nil: the track stays true.
+    public static func free(_ nav: RouteNav?, magVar: Double?, _ fix: OwnFix, now: Int64, _ tr: Tracker) -> NavState? {
+        var rn = nav ?? RouteNav()
+        rn.magVar = magVar ?? 0; rn.legs = []
+        var m = step(RouteState(points: []), rn, fix, now: now, tr)
+        guard tr.airborne else { return nil }
+        if magVar == nil { m.trkMag = nil; m.magVar = nil }
+        return m
+    }
+
     static func fieldAt(_ nav: RouteNav, _ lat: Double, _ lng: Double) -> String {
         guard let best = nav.fields.map({ ($0, geo(lat, lng, $0.lat, $0.lng).dist) }).min(by: { $0.1 < $1.1 }),
               best.1 <= nav.tune.logFieldNm else { return "" }
