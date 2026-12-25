@@ -8,6 +8,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -86,13 +87,21 @@ public class HomeWidgetProvider extends AppWidgetProvider {
           "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
       int col = "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4;
       v.setTextColor(R.id.hw_status, col);
-      String painted = roomForRunway(mgr.getAppWidgetOptions(id)) ? HomeWidgetRunway.painted(d) : null;
+      Bundle size = mgr.getAppWidgetOptions(id);
+      int wide = size == null ? 0 : HomeWidgetRunwayPicture.widthDp(
+          size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT));
+      String painted = wide > 0 ? HomeWidgetRunway.painted(d) : null;
+      // The lines wrap more beside it: one for the route where there is little height, so the refresh
+      // row stays.
+      boolean tight = wide < HomeWidgetRunwayPicture.WIDE || size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) < 180;
+      v.setInt(R.id.hw_route, "setMaxLines", painted != null && tight ? 1 : 2);
       v.setViewVisibility(R.id.hw_runway_box, painted == null ? View.GONE : View.VISIBLE);
       if (painted != null) {
-        float px = Math.min(3f, ctx.getResources().getDisplayMetrics().density);
-        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, d.strongSide, HomeWidgetRunway.shut(d), px));
+        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, d.strongSide, HomeWidgetRunway.shut(d),
+            wide, ctx.getResources().getDisplayMetrics().densityDpi));
         v.setContentDescription(R.id.hw_runway, HomeWidgetText.runwaySpoken(d));
         v.setTextViewText(R.id.hw_runway_text, HomeWidgetText.runway(d));
+        v.setTextViewTextSize(R.id.hw_runway_text, TypedValue.COMPLEX_UNIT_SP, wide < HomeWidgetRunwayPicture.WIDE ? 11 : 12);
         v.setTextColor(R.id.hw_runway_text, HomeWidgetRunway.shut(d) ? 0xFFFF8A80 : 0xFFC3CAD3);
       }
       v.setOnClickPendingIntent(R.id.hw_root, tap);
@@ -108,12 +117,6 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     }
     scheduleRedraw(ctx, d, now);
     if (mayFetch && d.hasHome && now - d.at > FRESH_MS) HomeWidgetJob.schedule(ctx);
-  }
-
-  // The runway picture beside the lines only where both have room (the widget's size in dp).
-  private static boolean roomForRunway(Bundle o) {
-    return o != null && o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= 270
-        && o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) >= 190;
   }
 
   // Resized: the picture may fit now, or no longer.

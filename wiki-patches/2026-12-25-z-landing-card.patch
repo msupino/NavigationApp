@@ -1,0 +1,60 @@
+From 92200c381dd7aac42ffe3c72f59ee1692bcc6df8 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 25 Dec 2026 04:19:41 +0000
+Subject: [PATCH] Phone layout: the landing card in flight near the
+ destination, EN and HE
+
+---
+ Phone-Layout-he.md | 12 ++++++++++++
+ Phone-Layout.md    | 12 ++++++++++++
+ 2 files changed, 24 insertions(+)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index fbaf364..ab2396f 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -151,6 +151,18 @@
+ בטאבלט או בטלפון בחלון עצמאי, שורת הסטטוס ומחוון הבית מצוירים **על** הדף. כל משטח שנצמד לקצה
+ שומר לעצמו את המקום הדרוש — הרצועה למעלה ובצדדים, הסרגל למטה ובצדדים, פקדי המפה בפינות שלהם.
+ 
++## כרטיס נחיתה
++
++בטיסה, במרחק <span dir="ltr">10 NM</span> או 5 דקות מהיעד שבמסלול, מופיעה מעל הסרגל התחתון שורה עם מסלול הנחיתה העדיף לפי הרוח ורוח הצד (באדום מעל <span dir="ltr">15 kt</span>). בלי מסלול טיסה היא מופיעה לשדה שאתם מנמיכים אליו, במרחק של עד <span dir="ltr">5 NM</span>. הקשה פותחת את הכרטיס:
++
++- המסלול כפי שרואים אותו בפיינל, עם המספר שלו ורוח הצד מהכיוון שבו מרגישים אותה;
++- רוח (הדיווח של השדה, או תחזית, ואז זה כתוב), <span dir="ltr">QNH</span>, אורך ורוחב המסלול, גובה השדה, תדר המגדל, נחיתה אחרונה סמוך לשקיעה, והודעות <span dir="ltr">NOTAM</span> של השדה;
++- **מסלול שקיבלת**: הקישו על המסלול שקיבלתם מהמגדל, והציור ורוח הצד יתעדכנו. **לפי הרוח** מחזיר למצב האוטומטי.
++
++הכול מחושב ל**שעת ההגעה**. *סגור בזמן ההגעה* עם שני צלבים לבנים פירושו מחוץ לשעות הפעילות או סגור ב-<span dir="ltr">NOTAM</span>; מסלול שסגור להמראה בלבד עדיין נחשב לנחיתה. *נחיתה באישור מראש בלבד* פירושו הודעת <span dir="ltr">NOTAM</span> שאוסרת נחיתה בלי אישור. הודעה שחלה רק בחלק מכל יום נחשבת בתוקף לכל התקופה שלה.
++
++המסלול המוצג נבחר לפי הרוח ולא על ידי המגדל: השתמשו תמיד במסלול שקיבלתם. ה-✕ בכרטיס מקטין אותו לשורה; ה-✕ בשורה מסתיר אותה לנחיתה הזו.
++
+ ## וידג'ט במסך הבית
+ 
+ *(אפליקציית iPhone ו-Android.)* הוסיפו את הווידג'ט **NavAid** למסך הבית (לחיצה ארוכה על מסך הבית ← ווידג'טים). הוא מציג:
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index b8678b7..03b7648 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -166,6 +166,18 @@ On a tablet or a phone in a standalone window, the status bar and the home indic
+ **on** the page. Every edge-anchored surface reserves the room it needs — the strip at the top
+ and sides, the deck at the bottom and sides, the map controls in their corners.
+ 
++## Landing card
++
++In flight, within 10 NM or 5 minutes of the route's destination, a line above the bottom bar says which runway the wind favours for landing and the crosswind (red above 15 kt). With no route it appears for a field you are descending to, within 5 NM. Tap it to open the card:
++
++- the runway as you see it on final, with its number and the crosswind from the side you feel it;
++- wind (the airfield's report, or the forecast, which says so), QNH, runway length and width, elevation, tower frequency, last landing near sunset, and the airfield's NOTAMs;
++- **Runway given**: tap the runway the tower gave you, and the picture and crosswind follow. **By wind** goes back.
++
++Everything is for your **arrival time**. *Closed when you arrive* with two white crosses means outside the published hours or closed by NOTAM; a runway closed for take-off only still counts for landing. *Landing by prior permission only* is a NOTAM that bans landing without it. A NOTAM that applies only part of each day is read as in force for its whole period.
++
++The wind picks the runway shown, not the tower: always use the one you are given. The ✕ on the card shrinks it to the line; the ✕ on the line hides it for this landing.
++
+ ## Home-screen widget
+ 
+ *(iPhone and Android app.)* Add the **NavAid** widget to the home screen (long-press the home screen → Widgets). It shows:
+-- 
+2.43.0
+

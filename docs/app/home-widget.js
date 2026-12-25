@@ -76,27 +76,8 @@
       Object.prototype.hasOwnProperty.call(seen, n.id)).map(n => String(n.id)).sort();
   }
 
-  // The runway ends a NOTAM closes for take-off, of `runways` ("10/28"). Not one closed for landing
-  // only, or to large aircraft only, nor a taxiway beside it.
-  function closedEnds(n, icao, runways) {
-    if (!n || String(n.icao || '').toUpperCase() !== icao) return [];
-    const all = runways.flatMap(p => p.split('/')), t = String(n.text || '').toUpperCase();
-    if (/^FA/.test(n.type || '') && /^\W*AD\s+(CLSD|CLOSED)\b/.test(t)) return all;
-    const out = [];
-    const re = /(\S+\s+)?\bRWY\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?\s+(?:IS\s+)?(?:CLSD|CLOSED)\b([^.]*)/g;
-    for (let m; (m = re.exec(t));) {
-      if (/^OF\s/.test(m[1] || '')) continue;                          // "TWY A S OF RWY 10/28 CLSD"
-      if (/\bACFT\b|WINGSPAN|MTOW/.test(m[4])) continue;
-      if (/\b(LDG|LANDING)\b/.test(m[4]) && !/TKOF|TAKE-?OFF|DEP/.test(m[4])) continue;
-      for (const e of [m[2], m[3]]) if (e && all.includes(e) && !out.includes(e)) out.push(e);
-    }
-    return out;
-  }
-  function closures(icao, runways) {
-    if (typeof notams === 'undefined' || !Array.isArray(notams)) return [];
-    const ms = (v) => { const x = Date.parse(v || ''); return Number.isFinite(x) ? x : null; };
-    return notams.map(n => ({ ends: closedEnds(n, icao, runways), from: ms(n && n.start), to: ms(n && n.end) })).filter(c => c.ends.length);
-  }
+  // Closed runways: runway-rules.js, for take-off.
+  const RR = () => NavAid.runwayRules;
 
   // The opening hours ahead: the verdict at each change over HOURS_AHEAD, found by stepping
   // through the panel's own rules and narrowing each change to its minute. The span ends on a
@@ -188,14 +169,7 @@
   const START_MIN = 15;
   function checkPart(icao, af) {
     const tn = (k, d) => { const v = typeof tune === 'function' ? Number(tune(k)) : NaN; return Number.isFinite(v) ? v : d; };
-    const ends = [], runways = [];
-    for (const pair of (af && Array.isArray(af.runways) ? af.runways : [])) {
-      const name = String(typeof pair === 'string' ? pair : (pair && pair.name) || '');
-      if (/^\d{1,2}[LRC]?\/\d{1,2}[LRC]?$/.test(name)) runways.push(name);
-      for (const e of name.split('/')) {
-        if (/^\d{1,2}[LRC]?$/.test(e.trim())) ends.push((parseInt(e, 10) * 10) % 360);
-      }
-    }
+    const runways = RR().pairs(af), ends = runways.flatMap(p => p.split('/')).map(e => (parseInt(e, 10) * 10) % 360);
     return {
       magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends, runways,
       calmKt: tn('afWindCalmMaxKt', 2), startMin: START_MIN,
@@ -221,7 +195,7 @@
       check: checkPart(icao, af) };
     out.near = nearPart(out.check, now);
     out.fc = forecastPart(af, now);
-    out.rwyClosed = closures(icao, out.check.runways);
+    out.rwyClosed = RR().closures(icao, out.check.runways);
     const AH = window.NavAid && NavAid.airfieldHours;
     if (AH && af) {
       try {
@@ -312,5 +286,5 @@
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: closedEnds };
+  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
 })();

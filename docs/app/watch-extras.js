@@ -99,8 +99,9 @@
     return c;
   }
   // m: a METAR as the weather file carries it (AWC JSON: wdir true, wspd/wgst kt, visib km,
-  // clouds [{cover, base ft}]). af: the airfield, for its runways.
-  function wxOf(m, af, now) {
+  // clouds [{cover, base ft}]). af: the airfield, for its runways. shut: the ends closed then, never
+  // offered while another is into the wind; with none left, no runway.
+  function wxOf(m, af, now, shut) {
     if (!m) return null;
     const dirTrue = finite(Number(m.wdir)) ? Number(m.wdir) : null;   // "VRB": no direction
     const kt = finite(Number(m.wspd)) ? Math.round(Number(m.wspd)) : null;
@@ -112,14 +113,10 @@
     };
     const at = typeof wxIssuedAt === 'function' ? wxIssuedAt(m) : null;
     if (finite(at)) out.ageMin = Math.max(0, Math.round((now - at) / 60e3));
-    const aw = window.NavAid && NavAid.afWind;
-    if (aw && af && Array.isArray(af.runways) && out.dirMag !== null && kt !== null) {
-      let best = null;
-      for (const pair of af.runways) {
-        const c = aw.favouredEnd(typeof pair === 'string' ? pair : (pair && pair.name) || '', out.dirMag, Math.max(kt, gust || 0));
-        if (c && (!best || c.headKt > best.headKt)) best = c;
-      }
-      if (best) { out.rwy = best.end; out.xwKt = Math.round(best.crossKt); out.xwSide = best.crossSide; }
+    const RR = window.NavAid && NavAid.runwayRules;
+    if (RR && af && out.dirMag !== null && kt !== null) {
+      const best = RR.favoured(RR.pairs(af), out.dirMag, Math.max(kt, gust || 0), shut);
+      if (best && !best.shut) { out.rwy = best.end; out.xwKt = Math.round(best.crossKt); out.xwSide = best.crossSide; }
     }
     out.below = (out.ceilFt !== null && out.ceilFt < tn('watchMinCeilingFt', 1500)) ||
       (out.visKm !== null && out.visKm < tn('watchMinVisKm', 5)) ||
@@ -151,11 +148,13 @@
     return { icao: best.icao, inHg: (best.hPa / HPA).toFixed(2), hPa: Math.round(best.hPa), at: best.at };
   }
 
-  function destWx(af, now) {
+  // at: the arrival, for the runways closed then.
+  function destWx(af, now, at) {
     refreshWx(now);
     const icao = af && String(af.name || '').toUpperCase();
     const st = icao && wxFile && wxFile.stations && wxFile.stations[icao];
-    return st && st.metar ? wxOf(st.metar, af, now) : null;
+    const RR = window.NavAid && NavAid.runwayRules;
+    return st && st.metar ? wxOf(st.metar, af, now, RR && RR.shutAt(icao, RR.pairs(af), 'ldg', at || now)) : null;
   }
 
   // --- nearest airfields -------------------------------------------------------------------
@@ -340,7 +339,7 @@
       const last = wps.length - 1;
       const destAf = last >= 1 && typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wps[last]) : null;
       msg.destFreq = destFreq(destAf);
-      msg.wx = destAf ? destWx(destAf, now) : null;
+      msg.wx = destAf ? destWx(destAf, now, msg.dest && msg.dest.etaUtc) : null;
       msg.nearest = nearestFields(own, msg.gs);
       const b = trackFlight(own, msg.gs, now);
       msg.flight = b.cur ? { offAt: b.cur.offAt, onAt: b.cur.onAt || null } : null;
@@ -488,6 +487,7 @@
     wxOf,
     // The nearest current QNH, for the watch faces (home-widget.js puts it in the snapshot).
     qnhNear,
+    destFreq,
     _cdi: cdi, _wxOf: wxOf, _reset: () => { resetAlerts(); book = null; slowSince = null; wxFile = null; wxAt = 0; },
     _setWx: (f) => { wxFile = f; wxAt = nowMs(); },
   };
