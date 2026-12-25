@@ -125,4 +125,21 @@ final class WatchNavTests: XCTestCase {
         XCTAssertEqual(n.tune.fuelMin, 30)
         XCTAssertEqual(n.areas.count, 1)
     }
+
+    // No route: only in the air, with the track, speed and altitude, until half a minute after landing.
+    func testWithNoRouteItFollowsAFlightOnly() throws {
+        let tr = WatchNav.Tracker(), base: Int64 = 1_797_840_000_000
+        func at(_ sec: Int64, _ gs: Int) -> NavState? {
+            WatchNav.free(nil, magVar: -5, OwnFix(lat: 32.1, lng: 34.9, trkTrue: 90, gs: gs, alt: 1500, at: base + sec * 1000), now: base + sec * 1000, tr)
+        }
+        XCTAssertNil(at(0, 12))                                 // taxiing
+        let up = try XCTUnwrap(at(10, 70))
+        XCTAssertTrue(up.airborne)
+        XCTAssertNil(up.next); XCTAssertNil(up.dest); XCTAssertFalse(up.offRoute)
+        XCTAssertEqual([up.trkMag, up.gs, up.alt], [85, 70, 1500])
+        XCTAssertNotNil(at(100, 20)); XCTAssertNotNil(at(120, 20))
+        XCTAssertNil(at(131, 20))                               // landed
+        let t = try XCTUnwrap(WatchNav.free(nil, magVar: nil, OwnFix(lat: 32.1, lng: 34.9, trkTrue: 90, gs: 80, alt: 1500, at: base + 200_000), now: base + 200_000, tr))
+        XCTAssertNil(t.trkMag); XCTAssertNil(t.magVar); XCTAssertEqual(t.trkTrue, 90)
+    }
 }

@@ -1448,6 +1448,12 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   -webkit-tap-highlight-color: transparent;
 }
 .leaflet-control.edit-col-ctrl button svg { display: block; }
+/* The line / frequency-arrow button holds two tools: a small corner mark says it opens. */
+.leaflet-control.edit-col-ctrl #edit-col-line { position: relative; }
+.leaflet-control.edit-col-ctrl #edit-col-line::after {
+  content: ''; position: absolute; right: 7px; bottom: 7px;
+  border: 3px solid transparent; border-right-color: currentColor; border-bottom-color: currentColor;
+}
 /* The instructor station (simcontrol.js), only while a simulator answers: beside Quick layers,
    out of the column's flow, so the column never moves when it comes and goes. */
 .leaflet-control.edit-col-ctrl { position: relative; }
@@ -1504,6 +1510,9 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 .quick-layers .ql-row:hover { background: rgba(255, 255, 255, 0.08); }
 .quick-layers .ql-row:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
 .quick-layers .ql-row.is-dim { opacity: 0.45; }
+.quick-layers.draw-tools { min-width: 0; padding: 6px; }
+.quick-layers.draw-tools .ql-row { justify-content: flex-start; }
+.quick-layers.draw-tools .ql-row svg { display: block; }
 /* The chart in use: a filled dot at the row's end, as a radio reads. */
 .quick-layers .ql-radio::after {
   content: ''; flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%;
@@ -2510,10 +2519,15 @@ body.theme-light .row-reset:hover { color: #111; background: #e0e0e0; }
 }
 .row .freq-control { display: inline-flex; align-items: center; gap: 4px; }
 .row .freq-input.invalid,
+.freq-arrow-name-row input.invalid,
 .charts-freq-input.invalid {
   border-color: #c0392b;
   background: rgba(231, 76, 60, 0.12);
 }
+.freq-arrow-name-row input,
+.freq-arrow-station-row select { flex: 0 1 64%; min-width: 0; max-width: 64%; }
+.freq-arrow-hint { font-size: 12px; }
+.freq-arrow-hint:empty { display: none; }
 .row .freq-unit { color: #b9b3b3; font-size: 11px; }
 
 .row.col {

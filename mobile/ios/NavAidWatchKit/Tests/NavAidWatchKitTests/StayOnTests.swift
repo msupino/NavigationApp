@@ -13,9 +13,17 @@ final class StayOnTests: XCTestCase {
         var n = flying; n.next = nil; n.dest = wp
         XCTAssertTrue(stayOn(.live(n, ageSec: nil, now: 0)))
     }
-    func testAPositionWithNoRouteDoesNot() {
+    func testOnTheGroundWithNoRouteItDoesNot() {
         var n = flying; n.next = nil
         XCTAssertFalse(stayOn(.live(n, ageSec: nil, now: 0)))
+        n.extras.flight = .init(offAt: 1, onAt: 2)                      // landed
+        XCTAssertFalse(stayOn(.live(n, ageSec: nil, now: 0)))
+    }
+    func testInTheAirWithNoRouteOrOffItItStaysOn() {
+        var n = flying; n.next = nil; n.extras.flight = .init(offAt: 1, onAt: nil)
+        XCTAssertTrue(stayOn(.live(n, ageSec: nil, now: 0)))
+        n.offRoute = true
+        XCTAssertTrue(stayOn(.live(n, ageSec: 30, now: 0)))
     }
     func testNoFixGoneOrWaitingDoNot() {
         XCTAssertFalse(stayOn(.noFix)); XCTAssertFalse(stayOn(.gone)); XCTAssertFalse(stayOn(.waiting))
