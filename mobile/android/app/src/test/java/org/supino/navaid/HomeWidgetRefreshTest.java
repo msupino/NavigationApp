@@ -315,4 +315,15 @@ public class HomeWidgetRefreshTest {
       assertEquals("open", HomeWidgetData.fromJson(o.toString(), NOW + 2000).state);
     }
   }
+
+  // Full width and two rows (some 185 dp reported) showed no picture: seen on a phone.
+  @Test
+  public void theRunwayFitsAWidgetOfTwoRows() {
+    assertEquals(HomeWidgetRunwayPicture.WIDE, HomeWidgetRunwayPicture.widthDp(370, 185));
+    assertEquals(HomeWidgetRunwayPicture.WIDE, HomeWidgetRunwayPicture.widthDp(370, 300));
+    assertEquals(HomeWidgetRunwayPicture.SMALL, HomeWidgetRunwayPicture.widthDp(370, 130));
+    assertEquals(HomeWidgetRunwayPicture.SMALL, HomeWidgetRunwayPicture.widthDp(225, 185));
+    assertEquals(0, HomeWidgetRunwayPicture.widthDp(225, 150));
+    assertEquals(0, HomeWidgetRunwayPicture.widthDp(150, 300));
+  }
 }

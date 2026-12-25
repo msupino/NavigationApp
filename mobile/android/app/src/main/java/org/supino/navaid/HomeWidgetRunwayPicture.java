@@ -14,10 +14,23 @@ final class HomeWidgetRunwayPicture {
   private HomeWidgetRunwayPicture() {}
   private static final int GREEN = 0xFF8BD88F, DARK = 0xFF12301A, WHITE = 0xFFFFFFFF;
 
-  static Bitmap draw(String painted, HomeWidgetRunway r, boolean strong, boolean shut, float density) {
-    Bitmap b = Bitmap.createBitmap(Math.round(150 * density), Math.round(140 * density), Bitmap.Config.ARGB_8888);
+  static final int WIDE = 124, SMALL = 88;
+  // How wide to draw it on a widget of this size (dp), 0 for none. Two rows of a phone's home screen
+  // are reported as some 160 to 190 dp: the whole width of the screen has room for the large one,
+  // three cells for the small one.
+  static int widthDp(int w, int h) {
+    if (w >= 270) return h >= 160 ? WIDE : h >= 125 ? SMALL : 0;
+    return w >= 190 && h >= 175 ? SMALL : 0;
+  }
+
+  // The bitmap carries its density, so the widget shows it `dp` wide.
+  static Bitmap draw(String painted, HomeWidgetRunway r, boolean strong, boolean shut, int dp, int densityDpi) {
+    float k = dp / 150f * densityDpi / 160f;
+    Bitmap b = Bitmap.createBitmap(Math.round(150 * k), Math.round(140 * k), Bitmap.Config.ARGB_8888);
+    b.setDensity(densityDpi);
     Canvas c = new Canvas(b);
-    c.scale(density, density);
+    c.setDensity(Bitmap.DENSITY_NONE);
+    c.scale(k, k);
     draw(c, painted, r, strong, shut);
     return b;
   }
