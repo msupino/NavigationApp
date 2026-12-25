@@ -7288,10 +7288,27 @@ function freqArrowGeom(n) {
   const len = (n.flen > 0 ? n.flen : freqArrowStdLength()) * freqArrowPxPerDeg(n);
   const tp = proj(n);
   const g = commArrowShape(tp, { x: tp.x + ux * len, y: tp.y + uy * len }, ux, uy, sc);
-  // Upright to read, as the callout: past the vertical the text turns to its other way round.
-  const textAngle = Math.cos(g.textAngle) < -1e-6 ? g.textAngle + Math.PI : g.textAngle;
+  // Which way round the text reads, as the callout: with "Turn names with the kites", the way nearer
+  // the kite figures of the leg it is closest to (asked: "rotated to route direction"), so a page
+  // turned to fly that leg reads right all over; otherwise, or with no route, upright.
+  const leg = legMarksWithKites() ? nearestLegOnScreen(tp) : null;
+  const textAngle = leg ? nearerWayRound(g.textAngle, Math.atan2(leg[1].y - leg[0].y, leg[1].x - leg[0].x) + Math.PI / 2)
+    : (Math.cos(g.textAngle) < -1e-6 ? g.textAngle + Math.PI : g.textAngle);
   return { ...g, targetCenter: tp, targetRadius: 0, startGap: 0, hebrew: true, textAngle,
     text: commCalloutTextMetrics(lines), lines };
+}
+// The route's leg nearest to a point of the screen, as its two ends there; the first of two as near
+// (out and back over the same ground). Null with no route.
+function nearestLegOnScreen(p) {
+  let best = null, d = Infinity;
+  const at = state.waypoints.map(w => proj(w));
+  for (let i = 0; i + 1 < at.length; i++) {
+    const a = at[i], b = at[i + 1];
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1) continue;      // no direction to read
+    const di = notamDistToSeg(p, a, b);
+    if (di < d - 0.5) { d = di; best = [a, b]; }
+  }
+  return best;
 }
 // Screen px in a degree of latitude at the arrow's point.
 function freqArrowPxPerDeg(n) {
