@@ -353,7 +353,7 @@ struct HomeWidgetText {
     // "Favours", never "in use": the tower picks the runway.
     var runwayText: String? {
         guard painted != nil else { return nil }
-        if let r = runway { return rtl(he ? "מסלול " + iso(r.end) + " לפי הרוח" : "Wind favours " + r.end) }
+        if let r = runway { return rtl(he ? "מסלול עדיף: " + iso(r.end) : "Wind favours " + r.end) }
         return rtl(s.home?.wind?.dir == nil ? (he ? "רוח משתנה" : "Variable wind") : (he ? "רוח שקטה" : "Calm wind"))
     }
     // The picture in words, for VoiceOver.
