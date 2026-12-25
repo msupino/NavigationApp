@@ -10,6 +10,27 @@ const { test, expect } = require('./_setup');
 
 async function boot(page) {
   await page.addInitScript(() => {
+    // Sealing, opening and zipping a packet run on other threads and take as long as the machine
+    // needs: fixed waits of 20-60 ms failed on a busy CI runner. __rest(ms) waits that long, and
+    // then until none of them has been running for a moment.
+    let busy = 0;
+    const watch = (o, k) => {
+      const real = o && o[k];
+      if (typeof real !== 'function') return;
+      o[k] = function (...args) {
+        busy++;
+        const r = real.apply(this, args);
+        Promise.resolve(r).then(() => { busy--; }, () => { busy--; });
+        return r;
+      };
+    };
+    for (const k of ['encrypt', 'decrypt', 'digest', 'importKey', 'deriveKey', 'deriveBits', 'sign', 'verify', 'generateKey', 'exportKey']) watch(window.SubtleCrypto && SubtleCrypto.prototype, k);
+    for (const k of ['arrayBuffer', 'text', 'json', 'blob']) watch(Response.prototype, k);
+    window.__rest = async (ms) => {
+      const nap = (t) => new Promise(r => setTimeout(r, t));
+      await nap(ms);
+      for (let calm = 0, i = 0; calm < 8 && i < 500; i++) { await nap(10); calm = busy ? 0 : calm + 1; }
+    };
     window.__sent = [];
     window.__sockets = [];
     window.StubSocket = class {
@@ -69,7 +90,7 @@ async function boot(page) {
     };
     window.__fixFrame = async () => {
       await NavAid.followMe.publish({ lat: 32.2, lng: 34.85, trk: 10, kt: 90 });
-      await new Promise(r => setTimeout(r, 20));
+      await window.__rest(20);
       return window.__frames().filter(p => !p.topic.endsWith('/route')).pop().frame;
     };
     // The question is the app's own dialog now, not the browser's confirm().
@@ -98,7 +119,7 @@ test('starting a share seeds the route on its own retained topic', async ({ page
   const id = await page.evaluate(async () => {
     const link = await NavAid.followMe.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     return new URL(link).searchParams.get('follow');
   });
   const out = await published(page);
@@ -113,7 +134,7 @@ test('a route edit re-sends it, and an unchanged route does not', async ({ page 
   await page.evaluate(async () => {
     await NavAid.followMe.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     window.__sent.length = 0;
   });
   const again = await page.evaluate(async () => {
@@ -137,7 +158,7 @@ test('stopping clears the route as well as the position', async ({ page }) => {
   await page.evaluate(async () => {
     await NavAid.followMe.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     window.__sent.length = 0;
     await NavAid.followMe.stop();
   });
@@ -155,7 +176,7 @@ test('the viewer is asked, and yes loads the plan', async ({ page }) => {
     const F = NavAid.followMe;
     const link = await F.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     // Keep the sealed route packet, then become a viewer with a different route drawn.
     const fixFrame = await window.__fixFrame();
     const routeFrame = await window.__routeFrame();
@@ -167,11 +188,11 @@ test('the viewer is asked, and yes loads the plan', async ({ page }) => {
     await F.viewerStart({ search: url.search, hash: url.hash });
     const sub = window.__sockets[window.__sockets.length - 1];
     sub.connack();
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(fixFrame);
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(routeFrame.frame);
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     return { asked, names: state.waypoints.map(w => w.name) };
   });
   // It says which flight, and that loading replaces what is there.
@@ -192,7 +213,7 @@ test('a route with no live position behind it is not offered', async ({ page }) 
     const F = NavAid.followMe;
     const link = await F.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const routeFrame = await window.__routeFrame();
     // Both packets are captured while this device is still the publisher -- becoming a
     // viewer stops the share, and a stopped publisher sends tombstones, not fixes.
@@ -205,16 +226,16 @@ test('a route with no live position behind it is not offered', async ({ page }) 
     await F.viewerStart({ search: url.search, hash: url.hash });
     const sub = window.__sockets[window.__sockets.length - 1];
     sub.connack();
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     // What a relay hands a viewer after a stop: the route still sitting there retained, and
     // a position topic that has been cleared.
     sub.deliver(routeFrame.frame);
-    await new Promise(r => setTimeout(r, 80));
+    await window.__rest(80);
     const afterDeadLink = { asked, names: state.waypoints.map(w => w.name) };
     // ...and the same route, once an aeroplane is actually on the link, IS offered: this is
     // a question of timing, not a channel that has been switched off.
     sub.deliver(fixFrame);
-    await new Promise(r => setTimeout(r, 80));
+    await window.__rest(80);
     return { afterDeadLink, asked, names: state.waypoints.map(w => w.name) };
   });
   expect(got.afterDeadLink.asked, 'asked about the plan of a flight that has ended').toBe(0);
@@ -233,7 +254,7 @@ test('the plan already on the map is not offered again', async ({ page }) => {
     const F = NavAid.followMe;
     const link = await F.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const routeFrame = await window.__routeFrame();
     const fixFrame = await window.__fixFrame();
     // The viewer is already flying the pilot's plan -- which is what the map looks like
@@ -244,11 +265,11 @@ test('the plan already on the map is not offered again', async ({ page }) => {
     await F.viewerStart({ search: url.search, hash: url.hash });
     const sub = window.__sockets[window.__sockets.length - 1];
     sub.connack();
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(fixFrame);
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(routeFrame.frame);
-    await new Promise(r => setTimeout(r, 80));
+    await window.__rest(80);
     return { n, names: state.waypoints.map(w => w.name) };
   });
   expect(asked.n, 'asked about the route already loaded').toBe(0);
@@ -262,7 +283,7 @@ test('a plan already declined is not asked about again after a restart', async (
     const F = NavAid.followMe;
     const link = await F.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const routeFrame = await window.__routeFrame();
     const fixFrame = await window.__fixFrame();
     state.waypoints = [{ lat: 31.2, lng: 34.6, name: 'MINE' }, { lat: 31.4, lng: 34.7, name: 'OWN' }];
@@ -274,11 +295,11 @@ test('a plan already declined is not asked about again after a restart', async (
       await F.viewerStart({ search: url.search, hash: url.hash });
       const sub = window.__sockets[window.__sockets.length - 1];
       sub.connack();
-      await new Promise(r => setTimeout(r, 20));
+      await window.__rest(20);
       sub.deliver(fixFrame);
-      await new Promise(r => setTimeout(r, 20));
+      await window.__rest(20);
       sub.deliver(routeFrame.frame);
-      await new Promise(r => setTimeout(r, 80));
+      await window.__rest(80);
     };
     await watchOnce();
     const first = n;
@@ -301,7 +322,7 @@ test('a route held against a stale fix is still not offered', async ({ page }) =
     setTune('followMeStaleSec', 30);
     const link = await F.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const routeFrame = await window.__routeFrame();
     let n = 0;
     window.__answer(true, () => { n++; });
@@ -309,12 +330,12 @@ test('a route held against a stale fix is still not offered', async ({ page }) =
     const st = await F.viewerStart({ search: url.search, hash: url.hash });
     const sub = window.__sockets[window.__sockets.length - 1];
     sub.connack();
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     // A fix from an hour ago, as a retained packet from a finished flight would be.
     st.fix = { lat: 32.1, lng: 34.8, t: Date.now() - 3600000 };
     st.at = st.fix.t;
     sub.deliver(routeFrame.frame);
-    await new Promise(r => setTimeout(r, 80));
+    await window.__rest(80);
     return n;
   });
   expect(asked).toBe(0);
@@ -326,7 +347,7 @@ test('no means no, and the same plan is not asked about twice', async ({ page })
     const F = NavAid.followMe;
     const link = await F.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const fixFrame = await window.__fixFrame();
     const routeFrame = await window.__routeFrame();
     state.waypoints = [{ lat: 31.2, lng: 34.6, name: 'MINE' }, { lat: 31.4, lng: 34.7, name: 'OWN' }];
@@ -337,13 +358,13 @@ test('no means no, and the same plan is not asked about twice', async ({ page })
     await F.viewerStart({ search: url.search, hash: url.hash });
     const sub = window.__sockets[window.__sockets.length - 1];
     sub.connack();
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(fixFrame);
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(routeFrame.frame);
-    await new Promise(r => setTimeout(r, 40));
+    await window.__rest(40);
     sub.deliver(routeFrame.frame);           // a reconnect re-delivers the retained packet
-    await new Promise(r => setTimeout(r, 40));
+    await window.__rest(40);
     return { asked: asked.length, names: state.waypoints.map(w => w.name) };
   });
   expect(got.asked, 'asked again about a plan already declined').toBe(1);
@@ -356,7 +377,7 @@ test('the gist can withdraw the whole channel', async ({ page }) => {
     setTune('featureFollowMeRoute', false);
     await NavAid.followMe.start('4X-RTE');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     return window.__sent.filter(f => (f[0] >> 4) === 3).map(f => {
       let at = 1, digit;
       do { digit = f[at++]; } while (digit & 0x80);
@@ -397,7 +418,7 @@ test('the plan goes out compressed, and is a fraction of the size', async ({ pag
   await page.evaluate(async () => {
     await NavAid.followMe.start('4X-GZ');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
   });
   const gz = await routePublishSize(page);
 
@@ -406,7 +427,7 @@ test('the plan goes out compressed, and is a fraction of the size', async ({ pag
   await page.evaluate(async () => {
     window.__sent.length = 0;
     await NavAid.followMe.publishRoute(true);
-    await new Promise(r => setTimeout(r, 40));
+    await window.__rest(40);
   });
   const plain = await routePublishSize(page);
   expect(plain).toBeGreaterThan(4000);
@@ -420,7 +441,7 @@ test('a viewer reads either form', async ({ page }) => {
     const F = NavAid.followMe;
     const link = await F.start('4X-GZ');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const grab = () => window.__sent.filter(f => (f[0] >> 4) === 3).map(f => {
       let at = 1, digit;
       do { digit = f[at++]; } while (digit & 0x80);
@@ -434,7 +455,7 @@ test('a viewer reads either form', async ({ page }) => {
     delete window.CompressionStream;
     window.__sent.length = 0;
     await F.publishRoute(true);
-    await new Promise(r => setTimeout(r, 40));
+    await window.__rest(40);
     const flat = grab().frame;
     window.CompressionStream = window.__CS;
 
@@ -450,11 +471,11 @@ test('a viewer reads either form', async ({ page }) => {
       await F.viewerStart({ search: url.search, hash: url.hash });
       const sub = window.__sockets[window.__sockets.length - 1];
       sub.connack();
-      await new Promise(r => setTimeout(r, 20));
+      await window.__rest(20);
       sub.deliver(fixFrame);
-      await new Promise(r => setTimeout(r, 20));
+      await window.__rest(20);
       sub.deliver(frame);
-      await new Promise(r => setTimeout(r, 80));
+      await window.__rest(80);
       return state.waypoints.length;
     };
     return { fromGz: await read(zipped), fromPlain: await read(flat) };
@@ -470,7 +491,7 @@ test('a viewer that cannot inflate is left with the position, not an error', asy
     const F = NavAid.followMe;
     const link = await F.start('4X-GZ');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const frame = window.__sent.filter(f => (f[0] >> 4) === 3).map(f => {
       let at = 1, digit;
       do { digit = f[at++]; } while (digit & 0x80);
@@ -486,9 +507,9 @@ test('a viewer that cannot inflate is left with the position, not an error', asy
     await F.viewerStart({ search: url.search, hash: url.hash });
     const sub = window.__sockets[window.__sockets.length - 1];
     sub.connack();
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(frame);
-    await new Promise(r => setTimeout(r, 80));
+    await window.__rest(80);
     return { asked, names: state.waypoints.map(w => w.name), watching: F.viewing() };
   });
   // No offer it cannot honour, no thrown error, and the watch -- which is what the link is
@@ -530,7 +551,7 @@ for (const format of ['gzip', 'deflate-raw']) {
       setTune('followMeRouteCompress', f);
       const out = await NavAid.followMe.start('4X-ZF');
       window.__sockets[0].connack();
-      await new Promise(r => setTimeout(r, 60));
+      await window.__rest(60);
       return out;
     }, format);
     const env = await routeEnvelopeKeys(page, link);
@@ -547,7 +568,7 @@ test('the gist can turn the compressor off entirely', async ({ page }) => {
     setTune('followMeRouteCompress', 'off');
     const out = await NavAid.followMe.start('4X-ZF');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     return out;
   });
   const env = await routeEnvelopeKeys(page, link);
@@ -563,7 +584,7 @@ test('a viewer inflates what the packet says it is, whatever the gist says now',
     setTune('followMeRouteCompress', 'deflate-raw');
     const link = await F.start('4X-ZF');
     window.__sockets[0].connack();
-    await new Promise(r => setTimeout(r, 60));
+    await window.__rest(60);
     const frame = window.__sent.filter(f => (f[0] >> 4) === 3).map(f => {
       let at = 1, digit;
       do { digit = f[at++]; } while (digit & 0x80);
@@ -580,11 +601,11 @@ test('a viewer inflates what the packet says it is, whatever the gist says now',
     await F.viewerStart({ search: url.search, hash: url.hash });
     const sub = window.__sockets[window.__sockets.length - 1];
     sub.connack();
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(fixFrame);
-    await new Promise(r => setTimeout(r, 20));
+    await window.__rest(20);
     sub.deliver(frame);
-    await new Promise(r => setTimeout(r, 80));
+    await window.__rest(80);
     return state.waypoints.length;
   });
   // The format travels in the packet, so a reader never has to guess -- or agree.
