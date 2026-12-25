@@ -39,6 +39,12 @@ prepares: the App Store version with What's New, notes and build, and the Play p
 Wear production draft. It has no submit switch. Sending for App Review or Play review is done
 by the user in the consoles. Never send a production release yourself.
 
+**iPhone external testers** get nothing by themselves: Apple reviews the first build of every version
+(TestFlight App Review), and ours changes with each release. `external` is **off** by default; turn it
+on (`-f external=true`) only when the user asks. For a version already in TestFlight, without a new
+release: `gh workflow run testflight-external.yml --ref main -f version=1.65`. With more than one
+external group, name it (`-f group=...`).
+
 ## 3. Play upload gotchas (`play-release.yml`)
 
 - Needs the androidpublisher API enabled in the Google Cloud project, and the release service
