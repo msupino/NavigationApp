@@ -59,10 +59,11 @@ const DOCS = path.join(ROOT, 'docs');
 // load at boot (549.5 -> 551.1 KB, +1.6 KB).
 // 2026-12-25: 553.4 KB with the landing card's EN/HE strings, switches and styles; the card and its
 // rules (landing-card.js, runway-rules.js) load in the second phase. 554 leaves ~0.1% of room.
-// 2026-12-25: 555.3 KB with frequency arrows placed on the chart: the tool, the arrow's geometry and
-// drag, its inspector rows and EN/HE strings (+1.9 KB). It is drawn, hit and edited with the route's
-// other notes, so it loads with them. 556 leaves ~0.1% of room.
-const CRITICAL_PATH_BUDGET_KB = 556;   // +placed frequency arrows (+1.9 KB); before: +landing card strings and styles (+1.4 KB)
+// 2026-12-25: 554.3 KB with the phone's Settings list (its styles, group names and two icons).
+// 2026-12-25: 557.4 KB with frequency arrows placed on the chart: the tool, the line button's two
+// choices, the arrow's geometry and drag, its inspector rows and EN/HE strings (+3.1 KB). It is
+// drawn, hit and edited with the route's other notes, so it loads with them. 558 leaves ~0.1%.
+const CRITICAL_PATH_BUDGET_KB = 558;   // +placed frequency arrows (+3.1 KB); before: +phone Settings list (+0.9 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

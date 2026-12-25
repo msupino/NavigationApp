@@ -4406,6 +4406,9 @@ window.S = Object.assign({
   tbSecViewHint: 'Base chart, overlays, route info',
   tbSecSettings: 'Settings',
   tbSecSettingsHint: 'Speed, variation, language, tables',
+  // The phone's Settings groups.
+  tbSetGeneral: 'General', tbSetFlying: 'Flying', tbSetAlerts: 'Recording and alerts', tbSetPanel: 'Details panel',
+  tbSetPilot: 'Aircraft and pilot', tbSetTables: 'Tables', tbSetApp: 'App', tbSetScreen: 'Screen',
   tbLanguage: 'Language',
   tbLanguageTitle: 'Language of the app (reloads the page)',
   tbSecDisplayHint: 'Labels, kites, opacity',
@@ -4640,6 +4643,8 @@ window.S = Object.assign({
 // Always rendered with an explicit width and height: a sizeless inline SVG collapsed to
 // nothing in the APK once (see the sim button in index.html).
 const NAV_ICONS = {
+  storage: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  memory: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   view: '<path d="M12 4 3 9l9 5 9-5z"/><path d="m3 14 9 5 9-5"/>',

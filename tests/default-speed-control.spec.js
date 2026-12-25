@@ -24,7 +24,7 @@ test('the control sits in Settings, under the language, and shows 90 by default'
     const body = document.querySelector('.tb-section[data-sec="settings"] .tb-section-body');
     // Tablet layout choice is present in the DOM for tablet Settings but hidden on
     // desktop. Assert the visual order of settings, excluding rows hidden by CSS/HTML.
-    const rows = [...body.children].filter(r => r.tagName !== 'SCRIPT' && !r.hidden);
+    const rows = [...body.children].filter(r => r.tagName !== 'SCRIPT' && !r.hidden && !r.classList.contains('tb-group'));
     return {
       langIdx: rows.findIndex(r => r.querySelector('#lang-select')),
       themeIdx: rows.findIndex(r => r.querySelector('#theme-select')),

@@ -2204,6 +2204,8 @@ window.S = {
   tbSecViewHint: 'מפת בסיס, שכבות, מידע מסלול',
   tbSecSettings: 'הגדרות',
   tbSecSettingsHint: 'מהירות, נטייה מגנטית, שפה, טבלאות',
+  tbSetGeneral: 'כללי', tbSetFlying: 'טיסה', tbSetAlerts: 'הקלטה והתראות', tbSetPanel: 'חלונית הפרטים',
+  tbSetPilot: 'מטוס וטייס', tbSetTables: 'טבלאות', tbSetApp: 'האפליקציה', tbSetScreen: 'מסך',
   tbLanguage: 'שפה',
   tbLanguageTitle: 'שפת האפליקציה (טוען את הדף מחדש)',
   tbSecDisplayHint: 'תוויות, עפיפונים, שקיפות',
