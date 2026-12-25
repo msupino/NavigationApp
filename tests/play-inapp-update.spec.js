@@ -107,3 +107,79 @@ test('not asked while a position is live; the download waits until it stops', as
   await expect(question(page)).toHaveCount(1);
   await page.locator('.follow-me-ask-cancel').click();
 });
+
+// Reported: "if there is a new play store version, it still downloads and offers to restart app". The
+// over-the-air update was looked for first, and Play only when there was none: two downloads and two
+// restarts, the first for nothing.
+const both = async (page, info, installer) => {
+  await stub(page, info, installer);
+  await page.evaluate(() => {
+    window.__navaidEmbedded = true; window.__ota = [];
+    try { localStorage.removeItem('navaid.otaAskedVersion'); } catch (e) { /* */ }
+    const P = window.Capacitor.Plugins;
+    P.Network = { getStatus: async () => ({ connected: true, connectionType: 'wifi' }) };
+    P.CapacitorHttp = { get: async () => ({ status: 200, data: { version: '1.0-abcdef0', url: 'https://navaid.supino.org/ota/x.zip', checksum: 'c' } }) };
+    P.CapacitorUpdater = {
+      current: async () => ({ bundle: { id: 'builtin', version: 'builtin' } }), getNextBundle: async () => null,
+      download: async () => { window.__ota.push('download'); return { id: 'b1', version: '1.0-abcdef0' }; },
+      setMultiDelay: async () => {}, next: async () => { window.__ota.push('next'); },
+    };
+  });
+};
+const auto = (page) => page.evaluate(() => NavAid.ota.autoCheck({ plugin: window.Capacitor.Plugins.CapacitorUpdater, apkToo: true, pollMs: 100 }));
+const ota = (page) => page.evaluate(() => window.__ota);
+
+test('a newer version on Play: only that one is downloaded, and one restart is offered', async ({ page }) => {
+  await boot(page);
+  await both(page, available, PLAY);
+  const p = auto(page);
+  await expect(question(page)).toContainText('Google Play');
+  await page.locator('.follow-me-ask-ok').click();
+  await p;
+  expect(await page.evaluate(() => window.__play.calls)).toEqual(['start', 'complete']);
+  expect(await ota(page)).toEqual([]);
+  await expect(question(page)).toHaveCount(0);
+});
+
+test('Play is still fetching it: nothing else is downloaded', async ({ page }) => {
+  await boot(page);
+  await both(page, { updateAvailability: 3, installStatus: 2, availableVersionCode: '31', flexibleUpdateAllowed: true }, PLAY);
+  await auto(page);
+  expect(await ota(page)).toEqual([]);
+  await expect(question(page)).toHaveCount(0);
+});
+
+for (const [name, info, code] of /** @type {Array<[string, any, number]>} */ ([
+  ['declined in Play\'s own sheet', available, 1],
+  ['fetched before and left for later', { updateAvailability: 3, installStatus: 11, availableVersionCode: '31', flexibleUpdateAllowed: true }, 0],
+])) {
+  test(`Play's version ${name}: the web app is still updated, for the next start, with no question`, async ({ page }) => {
+    await boot(page);
+    await both(page, info, PLAY);
+    await page.evaluate((c) => { window.__play.startCode = c; }, code);
+    await auto(page);
+    expect(await ota(page)).toEqual(['download', 'next']);
+    await expect(question(page)).toHaveCount(0);
+  });
+}
+
+test('nothing newer on Play: the over-the-air update is offered as before', async ({ page }) => {
+  await boot(page);
+  await both(page, { updateAvailability: 1 }, PLAY);
+  const p = auto(page);
+  await expect(question(page)).toBeVisible();
+  await page.locator('.follow-me-ask-cancel').click();
+  await p;
+  expect(await ota(page)).toEqual(['download', 'next']);
+});
+
+test('not from Google Play: Play is not asked, the over-the-air update comes first', async ({ page }) => {
+  await boot(page);
+  await both(page, available, 'com.google.android.packageinstaller');
+  const p = auto(page);
+  await expect(question(page)).toBeVisible();
+  await page.locator('.follow-me-ask-cancel').click();
+  await p;
+  expect(await page.evaluate(() => window.__play.calls)).toEqual([]);
+  expect(await ota(page)).toEqual(['download', 'next']);
+});
