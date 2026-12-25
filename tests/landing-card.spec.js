@@ -113,7 +113,7 @@ test('closed for take-off only still lands; for landing does not', async ({ page
   await fly(page, 'LLBG');
   await expect(line(page)).toContainText('08');                        // the next into the wind
   // The watch's destination runway follows the same rule.
-  const rwy = await page.evaluate((T0) => { const af = airfields.find(a => a.name === 'LLBG');
+  const rwy = await page.evaluate((T0) => { 
     NavAid.watchExtras._setWx({ stations: { LLBG: { metar: { wdir: 125, wspd: 11, obsTime: T0 / 1000 - 600 } } } });
     return NavAid.wear._navMessage(state.waypoints, T0).wx.rwy; }, T0);
   expect(rwy).toBe('08');
