@@ -197,4 +197,106 @@ public class HomeWidgetRefreshTest {
     assertEquals("Wind 270° 9 kt · Ceiling 1800 ft", HomeWidgetText.weather(d));
     assertEquals("QNH 1016 hPa", HomeWidgetText.air(d));
   }
+
+  @Test
+  public void theFavouredRunwayAsTheApp() throws Exception {
+    JSONArray all = cases().getJSONArray("runway");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i), w = c.getJSONObject("wind");
+      String[] rw = new String[c.getJSONArray("runways").length()];
+      for (int k = 0; k < rw.length; k++) rw[k] = c.getJSONArray("runways").getString(k);
+      HomeWidgetRunway r = HomeWidgetRunway.favoured(rw, w.isNull("dir") ? null : w.getInt("dir"), w.getInt("kt"), w.isNull("gust") ? null : w.getInt("gust"), c.getDouble("calmKt"), new java.util.HashSet<String>());
+      String name = c.getString("name");
+      if (c.isNull("expect")) { assertNull(name, r); continue; }
+      JSONObject want = c.getJSONObject("expect");
+      assertEquals(name, want.getString("end"), r.end);
+      assertEquals(name, want.getInt("xwKt"), r.crossKt);
+      assertEquals(name, want.getString("xwSide"), r.side);
+    }
+  }
+
+  @Test
+  public void theRunwayPictureSaysWhatTheWindDoes() throws Exception {
+    JSONObject o = new JSONObject(snap());
+    JSONObject h = o.getJSONObject("home").put("wxAt", NOW).put("wind", new JSONObject("{\"dir\":310,\"kt\":12}"));
+    h.getJSONObject("check").put("runways", new JSONArray("[\"10/28\"]"));
+    HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertEquals("28", HomeWidgetRunway.painted(d));
+    assertEquals("Wind favours 28", HomeWidgetText.runway(d));
+    assertEquals("Wind favours 28, crosswind 6 kt from the right", HomeWidgetText.runwaySpoken(d));
+    d.lang = "he";
+    assertEquals("\u200Fמסלול עדיף: \u206628\u2069", HomeWidgetText.runway(d));
+    // Over the limit (15 kt), not at it: marked.
+    h.put("wind", new JSONObject("{\"dir\":0,\"kt\":15}"));
+    assertFalse(HomeWidgetData.fromJson(o.toString(), NOW).strongSide);
+    h.put("wind", new JSONObject("{\"dir\":0,\"kt\":10,\"gust\":16}"));
+    d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertTrue(d.strongSide);
+    assertEquals("Wind favours 28, strong crosswind 16 kt from the right", HomeWidgetText.runwaySpoken(d));
+    h.put("wind", new JSONObject("{\"dir\":310,\"kt\":1}"));
+    d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertEquals("10/28", HomeWidgetRunway.painted(d));
+    assertEquals("Calm wind", HomeWidgetText.runway(d));
+    // Another airfield's wind says nothing about this runway.
+    h.put("wxAt", JSONObject.NULL).put("near", new JSONObject("{\"icao\":\"LLBG\",\"wind\":{\"dir\":90,\"kt\":9},\"wxAt\":" + NOW + "}"));
+    assertNull(HomeWidgetText.runway(HomeWidgetData.fromJson(o.toString(), NOW)));
+  }
+
+  @Test
+  public void runwayClosuresAsTheApp() throws Exception {
+    JSONArray all = cases().getJSONArray("closures");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i);
+      assertEquals(c.getString("name"), c.getJSONArray("expect").toString(),
+          new JSONArray(HomeWidgetRefresh.closedEnds(c.getJSONObject("notam"), c.getString("icao"), c.getJSONArray("runways"))).toString());
+    }
+  }
+
+  @Test
+  public void aClosedRunwayIsNeverPreferred() throws Exception {
+    JSONArray all = cases().getJSONArray("closedRunway");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i), o = new JSONObject(snap()), h = o.getJSONObject("home");
+      h.put("wxAt", NOW).put("wind", c.getJSONObject("wind")).put("rwyClosed", new JSONArray().put(new JSONObject().put("ends", c.getJSONArray("closed")).put("from", NOW - 1000).put("to", NOW + 1000)));
+      h.getJSONObject("check").put("runways", c.getJSONArray("runways")).put("calmKt", 2);
+      HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), NOW);
+      assertEquals(c.getString("name"), c.getString("painted"), HomeWidgetRunway.painted(d));
+      assertEquals(c.getString("name"), c.getBoolean("shut"), HomeWidgetRunway.shut(d));
+      if (c.getBoolean("shut")) assertEquals("Runway closed", HomeWidgetText.runwaySpoken(d));
+      // Once it is over, it is open again by itself.
+      assertFalse(HomeWidgetRunway.shut(HomeWidgetData.fromJson(o.toString(), NOW + 2000)));
+    }
+  }
+
+  @Test
+  public void aRefreshFindsAClosure() throws Exception {
+    JSONObject o = new JSONObject(snap());
+    o.getJSONObject("home").getJSONObject("check").put("runways", new JSONArray("[\"10/28\"]"));
+    String feed = "{\"notams\":[{\"id\":\"C9/26\",\"icao\":\"LLHZ\",\"type\":\"MRLC\",\"text\":\"RWY 10/28 CLSD.\"}]}";
+    HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), WX, feed, NOW), NOW);
+    assertEquals("Runway closed", HomeWidgetText.runway(d));
+    d.lang = "he";
+    assertEquals("\u200Fמסלול סגור", HomeWidgetText.runway(d));
+  }
+
+  // Outside its hours the field is shown closed, until engine start 15 minutes before it opens.
+  @Test
+  public void aClosedFieldUntilEngineStart() throws Exception {
+    JSONArray all = cases().getJSONArray("fieldClosed");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i), o = new JSONObject(snap()), h = o.getJSONObject("home");
+      long now = c.getLong("now");
+      h.put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo")).put("wxAt", now).put("wind", new JSONObject("{\"dir\":280,\"kt\":9}"));
+      h.getJSONObject("check").put("startMin", c.getInt("startMin")).put("runways", new JSONArray("[\"10/28\"]"));
+      HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), now);
+      assertEquals(c.getString("name"), c.getBoolean("expect"), HomeWidgetRunway.shut(d));
+      assertEquals(c.getString("name"), c.getBoolean("expect") ? "Field closed" : "Wind favours 28", HomeWidgetText.runway(d));
+    }
+    // ...and the widget redraws itself at that minute.
+    JSONObject c = all.getJSONObject(1), o = new JSONObject(snap()), h = o.getJSONObject("home");
+    h.put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo")).put("wxAt", JSONObject.NULL);
+    h.getJSONObject("check").put("startMin", 15);
+    long now = c.getLong("now");
+    assertEquals(now + 60_000, HomeWidgetRefresh.nextChange(HomeWidgetData.fromJson(o.toString(), now), now));
+  }
 }

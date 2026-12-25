@@ -1,4 +1,6 @@
 import XCTest
+import SwiftUI
+import ImageIO
 
 // The home-screen widget with the app closed (#3226): the same answers as the app and the Android
 // widget, from mobile/testdata/home-widget-cases.json. HomeWidgetModel.swift here is a link to the
@@ -133,5 +135,79 @@ final class HomeWidgetRefreshTests: XCTestCase {
         let near = try read(json("null", "hPa"), now)
         XCTAssertEqual(near.weather, "LLBG: Wind 090° 3 kt · Ceiling 900 ft")
         XCTAssertEqual(near.air, "LLBG: QNH 1015 hPa")
+    }
+
+    func testTheFavouredRunwayAsTheApp() throws {
+        for c in try cases("runway") {
+            let w = c["wind"] as! [String: Any], want = c["expect"] as? [String: Any], name = c["name"] as! String
+            let r = HomeWidgetRefresh.favoured(c["runways"] as! [String], dir: HomeWidgetRefresh.num(w["dir"]), kt: HomeWidgetRefresh.num(w["kt"])!,
+                                               gust: HomeWidgetRefresh.num(w["gust"]), calmKt: HomeWidgetRefresh.num(c["calmKt"])!)
+            XCTAssertEqual(r?.end, want?["end"] as? String, name)
+            XCTAssertEqual(r?.crossKt, (want?["xwKt"] as? NSNumber)?.intValue, name)
+            XCTAssertEqual(r?.side, want?["xwSide"] as? String, name)
+        }
+    }
+
+    // The picture drawn (the widget extension's own code), and kept for review when $SNAPSHOT_DIR is set.
+    @MainActor func testTheRunwayPicture() throws {
+        let shots: [(String, String, HomeWidgetRefresh.Runway?)] = [
+            ("28-right", "28", .init(end: "28", crossKt: 6, side: "R")), ("10-left", "10", .init(end: "10", crossKt: 11, side: "L")), ("28-strong", "28", .init(end: "28", crossKt: 18, side: "R")), ("closed", "28", .init(end: "28", crossKt: 6, side: "R", closed: true)), ("calm", "10/28", nil)]
+        for (name, painted, r) in shots {
+            let v = RunwayPicture(painted: painted, runway: r, strong: name.hasSuffix("strong"), shut: name == "closed").frame(width: 150, height: 140).background(Color(red: 0.12, green: 0.14, blue: 0.16))
+            let img = ImageRenderer(content: v)
+            img.scale = 2
+            let cg = try XCTUnwrap(img.cgImage, name)
+            XCTAssertEqual(cg.width, 300)
+            guard let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { continue }
+            let url = URL(fileURLWithPath: dir).appendingPathComponent("widget-runway-\(name).png")
+            let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+            CGImageDestinationAddImage(dest, cg, nil)
+            XCTAssertTrue(CGImageDestinationFinalize(dest))
+        }
+    }
+
+    // Over the limit (15 kt), not at it.
+    func testAStrongSideWindIsMarked() throws {
+        func text(_ wind: String) throws -> HomeWidgetText {
+            try read(#"{"lang":"en","home":{"icao":"LLHZ","wxAt":\#(Int(now)),"wind":\#(wind),"check":{"wxMaxAgeMin":90,"maxXwKt":15,"calmKt":2,"runways":["10/28"]}}}"#, now)
+        }
+        XCTAssertFalse(try text(#"{"dir":0,"kt":15}"#).strongSide)
+        let t = try text(#"{"dir":0,"kt":10,"gust":16}"#)
+        XCTAssertTrue(t.strongSide)
+        XCTAssertEqual(t.runwaySpoken, "Wind favours 28, strong crosswind 16 kt from the right")
+        XCTAssertEqual(try text(#"{"dir":310,"kt":1}"#).runwayText, "Calm wind")
+    }
+
+    func testRunwayClosuresAsTheApp() throws {
+        for c in try cases("closures") {
+            XCTAssertEqual(HomeWidgetRefresh.closedEnds(c["notam"] as! [String: Any], icao: c["icao"] as! String, runways: c["runways"] as! [String]),
+                           c["expect"] as! [String], c["name"] as! String)
+        }
+    }
+
+    func testAClosedRunwayIsNeverPreferred() throws {
+        for c in try cases("closedRunway") {
+            let o: [String: Any] = ["lang": "en", "home": ["icao": "LLHZ", "wxAt": now, "wind": c["wind"]!, "check": ["wxMaxAgeMin": 90, "calmKt": 2, "runways": c["runways"]!] as [String: Any],
+                                                          "rwyClosed": [["ends": c["closed"]!, "from": now - 1000, "to": now + 1000]]] as [String: Any]]
+            let json = String(data: try JSONSerialization.data(withJSONObject: o), encoding: .utf8)!
+            let t = try read(json, now), name = c["name"] as! String
+            XCTAssertEqual(t.painted, c["painted"] as? String, name)
+            XCTAssertEqual(t.runwayShut, c["shut"] as? Bool, name)
+            if t.runwayShut { XCTAssertEqual(t.runwaySpoken, "Runway closed", name) }
+            XCTAssertFalse(try read(json, now + 2000).runwayShut, name)
+        }
+    }
+
+    // Outside its hours the field is shown closed, until engine start 15 minutes before it opens.
+    func testAClosedFieldUntilEngineStart() throws {
+        for c in try cases("fieldClosed") {
+            let at = (c["now"] as! NSNumber).doubleValue, shut = c["expect"] as! Bool, name = c["name"] as! String
+            let check: [String: Any] = ["wxMaxAgeMin": 90, "calmKt": 2, "runways": ["10/28"], "startMin": c["startMin"]!]
+            let home: [String: Any] = ["icao": "LLHZ", "wxAt": at, "wind": ["dir": 280, "kt": 9], "check": check, "hours": c["hours"]!, "hoursTo": c["hoursTo"]!]
+            let data = try JSONSerialization.data(withJSONObject: ["lang": "en", "home": home] as [String: Any])
+            let t = try read(String(data: data, encoding: .utf8)!, at)
+            XCTAssertEqual(t.runwayShut, shut, name)
+            XCTAssertEqual(t.runwayText, shut ? "Field closed" : "Wind favours 28", name)
+        }
     }
 }

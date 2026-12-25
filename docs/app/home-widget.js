@@ -18,9 +18,12 @@
 //              or null: its QNH and ceiling, under its own code, when the home base has none, and its
 //              wind only without a forecast. Apart from `wind`, so an
 //              older widget that does not know it never passes it off as the home base's,
+//              rwyClosed: [{ ends, from, to }] its runway ends closed for take-off by NOTAM and when
+//              (ms, null: open-ended), so the widget never calls a closed runway preferred,
 //              check: what the phone widget needs to read the weather and NOTAM feeds itself with
 //              the app closed -- { magVar, ends (runway headings), minCeilFt, minVisKm, maxXwKt,
-//              wxMaxAgeMin, qnhUnit ('inHg' or 'hPa', the pilot's), near (the other stations, nearest first), seen (NOTAM ids there already
+//              wxMaxAgeMin, runways ("10/28"), calmKt and startMin (for the runway the wind favours, drawn on
+//              the phone widget, and shown closed until startMin before the field opens), qnhUnit ('inHg' or 'hPa', the pilot's), near (the other stations, nearest first), seen (NOTAM ids there already
 //              read; null: count none) } },
 //     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
 //
@@ -71,6 +74,28 @@
     if (!Object.keys(seen).length) return null;
     return notams.filter(n => n && n.id && String(n.icao || '').toUpperCase() === icao &&
       Object.prototype.hasOwnProperty.call(seen, n.id)).map(n => String(n.id)).sort();
+  }
+
+  // The runway ends a NOTAM closes for take-off, of `runways` ("10/28"). Not one closed for landing
+  // only, or to large aircraft only, nor a taxiway beside it.
+  function closedEnds(n, icao, runways) {
+    if (!n || String(n.icao || '').toUpperCase() !== icao) return [];
+    const all = runways.flatMap(p => p.split('/')), t = String(n.text || '').toUpperCase();
+    if (/^FA/.test(n.type || '') && /^\W*AD\s+(CLSD|CLOSED)\b/.test(t)) return all;
+    const out = [];
+    const re = /(\S+\s+)?\bRWY\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?\s+(?:IS\s+)?(?:CLSD|CLOSED)\b([^.]*)/g;
+    for (let m; (m = re.exec(t));) {
+      if (/^OF\s/.test(m[1] || '')) continue;                          // "TWY A S OF RWY 10/28 CLSD"
+      if (/\bACFT\b|WINGSPAN|MTOW/.test(m[4])) continue;
+      if (/\b(LDG|LANDING)\b/.test(m[4]) && !/TKOF|TAKE-?OFF|DEP/.test(m[4])) continue;
+      for (const e of [m[2], m[3]]) if (e && all.includes(e) && !out.includes(e)) out.push(e);
+    }
+    return out;
+  }
+  function closures(icao, runways) {
+    if (typeof notams === 'undefined' || !Array.isArray(notams)) return [];
+    const ms = (v) => { const x = Date.parse(v || ''); return Number.isFinite(x) ? x : null; };
+    return notams.map(n => ({ ends: closedEnds(n, icao, runways), from: ms(n && n.start), to: ms(n && n.end) })).filter(c => c.ends.length);
   }
 
   // The opening hours ahead: the verdict at each change over HOURS_AHEAD, found by stepping
@@ -158,16 +183,22 @@
       ceilFt: w.ceilFt, qnh: qnhOf(wx.stations[k].metar), wxAt: obsAt(wx.stations[k].metar) } : null;
   }
 
+  // Engine start is usually allowed this long before opening (asked): until then the widget shows the
+  // runway closed outside the field's hours.
+  const START_MIN = 15;
   function checkPart(icao, af) {
     const tn = (k, d) => { const v = typeof tune === 'function' ? Number(tune(k)) : NaN; return Number.isFinite(v) ? v : d; };
-    const ends = [];
+    const ends = [], runways = [];
     for (const pair of (af && Array.isArray(af.runways) ? af.runways : [])) {
-      for (const e of String(typeof pair === 'string' ? pair : (pair && pair.name) || '').split('/')) {
+      const name = String(typeof pair === 'string' ? pair : (pair && pair.name) || '');
+      if (/^\d{1,2}[LRC]?\/\d{1,2}[LRC]?$/.test(name)) runways.push(name);
+      for (const e of name.split('/')) {
         if (/^\d{1,2}[LRC]?$/.test(e.trim())) ends.push((parseInt(e, 10) * 10) % 360);
       }
     }
     return {
-      magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends,
+      magVar: typeof currentMagVar === 'function' ? currentMagVar() : -5, ends, runways,
+      calmKt: tn('afWindCalmMaxKt', 2), startMin: START_MIN,
       minCeilFt: tn('watchMinCeilingFt', 1500), minVisKm: tn('watchMinVisKm', 5), maxXwKt: tn('watchMaxCrosswindKt', 15),
       wxMaxAgeMin: tn('wxStaleAfterMin', 90), near: stationsNear(icao, af),
       qnhUnit: typeof pressureUnit === 'function' ? pressureUnit() : 'inHg', seen: seenAt(icao),
@@ -190,6 +221,7 @@
       check: checkPart(icao, af) };
     out.near = nearPart(out.check, now);
     out.fc = forecastPart(af, now);
+    out.rwyClosed = closures(icao, out.check.runways);
     const AH = window.NavAid && NavAid.airfieldHours;
     if (AH && af) {
       try {
@@ -280,5 +312,5 @@
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf };
+  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: closedEnds };
 })();

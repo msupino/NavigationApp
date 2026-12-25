@@ -3,7 +3,7 @@
 // through NavAidHomeWidgetPlugin (App/AppDelegate.swift) and is kept in the App Group's
 // UserDefaults, the one place both can read. Words in the app's language (the snapshot's
 // `lang`), the app's own labels -- the same lines as Android's HomeWidgetText.java.
-import Foundation
+import SwiftUI
 
 enum HomeWidgetStore {
     static let group = "group.org.supino.navaid"
@@ -42,13 +42,17 @@ struct HomeWidgetSnapshot: Codable {
         var qnh: Double?
         // The forecast wind at the home base: [t, dir, kt, gust] by the hour.
         var fc: [[Double?]]?
+        // Runway ends closed for take-off by NOTAM, and when.
+        var rwyClosed: [Closure]?
     }
+    struct Closure: Codable { var ends: [String]; var from: Double?; var to: Double? }
     // The nearest airfield's weather, for a home base without a METAR.
     struct Near: Codable { var icao: String; var wind: Wind?; var ceilFt: Double?; var qnh: Double?; var wxAt: Double? }
     struct Hours: Codable { var t: Double; var state: String?; var until: String?; var opens: String? }
     struct Check: Codable {
         var magVar: Double?; var ends: [Double]?; var minCeilFt: Double?; var minVisKm: Double?
         var maxXwKt: Double?; var wxMaxAgeMin: Double?; var seen: [String]?; var qnhUnit: String?
+        var runways: [String]?; var calmKt: Double?; var startMin: Double?
     }
     struct Route: Codable { var title: String; var etd: String?; var notams: Int? }
     var lang: String? = "en"
@@ -62,6 +66,9 @@ struct HomeWidgetSnapshot: Codable {
     var windFrom: String?
     var airFrom: String?
     var windForecast = false
+    var closedEnds: Set<String> = []
+    // Outside its hours, and not yet time to start engines.
+    var fieldClosed = false
     private enum CodingKeys: String, CodingKey { case lang, at, home, route }
 }
 
@@ -78,10 +85,13 @@ extension HomeWidgetSnapshot {
     func at(_ date: Date) -> HomeWidgetSnapshot {
         let now = (date.timeIntervalSince1970 * 1000).rounded()
         var s = self
+        for c in home?.rwyClosed ?? [] where (c.from ?? now) <= now && (c.to ?? now) >= now { s.closedEnds.formUnion(c.ends) }
         if let hours = home?.hours, !hours.isEmpty {
             let h = now > (home?.hoursTo ?? 0) ? nil : hours.last { $0.t <= now }
             s.home?.state = h?.state; s.home?.until = h?.until; s.home?.opens = h?.opens
         }
+        let start = (home?.check?.startMin ?? 0) * 60_000
+        s.fieldClosed = s.home?.state == "closed" && !(home?.hours ?? []).contains { $0.state == "open" && $0.t > now && $0.t - start <= now }
         // The home base's own METAR while it is current; else the nearest airfield's, under its own
         // code and never judged against the minima; else said to be missing.
         if let h = home, h.check != nil, !(gone(h.wxAt).map { now < $0 } ?? false) {
@@ -105,6 +115,8 @@ extension HomeWidgetSnapshot {
         var all = (home?.hours ?? []).map { $0.t }
         if !all.isEmpty, let to = home?.hoursTo { all.append(to + 1) }
         for g in [gone(home?.wxAt), gone(home?.near?.wxAt)] { if let g { all.append(g) } }
+        if let start = home?.check?.startMin { all += (home?.hours ?? []).filter { $0.state == "open" }.map { $0.t - start * 60_000 } }
+        for c in home?.rwyClosed ?? [] { if let f = c.from { all.append(f) }; if let t = c.to { all.append(t + 1) } }
         // Each forecast hour takes over half way from the one before.
         all += (home?.fc ?? []).compactMap { $0.first.flatMap { $0 }.map { $0 - 30 * 60_000 } }
         return Array(Set(all.filter { $0 > now })).sorted().map { Date(timeIntervalSince1970: $0 / 1000) }
@@ -163,6 +175,47 @@ enum HomeWidgetRefresh {
         home["qnh"] = orNull(num(metar["altim"]).flatMap { $0 >= 900 && $0 <= 1100 ? $0 : nil })
         let obs = num(metar["obsTime"]) ?? 0
         home["wxAt"] = obs > 0 ? orNull(obs * 1000) : NSNull()
+    }
+
+    struct Runway: Equatable { let end: String; let crossKt: Int; let side: String; var closed = false }
+
+    // The runway end the wind favours: the most headwind, with the crosswind on it (side "R" from the
+    // right, "L", or ""). nil: calm, variable, or no runway known. Not the runway in use: the tower
+    // decides that, and no feed says it. As HomeWidgetRunway.java.
+    static func favoured(_ pairs: [String], dir: Double?, kt: Double, gust: Double?, calmKt: Double, shut: Set<String> = []) -> Runway? {
+        guard let dir, kt > calmKt else { return nil }
+        let s = max(kt, gust ?? 0)
+        var best = -Double.infinity, bestOpen = 0.01
+        var any: Runway?, open: Runway?
+        for end in pairs.flatMap({ $0.split(separator: "/") }) {
+            guard let n = Double(end.prefix { $0.isNumber }) else { continue }
+            let off = ((dir - n * 10 + 540).truncatingRemainder(dividingBy: 360) - 180) * .pi / 180
+            let head = s * cos(off), cross = s * sin(off)
+            let r = Runway(end: String(end), crossKt: Int(round(abs(cross))), side: abs(cross) < 0.5 ? "" : cross > 0 ? "R" : "L", closed: shut.contains(String(end)))
+            if head > best { best = head; any = r }
+            if !r.closed && head > bestOpen { bestOpen = head; open = r }     // never one with a tailwind
+        }
+        // One closed by NOTAM is never called preferred: another into the wind is, or it shows closed.
+        return any?.closed == true ? open ?? any : any
+    }
+
+    // The runway ends a NOTAM closes for take-off, as home-widget.js closedEnds.
+    static func closedEnds(_ n: [String: Any], icao: String, runways: [String]) -> [String] {
+        guard (n["icao"] as? String ?? "").uppercased() == icao else { return [] }
+        let all = runways.flatMap { $0.split(separator: "/").map(String.init) }
+        let t = (n["text"] as? String ?? "").uppercased()
+        func has(_ s: String, _ pattern: String) -> Bool { s.range(of: pattern, options: .regularExpression) != nil }
+        if (n["type"] as? String ?? "").hasPrefix("FA"), has(t, #"^\W*AD\s+(CLSD|CLOSED)\b"#) { return all }
+        guard let re = try? NSRegularExpression(pattern: #"(\S+\s+)?\bRWY\s*(\d{2}[LRC]?)(?:\s*/\s*(\d{2}[LRC]?))?\s+(?:IS\s+)?(?:CLSD|CLOSED)\b([^.]*)"#) else { return [] }
+        var out: [String] = []
+        for m in re.matches(in: t, range: NSRange(t.startIndex..., in: t)) {
+            func g(_ i: Int) -> String? { Range(m.range(at: i), in: t).map { String(t[$0]) } }
+            let tail = g(4) ?? ""
+            if g(1)?.hasPrefix("OF") == true || has(tail, #"\bACFT\b|WINGSPAN|MTOW"#) { continue }
+            if has(tail, #"\b(LDG|LANDING)\b"#) && !has(tail, "TKOF|TAKE-?OFF|DEP") { continue }
+            for e in [g(2), g(3)].compactMap({ $0 }) where all.contains(e) && !out.contains(e) { out.append(e) }
+        }
+        return out
     }
 
     // The first of the home base's neighbours (nearest first) with a METAR younger than the limit.
@@ -226,6 +279,10 @@ enum HomeWidgetRefresh {
         }
         if let list = object(notams)?["notams"] as? [[String: Any]] {
             home["notams"] = newNotams(list, icao: icao, seen: check["seen"] as? [String], now: now)
+            home["rwyClosed"] = list.compactMap { n -> [String: Any]? in
+                let ends = closedEnds(n, icao: icao, runways: check["runways"] as? [String] ?? [])
+                return ends.isEmpty ? nil : ["ends": ends, "from": orNull(time(n["start"])), "to": orNull(time(n["end"]))]
+            }
             gotNotams = true
         }
         guard gotWx || gotNotams else { return nil }
@@ -314,6 +371,42 @@ struct HomeWidgetText {
     private var ceiling: String? { s.home?.ceilFt.map { (he ? "תקרה " : "Ceiling ") + iso(String(Int($0.rounded())) + " ft") } }
     // The ceiling goes on the wind's line when both are from one METAR.
     private var oneSource: Bool { s.home?.wind?.kt != nil && !s.windForecast && s.windFrom == s.airFrom }
+    // The runway the home base's own wind favours, for the picture; painted: what is on it (with no
+    // favourite, both ends of a field's only runway); nil: no picture.
+    var runway: HomeWidgetRefresh.Runway? {
+        guard let h = s.home, s.windFrom == nil, let w = h.wind, let kt = w.kt else { return nil }
+        return HomeWidgetRefresh.favoured(h.check?.runways ?? [], dir: w.dir, kt: kt, gust: w.gust, calmKt: h.check?.calmKt ?? 2, shut: s.closedEnds)
+    }
+    var painted: String? {
+        if let r = runway { return r.end }
+        guard let h = s.home, s.windFrom == nil, h.wind?.kt != nil, let r = h.check?.runways, r.count == 1 else { return nil }
+        let open = r[0].split(separator: "/").map(String.init).filter { !s.closedEnds.contains($0) }
+        return open.count == 1 ? open[0] : r[0]
+    }
+    // Closed for take-off by NOTAM, or the whole field outside its hours: crossed, never called preferred.
+    var runwayShut: Bool {
+        if s.fieldClosed { return painted != nil }
+        if let r = runway { return r.closed }
+        return painted?.split(separator: "/").allSatisfy { s.closedEnds.contains(String($0)) } ?? false
+    }
+    // The side wind is over the app's crosswind limit.
+    var strongSide: Bool { runway.map { Double($0.crossKt) > (s.home?.check?.maxXwKt ?? 15) } ?? false }
+    // "Favours", never "in use": the tower picks the runway.
+    var runwayText: String? {
+        guard painted != nil else { return nil }
+        if s.fieldClosed { return rtl(he ? "השדה סגור" : "Field closed") }
+        if runwayShut { return rtl(he ? "מסלול סגור" : "Runway closed") }
+        if let r = runway { return rtl(he ? "מסלול עדיף: " + iso(r.end) : "Wind favours " + r.end) }
+        return rtl(s.home?.wind?.dir == nil ? (he ? "רוח משתנה" : "Variable wind") : (he ? "רוח שקטה" : "Calm wind"))
+    }
+    // The picture in words, for VoiceOver.
+    var runwaySpoken: String {
+        guard let t = runwayText else { return "" }
+        guard let r = runway, !runwayShut, !r.side.isEmpty, r.crossKt >= 1 else { return t }
+        return t + (he ? ", רוח צד " + (strongSide ? "חזקה " : "") + "\(r.crossKt) קשר " + (r.side == "R" ? "מימין" : "משמאל")
+                       : (strongSide ? ", strong crosswind " : ", crosswind ") + "\(r.crossKt) kt from the " + (r.side == "R" ? "right" : "left"))
+    }
+
     // The QNH in the pilot's unit, and the ceiling when it is not on the wind's line.
     var air: String? {
         guard let h = s.home else { return nil }
@@ -342,5 +435,105 @@ struct HomeWidgetText {
         let made = Date(timeIntervalSince1970: at / 1000)
         f.dateFormat = Calendar.current.isDate(made, inSameDayAs: now) ? "HH:mm" : "dd/MM HH:mm"
         return rtl((he ? "עודכן " : "Updated ") + iso(f.string(from: made)))!
+    }
+}
+
+// The home base's runway from its threshold, a plane climbing away over it, its number on it, and a
+// side wind as an arrow from the side it blows from, red over the app's crosswind limit. Drawn in a 150 x 140 space, the same as
+// Android's (HomeWidgetRunwayPicture.java).
+struct RunwayPicture: View {
+    let painted: String
+    let runway: HomeWidgetRefresh.Runway?
+    var strong = false
+    var shut = false
+
+    private static func rgb(_ v: Int) -> Color {
+        Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+    }
+    private static let green = rgb(0x8BD88F), dark = rgb(0x12301A), sky = rgb(0x9CC8FF)
+    private func poly(_ p: [(Double, Double)]) -> Path {
+        Path { q in q.addLines(p.map { CGPoint(x: $0.0, y: $0.1) }); q.closeSubpath() }
+    }
+    private func line(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) -> Path {
+        Path { q in q.move(to: CGPoint(x: x1, y: y1)); q.addLine(to: CGPoint(x: x2, y: y2)) }
+    }
+    private func pen(_ w: Double) -> StrokeStyle { StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round) }
+
+    var body: some View {
+        Canvas { ctx, size in
+            let k = min(size.width / 150, size.height / 140)
+            ctx.translateBy(x: (size.width - 150 * k) / 2, y: (size.height - 140 * k) / 2)
+            ctx.scaleBy(x: k, y: k)
+            ground(ctx)
+            if shut {
+                // Closed: a white cross at each end, as ICAO marks it (asked), the far one smaller; and
+                // nothing takes off. No number (asked).
+                cross(ctx, 92, 123, 6)
+                cross(ctx, 67, 81, 2.6)
+            } else {
+                plane(ctx)
+                sideWind(ctx)
+            }
+        }
+        .aspectRatio(150.0 / 140.0, contentMode: .fit)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    // A cross lying on the runway between y0 and y1, following its edges.
+    private func cross(_ ctx: GraphicsContext, _ y0: Double, _ y1: Double, _ w: Double) {
+        let a = 0.6 * (5 + (y0 - 62) / 76 * 52), b = 0.6 * (5 + (y1 - 62) / 76 * 52)
+        for p in [line(75 - a, y0, 75 + b, y1), line(75 + a, y0, 75 - b, y1)] { ctx.stroke(p, with: .color(.white), style: pen(w)) }
+    }
+
+    private func ground(_ ctx: GraphicsContext) {
+        let edge = Self.rgb(0xE8ECF1)
+        ctx.stroke(line(6, 62, 144, 62), with: .color(Self.rgb(0x5D6875)), style: pen(1))
+        ctx.fill(poly([(70, 62), (80, 62), (132, 138), (18, 138)]), with: .color(Self.rgb(0x4A525E)))
+        ctx.stroke(line(70, 62, 18, 138), with: .color(edge), style: pen(1.6))
+        ctx.stroke(line(80, 62, 132, 138), with: .color(edge), style: pen(1.6))
+        // Past the number, an arrow the way the plane goes: a departure, not a landing (asked).
+        if !shut { ctx.fill(poly([(75, 70), (83.5, 84), (78, 84), (79.2, 100), (70.8, 100), (72, 84), (66.5, 84)]), with: .color(Self.green)) }
+        let bars: [Double] = [-46, -39, -32, 28.6, 35.6, 42.6]
+        for x in bars {
+            ctx.fill(poly([(75 + x * 0.93, 128), (78 + x * 0.93, 128), (78.4 + x, 136), (75 + x, 136)]), with: .color(.white))
+        }
+        if shut { return }
+        var t = ctx
+        t.translateBy(x: 75, y: 121)
+        t.scaleBy(x: 1.25, y: 0.85)
+        t.draw(Text(verbatim: painted).font(.system(size: painted.count > 3 ? 20 : 26, weight: .bold)).foregroundColor(.white), at: CGPoint(x: 0, y: 5), anchor: .bottom)
+    }
+
+    private func plane(_ base: GraphicsContext) {
+        base.fill(Path(ellipseIn: CGRect(x: 66, y: 64.5, width: 18, height: 3)), with: .color(.black.opacity(0.45)))
+        var ctx = base
+        ctx.translateBy(x: 75, y: 33)
+        func both(_ p: Path) {
+            ctx.fill(p, with: .color(Self.green))
+            ctx.stroke(p, with: .color(Self.dark), style: pen(1.1))
+        }
+        for s in [-1.0, 1.0] {
+            ctx.stroke(line(s * 5, 8, s * 12, 17), with: .color(Self.green), style: pen(2))
+            ctx.fill(Path(ellipseIn: CGRect(x: s * 12.5 - 1.9, y: 15.1, width: 3.8, height: 6.8)), with: .color(Self.rgb(0x9AA3AE)))
+        }
+        both(poly([(-46, -6.5), (0, -9.5), (46, -6.5), (46, -4), (0, -5), (-46, -4)]))
+        for s in [-1.0, 1.0] { ctx.stroke(line(s * 7, 8, s * 26, -5), with: .color(Self.rgb(0x5FAE66)), style: pen(1.4)) }
+        both(Path(ellipseIn: CGRect(x: -8, y: -7.5, width: 16, height: 19)))
+        ctx.fill(poly([(-5.6, -3.6), (0, -5.8), (5.6, -3.6), (4.6, 0.6), (-4.6, 0.6)]), with: .color(Self.rgb(0x2B3F4D)))
+        both(poly([(-17, 3.2), (17, 3.2), (17, 5.4), (-17, 5.4)]))
+        both(poly([(-1.5, 4), (-1.1, -17), (1.1, -17), (1.5, 4)]))
+    }
+
+    // At the edge it comes from, blowing in over the runway.
+    private func sideWind(_ ctx: GraphicsContext) {
+        guard let r = runway, !r.side.isEmpty, r.crossKt >= 1 else { return }
+        let left = r.side == "L"
+        let a: Double = left ? 4 : 146, z: Double = left ? 36 : 114, s: Double = left ? 1 : -1
+        let color = strong ? Self.rgb(0xFF5A4F) : Self.sky
+        for p in [line(a, 76, z, 76), line(z, 76, z - s * 7, 70), line(z, 76, z - s * 7, 82)] {
+            ctx.stroke(p, with: .color(color), style: pen(strong ? 4 : 2.6))
+        }
+        ctx.draw(Text(verbatim: "\(r.crossKt) kt").font(.system(size: strong ? 15 : 13, weight: .bold)).foregroundColor(color),
+                 at: CGPoint(x: left ? 3 : 147, y: 92), anchor: left ? .leading : .trailing)
     }
 }

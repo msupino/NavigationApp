@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -30,8 +31,32 @@ public class HomeWidgetProvider extends AppWidgetProvider {
   private static final String REDRAW_ONLY = "org.supino.navaid.REDRAW_ONLY";
   private boolean mayFetch = true;
 
+  // The refresh button (asked). Straight away in the broadcast, not through the job, which Android
+  // may put off; a broadcast has about ten seconds, so the feeds get four.
+  private static final String ACTION_REFRESH = "org.supino.navaid.WIDGET_REFRESH";
+  private static final int REFRESH_TIMEOUT_MS = 4000;
+
+  private void refreshNow(Context ctx) {
+    AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+    String json = ctx.getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE).getString(HomeWidgetPlugin.KEY, null);
+    RemoteViews busy = new RemoteViews(ctx.getPackageName(), R.layout.home_widget);
+    busy.setTextViewText(R.id.hw_updated, HomeWidgetText.refreshing(HomeWidgetData.fromJson(json, System.currentTimeMillis())));
+    int[] ids = ids(ctx);
+    if (ids.length > 0) mgr.partiallyUpdateAppWidget(ids, busy);
+    PendingResult pending = goAsync();
+    new Thread(() -> {
+      try {
+        HomeWidgetJob.refresh(ctx, REFRESH_TIMEOUT_MS, () -> false);
+      } finally {
+        redraw(ctx);        // nothing came: the old time again, not "Refreshing" for good
+        pending.finish();
+      }
+    }, "home-widget-refresh").start();
+  }
+
   @Override
   public void onReceive(Context ctx, Intent intent) {
+    if (ACTION_REFRESH.equals(intent.getAction())) { refreshNow(ctx.getApplicationContext()); return; }
     mayFetch = !intent.getBooleanExtra(REDRAW_ONLY, false);
     super.onReceive(ctx, intent);
   }
@@ -61,11 +86,41 @@ public class HomeWidgetProvider extends AppWidgetProvider {
           "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
       int col = "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4;
       v.setTextColor(R.id.hw_status, col);
+      String painted = roomForRunway(mgr.getAppWidgetOptions(id)) ? HomeWidgetRunway.painted(d) : null;
+      v.setViewVisibility(R.id.hw_runway_box, painted == null ? View.GONE : View.VISIBLE);
+      if (painted != null) {
+        float px = Math.min(3f, ctx.getResources().getDisplayMetrics().density);
+        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, d.strongSide, HomeWidgetRunway.shut(d), px));
+        v.setContentDescription(R.id.hw_runway, HomeWidgetText.runwaySpoken(d));
+        v.setTextViewText(R.id.hw_runway_text, HomeWidgetText.runway(d));
+        v.setTextColor(R.id.hw_runway_text, HomeWidgetRunway.shut(d) ? 0xFFFF8A80 : 0xFFC3CAD3);
+      }
       v.setOnClickPendingIntent(R.id.hw_root, tap);
+      Intent again = new Intent(ctx, HomeWidgetProvider.class);
+      again.setAction(ACTION_REFRESH);
+      again.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+      v.setOnClickPendingIntent(R.id.hw_refresh, PendingIntent.getBroadcast(ctx, 2, again,
+          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+      v.setContentDescription(R.id.hw_refresh_icon, HomeWidgetText.refresh(d));
+      // Nothing to fetch without a home base: no button.
+      v.setViewVisibility(R.id.hw_refresh_icon, d.hasHome ? View.VISIBLE : View.GONE);
       mgr.updateAppWidget(id, v);
     }
     scheduleRedraw(ctx, d, now);
     if (mayFetch && d.hasHome && now - d.at > FRESH_MS) HomeWidgetJob.schedule(ctx);
+  }
+
+  // The runway picture beside the lines only where both have room (the widget's size in dp).
+  private static boolean roomForRunway(Bundle o) {
+    return o != null && o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= 270
+        && o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) >= 190;
+  }
+
+  // Resized: the picture may fit now, or no longer.
+  @Override
+  public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager mgr, int id, Bundle options) {
+    mayFetch = false;
+    onUpdate(ctx, mgr, new int[] { id });
   }
 
   // The last widget is gone: nothing more to fetch or redraw.
