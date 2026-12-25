@@ -101,6 +101,10 @@ private fun LiveCardBody(nav: NavState, now: Long, magnetic: Boolean, onToggleMa
             return@Column
         }
         // The arrow is relative to the track; the track itself is on the map page.
+        if (next == null && nav.dest == null && nav.airborne) {
+            FreeFigures(nav, magnetic)
+            return@Column
+        }
         if (next == null) {
             Text(stringResource(R.string.no_route), color = Dim, fontSize = 18.sp)
             Spacer(Modifier.height(8.dp))
@@ -142,6 +146,27 @@ private fun LiveCardBody(nav: NavState, now: Long, magnetic: Boolean, onToggleMa
         )
         Spacer(Modifier.height(2.dp))
         Figures(nav, now)
+    }
+}
+
+// In the air with no route: track, speed and altitude, large -- all there is to say, and what the
+// dimmed screen shows.
+@Composable
+private fun FreeFigures(nav: NavState, magnetic: Boolean) {
+    val trk = Fmt.track(nav.trkTrue, nav.trkMag, nav.magVar, magnetic)?.first ?: (Fmt.heading(null) + "°")
+    // "TRK 053°" reads left to right in Hebrew too.
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        for ((name, value, unit) in listOf(
+            Triple(stringResource(R.string.trk), trk, ""),
+            Triple(stringResource(R.string.gs), nav.gs?.toString() ?: "--", stringResource(R.string.unit_kt)),
+            Triple(stringResource(R.string.alt), nav.alt?.toString() ?: "--", stringResource(R.string.unit_ft)),
+        )) Row(verticalAlignment = Alignment.Bottom) {
+            Text(name, color = Dim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(value, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(4.dp))
+            Text(unit, color = Dim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
+        }
     }
 }
 

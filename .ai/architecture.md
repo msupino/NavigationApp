@@ -38,7 +38,7 @@ without explicit approval.
   and `endLat` / `endLng`; it remains separate from `state.legs[]` and is
   persisted as part of the existing route document.
 - `state.selected` - selected item, such as `{ type: 'wp', index: 0 }`.
-- `state.mode` - add waypoint, note, connector-line, or inspect mode.
+- `state.mode` - add waypoint, note, connector-line, frequency-arrow, or inspect mode.
 
 Invariant:
 

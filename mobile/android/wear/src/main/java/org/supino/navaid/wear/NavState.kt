@@ -35,6 +35,9 @@ data class NavState(
     val airspace: Airspace? = null,
     val alert: Alert? = null,
 ) {
+    // In the air: took off and not landed, as the phone or the watch itself saw it.
+    val airborne: Boolean get() = flight != null && flight.onAt == null
+
     // The course needle: the leg's desired track, and the cross-track distance (+ = right of it).
     data class Cdi(val crsMag: Int?, val crsTrue: Int?, val xteNm: Double)
     // This leg's frequency, and the next change ahead with the waypoint it comes at.

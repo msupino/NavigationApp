@@ -75,7 +75,8 @@ struct WatchRoot: View {
                 }
             }
             .overlay {
-                // Always On during a flight: the next-waypoint card, dimmed, no chart imagery.
+                // Always On during a flight: the next-waypoint card (track, speed and altitude with
+                // no route), dimmed, no chart imagery.
                 if dimmed && stayOn(view) {
                     Color.black.ignoresSafeArea().overlay(
                         CardView(view: view, magnetic: trackMagnetic).padding(inset).opacity(0.7))
@@ -291,13 +292,16 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
         t.restoreFlight(UserDefaults.standard.string(forKey: "flight"))
         return t
     }()
-    private var localCache: (at: Int64, nav: NavState)?
+    private var localCache: (at: Int64, nav: NavState?)?
     func local(own: OwnFix?) -> NavState? {
-        guard let own, let r = route, let rn = r.nav, r.points.count >= 2 else { return nil }
+        guard let own else { return nil }
         if let c = localCache, c.at == own.at { return c.nav }
-        let n = WatchNav.step(r, rn, own, now: own.at, tracker)
-        localCache = (own.at, n)
+        let made: NavState?
+        if let r = route, let rn = r.nav, r.points.count >= 2 { made = WatchNav.step(r, rn, own, now: own.at, tracker) }
+        else { made = WatchNav.free(route?.nav, magVar: nav?.magVar, own, now: own.at, tracker) }   // no route: only in the air
+        localCache = (own.at, made)
         saved.set(tracker.flightJson(), forKey: "flight")
+        guard let n = made else { return nil }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         DispatchQueue.main.async { self.buzz(n.extras.alert, now: now) }
         return n

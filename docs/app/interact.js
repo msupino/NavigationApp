@@ -11,8 +11,8 @@ function hitNote(px, py) {
     if (note && note.shape === 'line') continue;
     // Frequency callouts are drawn above waypoint markers, but the waypoint
     // circle itself must remain independently selectable.
-    if (note && note.cc && hitWaypoint(px, py) >= 0) continue;
-    if (note && note.cc) {
+    if (note && (note.cc || note.fa) && hitWaypoint(px, py) >= 0) continue;
+    if (note && (note.cc || note.fa)) {
       const hitComm = hitCommCallout(px, py, note);
       if (hitComm === true) return i;
       // false = outside the callout; null = it has no geometry, because it is degenerate and
@@ -4914,6 +4914,12 @@ function showInspector() {
       body.appendChild(textRow(S.commChangeCallSign || 'Waypoint',
         typeof navName === 'function' ? navName(wpName) : wpName));
       appendFreqEdit(body, note);
+    } else if (note.fa) {
+      title.value = S.freqArrowTitle || 'Frequency arrow';
+      title.placeholder = '';
+      title.readOnly = true;
+      title.oninput = null;
+      appendFreqArrowRows(body, note);
     } else {
       // Every other kind of point names itself in the header; a note's header was blank.
       title.value = connectorLine ? (S.lineInspTitle || 'Connector line')
@@ -4980,7 +4986,8 @@ function showInspector() {
     const del = document.createElement('button');
     del.className = 'insp-btn insp-btn-danger';
     del.textContent = connectorLine ? (S.deleteConnectorLine || '🗑 Delete connector line')
-      : note.cc ? (S.deleteFreqChange || S.deleteNote) : S.deleteNote;
+      : note.cc ? (S.deleteFreqChange || S.deleteNote)
+        : note.fa ? (S.deleteFreqArrow || S.deleteNote) : S.deleteNote;
     del.onclick = () => {
       if (note.cc && typeof suppressCommChange === 'function') suppressCommChange(commNoteSupKey(note));
       state.notes.splice(state.selected.index, 1);
@@ -5731,6 +5738,114 @@ function selectRow(label, value, options, onChange) {
 // "opacity in note inspector"). The frame is on unless switched off (note.noFrame). The opacity
 // follows Leg arrow opacity (kiteNoteAlpha) until the pilot moves it (note.alpha); ↻ returns
 // it to following.
+// A frequency arrow's own rows: the station list with Custom first, then the frequency. A known
+// station's is shown, not edited (its place to correct is the frequency table); Custom has a free
+// Hebrew name and a typed frequency. Turning and stretching are drags on the chart.
+function appendFreqArrowRows(body, note) {
+  ensureFreqArrowCatalog();
+  const save = () => { if (typeof persist === 'function') persist(); draw(); };
+  const v = freqArrowValues(note);
+  const he = commUseHebrewLabels();
+  const stations = commAllCallSignOptions().filter(o => freqArrowHebrew(o.row))
+    .map(o => [commCallSignIdKey(o.id), he ? freqArrowHebrew(o.row) : o.label + ' \u00b7 ' + freqArrowHebrew(o.row)])
+    .sort((a, b) => a[1].localeCompare(b[1], he ? 'he' : 'en'));
+  const pick = selectRow(S.freqArrowStation || 'Station', v.known ? commCallSignIdKey(note.fs) : '',
+    [['', S.freqArrowCustom || 'Custom'], ...stations], id => {
+      if (id) {
+        note.fs = id;
+        delete note.freqName; delete note.freq;
+      } else {                                               // to custom: starts from what it showed
+        delete note.fs;
+        note.freqName = v.name; note.freq = v.freq;
+      }
+      save(); showInspector();
+    });
+  pick.classList.add('freq-arrow-station-row');
+  pick.querySelector('select').setAttribute('aria-label', S.freqArrowStation || 'Station');
+  body.appendChild(pick);
+  if (v.known) appendFreqArrowLive(body, note, v.freq);
+  else appendFreqArrowCustom(body, note, v, save);
+  const how = document.createElement('div');
+  how.className = 'freq-arrow-hint';
+  how.textContent = S.freqArrowDragHint || 'Drag the round handle to turn and stretch the arrow.';
+  body.appendChild(how);
+  body.dataset.freqArrow = freqArrowPanelKey(note);
+}
+// What an open arrow panel was built from. draw() compares it (refreshFreqArrowPanel), so a NOTAM,
+// the frequency table or a late catalog reaches the panel together with the chart.
+function freqArrowPanelKey(note) {
+  const v = freqArrowValues(note), chg = v.known && commCallSignFreqChange(note.fs);
+  return JSON.stringify([Object.keys(commChangeCallSigns || {}).length, note.fs || '',
+    v.known ? [v.name, v.freq, commCallSignOverrideFreq(note.fs), chg ? chg.id : ''] : '']);
+}
+function refreshFreqArrowPanel() {
+  const body = document.getElementById('insp-body');
+  const n = state.selected && state.selected.type === 'note' ? state.notes[state.selected.index] : null;
+  if (!body || !body.querySelector('.freq-arrow-station-row') || !isFreqArrow(n)) return;
+  if (body.dataset.freqArrow !== freqArrowPanelKey(n)) showInspector();
+}
+// A known station's frequency, with where it comes from when that is not the published value.
+function appendFreqArrowLive(body, note, freq) {
+  const row = textRow(S.commChangeFreq || 'Frequency', freq || '\u2014');
+  row.classList.add('freq-arrow-freq-row');
+  const val = row.querySelector('.val');
+  if (val) val.dir = 'ltr';
+  body.appendChild(row);
+  const own = commCallSignOverrideFreq(note.fs), chg = commCallSignFreqChange(note.fs);
+  const src = own ? (S.freqArrowOwn || 'Your change in the frequency table')
+    : chg ? airfieldFreqNotamTitle(chg, commCallSignPublishedFreq(note.fs)) : '';
+  if (chg && !own) row.classList.add('freq-notam-changed');
+  if (!src) return;
+  const from = document.createElement('div');
+  from.className = 'freq-arrow-hint freq-arrow-source';
+  from.textContent = src;
+  body.appendChild(from);
+}
+function appendFreqArrowCustom(body, note, v, save) {
+  // A saved station the catalog no longer has opens here with its last values; the first edit
+  // makes it the pilot's own.
+  const own = () => {
+    if (!note.fs) return;
+    delete note.fs;
+    note.freqName = v.name; note.freq = v.freq;
+  };
+  const nameRow = inputRow(S.freqArrowName || 'Station name', v.name, () => {});
+  nameRow.classList.add('freq-arrow-name-row');
+  const nameIn = nameRow.querySelector('input');
+  nameIn.dir = 'rtl';
+  nameIn.lang = 'he';
+  nameIn.maxLength = 40;
+  nameIn.autocomplete = 'off';
+  nameIn.setAttribute('aria-label', S.freqArrowName || 'Station name');
+  const hint = document.createElement('div');
+  hint.className = 'freq-arrow-hint';
+  hint.id = 'freq-arrow-hint';
+  hint.setAttribute('role', 'status');
+  nameIn.setAttribute('aria-describedby', hint.id);
+  const valid = ok => {
+    nameIn.classList.toggle('invalid', !ok);
+    nameIn.setAttribute('aria-invalid', String(!ok));
+    hint.textContent = ok ? '' : (S.freqArrowHebrewOnly || 'Hebrew letters only');
+  };
+  nameIn.oninput = () => {
+    const ok = !/[A-Za-z]/.test(nameIn.value);
+    valid(ok);
+    if (!ok) return;
+    own();
+    note.freqName = nameIn.value.trim();
+    save();
+  };
+  nameIn.onblur = () => { nameIn.value = freqArrowValues(note).name; valid(true); };
+  nameIn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } };
+  const freqRow = freqEditRow(S.commChangeFreq || 'Frequency', {
+    value: v.freq, def: '', rowClass: 'freq-arrow-freq-row',
+    isOverride: () => false,
+    commit: f => { own(); note.freq = f; save(); return f; },
+  });
+  freqRow.querySelector('.commchange-freq-reset').remove();   // nothing published to go back to
+  freqRow.querySelector('input').setAttribute('aria-label', S.commChangeFreq || 'Frequency');
+  body.append(nameRow, hint, freqRow);
+}
 function appendNoteLookRows(body, note) {
   const save = () => { if (typeof persist === 'function') persist(); draw(); };
   const follow = () => Math.round(tune('kiteNoteAlpha') * 100);
@@ -6355,9 +6470,31 @@ function editableConnector() {
   if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) return null;
   return typeof routeEditLocked === 'function' && routeEditLocked() ? null : n;
 }
+// Put a frequency arrow on the chart with its point at `at`, selected and its panel open. One
+// tap, one arrow: the tool goes back so the next touch can turn, size or move the new one.
+function addFreqArrow(at) {
+  state.notes.push({ lat: r5(at.lat), lng: r5(at.lng), text: '', color: '', shape: 'rect',
+                     fa: 1, freqName: '', freq: '', ...freqArrowNewTail(at) });
+  if (typeof setMode === 'function') setMode(null);
+  state.selected = { type: 'note', index: state.notes.length - 1 };
+  if (typeof persist === 'function') persist();
+  showInspector(); draw();
+}
+// The selected frequency arrow, when its tail can be dragged: as editableConnector.
+function editableFreqArrow() {
+  const sel = state.selected;
+  const n = sel && sel.type === 'note' && !state.mode ? state.notes[sel.index] : null;
+  return isFreqArrow(n) && !(typeof routeEditLocked === 'function' && routeEditLocked()) ? n : null;
+}
 // Which end handle of the selected connector is under a press: 'start', 'end' or null. A short
-// line keeps its middle third for moving the whole of it.
+// line keeps its middle third for moving the whole of it. A frequency arrow has one, its 'tail'.
 function connectorHandleAt(px, py) {
+  const arrow = editableFreqArrow();
+  if (arrow) {
+    const g = commCalloutGeom(arrow);
+    const reach = Math.min(tune('connectorHandleHitPx'), Math.max(tune('connectorHandleRadiusPx'), g.len / 3));
+    return Math.hypot(px - g.tail.x, py - g.tail.y) <= reach ? 'tail' : null;
+  }
   const n = editableConnector();
   if (!n) return null;
   const a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng });
@@ -6369,12 +6506,18 @@ function connectorHandleAt(px, py) {
 }
 // The drag of one end: a note drag (its lock, undo entry and release rules) that names the end.
 function connectorEndDrag(end, latlng) {
+  if (end === 'tail') {
+    const t = commCalloutGeom(editableFreqArrow()).tail;
+    const at = map.containerPointToLatLng([t.x, t.y]);
+    return { kind: 'note', i: state.selected.index, end, offLat: at.lat - latlng.lat, offLng: at.lng - latlng.lng };
+  }
   const n = editableConnector();
   return { kind: 'note', i: state.selected.index, end,
            offLat: (end === 'end' ? n.endLat : n.lat) - latlng.lat,
            offLng: (end === 'end' ? n.endLng : n.lng) - latlng.lng };
 }
 function moveConnectorEnd(n, end, at) {
+  if (end === 'tail') { setFreqArrowTail(n, at); return; }
   const other = proj(end === 'end' ? n : { lat: n.endLat, lng: n.endLng }), s = proj(at);
   if (Math.hypot(s.x - other.x, s.y - other.y) < tune('touchDragPx')) return;   // too short to draw or grab
   if (end === 'end') { n.endLat = r5(at.lat); n.endLng = r5(at.lng); }
@@ -6664,6 +6807,9 @@ map.on('mousedown', e => {
     map.dragging.disable();
     return;
   }
+  // Placing a frequency arrow: the click below puts it down, on a waypoint or a leg as on open
+  // chart -- that is where frequencies change -- and a drag still moves the map.
+  if (state.mode === 'freq') { pendingOverlayAction = null; downHit = false; return; }
   notePreClick(e.containerPoint);
   pendingOverlayAction = null;
   // Measuring: a press is either a pan or the point to measure to (the click below), never a
@@ -6961,7 +7107,7 @@ map.on('mousemove', e => {
     } else if (typeof hitVorCourseSpot === 'function' && e.containerPoint &&
         hitVorCourseSpot(e.containerPoint.x, e.containerPoint.y)) {
       map.getContainer().style.cursor = 'grab';
-    } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
+    } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' && state.mode !== 'freq' &&
         typeof notamsAtLatLng === 'function') {
       map.getContainer().style.cursor = notamsAtLatLng(e.latlng).length ? 'pointer' : '';
     } else if (map.getContainer().style.cursor === 'grab') map.getContainer().style.cursor = '';
@@ -7195,6 +7341,11 @@ map.on('click', e => {
     connectorTap(e.latlng);
     return;
   }
+  if (state.mode === 'freq') {
+    downHit = false;
+    if (!(typeof routeEditLocked === 'function' && routeEditLocked())) addFreqArrow(e.latlng);
+    return;
+  }
   // Commit a parked overlay action — reached only when the mousedown did not
   // turn into a pan (Leaflet suppresses 'click' after a drag).
   if (pendingOverlayAction) {
@@ -7288,7 +7439,7 @@ window.addEventListener('keydown', e => {
     if (shortcutTypingTarget(t)) {
       return;
     }
-    if (state.mode === 'add' || state.mode === 'note' || state.mode === 'line') {
+    if (state.mode) {
       e.preventDefault();
       if (typeof setMode === 'function') setMode(null);
       draw();
@@ -7483,7 +7634,7 @@ function undoClickOpenOnDoubleClick(p) {
   draw();
 }
 mapEl.addEventListener('dblclick', e => {
-  if (state.mode === 'line') {
+  if (state.mode === 'line' || state.mode === 'freq') {
     e.preventDefault();
     e.stopPropagation();
     return;
@@ -7518,6 +7669,7 @@ mapEl.addEventListener('touchstart', e => {
   touchLog('touchstart', 'fingers=' + e.touches.length);
   if (e.touches.length !== 1) return;
   if (typeof measureOn === 'function' && measureOn()) return;     // the tap is the point (map click)
+  if (state.mode === 'freq') return;                              // likewise: the click places the arrow
   if (state.mode === 'line') {
     if (typeof routeEditLocked === 'function' && routeEditLocked()) {
       if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
