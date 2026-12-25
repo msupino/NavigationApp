@@ -289,8 +289,12 @@ test('the opening hours are sent for the days ahead and agree with the panel at 
       for (const x of h.hours) if (x.t <= t) got = x.state;
       if (got !== want) bad.push([new Date(t).toISOString(), got, want]);
     }
-    // The same picture a minute later: the hours text has not changed, so nothing is re-sent.
-    const later = NavAid.homeWidget.snapshot(now + 60e3).home;
+    // The same picture a minute later: the hours text has not changed, so nothing is re-sent. The span
+    // moves on every six hours (HOURS_AHEAD ends on such a mark), so not in the minute before one:
+    // there the minute is looked at before it (the test failed at 17:59 UTC).
+    const MARK = 6 * 3600e3, cross = Math.ceil(now / MARK) !== Math.ceil((now + 60e3) / MARK);
+    const other = cross ? now - 60e3 : now + 60e3;
+    const later = NavAid.homeWidget.snapshot(other).home;
     return { bad, ms, n: h.hours.length, span: h.hoursTo - now, first: h.hours[0].t,
       steady: JSON.stringify(later.hours) === JSON.stringify(h.hours) || later.state !== h.state };
   });

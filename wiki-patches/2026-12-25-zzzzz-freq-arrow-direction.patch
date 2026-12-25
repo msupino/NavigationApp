@@ -1,0 +1,40 @@
+From 65dfd8d9bae1cfa127e9468897eb24395fefafa7 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 25 Dec 2026 17:55:24 +0000
+Subject: [PATCH] Frequency changes: your own arrows read the way of the
+ nearest leg, EN and HE
+
+---
+ Frequency-Changes-he.md | 2 +-
+ Frequency-Changes.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index 346edae..1a98f9e 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -207,7 +207,7 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ - **תחנה מפורסמת.** התדר שלה מוצג ולא ניתן לעריכה, והוא תמיד העדכני: השינוי שלכם בטבלת התדרים, אחריו נוטאם בתוקף, ואחריו התדר המפורסם. החלונית מציינת כשמדובר בשינוי שלכם או בנוטאם. כדי לתקן תדר של תחנה, שנו אותו בטבלת התדרים, פעם אחת לכל היישום.
+ - **מותאם אישית.** שם (בעברית) ותדר משלכם, לתדר זמני או לתחנה שאינה ברשימה. הוא לא משתנה מעצמו, גם אם השם זהה לשם של תחנה מפורסמת.
+ 
+-על המפה, גררו את החץ כדי להזיז אותו, או את הידית העגולה שבזנב כדי לסובב אותו ולהאריך או לקצר אותו. הטקסט אף פעם לא הפוך, בכל סיבוב של החץ או של המפה.
++על המפה, גררו את החץ כדי להזיז אותו, או את הידית העגולה שבזנב כדי לסובב אותו ולהאריך או לקצר אותו. הטקסט תמיד ישר על המסך; כש**סיבוב התוויות עם החצים** פעיל ויש מסלול, הוא נקרא בכיוון של הקטע הקרוב ביותר, כמו חצי התדר של המסלול, כך שדף מודפס שמסובב לכיוון הטיסה נקרא נכון כולו.
+ 
+ החצים נשמרים ומודפסים עם המסלול. קישור שיתוף לא כולל אותם, והיישום מציין זאת בשיתוף מסלול שיש בו חצים. **הצג/הוסף שינויי תדר** לא מסתיר אותם.
+ 
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 627c309..c921b17 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -187,7 +187,7 @@ The station is written above the line, always in Hebrew, and the frequency below
+ - **A published station.** Its frequency is shown, not edited, and is always the current one: your change in the frequency table, then a NOTAM in force, then the published frequency. The panel says when it is your change or a NOTAM. To correct a station's frequency, change it in the frequency table, once for the whole app.
+ - **Custom.** Your own name (in Hebrew) and frequency, for a temporary frequency or a station that is not in the list. It never changes by itself, even when the name is that of a published station.
+ 
+-On the chart, drag the arrow to move it, or the round handle at its tail to turn it and make it longer or shorter. The text always reads the right way up, however the arrow or the chart is turned.
++On the chart, drag the arrow to move it, or the round handle at its tail to turn it and make it longer or shorter. The text is upright on the screen; with **Turn labels with the kites** on and a route loaded, it reads the way of the nearest leg, as the route's own frequency arrows do, so a printed page turned to fly that leg reads right all over.
+ 
+ The arrows are saved with the route and printed with it. A share link does not carry them, and Share says so when the route has any. **Show/Add Freq Changes** does not hide them.
+ 
+-- 
+2.43.0
+
