@@ -1,0 +1,54 @@
+From 84320f47e87158a4023c66c4e4026c3738086c43 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 17:03:02 +0000
+Subject: [PATCH] Display menu: line width of waypoints and identification
+ points, EN and HE
+
+---
+ Toolbar-he.md | 2 ++
+ Toolbar.md    | 2 ++
+ User-Guide.md | 2 ++
+ 3 files changed, 6 insertions(+)
+
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 026024f..69a1200 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -93,6 +93,8 @@
+ | **גודל טקסט במפה** | גודל הטקסט שעל המפה: מזג אוויר ותקרת עננים, גבולות מרחבים, שמות שדות ו-<span dir="ltr">VOR</span>, תגיות <span dir="ltr">NOTAM</span> ו-<span dir="ltr">SIGMET</span>, רוח. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
+ | **הטקסט גדל עם הזום** | פעיל כברירת מחדל. בהגדלת המפה הטקסט שעליה גדל, עד פי <span dir="ltr">1.6</span>. שדות ונקודות דיווח, ושמותיהם, קטנים בהקטנת המפה מתחת לזום <span dir="ltr">12</span>, בחלקם יחד עם המפה (שם לא קטן מ־<span dir="ltr">9 px</span>), כדי שלא יעמיסו עליה. לידה, *פי <span dir="ltr">1.32</span> בזום הנוכחי* מראה מה הזום הנוכחי מוסיף; המחוון עצמו לא זז. במסך בלבד; בהדפסה נשמר הגודל הרגיל. |
+ | **גודל ציון דרך** | גודל עיגול ציון הדרך ותווית השם. |
++| **עובי קו ציון דרך** | עובי קו המתאר של עיגולי ציוני הדרך במסלול, במסך ובהדפסה. |
++| **עובי קו נקודת הזדהות** | עובי קו המתאר של האליפסות של נקודות ההזדהות על הקטעים, במסך ובהדפסה. |
+ | **גודל חץ קטע** | גודל מחוון הקטע (כיוון / גובה / זמן). |
+ | **עובי קו רגל** | עובי קו המסלול. |
+ | **עובי קו סחיפה** | עובי קווי ייחוס הסחיפה של 10°. |
+diff --git a/Toolbar.md b/Toolbar.md
+index 9c163ad..2ac8f78 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -97,6 +97,8 @@ compact — icon, dot and count, with words from 1440 px wide.
+ | **Map text size** | Size of the text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM / SIGMET tags, wind. Screen only; a print keeps the standard size. |
+ | **Text grows with zoom** | On by default. Zooming in makes the text on the map larger, up to 1.6 times. Airfields and reporting points, and their names, shrink as you zoom out below zoom 12, partly with the chart (names never under 9 px), so they do not crowd it. Beside it, *×1.32 at this zoom* shows what the current zoom adds; the slider itself never moves. Screen only; a print keeps the standard size. |
+ | **Waypoint size** | Scale of the waypoint circle and name label. |
++| **Waypoint line width** | Thickness of the outline of the route's waypoint circles, on screen and in print. |
++| **Identification point line width** | Thickness of the outline of the identification-point ovals on the legs, on screen and in print. |
+ | **Leg arrow size** | Scale of the leg indicator (heading / altitude / time). |
+ | **Leg line width** | Route line thickness. |
+ | **Drift line width** | Thickness of the 10° drift reference lines. |
+diff --git a/User-Guide.md b/User-Guide.md
+index 269b755..7e4092a 100644
+--- a/User-Guide.md
++++ b/User-Guide.md
+@@ -111,6 +111,8 @@ See [VOR and Radial/DME](VOR-and-Radial-DME).
+ | **Map text size** | 0.6 – 2.0 | Yes | Text drawn on the map: weather and cloud ceiling, airspace limits, airfield and VOR names, NOTAM / SIGMET tags, wind. Screen only; a print keeps the standard size. |
+ | **Text grows with zoom** | On / off | Yes | On by default: the map text grows gently as you zoom in (from zoom 10, up to 1.6×), on top of Map text size; the readout beside it shows the growth at the current zoom. Airfields and reporting points, and their names, shrink as you zoom out below zoom 12, partly with the chart (names never under 9 px), so they do not crowd it. Screen only. |
+ | **Waypoint size** | 0.6 – 2.0 | Yes | Waypoint circle and name size. |
++| **Waypoint line width** | 0.5 – 4.0 | Yes | Outline of the waypoint circles, as a multiple of the standard line. |
++| **Identification point line width** | 0.5 – 4.0 | Yes | Outline of the identification-point ovals, as a multiple of the standard line. |
+ | **Leg arrow size** | 0.3 – 2.0 | Yes | Leg info marker (heading / altitude / time) size. |
+ 
+ Developer preview only: add `?tune=1` to the URL to open the hidden tuning panel. It exposes drawing constants, including frequency-callout size, bends, rotation, and text settings. These preview values are not persisted.
+-- 
+2.43.0
+
