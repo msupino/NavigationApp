@@ -41,9 +41,10 @@
     </LinearLayout>
     </LinearLayout>
 
-    <!-- The runway the wind favours (HomeWidgetRunwayPicture): GONE on a small widget. -->
+    <!-- The runway the wind favours (HomeWidgetRunwayPicture): GONE on a small widget. At the top,
+         beside the lines, however tall the widget is (asked). -->
     <LinearLayout android:id="@+id/hw_runway_box" android:layout_width="wrap_content" android:layout_height="match_parent"
-        android:layout_marginStart="6dp" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+        android:layout_marginStart="6dp" android:gravity="top|center_horizontal" android:orientation="vertical" android:visibility="gone">
         <ImageView android:id="@+id/hw_runway" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@null" />
         <TextView android:id="@+id/hw_runway_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#FFC3CAD3" android:textSize="12sp" android:maxLines="1" android:importantForAccessibility="no" />
