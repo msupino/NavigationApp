@@ -57,21 +57,23 @@ for (const width of [1280, 1440]) {
   });
 }
 
-test('phone: Export wears its neighbours\' face -- centred and bordered -- and still opens its list', async ({ page }) => {
+test('phone: Export wears its neighbours\' face -- a row like theirs, its name on their line -- and still opens its list', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('?lang=en&nogist');
   await page.evaluate(() => document.querySelector('.deck-btn-menu').click());
   await page.locator('.tb-section[data-sec="export"] .tb-section-head').click();
   const g = await page.evaluate(() => {
     const wrap = document.querySelector('#deck-sheet .mi-select');
-    const face = wrap.querySelector('.mi-face').getBoundingClientRect();
-    const w = wrap.getBoundingClientRect(), btn = document.getElementById('route-library').getBoundingClientRect();
-    return { faceMid: (face.left + face.right) / 2, wrapMid: (w.left + w.right) / 2, h: w.height, btnH: btn.height,
-      border: getComputedStyle(wrap).borderTopWidth, text: wrap.querySelector('.mi-face').textContent };
+    const face = wrap.querySelector('.mi-face').getBoundingClientRect(), next = document.getElementById('route-library');
+    const w = wrap.getBoundingClientRect(), btn = next.getBoundingClientRect();
+    // Where the neighbour's words start: past its icon.
+    const words = document.createRange(); words.selectNodeContents(next); words.setStartAfter(next.querySelector('.mi-icon'));
+    return { face: face.left, name: words.getBoundingClientRect().left, h: w.height, btnH: btn.height,
+      border: getComputedStyle(wrap).borderTopWidth, btnBorder: getComputedStyle(next).borderTopWidth, text: wrap.querySelector('.mi-face').textContent };
   });
-  expect(Math.abs(g.faceMid - g.wrapMid)).toBeLessThan(30);   // centred, icon and chevron either side
+  expect(Math.abs(g.face - g.name)).toBeLessThan(2);
   expect(g.h).toBe(g.btnH);
-  expect(g.border).toBe('1px');
+  expect(g.border).toBe(g.btnBorder);
   expect(g.text).toBe('Export');
   await expect(page.locator('#export-select')).toBeEnabled();
 });

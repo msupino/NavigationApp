@@ -1060,6 +1060,8 @@
     <div class="tb-section" data-sec="settings">
       <div class="tb-section-head" tabindex="0" role="button" data-i18n-aria="tbSecSettings"><span class="tb-sec-icon" aria-hidden="true" data-nav-icon="settings"></span><span class="tb-sec-text"><span class="tb-section-title" data-i18n="tbSecSettings"></span><span class="tb-sec-hint" aria-hidden="true" data-i18n="tbSecSettingsHint"></span></span></div>
       <div class="tb-section-body">
+        <!-- The phone shows these rows as a list in named groups; .tb-group-phone captions are only there. -->
+        <div class="tb-group tb-group-phone" data-i18n="tbSetGeneral"></div>
         <label id="lang-toggle" class="navtoggle" data-i18n-title="tbLanguageTitle">
           <span data-i18n="tbLanguage"></span>
           <select id="lang-select">
@@ -1130,6 +1132,7 @@
             });
           }());
         </script>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetFlying"></div>
         <!-- Seed speed for a leg with nothing to inherit from. Drives the
              defaultLegSpeedKt tune key, so the gist default still applies until
              the pilot sets their own aircraft's cruise here. -->
@@ -1172,6 +1175,7 @@
             <option value="baro" data-i18n="tbAltSourceBaro"></option>
           </select>
         </label>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetAlerts"></div>
         <!-- How the app records, not what the map draws: showing location records the flight
              too; a recording too short to be one is dropped. -->
         <label class="navtoggle" data-i18n-title="tbAutoRecordTitle">
@@ -1188,6 +1192,7 @@
         <label class="navtoggle">
           <input type="checkbox" id="push-alerts-cb"> <span data-i18n="tbPushAlerts"></span>
         </label>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetPanel"></div>
         <!-- What a tap does while the position shows: behaviour, not something the map draws. -->
         <label class="navtoggle" data-i18n-title="tbInspectorTrackingTitle">
           <input type="checkbox" id="insp-tracking-cb"> <span data-i18n="tbInspectorTracking"></span>
@@ -1199,7 +1204,7 @@
         <!-- The route's own settings, set without a route: the pilot's aircraft (call sign, type,
              fuel and climb figures), which otherwise shows only in an open flight plan (asked).
              The button opens the flight plan's aircraft panel in a window of its own (ui.js). -->
-        <div class="tb-group" data-i18n="tbSecRoute"></div>
+        <div class="tb-group" data-i18n="tbSetPilot"></div>
         <button id="aircraft-settings" type="button" data-i18n="tbAircraftSettings" data-i18n-title="tbAircraftSettingsTitle"></button>
         <!-- The pilot's own documents: licence, ratings, medical, English level, each with the
              date it is valid until (app/pilot.js). Flagged on opening, in the nav log, at filing. -->
@@ -1207,8 +1212,10 @@
         <!-- Reference tables a pilot sets up once and consults: the frequency table and the
              altitude pairs, moved here from Charts. -->
         <div class="tb-group-separator" aria-hidden="true"></div>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetTables"></div>
         <button id="freq-table" data-i18n="tbFreqTable" data-i18n-title="tbFreqTableTitle"></button>
         <button id="alt-pairs" data-i18n="tbAltPairs" data-i18n-title="tbAltPairsTitle"></button>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetApp"></div>
         <button id="tour-replay" type="button" data-i18n="tbTourReplay"></button>
         <!-- Storage: how much of the browser's per-site room this device's saved data uses, and a
              one-tap clear of the caches it can rebuild -- never the pilot's routes, recordings,
@@ -1221,6 +1228,7 @@
         <!-- The phone's own hardware (device-extras.js, ble-gps.js): screen brightness for the
              cockpit, and an external Bluetooth GPS. Each is dimmed where it cannot work. -->
         <div class="tb-group-separator" aria-hidden="true"></div>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetScreen"></div>
         <!-- The phone's own brightness is a switch, and the slider is dimmed while it is on: a
              slider at 100% beside a "System" button read as the app holding the screen at full. -->
         <label class="navtoggle" id="brightness-system-row" data-i18n-title="tbBrightnessSystemTitle">
