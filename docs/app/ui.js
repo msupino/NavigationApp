@@ -12639,37 +12639,61 @@ if (RPALPHA_EL) {
 // A swipe up or down that starts on a slider scrolls; it never changes the slider (asked: "When
 // scrolling in mobile, a slider moves with finger on a roll up down"). CSS gives vertical pans to
 // the page (touch-action: pan-y), but a browser may already have moved the thumb to where the
-// finger landed. Once the finger has gone mostly up or down, the slider is put back to the value
-// it had when the touch began, and its own handlers hear about it like any other change.
+// finger landed. So until the finger has gone one way or lifted, the slider's own handlers hear
+// nothing: putting the number back afterwards did not undo what they had done (one touch on the
+// brightness slider switches the phone's own brightness off). Up or down: the thumb goes back,
+// and nobody was told. Sideways, or a tap: they hear it then.
 (function sliderScrollGuard() {
-  const DECIDE_PX = 8;
-  let t = null;
-  const restore = () => {
-    if (!t || !t.vertical || t.el.value === t.v) return;
-    t.el.value = t.v;
-    t.el.dispatchEvent(new Event('input', { bubbles: true }));
-    t.el.dispatchEvent(new Event('change', { bubbles: true }));
+  const DECIDE_PX = 8, LATE_MS = 400;
+  let t = null;          // the touch on a slider: { el, x, y, v, way: null | 'side' | 'scroll', held }
+  let after = null;      // a scroll just ended: { el, v, until }, for a change the browser sends late
+  let own = false;       // our own event, let through
+  const quiet = e => {
+    if (own) return;
+    if (t && e.target === t.el && t.way !== 'side') {
+      t.held = true;
+      e.stopImmediatePropagation();
+      if (t.way === 'scroll') t.el.value = t.v;
+    } else if (after && e.target === after.el && Date.now() < after.until) {
+      e.stopImmediatePropagation();
+      after.el.value = after.v;
+    }
+  };
+  window.addEventListener('input', quiet, true);
+  window.addEventListener('change', quiet, true);
+  const tell = (el, type) => {
+    own = true;
+    try { el.dispatchEvent(new Event(type, { bubbles: true })); } finally { own = false; }
   };
   document.addEventListener('touchstart', e => {
     const el = e.target;
-    if (!(el instanceof HTMLInputElement) || el.type !== 'range' || e.touches.length !== 1) { t = null; return; }
+    after = null;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'range' || e.touches.length !== 1) { finish(true); return; }
     const p = e.touches[0];
-    t = { el, x: p.clientX, y: p.clientY, v: el.value, decided: false, vertical: false };
+    t = { el, x: p.clientX, y: p.clientY, v: el.value, way: null, held: false };
   }, { capture: true, passive: true });
   document.addEventListener('touchmove', e => {
     if (!t || !e.touches.length) return;
-    const p = e.touches[0];
-    if (!t.decided) {
-      const dx = p.clientX - t.x, dy = p.clientY - t.y;
+    if (t.way === null) {
+      const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
       if (Math.hypot(dx, dy) < DECIDE_PX) return;
-      t.decided = true;
-      t.vertical = Math.abs(dy) > Math.abs(dx);
+      t.way = Math.abs(dy) > Math.abs(dx) ? 'scroll' : 'side';
+      if (t.way === 'side' && t.held) tell(t.el, 'input');
     }
-    restore();
+    if (t.way === 'scroll' && t.el.value !== t.v) t.el.value = t.v;
   }, { capture: true, passive: true });
-  const end = () => { restore(); t = null; };
-  document.addEventListener('touchend', end, { capture: true, passive: true });
-  document.addEventListener('touchcancel', end, { capture: true, passive: true });
+  // cancelled: the browser took the touch for its own scroll before 8 px said so.
+  function finish(cancelled) {
+    if (!t) return;
+    const { el, v, way, held } = t;
+    t = null;
+    if (way === 'scroll' || (way === null && cancelled)) {
+      if (el.value !== v) el.value = v;
+      after = { el, v, until: Date.now() + LATE_MS };
+    } else if (way === null && held) { tell(el, 'input'); tell(el, 'change'); }
+  }
+  document.addEventListener('touchend', () => finish(false), { capture: true, passive: true });
+  document.addEventListener('touchcancel', () => finish(true), { capture: true, passive: true });
 })();
 
 // Colour pickers for the two fills a pilot actually tweaks: waypoint labels and the leg
