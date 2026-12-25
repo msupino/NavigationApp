@@ -67,13 +67,16 @@ internal fun viewOf(s: Snapshot, now: Long, startedAt: Long? = null): View {
     }
 }
 
-// A flight running: a picture (live, or late but not gone) with somewhere to go. While it is,
-// the app stays on screen when the watch dims (MainActivity, ambient) instead of going back to
-// the watch face. Same rule as the Apple Watch's stayOn (NavState.swift).
+// A flight running: a picture (live, or late but not gone) with somewhere to go, or in the air with
+// no route or off it (asked: the app closed after a minute or two without one). While it is, the
+// app stays on screen when the watch dims (MainActivity, ambient) instead of going back to the watch
+// face. On the ground with no route it does go back: the battery. Same rule as the Apple Watch's
+// stayOn (NavState.swift).
 internal fun stayOn(view: View): Boolean =
-    view is View.Live && (view.nav.next != null || view.nav.dest != null)
+    view is View.Live && (view.nav.next != null || view.nav.dest != null || view.nav.airborne)
 
-// The dimmed screen while the watch is in ambient: the next-waypoint card only, on black, no
+// The dimmed screen while the watch is in ambient: the next-waypoint card (or, with no route, track,
+// speed and altitude) only, on black, no
 // chart imagery (an always-on screen keeps bright areas off), at the ambient brightness.
 @Composable
 internal fun AmbientCard(view: View) {
@@ -172,8 +175,9 @@ fun NavAidWearApp(
     }
     val localNav = androidx.compose.runtime.remember(own, snap.route) {
         val r = snap.route; val rn = r?.nav
-        if (own == null || r == null || rn == null || r.points.size < 2) null
-        else org.supino.navaid.wear.WatchNav.step(r, rn, own, own.at, tracker)
+        if (own == null) null
+        else (if (r != null && rn != null && r.points.size >= 2) org.supino.navaid.wear.WatchNav.step(r, rn, own, own.at, tracker)
+            else org.supino.navaid.wear.WatchNav.free(rn, snap.nav?.magVar ?: ownMagVar(own), own, own.at, tracker))
             .also { prefs.edit().putString("flight", tracker.flightJson()).apply() }
     }
     // Its alerts buzz as the phone's do (once per id).

@@ -75,6 +75,9 @@ class ScreenshotTest {
     @Test fun cardAmbient() = shoot(false) { AmbientCard(liveView()) }
     @Test fun cardAmbientHe() = shoot(true) { AmbientCard(liveView()) }
     @Test fun cardLiveHe() = shoot(true) { NavCard(liveView()) }
+    private val free = live.copy(next = null, dest = null, count = 0, altPlan = null, magVar = -5.0, flight = NavState.Flight(now - 900_000, null))
+    @Test fun cardFree() = shoot(false) { NavCard(liveView(free)) }
+    @Test fun cardFreeAmbientHe() = shoot(true) { AmbientCard(liveView(free)) }
     @Test fun cardNoRoute() = shoot(false) { NavCard(liveView(live.copy(next = null, dest = null))) }
     @Test fun cardWaiting() = shoot(false) { NavCard(View.Waiting) }
     @Test fun cardWaitingHe() = shoot(true) { NavCard(View.Waiting) }

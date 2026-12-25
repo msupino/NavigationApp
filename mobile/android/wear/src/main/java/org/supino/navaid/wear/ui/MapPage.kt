@@ -483,7 +483,7 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
 // This watch's own magnetic variation at a fix (M = T + magVar, so east declination is negative),
 // for a true track from its GPS when the phone has never sent one. null if the model is not
 // available: the track then stays true rather than showing a guessed magnetic figure.
-private fun ownMagVar(f: org.supino.navaid.wear.OwnFix): Double? = try {
+internal fun ownMagVar(f: org.supino.navaid.wear.OwnFix): Double? = try {
     -android.hardware.GeomagneticField(f.lat.toFloat(), f.lng.toFloat(),
         ((f.alt ?: 0) / 3.28084).toFloat(), f.at).declination.toDouble()
 } catch (e: RuntimeException) {
