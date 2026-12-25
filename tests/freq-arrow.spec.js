@@ -238,74 +238,194 @@ test('on a turned chart the arrow turns with it and the text still reads upright
   for (const t of await drawnText(page)) expect(t.up).toBeGreaterThan(0);
 });
 
-test('in English too: a known station typed in English is written in Hebrew, other Latin text is refused', async ({ page }) => {
+// The owner's proposal: a known station's frequency is looked up live and not edited; Custom is
+// the pilot's own and nothing changes it.
+const HZ = 'HERZLIYA', HF = 'HAIFA';
+const pick = page => page.locator('.freq-arrow-station-row select');
+const freqText = page => page.locator('.freq-arrow-freq-row .val');
+const drawnFreq = async page => (await drawnText(page))[1].text;
+const notam = (icao, freq) => ({ id: 'C1858/26', icao, type: 'CACF', text: `TWR FREQ TEMPO CHG TO ${freq}0MHZ.`,
+  start: '2020-01-01T00:00:00Z', end: '2099-01-01T00:00:00Z', geom: null });
+const setNotams = (page, list) => page.evaluate(l => { notams = l; draw(); }, list);
+const published = (page, id) => page.evaluate(i => commCallSignPublishedFreq(i), id);
+
+test('a known station: Hebrew name, its frequency shown and not editable', async ({ page }) => {
   await boot(page, { lang: 'en' });
+  await setNotams(page, []);
   await place(page);
-  const station = await page.evaluate(() => {
-    const o = commAllCallSignOptions().find(x => x.row.he && x.row.label && x.freq);
-    return { en: o.row.label, he: o.row.he, freq: o.freq };
+  await expect(pick(page).locator('option').first()).toHaveText('Custom');
+  await pick(page).selectOption(HZ);
+  await expect(page.locator('.freq-arrow-freq-row input')).toHaveCount(0);
+  await expect(nameInput(page)).toHaveCount(0);
+  await expect(freqText(page)).toHaveText(await published(page, HZ));
+  const [name, freq] = await drawnText(page);
+  expect(name.text).toMatch(/^[\u0590-\u05ff ]+$/);
+  expect(freq.text).toBe(await published(page, HZ));
+  expect(await page.evaluate(() => { const n = serializeRoute().notes[0]; return [n.fs, n.freqName, n.freq]; }))
+    .toEqual([HZ, undefined, undefined]);
+});
+
+test('a known station follows the frequency table, on the chart, in the open panel and after a reload', async ({ page }) => {
+  await boot(page);
+  await setNotams(page, []);
+  await place(page);
+  await pick(page).selectOption(HZ);
+  await page.evaluate(id => { commApplyCallSignFreqOverride(id, '130.10'); draw(); }, HZ);
+  expect(await drawnFreq(page)).toBe('130.10');
+  await expect(freqText(page)).toHaveText('130.10');
+  await expect(page.locator('.freq-arrow-source')).toHaveText('השינוי שלך בטבלת התדרים');
+  expect(await page.evaluate(() => serializeRoute().notes[0].text.split('\n')[1])).toBe('130.10');
+  await page.reload();
+  await page.waitForFunction(() => state.notes.length === 1 && Object.keys(commChangeCallSigns).length > 0);
+  expect(await drawnFreq(page)).toBe('130.10');
+  await page.evaluate(id => { commResetCallSignFreqOverride(id); draw(); }, HZ);
+  expect(await drawnFreq(page)).toBe(await page.evaluate(id => commCallSignTemplateFreq(id), HZ));
+});
+
+test('a known station follows a NOTAM that loads after it, and one that ends', async ({ page }) => {
+  await boot(page);
+  await setNotams(page, []);
+  await place(page);
+  await pick(page).selectOption(HZ);
+  await setNotams(page, [notam('LLHZ', '125.60')]);
+  expect(await drawnFreq(page)).toBe('125.60');
+  await expect(freqText(page)).toHaveText('125.60');
+  await expect(page.locator('.freq-arrow-source')).toContainText('C1858/26');
+  await setNotams(page, []);
+  expect(await drawnFreq(page)).toBe(await published(page, HZ));
+  await expect(page.locator('.freq-arrow-source')).toHaveCount(0);
+});
+
+test('the NOTAM feed arriving after boot redraws an arrow with the NOTAM layer off', async ({ page }) => {
+  let release;
+  const held = new Promise(r => { release = r; });
+  await page.route(/notam-data\/notam\.json/, async r => {
+    await held;
+    await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      generatedAt: new Date().toISOString(), source: 'test', fir: 'LLLL', notams: [notam('LLHZ', '125.60')] }) });
   });
-  await nameInput(page).fill(station.en);
-  await nameInput(page).blur();
-  await expect(nameInput(page)).toHaveValue(station.he);
-  expect(await page.evaluate(() => [state.notes[0].freqName, state.notes[0].freq])).toEqual([station.he, station.freq]);
+  await boot(page);
+  await place(page);
+  await pick(page).selectOption(HZ);
+  await expect(freqText(page)).toHaveText(await published(page, HZ));
+  release();
+  await expect(freqText(page)).toHaveText('125.60', { timeout: 15000 });
+});
+
+test('changing the station never keeps the previous one\'s frequency', async ({ page }) => {
+  await boot(page);
+  const own = await published(page, HF);
+  for (const [on, off] of [
+    [() => setNotams(page, [notam('LLHZ', '125.60')]), () => setNotams(page, [])],
+    [() => page.evaluate(id => { commApplyCallSignFreqOverride(id, '130.10'); draw(); }, HZ),
+      () => page.evaluate(id => { commResetCallSignFreqOverride(id); draw(); }, HZ)],
+  ]) {
+    await setNotams(page, []);
+    await place(page);
+    await on();
+    await pick(page).selectOption(HZ);
+    expect(await drawnFreq(page)).not.toBe(await published(page, HZ));
+    await off();
+    await pick(page).selectOption(HF);
+    expect(await drawnFreq(page)).toBe(own);
+    await expect(freqText(page)).toHaveText(own);
+    await page.evaluate(() => { state.notes = []; state.selected = null; draw(); });
+  }
+});
+
+test('custom keeps its own frequency, even named like a known station, also after a reload', async ({ page }) => {
+  await boot(page);
+  await place(page);
+  const he = await page.evaluate(id => commCatalogCallSignRow(id).he, HZ);
+  await nameInput(page).fill(he);
+  await page.locator('.freq-arrow-freq-row input').fill('131.00');
+  await page.locator('.freq-arrow-freq-row input').blur();
+  const disturb = () => page.evaluate(([id, n]) => {
+    notams = [n]; commApplyCallSignFreqOverride(id, '130.10'); draw();
+  }, [HZ, notam('LLHZ', '125.60')]);
+  await disturb();
+  expect((await drawnText(page)).map(t => t.text)).toEqual([he, '131.00']);
+  await page.reload();
+  await page.waitForFunction(() => state.notes.length === 1 && Object.keys(commChangeCallSigns).length > 0);
+  await disturb();
+  expect((await drawnText(page)).map(t => t.text)).toEqual([he, '131.00']);
+});
+
+test('known to custom starts from what was shown, and back again is live', async ({ page }) => {
+  await boot(page);
+  await setNotams(page, []);
+  await place(page);
+  await pick(page).selectOption(HZ);
+  await pick(page).selectOption('');
+  const freq = page.locator('.freq-arrow-freq-row input');
+  await expect(freq).toHaveValue(await published(page, HZ));
+  await freq.fill('131.00');
+  await freq.blur();
+  expect(await drawnFreq(page)).toBe('131.00');
+  await pick(page).selectOption(HZ);
+  expect(await drawnFreq(page)).toBe(await published(page, HZ));
+  expect(await page.evaluate(() => 'freq' in state.notes[0])).toBe(false);
+});
+
+test('a saved station the catalog no longer has opens as custom with its last values', async ({ page }) => {
+  await boot(page);
+  await place(page);
+  await page.evaluate(() => {
+    const d = JSON.parse(JSON.stringify(serializeRoute()));
+    Object.assign(d.notes[0], { fs: 'GONE_STATION', text: 'תחנה ישנה\n119.05' });
+    if (validateRoute(d)) throw new Error('invalid');
+    applyRouteData(d);
+    state.selected = { type: 'note', index: 0 }; showInspector(); draw();
+  });
+  expect((await drawnText(page)).map(t => t.text)).toEqual(['תחנה ישנה', '119.05']);
+  await expect(pick(page)).toHaveValue('');
+  await expect(nameInput(page)).toHaveValue('תחנה ישנה');
+  await expect(page.locator('.freq-arrow-freq-row input')).toHaveValue('119.05');
+  await nameInput(page).fill('תחנה חדשה');
+  expect(await page.evaluate(() => [state.notes[0].fs, state.notes[0].freqName, state.notes[0].freq])).toEqual([undefined, 'תחנה חדשה', '119.05']);
+});
+
+test('a custom name takes no Latin letters', async ({ page }) => {
+  await boot(page, { lang: 'en' });
+  await place(page, { freqName: 'פלוטו', freq: '118.40' });
   await nameInput(page).fill('Somewhere');
   await expect(nameInput(page)).toHaveClass(/invalid/);
-  await expect(page.locator('.freq-arrow-hint')).toHaveText('Hebrew letters only');
-  expect(await page.evaluate(() => state.notes[0].freqName)).toBe(station.he);
+  await expect(page.locator('#freq-arrow-hint')).toHaveText('Hebrew letters only');
+  expect(await page.evaluate(() => state.notes[0].freqName)).toBe('פלוטו');
 });
 
-test('a frequency typed by hand is not replaced by choosing a station', async ({ page }) => {
-  await boot(page);
-  await place(page, { freq: '130.00' });
-  const he = await page.evaluate(() => commAllCallSignOptions().find(x => x.row.he && x.freq).row.he);
-  await nameInput(page).fill(he);
-  expect(await page.evaluate(() => state.notes[0].freq)).toBe('130.00');
-});
-
-test('rotation and size sliders and the tail handle change the same arrow', async ({ page }) => {
-  await boot(page);
+test('sharing a route with an arrow says the link leaves it out', async ({ page }) => {
+  await boot(page, { lang: 'en' });
   await place(page);
-  const small = await geom(page);
-  const sliders = page.locator('#insp-body input[type="range"]');
-  await sliders.nth(2).fill('2');
-  const big = await geom(page);
-  expect(big.len / small.len).toBeCloseTo(2, 1);
-  await sliders.nth(0).fill('90');
-  const down = await geom(page);
-  expect(down.tail.y - down.tip.y).toBeGreaterThan(50);
-  // The handle: tail dragged straight up, the point stays where it was put.
-  await page.mouse.move(down.tail.x, down.tail.y);
-  await page.mouse.down();
-  await page.mouse.move(down.tip.x, down.tip.y - 100, { steps: 5 });
-  await page.mouse.up();
-  const up = await geom(page);
-  expect(Math.abs(await page.evaluate(() => state.notes[0].rot) - 270)).toBeLessThanOrEqual(1);
-  expect(Math.abs(up.len - 100)).toBeLessThan(2);
-  expect(await page.evaluate(() => state.notes[0].size)).toBe(2);        // stretched, not rescaled
-  expect(Math.hypot(up.tip.x - down.tip.x, up.tip.y - down.tip.y)).toBeLessThan(1);
+  const said = await page.evaluate(async () => {
+    const out = [];
+    navCopyText = () => Promise.resolve(); showToast = t => out.push(t);
+    state.waypoints = [{ lat: 32.1, lng: 34.9, name: 'A' }, { lat: 32.2, lng: 35, name: 'B' }]; syncLegs();
+    shareRoute(); await new Promise(r => setTimeout(r, 50));
+    state.notes = [];
+    shareRoute(); await new Promise(r => setTimeout(r, 50));
+    return out;
+  });
+  expect(said[0]).toContain('frequency arrows are not in the link');
+  expect(said[1]).not.toContain('frequency arrows');
 });
 
-// Asked: "let me change the length".
-test('the length slider stretches the line and leaves the text and the point alone', async ({ page }) => {
+// Asked by the owner: no sliders; dragging turns and stretches, the text keeps the callout's size.
+test('dragging the tail turns and stretches it, the point and the text size stay', async ({ page }) => {
   await boot(page);
   await place(page, { freqName: 'פלוטו מערב', freq: '118.40' });
-  const row = page.locator('#insp-body .row', { hasText: 'אורך' });
-  const slider = row.locator('input[type="range"]');
-  await expect(row.locator('.slider-val')).toHaveText('100%');
+  await expect(page.locator('#insp-body input[type="range"]')).toHaveCount(0);
   const px = () => page.evaluate(() => commCalloutGeom(state.notes[0]).text.namePx);
   const a = await geom(page), aPx = await px();
-  await slider.fill('2');
-  const b = await geom(page);
-  expect(b.len / a.len).toBeCloseTo(2, 1);
-  expect(await px()).toBe(aPx);
-  expect(b.tip).toEqual(a.tip);
-  // Dragging the tail moves the slider too.
-  await page.mouse.move(b.tail.x, b.tail.y);
+  await page.mouse.move(a.tail.x, a.tail.y);
   await page.mouse.down();
-  await page.mouse.move(b.tip.x + a.len, b.tip.y, { steps: 5 });
+  await page.mouse.move(a.tip.x, a.tip.y - 220, { steps: 5 });
   await page.mouse.up();
-  await expect.poll(async () => Math.abs(Number(await slider.inputValue()) - 1)).toBeLessThan(0.06);
+  const b = await geom(page);
+  expect(Math.abs(await page.evaluate(() => state.notes[0].rot) - 270)).toBeLessThanOrEqual(1);
+  expect(Math.abs(b.len - 220)).toBeLessThan(2);
+  expect(Math.hypot(b.tip.x - a.tip.x, b.tip.y - a.tip.y)).toBeLessThan(1);
+  expect(await px()).toBe(aPx);
 });
 
 test('a new arrow and its text are on the screen wherever it is placed', async ({ page }) => {
@@ -329,18 +449,17 @@ test('it is saved with the route, reloads, and opens as a note in an app without
   await nameInput(page).fill('פלוטו צפון');
   await page.locator('.freq-arrow-freq-row input').fill('120.15');
   await page.locator('.freq-arrow-freq-row input').blur();
-  await page.locator('#insp-body input[type="range"]').nth(0).fill('45');
-  await page.locator('#insp-body input[type="range"]').nth(2).fill('1.5');
+  await page.evaluate(() => { state.notes[0].rot = 45; persist(); });
   const saved = await page.evaluate(() => {
     const d = JSON.parse(JSON.stringify(serializeRoute()));
     return { err: validateRoute(d), bad: validateRoute({ ...d, notes: [{ ...d.notes[0], fa: 'x' }] }), note: d.notes[0] };
   });
   expect(saved.err).toBeNull();
   expect(saved.bad).toBeTruthy();
-  expect(saved.note).toMatchObject({ fa: 1, shape: 'rect', text: 'פלוטו צפון\n120.15', freqName: 'פלוטו צפון', freq: '120.15', rot: 45, size: 1.5 });
+  expect(saved.note).toMatchObject({ fa: 1, shape: 'rect', text: 'פלוטו צפון\n120.15', freqName: 'פלוטו צפון', freq: '120.15', rot: 45 });
   await page.reload();
   await page.waitForFunction(() => typeof state !== 'undefined' && state.notes.length === 1);
-  expect(await page.evaluate(() => state.notes[0])).toMatchObject({ fa: 1, freqName: 'פלוטו צפון', freq: '120.15', rot: 45, size: 1.5 });
+  expect(await page.evaluate(() => state.notes[0])).toMatchObject({ fa: 1, freqName: 'פלוטו צפון', freq: '120.15', rot: 45 });
 });
 
 test('a dragged tail survives a reload', async ({ page }) => {

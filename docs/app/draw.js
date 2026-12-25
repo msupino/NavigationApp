@@ -1649,6 +1649,7 @@ function draw() {
     // field doesn't cover them (and they stay clickable).
     if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
     drawNotes();
+    if (typeof refreshFreqArrowPanel === 'function') refreshFreqArrowPanel();
     drawConnectorHandles();   // over the waypoint discs an end may sit on
   }
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
@@ -5520,31 +5521,46 @@ function legKiteTimeH(i, prof) {
 // A frequency arrow the pilot put on the chart (`fa: 1`): the frequency-change callout's own
 // arrow, with no waypoint behind it. Its point is the note's lat/lng; `rot` turns it clockwise
 // on the chart from pointing left (it turns with the chart, as the callout does), `flen` is its
-// length on the ground (degrees of latitude, so it grows with the chart as the callout does) and
-// `size` scales arrow and text together. At size 1 it is drawn exactly as a callout is. The station name is always Hebrew, whatever the app's
-// language. Stored as a 'rect' note whose text says the same, so an app too old to know `fa`
-// still opens the route and shows an ordinary note.
+// length on the ground (degrees of latitude, so it grows with the chart as the callout does). It is
+// drawn exactly as a callout is. The station name is always Hebrew, whatever the app's language.
+// Two kinds, told apart by `fs` and never by comparing values:
+//   a known station -- `fs` is its catalog id; name and frequency are looked up on every draw (the
+//     pilot's change in the frequency table, then a NOTAM in force, then the published catalog);
+//   custom -- no `fs`; `freqName` and `freq` are the pilot's own and nothing else changes them.
+// Stored as a 'rect' note whose `text` says the same, so an app too old to know `fa` still opens
+// the route and shows an ordinary note. That text is also what a station the catalog does not have
+// (dropped from it, or not loaded yet) falls back to.
 const FREQ_ARROW_NO_NAME = 'שם תחנה', FREQ_ARROW_NO_FREQ = '---.--';
-const FREQ_ARROW_MIN_SIZE = 0.5, FREQ_ARROW_MAX_SIZE = 3;
 function isFreqArrow(n) { return !!(n && n.fa); }
-function freqArrowSize(n) {
-  return Math.max(FREQ_ARROW_MIN_SIZE, Math.min(FREQ_ARROW_MAX_SIZE, noteUserSize(n)));
+function freqArrowHebrew(row) { return (row && typeof row.he === 'string' && row.he.trim()) || ''; }
+function freqArrowValues(n) {
+  if (!n.fs) return { name: n.freqName || '', freq: n.freq || '', known: false };
+  const row = commCatalogCallSignRow(n.fs), he = freqArrowHebrew(row);
+  if (he) {
+    const v = { name: he, freq: commCallSignEffectiveFreq(n.fs, row), known: true };
+    n.text = v.name + '\n' + v.freq;
+    return v;
+  }
+  const last = String(n.text || '').split('\n');
+  return { name: last[0] || '', freq: last[1] || '', known: false };
 }
-// The catalog's station behind a name typed in either language, or null.
-function freqArrowStation(name) {
-  return commAllCallSignOptions().find(o => o.row && o.row.he && commCallSignOptionMatches(o, name)) || null;
+// The note's text for a saved route: the same values, as an ordinary note shows them.
+function freqArrowText(n) {
+  const v = freqArrowValues(n);
+  return n.fs ? v.name + '\n' + v.freq : [v.name, v.freq].filter(Boolean).join('\n');
 }
-// What a typed name is written as: a known station by its Hebrew name, any other as typed;
-// null when it holds Latin letters, which this label does not take.
-function freqArrowHebrewName(raw) {
-  const s = String(raw || '').trim();
-  const opt = s ? freqArrowStation(s) : null;
-  if (opt) return opt.row.he.trim();
-  return /[A-Za-z]/.test(s) ? null : s;
+// The station catalog otherwise loads with the frequency-change layer, which may be off.
+let freqArrowCatalogAsked = -1;
+function ensureFreqArrowCatalog() {
+  if (commChangeMap !== null || freqArrowCatalogAsked === _layerGen) return;
+  freqArrowCatalogAsked = _layerGen;                    // once a chart: a failure is not asked again on every draw
+  Promise.resolve(loadCommChange()).then(() => draw());
 }
-function syncFreqArrowText(n) { n.text = [n.freqName, n.freq].filter(Boolean).join('\n'); }
 function noteLines(n) {
-  if (isFreqArrow(n)) return [n.freqName || FREQ_ARROW_NO_NAME, n.freq || FREQ_ARROW_NO_FREQ];
+  if (isFreqArrow(n)) {
+    const v = freqArrowValues(n);
+    return [v.name || FREQ_ARROW_NO_NAME, v.freq || FREQ_ARROW_NO_FREQ];
+  }
   if (n && n.cc) {
     const name = commNoteName(n);
     const freq = commNoteFreq(n);
@@ -7231,9 +7247,10 @@ function noteRect(i) {
   return { x: s.x - w / 2, y: s.y - h / 2, w, h, lines, oval, arrowHead };
 }
 
-function commCalloutTextMetrics(lines, sc = symbolZoomScale()) {
+function commCalloutTextMetrics(lines) {
   const name = lines[0] || '';
   const freq = lines[1] || '';
+  const sc = symbolZoomScale();
   const namePx = Math.max(6, Math.round(tune('commChangeNameFontPx') * sc));
   const freqPx = Math.max(6, Math.round(tune('commChangeFreqFontPx') * sc));
   const oldFont = octx.font;
@@ -7264,25 +7281,24 @@ function freqArrowScreenAngle(n) {
   return Math.atan2(b.y - a.y, b.x - a.x);
 }
 function freqArrowGeom(n) {
-  const sc = symbolZoomScale() * freqArrowSize(n);
+  const sc = symbolZoomScale();
   const lines = noteLines(n);
   const ang = freqArrowScreenAngle(n) + (Number.isFinite(n.rot) ? n.rot : 0) * Math.PI / 180;
   const ux = Math.cos(ang), uy = Math.sin(ang);
-  const len = (n.flen > 0 ? n.flen : freqArrowStdLength()) * freqArrowPxPerDeg(n) * freqArrowSize(n);
+  const len = (n.flen > 0 ? n.flen : freqArrowStdLength()) * freqArrowPxPerDeg(n);
   const tp = proj(n);
   const g = commArrowShape(tp, { x: tp.x + ux * len, y: tp.y + uy * len }, ux, uy, sc);
   // Upright to read, as the callout: past the vertical the text turns to its other way round.
   const textAngle = Math.cos(g.textAngle) < -1e-6 ? g.textAngle + Math.PI : g.textAngle;
   return { ...g, targetCenter: tp, targetRadius: 0, startGap: 0, hebrew: true, textAngle,
-    text: commCalloutTextMetrics(lines, sc), lines };
+    text: commCalloutTextMetrics(lines), lines };
 }
 // Screen px in a degree of latitude at the arrow's point.
 function freqArrowPxPerDeg(n) {
   const a = proj({ lat: n.lat - 0.25, lng: n.lng }), b = proj({ lat: n.lat + 0.25, lng: n.lng });
   return Math.hypot(b.x - a.x, b.y - a.y) * 2;
 }
-// 100% on the length slider, in degrees of latitude: as long as a new callout, which is its offset
-// from the waypoint less the circle and gap it starts clear of (about 15% of it).
+// As long as a new callout, in degrees of latitude: a callout's offset from its waypoint, less the circle and gap it starts clear of (about 15% of it).
 function freqArrowStdLength() { return Math.abs(tune('commChangeNoteLngOffset')) * 0.85; }
 // Where a new arrow's tail goes: a callout's length, on the side of the map with more room, since
 // the name and frequency sit at the tail. Far out that length is a stub and close in it runs off
@@ -7302,7 +7318,7 @@ function setFreqArrowTail(n, at) {
   if (len < tune('touchDragPx')) return;                 // on its own point: no direction to read
   const deg = (Math.atan2(s.y - p.y, s.x - p.x) - freqArrowScreenAngle(n)) * 180 / Math.PI;
   n.rot = ((Math.round(deg) % 360) + 360) % 360;
-  n.flen = Math.max(1e-5, r5(len / (freqArrowPxPerDeg(n) * freqArrowSize(n))));
+  n.flen = Math.max(1e-5, r5(len / freqArrowPxPerDeg(n)));
 }
 
 function commCalloutGeom(n) {
@@ -7672,7 +7688,11 @@ function drawNotes() {
     const color = n.rp
       ? (tune('rpNoteFillColor') || NOTE_DEFAULT_COLOR)
       : ((NavAid.printOverride ? null : n.color) || tune('noteDefaultFillColor') || NOTE_DEFAULT_COLOR);
-    if (n.fa) { drawCommCallout(n, selected); continue; }
+    if (n.fa) {
+      if (n.fs) ensureFreqArrowCatalog();
+      drawCommCallout(n, selected);
+      continue;
+    }
     if (n.cc) {
       if (!commCalloutDragging(i)) drawCommCallout(n, selected, n.ret ? tune('commChangeReturnArrowColor') : undefined);
       continue;

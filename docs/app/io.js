@@ -752,7 +752,7 @@ function validateRoute(d) {
           errs.push(p + '.endLng: out of range (' + n.endLng + ')');
         }
       }
-      for (const k of ['cc', 'freqName', 'freq']) {
+      for (const k of ['cc', 'fs', 'freqName', 'freq']) {
         if (Object.prototype.hasOwnProperty.call(n, k) && typeof n[k] !== 'string') {
           errs.push(p + '.' + k + ': expected string, got ' + _vKind(n[k]));
         }
@@ -1325,7 +1325,8 @@ function serializeRoute() {
       ...(n.shape === 'line' && Number.isFinite(n.endLat) && Number.isFinite(n.endLng)
         ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
       ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
-      ...(n.fa ? { fa: 1, ...(n.flen > 0 ? { flen: r5(n.flen) } : {}) } : {}),   // a frequency arrow the pilot placed
+      ...(n.fa ? { fa: 1, text: freqArrowText(n), ...(n.fs ? { fs: n.fs } : {}),   // a frequency arrow the pilot placed
+        ...(n.flen > 0 ? { flen: r5(n.flen) } : {}) } : {}),
       ...(n.freqName ? { freqName: n.freqName } : {}),
       ...(n.freq ? { freq: n.freq } : {}),
       ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -3430,7 +3431,7 @@ function applyRouteData(d) {
     text: n.text, color: n.color, shape: n.shape,
     ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
-    ...(n.fa ? { fa: 1, ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
+    ...(n.fa ? { fa: 1, ...(n.fs ? { fs: n.fs } : {}), ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
     ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -8426,7 +8427,7 @@ function restoreRoute() {
     text: n.text, color: n.color, shape: n.shape,
     ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),
-    ...(n.fa ? { fa: 1, ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
+    ...(n.fa ? { fa: 1, ...(n.fs ? { fs: n.fs } : {}), ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
     ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -12057,11 +12058,14 @@ window.simStop  = simStop;
 function shareRoute() {
   const r = buildShareUrl();
   if (r.err) { refuse(S[r.err]); return; }
+  // The link carries no free notes; an arrow is a frequency the receiver would miss, so say so.
+  const arrows = state.notes.some(isFreqArrow) ? S.shareNoFreqArrows : '';
   // The button click is the user gesture the web clipboard needs; navCopyText (clipboard.js)
   // uses the native clipboard in the app and falls back on the web.
   navCopyText(r.url)
-    .then(() => showToast(S.shareCopied))
+    .then(() => showToast(S.shareCopied + (arrows ? '. ' + arrows : '')))
     .catch(() => {
+      if (arrows) showToast(arrows, { warn: true });
       // Fallback: show the URL, selected, so the user can copy it by hand.
       showCopyText(S.tbShare || 'Share', r.url);
     });

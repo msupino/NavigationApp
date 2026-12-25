@@ -2524,7 +2524,8 @@ body.theme-light .row-reset:hover { color: #111; background: #e0e0e0; }
   border-color: #c0392b;
   background: rgba(231, 76, 60, 0.12);
 }
-.freq-arrow-name-row input { flex: 0 1 64%; min-width: 0; }
+.freq-arrow-name-row input,
+.freq-arrow-station-row select { flex: 0 1 64%; min-width: 0; max-width: 64%; }
 .freq-arrow-hint { font-size: 12px; }
 .freq-arrow-hint:empty { display: none; }
 .row .freq-unit { color: #b9b3b3; font-size: 11px; }

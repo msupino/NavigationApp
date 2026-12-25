@@ -10094,7 +10094,8 @@ if (notamCb) {
   // Load on boot so the list button can reveal (and the overlay restore) even
   // if the toggle is off — the JSON is small. refreshNotamListBtn() then grays
   // the toggle if the feed came back empty (source unavailable).
-  ensureNotams().then(() => { refreshNotamListBtn(); if (window.showNotam) draw(); });
+  // A frequency arrow shows a NOTAM's frequency with the layer off too.
+  ensureNotams().then(() => { refreshNotamListBtn(); if (window.showNotam || state.notes.some(isFreqArrow)) draw(); });
 }
 if (notamListBtn) notamListBtn.onclick = () => {
   ensureNotams().then(() => {

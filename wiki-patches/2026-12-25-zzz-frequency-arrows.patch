@@ -1,23 +1,23 @@
-From c46f20b510d648e4d5c60cf68118e7a4ad6bb9e3 Mon Sep 17 00:00:00 2001
+From b275aeeb5a0e895c1da54ce90dc6dbcf0669d2a7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 10:53:28 +0000
 Subject: [PATCH] Frequency changes: placing your own frequency arrows, EN and
  HE
 
 ---
- Frequency-Changes-he.md | 10 ++++++++++
- Frequency-Changes.md    | 10 ++++++++++
+ Frequency-Changes-he.md | 13 +++++++++++++
+ Frequency-Changes.md    | 13 +++++++++++++
  Phone-Layout-he.md      |  2 +-
  Phone-Layout.md         |  3 ++-
  Toolbar-he.md           |  3 ++-
  Toolbar.md              |  3 ++-
- 6 files changed, 27 insertions(+), 4 deletions(-)
+ 6 files changed, 33 insertions(+), 4 deletions(-)
 
 diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
-index 43e898b..0ffa2f1 100644
+index 43e898b..346edae 100644
 --- a/Frequency-Changes-he.md
 +++ b/Frequency-Changes-he.md
-@@ -198,6 +198,16 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+@@ -198,6 +198,19 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
  
  <span dir="ltr"><code>featureNotamFreqRows</code></span> ב-gist מכבה את התדרים המוחלים; התג נשאר.
  
@@ -25,20 +25,23 @@ index 43e898b..0ffa2f1 100644
 +
 +אפשר לרשום תדר בכל מקום על המפה, לא רק בנקודה של המסלול. בחרו **חץ תדר** בקטע "עריכה" (או הקישו על כפתור הקו בעמודת העריכה שעל המפה, ואז על **חץ תדר**) והקישו על המפה: מופיע אותו חץ של שינויי התדר במסלול, והראש שלו בנקודה שהקשתם. כל הקשה מניחה חץ אחד.
 +
-+- **שם התחנה** נכתב מעל החץ, תמיד בעברית. בחירה באחת התחנות המפורסמות ממלאת גם את התדר שלה; תחנה שהוקלדה באנגלית נכתבת בשמה העברי.
-+- **התדר** נכתב מתחת לחץ.
-+- **סיבוב**, **אורך** (הקו בלבד) ו**גודל** (הקו והטקסט יחד) נמצאים בחלונית. על המפה, גררו את הידית העגולה שבזנב החץ כדי לסובב את החץ ולהאריך או לקצר אותו, או את החץ עצמו כדי להזיז אותו.
++שם התחנה נכתב מעל הקו, תמיד בעברית, והתדר מתחתיו. בחלונית, **תחנה** היא אחת משתיים:
 +
-+הטקסט אף פעם לא הפוך, בכל סיבוב של החץ או של המפה. החצים נשמרים ומודפסים עם המסלול; קישור שיתוף לא כולל אותם. **הצג/הוסף שינויי תדר** לא מסתיר אותם.
++- **תחנה מפורסמת.** התדר שלה מוצג ולא ניתן לעריכה, והוא תמיד העדכני: השינוי שלכם בטבלת התדרים, אחריו נוטאם בתוקף, ואחריו התדר המפורסם. החלונית מציינת כשמדובר בשינוי שלכם או בנוטאם. כדי לתקן תדר של תחנה, שנו אותו בטבלת התדרים, פעם אחת לכל היישום.
++- **מותאם אישית.** שם (בעברית) ותדר משלכם, לתדר זמני או לתחנה שאינה ברשימה. הוא לא משתנה מעצמו, גם אם השם זהה לשם של תחנה מפורסמת.
++
++על המפה, גררו את החץ כדי להזיז אותו, או את הידית העגולה שבזנב כדי לסובב אותו ולהאריך או לקצר אותו. הטקסט אף פעם לא הפוך, בכל סיבוב של החץ או של המפה.
++
++החצים נשמרים ומודפסים עם המסלול. קישור שיתוף לא כולל אותם, והיישום מציין זאת בשיתוף מסלול שיש בו חצים. **הצג/הוסף שינויי תדר** לא מסתיר אותם.
 +
  ## איפה הקריאה יושבת, ומתי היא נעלמת
  
  תווית הקריאה יושבת הרחק מנקודת הציון בזווית קבועה ביחס למסלול הקטע — **230°-** כברירת מחדל
 diff --git a/Frequency-Changes.md b/Frequency-Changes.md
-index 858d8e9..e8261b7 100644
+index 858d8e9..627c309 100644
 --- a/Frequency-Changes.md
 +++ b/Frequency-Changes.md
-@@ -178,6 +178,16 @@ A frequency a NOTAM states outright is the value **in force**, and the table sho
+@@ -178,6 +178,19 @@ A frequency a NOTAM states outright is the value **in force**, and the table sho
  - **Reset undoes your edit, not the NOTAM.** ↻ returns the row to the frequency in force, which is the NOTAM's while one is in force.
  - Nothing is stored: when the NOTAM leaves the feed the row returns to the published value on its own, and a row a NOTAM created stops existing.
  
@@ -46,11 +49,14 @@ index 858d8e9..e8261b7 100644
 +
 +A frequency can be written anywhere on the chart, not only at a route point. Choose **Frequency arrow** in Edit (or tap the line button in the map's edit column, then **Frequency arrow**) and tap the chart: the same arrow the route's frequency changes use appears, with its point on the spot you tapped. One tap places one arrow.
 +
-+- **Station name** is written above the arrow, always in Hebrew. Pick one of the published stations and its frequency is filled in; a station typed in English is written by its Hebrew name.
-+- **Frequency** is written below it.
-+- **Rotation**, **Length** (the line alone) and **Size** (line and text together) are in the panel. On the chart, drag the round handle at the arrow's tail to turn it and make it longer or shorter, or drag the arrow itself to move it.
++The station is written above the line, always in Hebrew, and the frequency below it. In the panel, **Station** is one of:
 +
-+The text always reads the right way up, however the arrow or the chart is turned. The arrows are saved with the route and printed with it; a share link does not carry them. **Show/Add Freq Changes** does not hide them.
++- **A published station.** Its frequency is shown, not edited, and is always the current one: your change in the frequency table, then a NOTAM in force, then the published frequency. The panel says when it is your change or a NOTAM. To correct a station's frequency, change it in the frequency table, once for the whole app.
++- **Custom.** Your own name (in Hebrew) and frequency, for a temporary frequency or a station that is not in the list. It never changes by itself, even when the name is that of a published station.
++
++On the chart, drag the arrow to move it, or the round handle at its tail to turn it and make it longer or shorter. The text always reads the right way up, however the arrow or the chart is turned.
++
++The arrows are saved with the route and printed with it. A share link does not carry them, and Share says so when the route has any. **Show/Add Freq Changes** does not hide them.
 +
  ## Data source
  

@@ -4960,10 +4960,18 @@ function showInspector() {
           finally { vorRowWaypoint = null; }
         }
       }
-      // Turn the note on the chart. Independent of the map's own rotation and of the leg
-      // it sits beside: a label that reads along a coastline or a runway has an angle of
-      // its own, and nothing else should move it.
-      if (!note.rp && !connectorLine) appendNoteRotationRow(body, note);
+      if (!note.rp && !connectorLine) {
+        // Turn the note on the chart. Independent of the map's own rotation and of the leg
+        // it sits beside: a label that reads along a coastline or a runway has an angle of
+        // its own, and nothing else should move it.
+        body.appendChild(rangeRow(S.noteRotation || 'Rotation',
+          Number.isFinite(note.rot) ? note.rot : 0, 0, 355, 5,
+          v => Math.round(v) + '\u00b0', v => {
+            note.rot = v;
+            if (typeof persist === 'function') persist();
+            draw();
+          }, 0));   // ↻ lays it straight again
+      }
       if (!note.rp && !connectorLine) {
         body.appendChild(rangeRow(S.noteSize || 'Size',
           Number.isFinite(note.size) ? note.size : 1, 0.5, 1.5, 0.25,   // symmetric → default 100% sits mid-track
@@ -5730,20 +5738,78 @@ function selectRow(label, value, options, onChange) {
 // "opacity in note inspector"). The frame is on unless switched off (note.noFrame). The opacity
 // follows Leg arrow opacity (kiteNoteAlpha) until the pilot moves it (note.alpha); ↻ returns
 // it to following.
-function appendNoteRotationRow(body, note) {
-  body.appendChild(rangeRow(S.noteRotation || 'Rotation',
-    Number.isFinite(note.rot) ? note.rot : 0, 0, 355, 5,
-    v => Math.round(v) + '\u00b0', v => {
-      note.rot = v;
-      if (typeof persist === 'function') persist();
-      draw();
-    }, 0));   // ↻ lays it straight again
-}
-// A frequency arrow's own rows: station name (Hebrew, in either app language), frequency,
-// rotation, length and size.
+// A frequency arrow's own rows: the station list with Custom first, then the frequency. A known
+// station's is shown, not edited (its place to correct is the frequency table); Custom has a free
+// Hebrew name and a typed frequency. Turning and stretching are drags on the chart.
 function appendFreqArrowRows(body, note) {
-  const save = () => { syncFreqArrowText(note); if (typeof persist === 'function') persist(); draw(); };
-  const nameRow = inputRow(S.freqArrowName || 'Station name', note.freqName, () => {});
+  ensureFreqArrowCatalog();
+  const save = () => { if (typeof persist === 'function') persist(); draw(); };
+  const v = freqArrowValues(note);
+  const he = commUseHebrewLabels();
+  const stations = commAllCallSignOptions().filter(o => freqArrowHebrew(o.row))
+    .map(o => [commCallSignIdKey(o.id), he ? freqArrowHebrew(o.row) : o.label + ' \u00b7 ' + freqArrowHebrew(o.row)])
+    .sort((a, b) => a[1].localeCompare(b[1], he ? 'he' : 'en'));
+  const pick = selectRow(S.freqArrowStation || 'Station', v.known ? commCallSignIdKey(note.fs) : '',
+    [['', S.freqArrowCustom || 'Custom'], ...stations], id => {
+      if (id) {
+        note.fs = id;
+        delete note.freqName; delete note.freq;
+      } else {                                               // to custom: starts from what it showed
+        delete note.fs;
+        note.freqName = v.name; note.freq = v.freq;
+      }
+      save(); showInspector();
+    });
+  pick.classList.add('freq-arrow-station-row');
+  pick.querySelector('select').setAttribute('aria-label', S.freqArrowStation || 'Station');
+  body.appendChild(pick);
+  if (v.known) appendFreqArrowLive(body, note, v.freq);
+  else appendFreqArrowCustom(body, note, v, save);
+  const how = document.createElement('div');
+  how.className = 'freq-arrow-hint';
+  how.textContent = S.freqArrowDragHint || 'Drag the round handle to turn and stretch the arrow.';
+  body.appendChild(how);
+  body.dataset.freqArrow = freqArrowPanelKey(note);
+}
+// What an open arrow panel was built from. draw() compares it (refreshFreqArrowPanel), so a NOTAM,
+// the frequency table or a late catalog reaches the panel together with the chart.
+function freqArrowPanelKey(note) {
+  const v = freqArrowValues(note), chg = v.known && commCallSignFreqChange(note.fs);
+  return JSON.stringify([Object.keys(commChangeCallSigns || {}).length, note.fs || '',
+    v.known ? [v.name, v.freq, commCallSignOverrideFreq(note.fs), chg ? chg.id : ''] : '']);
+}
+function refreshFreqArrowPanel() {
+  const body = document.getElementById('insp-body');
+  const n = state.selected && state.selected.type === 'note' ? state.notes[state.selected.index] : null;
+  if (!body || !body.querySelector('.freq-arrow-station-row') || !isFreqArrow(n)) return;
+  if (body.dataset.freqArrow !== freqArrowPanelKey(n)) showInspector();
+}
+// A known station's frequency, with where it comes from when that is not the published value.
+function appendFreqArrowLive(body, note, freq) {
+  const row = textRow(S.commChangeFreq || 'Frequency', freq || '\u2014');
+  row.classList.add('freq-arrow-freq-row');
+  const val = row.querySelector('.val');
+  if (val) val.dir = 'ltr';
+  body.appendChild(row);
+  const own = commCallSignOverrideFreq(note.fs), chg = commCallSignFreqChange(note.fs);
+  const src = own ? (S.freqArrowOwn || 'Your change in the frequency table')
+    : chg ? airfieldFreqNotamTitle(chg, commCallSignPublishedFreq(note.fs)) : '';
+  if (chg && !own) row.classList.add('freq-notam-changed');
+  if (!src) return;
+  const from = document.createElement('div');
+  from.className = 'freq-arrow-hint freq-arrow-source';
+  from.textContent = src;
+  body.appendChild(from);
+}
+function appendFreqArrowCustom(body, note, v, save) {
+  // A saved station the catalog no longer has opens here with its last values; the first edit
+  // makes it the pilot's own.
+  const own = () => {
+    if (!note.fs) return;
+    delete note.fs;
+    note.freqName = v.name; note.freq = v.freq;
+  };
+  const nameRow = inputRow(S.freqArrowName || 'Station name', v.name, () => {});
   nameRow.classList.add('freq-arrow-name-row');
   const nameIn = nameRow.querySelector('input');
   nameIn.dir = 'rtl';
@@ -5751,15 +5817,6 @@ function appendFreqArrowRows(body, note) {
   nameIn.maxLength = 40;
   nameIn.autocomplete = 'off';
   nameIn.setAttribute('aria-label', S.freqArrowName || 'Station name');
-  // The catalog's stations as suggestions: picking one fills its frequency too.
-  const list = document.createElement('datalist');
-  list.id = 'freq-arrow-stations';
-  for (const he of new Set(commAllCallSignOptions().map(o => o.row && o.row.he).filter(Boolean))) {
-    const opt = document.createElement('option');
-    opt.value = he;
-    list.appendChild(opt);
-  }
-  nameIn.setAttribute('list', list.id);
   const hint = document.createElement('div');
   hint.className = 'freq-arrow-hint';
   hint.id = 'freq-arrow-hint';
@@ -5770,36 +5827,24 @@ function appendFreqArrowRows(body, note) {
     nameIn.setAttribute('aria-invalid', String(!ok));
     hint.textContent = ok ? '' : (S.freqArrowHebrewOnly || 'Hebrew letters only');
   };
-  const freqRow = freqEditRow(S.commChangeFreq || 'Frequency', {
-    value: note.freq, def: '', rowClass: 'freq-arrow-freq-row',
-    isOverride: () => false,
-    commit: v => { note.freq = v; save(); return v; },
-  });
-  freqRow.querySelector('.commchange-freq-reset').remove();   // nothing published to go back to
-  const freqIn = freqRow.querySelector('input');
-  freqIn.setAttribute('aria-label', S.commChangeFreq || 'Frequency');
   nameIn.oninput = () => {
-    const name = freqArrowHebrewName(nameIn.value);
-    valid(name !== null);
-    if (name === null) return;
-    // A frequency that came with the last station goes with it; one the pilot typed stays.
-    const was = freqArrowStation(note.freqName), now = freqArrowStation(name);
-    if (now && now.freq && (!note.freq || (was && note.freq === was.freq))) {
-      note.freq = freqIn.value = now.freq;
-      freqIn.dispatchEvent(new Event('input'));               // its own validity mark
-    }
-    note.freqName = name;
+    const ok = !/[A-Za-z]/.test(nameIn.value);
+    valid(ok);
+    if (!ok) return;
+    own();
+    note.freqName = nameIn.value.trim();
     save();
   };
-  nameIn.onblur = () => { nameIn.value = note.freqName || ''; valid(true); };
+  nameIn.onblur = () => { nameIn.value = freqArrowValues(note).name; valid(true); };
   nameIn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } };
-  body.append(nameRow, hint, list, freqRow);
-  appendNoteRotationRow(body, note);
-  // The line alone, longer or shorter; the size below scales line and text together.
-  body.appendChild(rangeRow(S.freqArrowLength || 'Length', (note.flen || freqArrowStdLength()) / freqArrowStdLength(), 0.05, 4, 0.05,
-    v => Math.round(v * 100) + '%', v => { note.flen = r5(v * freqArrowStdLength()); save(); }, 1));
-  body.appendChild(rangeRow(S.noteSize || 'Size', freqArrowSize(note), FREQ_ARROW_MIN_SIZE, FREQ_ARROW_MAX_SIZE, 0.05,
-    v => Math.round(v * 100) + '%', v => { note.size = v; save(); }, 1));
+  const freqRow = freqEditRow(S.commChangeFreq || 'Frequency', {
+    value: v.freq, def: '', rowClass: 'freq-arrow-freq-row',
+    isOverride: () => false,
+    commit: f => { own(); note.freq = f; save(); return f; },
+  });
+  freqRow.querySelector('.commchange-freq-reset').remove();   // nothing published to go back to
+  freqRow.querySelector('input').setAttribute('aria-label', S.commChangeFreq || 'Frequency');
+  body.append(nameRow, hint, freqRow);
 }
 function appendNoteLookRows(body, note) {
   const save = () => { if (typeof persist === 'function') persist(); draw(); };
