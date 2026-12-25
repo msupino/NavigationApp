@@ -73,7 +73,7 @@ public final class HomeWidgetText {
   public static String runway(HomeWidgetData d) {
     if (HomeWidgetRunway.painted(d) == null) return null;
     boolean h = he(d);
-    if (d.runway != null) return rtl(d, (h ? "הרוח מעדיפה " : "Wind favours ") + iso(d, d.runway.end));
+    if (d.runway != null) return rtl(d, h ? "מסלול " + iso(d, d.runway.end) + " לפי הרוח" : "Wind favours " + d.runway.end);
     return rtl(d, d.windDir == null ? (h ? "רוח משתנה" : "Variable wind") : (h ? "רוח שקטה" : "Calm wind"));
   }
 
