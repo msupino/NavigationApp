@@ -428,3 +428,15 @@ test('the runways and the calm limit are sent for the runway picture', async ({ 
   await page.evaluate(() => NavAid.homeWidget.sync(true));
   expect((await last(page)).home.check).toMatchObject({ runways: ['10/28'], calmKt: 2 });
 });
+
+test('the refresh button fetches at once on both phones, and an offline tap ends', () => {
+  const fs = require('fs'), path = require('path');
+  const r = (/** @type {string} */ f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const prov = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetProvider.java');
+  expect(prov).toContain('setOnClickPendingIntent(R.id.hw_refresh,');
+  // Whatever happens, the widget is drawn again and the broadcast let go.
+  expect(prov).toMatch(/finally \{\s+redraw\(ctx\);[^\n]*\n\s+pending\.finish\(\);/);
+  const ios = r('mobile/ios/App/NavAidWidgets/NavAidWidgetsBundle.swift');
+  expect(ios).toContain('Button(intent: RefreshHomeWidget())');
+  expect(ios).toContain('HomeProvider.refresh(force: true)');
+});

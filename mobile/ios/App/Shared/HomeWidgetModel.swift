@@ -348,6 +348,8 @@ struct HomeWidgetText {
         guard let h = s.home, s.windFrom == nil, h.wind?.kt != nil, let r = h.check?.runways, r.count == 1 else { return nil }
         return r[0]
     }
+    // The side wind is over the app's crosswind limit.
+    var strongSide: Bool { runway.map { Double($0.crossKt) > (s.home?.check?.maxXwKt ?? 15) } ?? false }
     // "Favours", never "in use": the tower picks the runway.
     var runwayText: String? {
         guard painted != nil else { return nil }
@@ -358,8 +360,8 @@ struct HomeWidgetText {
     var runwaySpoken: String {
         guard let t = runwayText else { return "" }
         guard let r = runway, !r.side.isEmpty, r.crossKt >= 1 else { return t }
-        return t + (he ? ", רוח צד \(r.crossKt) קשר " + (r.side == "R" ? "מימין" : "משמאל")
-                       : ", crosswind \(r.crossKt) kt from the " + (r.side == "R" ? "right" : "left"))
+        return t + (he ? ", רוח צד " + (strongSide ? "חזקה " : "") + "\(r.crossKt) קשר " + (r.side == "R" ? "מימין" : "משמאל")
+                       : (strongSide ? ", strong crosswind " : ", crosswind ") + "\(r.crossKt) kt from the " + (r.side == "R" ? "right" : "left"))
     }
 
     // The QNH in the pilot's unit, and the ceiling when it is not on the wind's line.
@@ -394,11 +396,12 @@ struct HomeWidgetText {
 }
 
 // The home base's runway from its threshold, a plane climbing away over it, its number on it, and a
-// side wind as an arrow from the side it blows from. Drawn in a 150 x 140 space, the same as
+// side wind as an arrow from the side it blows from, red over the app's crosswind limit. Drawn in a 150 x 140 space, the same as
 // Android's (HomeWidgetRunwayPicture.java).
 struct RunwayPicture: View {
     let painted: String
     let runway: HomeWidgetRefresh.Runway?
+    var strong = false
 
     private static func rgb(_ v: Int) -> Color {
         Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
@@ -470,10 +473,11 @@ struct RunwayPicture: View {
         guard let r = runway, !r.side.isEmpty, r.crossKt >= 1 else { return }
         let left = r.side == "L"
         let a: Double = left ? 4 : 146, z: Double = left ? 36 : 114, s: Double = left ? 1 : -1
+        let color = strong ? Self.rgb(0xFF5A4F) : Self.sky
         for p in [line(a, 76, z, 76), line(z, 76, z - s * 7, 70), line(z, 76, z - s * 7, 82)] {
-            ctx.stroke(p, with: .color(Self.sky), style: pen(2.6))
+            ctx.stroke(p, with: .color(color), style: pen(strong ? 4 : 2.6))
         }
-        ctx.draw(Text(verbatim: "\(r.crossKt) kt").font(.system(size: 13, weight: .bold)).foregroundColor(Self.sky),
+        ctx.draw(Text(verbatim: "\(r.crossKt) kt").font(.system(size: strong ? 15 : 13, weight: .bold)).foregroundColor(color),
                  at: CGPoint(x: left ? 3 : 147, y: 92), anchor: left ? .leading : .trailing)
     }
 }

@@ -31,8 +31,32 @@ public class HomeWidgetProvider extends AppWidgetProvider {
   private static final String REDRAW_ONLY = "org.supino.navaid.REDRAW_ONLY";
   private boolean mayFetch = true;
 
+  // The refresh button (asked). Straight away in the broadcast, not through the job, which Android
+  // may put off; a broadcast has about ten seconds, so the feeds get four.
+  private static final String ACTION_REFRESH = "org.supino.navaid.WIDGET_REFRESH";
+  private static final int REFRESH_TIMEOUT_MS = 4000;
+
+  private void refreshNow(Context ctx) {
+    AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+    String json = ctx.getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE).getString(HomeWidgetPlugin.KEY, null);
+    RemoteViews busy = new RemoteViews(ctx.getPackageName(), R.layout.home_widget);
+    busy.setTextViewText(R.id.hw_updated, HomeWidgetText.refreshing(HomeWidgetData.fromJson(json, System.currentTimeMillis())));
+    int[] ids = ids(ctx);
+    if (ids.length > 0) mgr.partiallyUpdateAppWidget(ids, busy);
+    PendingResult pending = goAsync();
+    new Thread(() -> {
+      try {
+        HomeWidgetJob.refresh(ctx, REFRESH_TIMEOUT_MS, () -> false);
+      } finally {
+        redraw(ctx);        // nothing came: the old time again, not "Refreshing" for good
+        pending.finish();
+      }
+    }, "home-widget-refresh").start();
+  }
+
   @Override
   public void onReceive(Context ctx, Intent intent) {
+    if (ACTION_REFRESH.equals(intent.getAction())) { refreshNow(ctx.getApplicationContext()); return; }
     mayFetch = !intent.getBooleanExtra(REDRAW_ONLY, false);
     super.onReceive(ctx, intent);
   }
@@ -66,11 +90,19 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       v.setViewVisibility(R.id.hw_runway_box, painted == null ? View.GONE : View.VISIBLE);
       if (painted != null) {
         float px = Math.min(3f, ctx.getResources().getDisplayMetrics().density);
-        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, px));
+        v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, d.strongSide, px));
         v.setContentDescription(R.id.hw_runway, HomeWidgetText.runwaySpoken(d));
         v.setTextViewText(R.id.hw_runway_text, HomeWidgetText.runway(d));
       }
       v.setOnClickPendingIntent(R.id.hw_root, tap);
+      Intent again = new Intent(ctx, HomeWidgetProvider.class);
+      again.setAction(ACTION_REFRESH);
+      again.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+      v.setOnClickPendingIntent(R.id.hw_refresh, PendingIntent.getBroadcast(ctx, 2, again,
+          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+      v.setContentDescription(R.id.hw_refresh_icon, HomeWidgetText.refresh(d));
+      // Nothing to fetch without a home base: no button.
+      v.setViewVisibility(R.id.hw_refresh_icon, d.hasHome ? View.VISIBLE : View.GONE);
       mgr.updateAppWidget(id, v);
     }
     scheduleRedraw(ctx, d, now);

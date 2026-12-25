@@ -36,12 +36,30 @@ public class HomeWidgetJob extends JobService {
     if (js != null) js.cancel(ID);
   }
 
-  private static String get(String url) {
+  // Both feeds at once, into the saved snapshot, and the widgets redrawn if anything came. Blocks for
+  // about `timeoutMs` a feed at the most to connect and as much again to read.
+  static void refresh(Context ctx, int timeoutMs, java.util.function.BooleanSupplier stopped) {
+    String[] got = new String[2];
+    Thread other = new Thread(() -> got[1] = get(HomeWidgetRefresh.NOTAM_URL, timeoutMs));
+    other.start();
+    got[0] = get(HomeWidgetRefresh.WX_URL, timeoutMs);
+    try { other.join(2L * timeoutMs); } catch (InterruptedException e) { return; }
+    if (stopped.getAsBoolean()) return;
+    // Read after the download: the app may have saved a newer snapshot meanwhile.
+    SharedPreferences p = ctx.getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE);
+    String merged = HomeWidgetRefresh.merge(p.getString(HomeWidgetPlugin.KEY, ""), got[0], got[1], System.currentTimeMillis());
+    if (merged != null) {
+      p.edit().putString(HomeWidgetPlugin.KEY, merged).apply();
+      HomeWidgetProvider.redraw(ctx);
+    }
+  }
+
+  private static String get(String url, int timeoutMs) {
     HttpURLConnection c = null;
     try {
       c = (HttpURLConnection) new URL(url).openConnection();
-      c.setConnectTimeout(TIMEOUT_MS);
-      c.setReadTimeout(TIMEOUT_MS);
+      c.setConnectTimeout(timeoutMs);
+      c.setReadTimeout(timeoutMs);
       if (c.getResponseCode() != 200) return null;
       try (InputStream in = c.getInputStream()) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -62,16 +80,8 @@ public class HomeWidgetJob extends JobService {
   @Override
   public boolean onStartJob(JobParameters params) {
     new Thread(() -> {
-      String wx = get(HomeWidgetRefresh.WX_URL);
-      String notams = stopped ? null : get(HomeWidgetRefresh.NOTAM_URL);
+      refresh(this, TIMEOUT_MS, () -> stopped);
       if (!stopped) {
-        // Read after the download: the app may have saved a newer snapshot meanwhile.
-        SharedPreferences p = getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE);
-        String merged = HomeWidgetRefresh.merge(p.getString(HomeWidgetPlugin.KEY, ""), wx, notams, System.currentTimeMillis());
-        if (merged != null) {
-          p.edit().putString(HomeWidgetPlugin.KEY, merged).apply();
-          HomeWidgetProvider.redraw(this);
-        }
         jobFinished(params, false);
       }
     }, "home-widget").start();

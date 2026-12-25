@@ -151,9 +151,9 @@ final class HomeWidgetRefreshTests: XCTestCase {
     // The picture drawn (the widget extension's own code), and kept for review when $SNAPSHOT_DIR is set.
     @MainActor func testTheRunwayPicture() throws {
         let shots: [(String, String, HomeWidgetRefresh.Runway?)] = [
-            ("28-right", "28", .init(end: "28", crossKt: 6, side: "R")), ("10-left", "10", .init(end: "10", crossKt: 11, side: "L")), ("calm", "10/28", nil)]
+            ("28-right", "28", .init(end: "28", crossKt: 6, side: "R")), ("10-left", "10", .init(end: "10", crossKt: 11, side: "L")), ("28-strong", "28", .init(end: "28", crossKt: 18, side: "R")), ("calm", "10/28", nil)]
         for (name, painted, r) in shots {
-            let v = RunwayPicture(painted: painted, runway: r).frame(width: 150, height: 140).background(Color(red: 0.12, green: 0.14, blue: 0.16))
+            let v = RunwayPicture(painted: painted, runway: r, strong: name.hasSuffix("strong")).frame(width: 150, height: 140).background(Color(red: 0.12, green: 0.14, blue: 0.16))
             let img = ImageRenderer(content: v)
             img.scale = 2
             let cg = try XCTUnwrap(img.cgImage, name)
@@ -164,5 +164,17 @@ final class HomeWidgetRefreshTests: XCTestCase {
             CGImageDestinationAddImage(dest, cg, nil)
             XCTAssertTrue(CGImageDestinationFinalize(dest))
         }
+    }
+
+    // Over the limit (15 kt), not at it.
+    func testAStrongSideWindIsMarked() throws {
+        func text(_ wind: String) throws -> HomeWidgetText {
+            try read(#"{"lang":"en","home":{"icao":"LLHZ","wxAt":\#(Int(now)),"wind":\#(wind),"check":{"wxMaxAgeMin":90,"maxXwKt":15,"calmKt":2,"runways":["10/28"]}}}"#, now)
+        }
+        XCTAssertFalse(try text(#"{"dir":10,"kt":15}"#).strongSide)
+        let t = try text(#"{"dir":10,"kt":10,"gust":16}"#)
+        XCTAssertTrue(t.strongSide)
+        XCTAssertEqual(t.runwaySpoken, "Wind favours 28, strong crosswind 16 kt from the right")
+        XCTAssertEqual(try text(#"{"dir":310,"kt":1}"#).runwayText, "Calm wind")
     }
 }

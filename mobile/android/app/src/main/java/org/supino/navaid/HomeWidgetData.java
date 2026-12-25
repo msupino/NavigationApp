@@ -19,6 +19,7 @@ public class HomeWidgetData {
   public Integer gustKt = null;
   public Integer ceilFt = null;
   public String[] runways = new String[0]; // "10/28", the home base's
+  public boolean strongSide = false;       // the side wind is over the app's crosswind limit
   public HomeWidgetRunway runway = null;   // the end the home base's wind favours; null = none
   public boolean below = false;       // below the watch minima (ceiling, visibility, crosswind)
   public int homeNotams = 0;
@@ -131,6 +132,7 @@ public class HomeWidgetData {
         }
         // Only the home base's own wind, reported or forecast, picks its runway.
         if (d.windFrom == null && d.windKt != null) d.runway = HomeWidgetRunway.favoured(d.runways, d.windDir, d.windKt, d.gustKt, check == null ? 2 : check.optDouble("calmKt", 2));
+        d.strongSide = d.runway != null && check != null && d.runway.crossKt > check.optDouble("maxXwKt", 15);
         d.qnhInches = check == null || !"hPa".equals(check.optString("qnhUnit"));
         d.changes = changes(h, gone, nearGone);
       }

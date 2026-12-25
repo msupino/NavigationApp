@@ -65,6 +65,10 @@ public final class HomeWidgetText {
     return rtl(d, from(d, d.airFrom) + (ceil == null ? q : q == null ? ceil : ceil + " · " + q));
   }
 
+  // The refresh button, and its line while it works.
+  public static String refresh(HomeWidgetData d) { return he(d) ? "רענון" : "Refresh"; }
+  public static String refreshing(HomeWidgetData d) { return rtl(d, he(d) ? "מתעדכן…" : "Refreshing…"); }
+
   // Under the runway picture. "Favours", never "in use": the tower picks the runway.
   public static String runway(HomeWidgetData d) {
     if (HomeWidgetRunway.painted(d) == null) return null;
@@ -78,8 +82,8 @@ public final class HomeWidgetText {
     String s = runway(d);
     if (s == null || d.runway == null || d.runway.side.isEmpty() || d.runway.crossKt < 1) return s;
     boolean h = he(d), right = d.runway.side.equals("R");
-    return s + (h ? ", רוח צד " + d.runway.crossKt + " קשר " + (right ? "מימין" : "משמאל")
-        : ", crosswind " + d.runway.crossKt + " kt from the " + (right ? "right" : "left"));
+    return s + (h ? ", רוח צד " + (d.strongSide ? "חזקה " : "") + d.runway.crossKt + " קשר " + (right ? "מימין" : "משמאל")
+        : (d.strongSide ? ", strong crosswind " : ", crosswind ") + d.runway.crossKt + " kt from the " + (right ? "right" : "left"));
   }
 
   public static String warning(HomeWidgetData d) {

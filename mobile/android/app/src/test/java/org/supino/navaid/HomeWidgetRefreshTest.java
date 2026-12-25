@@ -226,6 +226,13 @@ public class HomeWidgetRefreshTest {
     assertEquals("Wind favours 28, crosswind 6 kt from the right", HomeWidgetText.runwaySpoken(d));
     d.lang = "he";
     assertEquals("\u200Fהרוח מעדיפה \u206628\u2069", HomeWidgetText.runway(d));
+    // Over the limit (15 kt), not at it: marked.
+    h.put("wind", new JSONObject("{\"dir\":10,\"kt\":15}"));
+    assertFalse(HomeWidgetData.fromJson(o.toString(), NOW).strongSide);
+    h.put("wind", new JSONObject("{\"dir\":10,\"kt\":10,\"gust\":16}"));
+    d = HomeWidgetData.fromJson(o.toString(), NOW);
+    assertTrue(d.strongSide);
+    assertTrue(HomeWidgetText.runwaySpoken(d).contains("strong crosswind 16 kt"));
     h.put("wind", new JSONObject("{\"dir\":310,\"kt\":1}"));
     d = HomeWidgetData.fromJson(o.toString(), NOW);
     assertEquals("10/28", HomeWidgetRunway.painted(d));
