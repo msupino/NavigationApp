@@ -77,9 +77,9 @@ struct HomeWidgetView: View {
 
     var body: some View {
         let t = HomeWidgetText(s: entry.snap, now: entry.date)
-        // The runway the wind favours, beside the lines where there is room.
+        // The runway the wind favours, beside the lines and at their top, where there is room.
         let picture = family != .systemSmall && t.painted != nil
-        HStack(spacing: 6) {
+        HStack(alignment: .top, spacing: 6) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(t.title).font(.headline).lineLimit(2).foregroundStyle(.white)
                 if let s = t.status {
