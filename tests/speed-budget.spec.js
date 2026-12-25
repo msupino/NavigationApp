@@ -60,7 +60,8 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-25: 553.4 KB with the landing card's EN/HE strings, switches and styles; the card and its
 // rules (landing-card.js, runway-rules.js) load in the second phase. 554 leaves ~0.1% of room.
 // 2026-12-25: 554.3 KB with the phone's Settings list (its styles, group names and two icons).
-const CRITICAL_PATH_BUDGET_KB = 555;   // +phone Settings list (+0.9 KB); before: +landing card strings and styles (+1.4 KB)
+// 2026-12-25: 555.0 KB with the slider guard that holds a slider's change until the finger's way is known.
+const CRITICAL_PATH_BUDGET_KB = 556;   // +slider guard (+0.3 KB); before: +phone Settings list (+0.9 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.
