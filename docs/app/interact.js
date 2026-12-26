@@ -636,7 +636,8 @@ function pointChoiceText(c) {
     const a = (window.airspace && window.airspace[c.index]) || {};
     const kind = a.kind === 'prohibited' ? (S.airspaceProhibited || 'Prohibited')
       : a.kind === 'tma' ? (S.airspaceTma || 'TMA')
-      : a.kind === 'ctr' ? (S.airspaceCtr || 'CTR') : (S.airspaceRestricted || 'Restricted');
+      : a.kind === 'ctr' ? (S.airspaceCtr || 'CTR')
+      : a.kind === 'danger' ? S.airspaceDanger : (S.airspaceRestricted || 'Restricted');
     return { primary: a.short || a.id || kind,
       meta: kind + (typeof airspaceLimitText === 'function' ? ' \u00b7 ' + airspaceLimitText(a) : '') };
   }
@@ -2207,8 +2208,7 @@ function airspaceRouteVerdict(a) {
     const w1 = state.waypoints[i], w2 = state.waypoints[i + 1];
     if (!w1 || !w2) continue;
     // Sample along the leg: a leg can pass through an area without either end being in it.
-    for (let t = 0; t <= 1.0001; t += 0.05) {
-      const at = { lat: w1.lat + (w2.lat - w1.lat) * t, lng: w1.lng + (w2.lng - w1.lng) * t };
+    for (const at of airspaceLegSamples(a, w1, w2)) {
       // Geometry, not visibility: this answer is about the route, and it must read the same
       // whether or not the layer happens to be switched on.
       if (!airspaceContains(a, at)) continue;
@@ -5107,6 +5107,7 @@ function showInspector() {
     const kindText = a.kind === 'prohibited' ? (S.airspaceKindProhibited || 'Prohibited — closed')
       : a.kind === 'tma' ? (S.airspaceKindTma || 'Controlled — clearance required')
       : a.kind === 'ctr' ? (S.airspaceKindCtr || 'Control zone — clearance required')
+      : a.kind === 'danger' ? S.airspaceKindDanger
       : (S.airspaceKindRestricted || 'Restricted — conditional');
     body.appendChild(textRow(S.airspaceKind || 'Class', kindText));
     body.appendChild(textRow(S.airspaceVertical || 'Vertical limits', airspaceLimitText(a)));
@@ -5154,7 +5155,7 @@ function showInspector() {
     if (a.notes) body.appendChild(textRow(S.airspaceNotes || 'Notes', a.notes));
     if (Number.isFinite(a.areaNm2)) {
       body.appendChild(textRow(S.airspaceSize || 'Size',
-        Math.round(a.areaNm2).toLocaleString() + ' ' + (S.airspaceNm2 || 'nm²')));
+        (a.areaNm2 < 10 ? a.areaNm2.toFixed(a.areaNm2 < 1 ? 2 : 1) : Math.round(a.areaNm2).toLocaleString()) + ' ' + (S.airspaceNm2 || 'nm²')));
     }
     const away = airspaceDistanceText(a);
     if (away) body.appendChild(textRow(S.airspaceDistance || 'From you', away));

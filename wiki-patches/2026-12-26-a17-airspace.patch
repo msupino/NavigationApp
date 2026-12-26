@@ -1,0 +1,199 @@
+From f6433ab817a902482733e2073aecdcf1777d4ff6 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 26 Dec 2026 07:08:36 +0000
+Subject: [PATCH] Airspace: A-17 update 2/26 with danger areas, and what is not
+ on the layer, EN and HE
+
+---
+ Extra-Layers-he.md | 24 +++++++++++++++++++-----
+ Extra-Layers.md    | 34 +++++++++++++++++++++++++---------
+ Features-he.md     |  4 ++--
+ Features.md        |  4 ++--
+ Route-Check-he.md  |  4 +++-
+ Route-Check.md     |  5 ++++-
+ 6 files changed, 55 insertions(+), 20 deletions(-)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 4081eb1..0502511 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -490,17 +490,19 @@ CVFR — הנתיבים לחזרה לשדה לאחר תקלת קשר. מחוון
+ 
+ ## מרחב מבוקר ומוגבל
+ 
+-**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 50 אזורים מתוך ה-AIP: 15 אזורים אסורים (<span dir="ltr"><code>LLP*</code></span>)
+-ו-22 אזורים מוגבלים (<span dir="ltr"><code>LLR*</code></span>) מתוך **ENR 5.1**, תשעת מגזרי ה-TMA של נתב״ג מתוך **ENR 2.1**,
++**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 106 אזורים: 46 אזורים אסורים (<span dir="ltr"><code>LLP*</code></span>),
++26 מוגבלים (<span dir="ltr"><code>LLR*</code></span>) ו-21 מסוכנים (<span dir="ltr"><code>LLD*</code></span>) מתוך הפמ״ת, **פרק א-17** (עדכון 2/26, 26 בנובמבר 2026), תשעת מגזרי ה-TMA של נתב״ג מתוך **ENR 2.1**,
+ וארבעת ה-CTR מתוך **AD 2.17** — חיפה, נתב״ג, ואילת רמון צפון ודרום.
+-אסור באדום, מוגבל בכתום, TMA בכחול, CTR בטורקיז, כל אחד עם המזהה וגבולות הגובה שלו מזום 9 ומעלה.
++אסור באדום, מוגבל בכתום, מסוכן בסגול, TMA בכחול, CTR בטורקיז, כל אחד עם המזהה וגבולות הגובה שלו
++מזום 9 ומעלה, כשהאזור גדול מספיק על המסך.
+ 
+-ארבעה דברים שונים חולקים את השכבה, ולכן היא אינה נקראת ״מרחב חסום״:
++חמישה דברים שונים חולקים את השכבה, ולכן היא אינה נקראת ״מרחב חסום״:
+ 
+ | | משמעות |
+ |---|---|
+ | <span dir="ltr"><code>LLP12</code></span> | **אסור** — סגור |
+ | <span dir="ltr"><code>LLR24</code></span> | **מוגבל** — מותנה: שעות מפורסמות, NOTAM מפעיל, או חלון של אש חיה או צניחה |
++| <span dir="ltr"><code>LLD51</code></span> | **מסוכן** — פעילות מסכנת טיסה: הצנחה, רחפנים, טיסנים |
+ | <span dir="ltr"><code>BG TMA W</code></span> | **מבוקר** — המרחב של נתב״ג, נכנסים אליו באישור |
+ | <span dir="ltr"><code>LLHA CTR</code></span> | **מבוקר** — המרחב סביב שדה, נכנסים אליו באישור מהמגדל שלו |
+ 
+@@ -522,10 +524,22 @@ CVFR — הנתיבים לחזרה לשדה לאחר תקלת קשר. מחוון
+ נקראים ב-UTC. כל דבר שתלוי בזריחה, בשקיעה או בלוח החגים אינו מוצג במקום להיות מנוחש — ״אינו
+ פעיל״ שגוי מעל אזור אש חיה הוא התשובה השגויה היחידה שבאמת מסוכנת.
+ 
++### מה לא מופיע בה
++
++- **LLR107, LLR120 ו-LLR601**: מצוירים רק במפה של א-17, בלי קואורדינטות.
++- **המרחקים שיש לשמור מהגבולות** (6 ק״מ מעזה ומסוריה, 3 ק״מ ממצרים ומלבנון) והכלל לטיסה צפונית לקו
++  הרוחב <span dir="ltr">33°00'N</span>.
++- **שמורות טבע וגנים לאומיים** (נספח ה' של א-17 מונה שמות וגבהים, בלי גבולות).
++- **עיגולי LLU**, הסוגרים אזורים קטנים לרחפנים, לתעופה ספורטיבית ולמסוקים מחוץ לנתיבים המפורסמים.
++- סגירות זמניות: אלה הודעות NOTAM.
++
++א-17 גם קובע שכאשר נתיב מפורסם נמצא בסתירה לסגירה, הנתיב גובר. בדיקת המסלול עדיין מציינת את האזור.
++
+ ### מהיכן מגיעים הנתונים
+ 
+ <span dir="ltr"><code>docs/data/airspace.json</code></span>, שנבנה על ידי <span dir="ltr"><code>scripts/extract-airspace.py</code></span> מקובצי ה-AIP השמורים
+-ב-<span dir="ltr"><code>docs/byop-enr/</code></span>. ה-AIP מתאר גבול כפי שפקח מקריא אותו — רשימת פינות, *״מעגל ברדיוס 6 ק״מ
++ב-<span dir="ltr"><code>docs/byop-enr/</code></span>, ואז על ידי <span dir="ltr"><code>scripts/extract-a17.py</code></span> מטבלאות הקואורדינטות של א-17. בדיקה יומית של אתר רת״א
++פותחת דיווח כשמתפרסמת מהדורה חדשה. ה-AIP מתאר גבול כפי שפקח מקריא אותו — רשימת פינות, *״מעגל ברדיוס 6 ק״מ
+ סביב…״*, *״ואז קשת עם כיוון השעון ברדיוס 47 מייל ימי סביב…״* — והסקריפט הופך זאת לטבעות סגורות.
+ 
+ הוא מסרב במקום לנחש: ל-LLP20 אין קואורדינטות מודפסות כלל והוא מושמט בשמו, וגבול העובר לאורך
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 04b3000..9e3a686 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -552,18 +552,20 @@ the list. A text page or a parking chart has nothing to draw, so it has no butto
+ 
+ ## Controlled & restricted airspace
+ 
+-**Extra layers → Controlled & restricted airspace** draws 50 areas from the AIP: the 15
+-prohibited areas (`LLP*`) and 22 restricted areas (`LLR*`) of **ENR 5.1**, the nine
+-Ben-Gurion TMA sectors of **ENR 2.1**, and the four CTRs of **AD 2.17** — Haifa,
+-Ben-Gurion, and Eilat Ramon north and south. Prohibited red, restricted amber, TMA blue,
+-CTR teal, each labelled with its identifier and vertical limits from zoom 9 up.
++**Extra layers → Controlled & restricted airspace** draws 106 areas: the 46
++prohibited (`LLP*`), 26 restricted (`LLR*`) and 21 danger areas (`LLD*`) of the domestic AIP,
++**chapter A-17** (update 2/26, 26 November 2026), the nine Ben-Gurion TMA sectors of **ENR 2.1**, and the four CTRs of **AD 2.17** — Haifa,
++Ben-Gurion, and Eilat Ramon north and south. Prohibited red, restricted amber, danger purple,
++TMA blue, CTR teal, each labelled with its identifier and vertical limits from zoom 9 up, once the
++area is large enough on the screen to carry them.
+ 
+-Four different things share the layer, which is why it is not called "blocked airspace":
++Five different things share the layer, which is why it is not called "blocked airspace":
+ 
+ | | Means |
+ |---|---|
+ | `LLP12` | **Prohibited** — closed |
+ | `LLR24` | **Restricted** — conditional: published hours, an activating NOTAM, or a live-fire / parachuting window |
++| `LLD51` | **Danger** — hazardous activity: parachuting, drones, model aircraft |
+ | `BG TMA W` | **Controlled** — Ben-Gurion's own airspace, entered with a clearance |
+ | `LLHA CTR` | **Controlled** — the airspace around a field, entered with a clearance from its tower |
+ 
+@@ -589,10 +591,24 @@ its limits*, or *crosses it, below the base (4000 ft)*.
+ or the holiday calendar shows nothing rather than guessing — a confident "not active" over a
+ live-fire area is the one wrong answer that matters.
+ 
++### What is not on it
++
++- **LLR107, LLR120 and LLR601**: drawn on A-17's map only, with no coordinates.
++- **Distances to keep from the borders** (6 km from Gaza and Syria, 3 km from Egypt and Lebanon) and the
++  rule for flying north of 33°00'N.
++- **Nature reserves and national parks** (A-17 annex E lists names and heights, no boundaries).
++- **The LLU circles**, which close small areas to drones, light sport aviation and helicopters off
++  the published routes.
++- Temporary closures: those are NOTAMs.
++
++A-17 also says that where a published route meets a closed area, the route prevails. The route check
++still names the area.
++
+ ### Where the data comes from
+ 
+ `docs/data/airspace.json`, built by `scripts/extract-airspace.py` from the AIP PDFs kept in
+-`docs/byop-enr/`. The AIP describes a boundary the way a controller reads it out — corner
++`docs/byop-enr/`, then by `scripts/extract-a17.py` from A-17's coordinate tables. A daily check of the
++CAA's page opens an issue when a new edition is posted. The AIP describes a boundary the way a controller reads it out — corner
+ lists, *"A circle radius 6 KM centered on…"*, *"then a clockwise arc radius 47 NM centered
+ on…"* — and the script turns that into closed rings.
+ 
+@@ -601,8 +617,8 @@ and a boundary that follows a national border is reported instead of invented. R
+ after an AIRAC update and bump `?v=` in `loadAirspace()`.
+ 
+ Tunables: `defaultShowAirspace`, `airspaceProhibitedColor`, `airspaceRestrictedColor`,
+-`airspaceTmaColor`, `airspaceFillAlpha`, `airspaceLineWidthPx`, `airspaceLabelMinZoom`,
+-`airspaceLabelFontPx`.
++`airspaceDangerColor`, `airspaceTmaColor`, `airspaceFillAlpha`, `airspaceLineWidthPx`, `airspaceLabelMinZoom`,
++`airspaceLabelMinPx`, `airspaceLabelFontPx`.
+ 
+ ## Airways (IFR)
+ 
+diff --git a/Features-he.md b/Features-he.md
+index 3b1c211..2897695 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -302,8 +302,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ## מרחב מבוקר ומוגבל
+ 
+-**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 50 אזורים מתוך ה-AIP — 15 אסורים (<span dir="ltr"><code>LLP*</code></span>),
+-22 מוגבלים (<span dir="ltr"><code>LLR*</code></span>), תשעת מגזרי ה-TMA של נתב״ג וארבעת ה-CTR — כל אחד עם גבולות הגובה שלו.
++**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 106 אזורים — 46 אסורים (<span dir="ltr"><code>LLP*</code></span>),
++26 מוגבלים (<span dir="ltr"><code>LLR*</code></span>), 21 מסוכנים (<span dir="ltr"><code>LLD*</code></span>), תשעת מגזרי ה-TMA של נתב״ג וארבעת ה-CTR — כל אחד עם גבולות הגובה שלו.
+ הקשה על אזור פותחת חלונית שעונה על מה שהקו על המפה אינו יכול: אם הוא סגור, מותנה או מבוקר;
+ אם הוא **פעיל כעת**; למי לקרוא ובאיזה תדר; הודעות NOTAM חיות שמזכירות אותו; וכשטעון מסלול —
+ אם המסלול *חוצה אותו בתוך גבולות הגובה* או עובר מעליו או מתחתיו.
+diff --git a/Features.md b/Features.md
+index a4574eb..c0eaf7a 100644
+--- a/Features.md
++++ b/Features.md
+@@ -321,8 +321,8 @@ bubbles** list button (Charts section) lists them; click one to zoom to it. See
+ 
+ ## Controlled & restricted airspace
+ 
+-**Extra layers → Controlled & restricted airspace** draws 50 areas from the AIP — 15
+-prohibited (`LLP*`), 22 restricted (`LLR*`), the nine Ben-Gurion TMA sectors and the four
++**Extra layers → Controlled & restricted airspace** draws 106 areas — 46
++prohibited (`LLP*`), 26 restricted (`LLR*`), 21 danger (`LLD*`), the nine Ben-Gurion TMA sectors and the four
+ CTRs — each labelled with its vertical limits. Tapping one opens a panel that answers what
+ the outline cannot: whether it is closed, conditional or controlled; whether it is **active
+ now**; who to call and on what frequency; live NOTAMs naming it; and, with a route loaded,
+diff --git a/Route-Check-he.md b/Route-Check-he.md
+index eaaa4e9..0c06b88 100644
+--- a/Route-Check-he.md
++++ b/Route-Check-he.md
+@@ -51,7 +51,9 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+ 
+ - קטע נחשב **בתוך** מרחב רק כשהוא נכנס יותר מ־<span dir="ltr">0.2 NM</span> מעבר לגבולו. מסלול שעובר לאורך
+   הגבול (המסלול החופי ליד הבונים, <span dir="ltr">LLR20</span>) לא מסומן. הערך הוא הכוונון
+-  <span dir="ltr"><code>routeCheckAirspaceEdgeNm</code></span>.
++  <span dir="ltr"><code>routeCheckAirspaceEdgeNm</code></span>; באזור קטן הוא לכל היותר רבע מהדרך פנימה, כך שקטע שעובר בעיגול
++  ברוחב כמה מאות מטרים עדיין מסומן.
++- **אזור מסוכן** (LLD) הוא אזהרה ולא עצירה. <span dir="ltr">LLR31</span> סגור לטיסת בלונים בלבד ואינו נבדק.
+ - **ה־CTR של שדה ההמראה או שדה היעד** אינו ממצא: שם ממריאים או נוחתים, ומדברים עם המגדל שלו.
+   CTR של שדה אחר בדרך עדיין מסומן.
+ 
+diff --git a/Route-Check.md b/Route-Check.md
+index 105f9f9..f7b0012 100644
+--- a/Route-Check.md
++++ b/Route-Check.md
+@@ -50,7 +50,10 @@ those along your route.
+ 
+ - A leg is **inside** an area only when it goes more than **0.2 NM** past its edge. A route
+   that runs along a boundary (the coastal route beside Habonim, LLR20) is not flagged.
+-  The figure is the `routeCheckAirspaceEdgeNm` tunable.
++  The figure is the `routeCheckAirspaceEdgeNm` tunable; on a small area it is at most a quarter of
++  the way in, so a leg through a circle a few hundred metres wide is still caught.
++- A **danger area** (LLD) is a warning, not a stop. LLR31 is closed to balloon flights only and is
++  not checked.
+ - The **CTR of the departure or destination field** is not a finding: that is where you
+   are taking off or landing, and you will be talking to its tower. Another field's CTR on the
+   way still is.
+-- 
+2.43.0
+

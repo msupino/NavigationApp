@@ -3106,9 +3106,9 @@ async function loadNavWaypoints() {
   }
 }
 
-// Airspace from the AIP: prohibited and restricted areas (ENR 5.1) and the Ben-Gurion TMA
-// sectors (ENR 2.1). Loaded once, lazily, on the first draw that wants it -- 46 rings is a
-// small file but nobody who never opens the layer should pay for it.
+// Prohibited, restricted and danger areas (domestic AIP A-17, with AIP ENR 5.1) and the Ben-Gurion
+// TMA sectors and CTRs (AIP). Loaded once, lazily, on the first draw that wants it: nobody who
+// never opens the layer should pay for it.
 var airspace = null;                 // null = not loaded
 // Said once per outage, not once per retry: the draw loop asks again every frame.
 var _airspaceWarned = false;
@@ -3123,10 +3123,11 @@ function loadAirspace() {
 async function _fetchAirspace() {
   try {
     // ?v= is hand-bumped when the dataset changes, like every other data file here.
-    const r = await fetch('data/airspace.json?v=3');
+    const r = await fetch('data/airspace.json?v=4');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     airspace = (d.areas || []).filter(a => a && Array.isArray(a.ring) && a.ring.length >= 3);
+    if (document.documentElement.lang === 'he') for (const a of airspace) { a.name = a.nameHe || a.name; a.notes = a.notesHe || a.notes; }
   } catch (e) {
     // Leave airspace === null so the next draw retries -- the same rule loadNavWaypoints
     // documents. Assigning [] would satisfy the guard above forever: one dropped request on
@@ -3162,6 +3163,7 @@ window.loadAirspace = loadAirspace;
 
 function airspaceColor(kind) {
   if (kind === 'prohibited') return tune('airspaceProhibitedColor');
+  if (kind === 'danger') return tune('airspaceDangerColor');
   if (kind === 'tma') return tune('airspaceTmaColor');
   // A CTR is controlled like a TMA but it is the one you have to talk through to land, so
   // it gets its own colour rather than dissolving into the TMA sectors above it.
@@ -3234,15 +3236,16 @@ function drawAirspace() {
     octx.stroke();
   }
   // Identifier and vertical limits at the centroid, from a zoom where they can be read.
-  // A country-wide view of 46 stacked labels is not information.
+  // A country-wide view of stacked labels is not information, nor is one bigger than its area.
   if (map.getZoom() >= tune('airspaceLabelMinZoom')) {
     const px = Math.round(mapTextPx('airspaceLabelFontPx'));
     octx.font = 'bold ' + px + 'px sans-serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
     for (const a of airspace) {
-      let x = 0, y = 0;
-      for (const p of a.ring) { const s2 = proj({ lat: p[0], lng: p[1] }); x += s2.x; y += s2.y; }
+      let x = 0, y = 0, x0 = Infinity, x1 = -Infinity;
+      for (const p of a.ring) { const s2 = proj({ lat: p[0], lng: p[1] }); x += s2.x; y += s2.y; x0 = Math.min(x0, s2.x); x1 = Math.max(x1, s2.x); }
+      if (x1 - x0 < tune('airspaceLabelMinPx')) continue;
       x /= a.ring.length; y /= a.ring.length;
       const col = airspaceColor(a.kind);
       const lines = [a.short || a.id, airspaceLimitText(a)];

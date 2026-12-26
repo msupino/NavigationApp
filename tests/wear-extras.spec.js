@@ -186,6 +186,24 @@ test('airspace: inside a prohibited area at its altitude, and one ahead on the t
   expect(ahead.airspace.inSec).toBeLessThanOrEqual(120);
 });
 
+test('A-17 on the watch: codes for names, no alarm for the balloon area, and no area dropped on a long route', async ({ page }) => {
+  await boot(page);
+  await route(page);
+  await page.evaluate(() => loadAirspace());
+  // Inside LLR31 (closed to balloon flights only), east of LLP33's circle.
+  const east = await nav(page, onLeg({ lat: 32.6258, lng: 35.4239, alt: 3000, hdg: 90, gs: 60 }));
+  expect(east.airspace && east.airspace.name).not.toBe('LLR31');
+  const r = await page.evaluate(() => {
+    const e = NavAid.watchExtras.routeExtras([[32.8, 35.04], [32.18, 34.83], [31.29, 34.72], [30.6, 34.8], [29.72, 35.01]].map((c, i) => ({ lat: c[0], lng: c[1], name: 'P' + i })));
+    return { names: e.areas.map((a) => a.name), bytes: JSON.stringify(e).length };
+  });
+  expect(r.names.length).toBeGreaterThan(40);
+  for (const id of ['LLP08', 'LLR801', 'LLR804']) expect(r.names).toContain(id);
+  expect(r.names).not.toContain('LLR31');
+  expect(r.names.every((n) => n.length <= 8)).toBe(true);
+  expect(r.bytes).toBeLessThan(45000);          // well inside what one message to a watch may carry
+});
+
 test('"go direct" from the watch re-routes from the live position to the field', async ({ page }) => {
   await boot(page);
   await route(page);

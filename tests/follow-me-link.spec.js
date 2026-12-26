@@ -798,9 +798,10 @@ test('an encryption already in flight cannot republish after Stop', async ({ pag
     while (!release) await new Promise(r => setTimeout(r, 0));
     window.__sockets[0].autoPuback = false;
     const stopping = F.stop();
-    await new Promise(r => setTimeout(r, 10));
-    const clearIndex = window.__sent.findIndex(f =>
-      (f[0] & 0xf0) === 0x30 && ((f[0] >> 1) & 3) === 1);
+    // Until the deletion is on the wire, not a fixed 10 ms: a busy CI runner needed longer.
+    const isClear = f => (f[0] & 0xf0) === 0x30 && ((f[0] >> 1) & 3) === 1;
+    for (let t = 0; t < 300 && !window.__sent.some(isClear); t++) await new Promise(r => setTimeout(r, 10));
+    const clearIndex = window.__sent.findIndex(isClear);
     const clear = new Uint8Array(window.__sent[clearIndex]);
     const len = F._readLength(clear, 1);
     const topicLen = (clear[len.next] << 8) | clear[len.next + 1];

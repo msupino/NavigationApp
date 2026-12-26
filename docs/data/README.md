@@ -7,7 +7,7 @@ without archaeology. `scripts/aip-drift.py` answers the same question for the ch
 | File | Source | Edition |
 |---|---|---|
 | `airfields.json` | CAAI AIP AD 2 / per-airfield packs, plus hand-fitted overlay corners | AIP packs of May 2026 |
-| `airspace.json` | AIP ENR 5.1 (prohibited / restricted), ENR 2.1 (FIR, TMA), AD 2.17 (CTRs) | ENR 5.1 22 FEB 2024 · ENR 2.1 06 AUG 2026 · AD 2.17 2025–2026 |
+| `airspace.json` | Domestic AIP (PAMAT) A-17 (prohibited / restricted / danger) with AIP ENR 5.1 for the boundaries it refers to; ENR 2.1 (FIR, TMA), AD 2.17 (CTRs). Watched by the `A-17 airspace` workflow | A-17 update 2/26, 26 NOV 2026 · ENR 2.1 06 AUG 2026 · AD 2.17 2025–2026 |
 | `ats-chart.json` | AIP ENR 6.1 ATS routes chart, warped by `scripts/warp-ats-chart.py` | amendment 2/25, effective 02 OCT 2025 |
 | `ats-route-graph.json` · `ats-waypoints.json` | Reporting points read off the same ENR 6.1 sheet | amendment 2/25 |
 | `ctr-boundaries.json` | Maintainer's per-field reporting-point lists (**not** geometry — the CTR polygons live in `airspace.json`) | 2026-08 |
@@ -19,7 +19,7 @@ without archaeology. `scripts/aip-drift.py` answers the same question for the ch
 | `plate-titles.json` | Designations read from the CAA's AIP index by `scripts/aip-plate-titles.mjs` | refreshed daily |
 | `route-templates.json` | In-repo, hand-maintained | — |
 | `terrain.json` | SRTM elevation grid, downsampled for MSA / terrain tint | SRTM v3 |
-| `ultralight-areas.json` | CAAI PAMAT internal chart, appendix A-17 | update 3/24, 31 OCT 2024 |
+| `ultralight-areas.json` | Domestic AIP (PAMAT) A-17, annex C, by `scripts/extract-a17.py`. Not shown in the app | update 2/26, 26 NOV 2026 |
 | `vor.json` | AIP ENR 4.1 antenna positions + GEN 2.5 names; see the file's own `_source` | AIRAC 2024-10-31 |
 
 ## Two files carry no header
