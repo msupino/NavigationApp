@@ -6540,7 +6540,7 @@ function vorFixTextRun(_l, sc) {
 // or past the identification point's oval -- an ellipse turned with the oval.
 function vorFixStopPx(l, ux, uy) {
   const gap = Math.max(0, tune('vorFixTipGapPx'));
-  if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + gap;
+  if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + waypointStrokePx() / 2 + gap;
   const n = state.notes[l.ni];
   const at = vorFixAnchor(l);
   if (at) { n.lat = at.lat; n.lng = at.lng; }
@@ -6548,7 +6548,7 @@ function vorFixStopPx(l, ux, uy) {
   const a = Math.max(1, r.w / 2), b = Math.max(1, r.h / 2);
   const phi = Math.atan2(uy, ux) - (noteDrawAngle(n) || 0);
   const re = 1 / Math.sqrt((Math.cos(phi) / a) ** 2 + (Math.sin(phi) / b) ** 2);
-  return re + tune('noteStrokeWidthPx') / 2 + gap;
+  return re + reportStrokePx() / 2 + gap;
 }
 function vorFixGeom(l) {
   const wp = vorFixAnchor(l);
@@ -7103,6 +7103,9 @@ function nearerWayRound(ang, want) {
   const off = (a) => Math.abs(Math.atan2(Math.sin(a - want), Math.cos(a - want)));
   return off(ang + Math.PI) < off(ang) ? ang + Math.PI : ang;
 }
+// The outlines' widths, with the Display menu's sliders over the tuned ones.
+function waypointStrokePx() { return tune('waypointStrokeWidthPx') * wpLineWidth; }
+function reportStrokePx() { return tune('noteStrokeWidthPx') * rpLineWidth; }
 function drawWaypoints() {
   window.__hotspotWaypointIndexes = [];
   for (let i = 0; i < state.waypoints.length; i++) {
@@ -7120,7 +7123,7 @@ function drawWaypoints() {
     if (hotspot) {
       window.__hotspotWaypointIndexes.push(i);
       octx.beginPath();
-      octx.arc(s.x, s.y, radius + tune('waypointHotspotRingGapPx'), 0, Math.PI * 2);
+      octx.arc(s.x, s.y, radius + tune('waypointHotspotRingGapPx') + Math.max(0, waypointStrokePx() - tune('waypointStrokeWidthPx')) / 2, 0, Math.PI * 2);
       octx.lineWidth = tune('waypointHotspotRingWidthPx');
       octx.strokeStyle = tune('waypointHotspotRingColor');
       octx.stroke();
@@ -7131,7 +7134,7 @@ function drawWaypoints() {
     octx.fillStyle = selected ? tune('selectedColor')
       : tintFill(tune(hotspot ? 'waypointHotspotFillColor' : 'waypointFillColor'));
     octx.fill();
-    octx.lineWidth = tune('waypointStrokeWidthPx');
+    octx.lineWidth = waypointStrokePx();
     octx.strokeStyle = tune('inkColor');
     octx.stroke();
 
@@ -7356,7 +7359,7 @@ function commCalloutGeom(n) {
   const routeIdx = state.waypoints.findIndex(w => w &&
     (canonicalNavWaypointName(w.name) === key || (isOwnCcKey(key) && w.ccId === key)));
   const targetRadius = routeIdx >= 0
-    ? waypointGeom(routeIdx).r + tune('waypointStrokeWidthPx') / 2
+    ? waypointGeom(routeIdx).r + waypointStrokePx() / 2
     : tune('commChangeRingRadiusPx') * symbolZoomScale() + tune('commChangeRingWidthPx') / 2;
   const startGap = Math.max(0, tune('commChangeArrowStartGapPx'));
   const sc = symbolZoomScale();
@@ -7723,7 +7726,7 @@ function drawNotes() {
     // note stays selected while its panel is open, so a selection outline hid the change until
     // the panel closed (asked: "frame checkbox has no affect until inspector is closed").
     const framed = !n.noFrame;
-    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('noteStrokeWidthPx');
+    octx.lineWidth = (selected ? tune('noteSelectedStrokeWidthPx') : tune('noteStrokeWidthPx')) * (n.rp ? rpLineWidth : 1);
     octx.strokeStyle = selected ? tune('selectedColor') : tune('inkColor');
 
     let lineH = tune('noteLineHeightPx') * noteScale(n);
@@ -7803,7 +7806,7 @@ function drawNotes() {
     if (rpTime) {
       octx.font = `bold ${rpTimePx}px sans-serif`;
       octx.textAlign = 'left';
-      const tx = r.w / 2 + rpTimePx * 0.4;
+      const tx = r.w / 2 + rpTimePx * 0.4 + Math.max(0, reportStrokePx() - tune('noteStrokeWidthPx')) / 2;
       octx.fillText(rpTime, tx, 0);
       const tw = octx.measureText(rpTime).width;
       const uy = rpTimePx * 0.6;

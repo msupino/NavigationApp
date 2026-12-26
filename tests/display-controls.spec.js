@@ -24,7 +24,7 @@ test('Display rows run map -> waypoint trio -> leg-arrow trio', async ({ page })
     return { baseLayer: idx('#base-layer-select'), mapOp: idx('#map-opacity'),
       wpAlpha: idx('#yellow-alpha'), wpColor: idx('#waypoint-color'), wpSize: idx('#wp-size'),
       legSize: idx('#leg-arrow-size'), legAlpha: idx('#kite-alpha'), legColor: idx('#leg-arrow-color'),
-      lineWidth: idx('#leg-line-width'),
+      lineWidth: idx('#leg-line-width'), wpLine: idx('#wp-line-width'), rpLine: idx('#rp-line-width'), rpAlpha: idx('#rp-alpha'),
       min: el.min, max: el.max, step: el.step,
       wpAlphaText: text('#yellow-alpha'), wpColorText: text('#waypoint-color'),
       legAlphaText: text('#kite-alpha'),
@@ -41,8 +41,10 @@ test('Display rows run map -> waypoint trio -> leg-arrow trio', async ({ page })
   // the chart picker it dims -- see ui-toolbar-controls.spec.js.
   expect(r.baseLayer).toBe(0);
   expect(r.mapOp).toBe(-1);
-  // waypoint trio: size, opacity, colour
-  expect(r.wpAlpha).toBe(r.wpSize + 1);
+  // waypoints: size, line width, opacity, colour
+  expect(r.wpLine).toBe(r.wpSize + 1);
+  expect(r.wpAlpha).toBe(r.wpLine + 1);
+  expect(r.rpAlpha).toBe(r.rpLine + 1);
   expect(r.wpColor).toBe(r.wpAlpha + 1);
   // leg-arrow trio: the same size, opacity, colour order
   expect(r.legSize).toBe(r.wpColor + 1);
@@ -425,6 +427,50 @@ test('identification points have their own opacity, apart from the leg arrows', 
   expect(r.shown).toBe('90%');
   expect(parseFloat(r.stored)).toBeCloseTo(0.9, 5);
 });
+
+// Asked: the thickness of a waypoint and of an identification point, in the Display menu.
+for (const [id, name, other, base, max] of [['wp-line-width', 'wpLineWidth', 'rp', 'waypointStrokeWidthPx', '3'],
+  ['rp-line-width', 'rpLineWidth', 'wp', 'noteStrokeWidthPx', '4']]) {
+  test(`${id} thickens that outline alone, is kept after a reload and resets`, async ({ page }) => {
+    await boot(page);
+    const lines = () => page.evaluate(() => {
+      state.waypoints = [{ lat: 32, lng: 34.8, name: 'A' }, { lat: 32.3, lng: 34.9, name: 'B' }]; syncLegs();
+      state.notes = []; addReportPointToLeg(0); state.selected = null;
+      const out = { wp: [], rp: [], note: [] }, stroke = octx.stroke, arc = octx.arc, oval = octx.ellipse;
+      let kind = '';
+      const seen = to => {
+        octx.arc = function () { kind = to; return arc.apply(this, arguments); };
+        octx.ellipse = function () { kind = to; return oval.apply(this, arguments); };
+        octx.stroke = function () { if (kind) out[kind].push(this.lineWidth); kind = ''; return stroke.apply(this, arguments); };
+      };
+      try {
+        seen('wp'); drawWaypoints();
+        seen('rp'); drawNotes();
+        state.notes = [{ lat: 32.1, lng: 34.8, text: 'x', shape: 'oval' }];
+        seen('note'); drawNotes();
+      } finally { delete octx.stroke; delete octx.arc; delete octx.ellipse; state.notes = []; }
+      return out;
+    });
+    const own = id.slice(0, 2);
+    const before = await lines();
+    const px = await page.evaluate(b => tune(b), base);
+    expect(before[own][0]).toBeCloseTo(px, 5);
+    await expect(page.locator('#' + id)).toHaveAttribute('max', max);   // a waypoint's name stays clear of its line
+    const slide = v => page.evaluate(([i, x]) => {
+      const el = document.getElementById(i); el.value = x; el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, [id, v]);
+    await slide('3');
+    const after = await lines();
+    expect(after[own].every(w => Math.abs(w - 3 * px) < 1e-6)).toBe(true);
+    expect(after[other]).toEqual(before[other]);
+    expect(after.note).toEqual(before.note);
+    await expect(page.locator(`#${id}-val`)).toHaveText('3.0');
+    await page.reload();
+    await page.waitForFunction(([n, i]) => window[n] === 3 && document.getElementById(i).value === '3', [name, id]);
+    await page.evaluate(i => document.getElementById(i).parentElement.querySelector('.slider-reset').click(), id);
+    expect(await page.evaluate(n => window[n], name)).toBe(1);
+  });
+}
 
 // Asked: "move the color from the inspector of leg identification to the same menu". One colour
 // for every identification point, under its opacity; the point's panel no longer has one.
