@@ -324,7 +324,7 @@
       iconSize: [px + 38, px + 4],
       // The aircraft's centre: the start of the box (direction: ltr, style.css), centred in its height.
       iconAnchor: [Math.round(px / 2), Math.round((px + 4) / 2)],
-      html: '<span class="traffic-arrow" style="transform:rotate(' + trk + 'deg)">' + svg + '</span>'
+      html: '<span class="traffic-arrow" style="transform:rotate(calc(' + trk + 'deg + var(--map-turn, 0deg)))">' + svg + '</span>'
           // On the ground: the callsign only (an altitude means nothing there), shown from airport
           // zoom in (map class traffic-ground-unlabelled, set on zoom) and decluttered like the rest.
           + '<span class="traffic-label">' + escapeXml(ground ? (a.flight || a.hex || '') : label) + '</span>',
@@ -345,11 +345,20 @@
       p.style.zIndex = String(TRAFFIC_PANE_Z);
       p.style.pointerEvents = 'none';            // the map stays draggable between aircraft
     }
+    // The icons stay upright on a turned map: the nose needs the map's turn on top of the track.
+    p.style.setProperty('--map-turn', (typeof map.getBearing === 'function' ? map.getBearing() || 0 : 0) + 'deg');
     return p;
   }
   const TrafficMarker = L.Marker.extend({
+    // Set directly, not through L.Marker's own: leaflet-rotate replaces that one and adds the turned
+    // pane's shift, which is already in a container point. On a turned map, and after one that was
+    // moved while turned even with north up again, every aircraft stood off by the same number of
+    // pixels: miles, and different ones at each zoom (reported).
     _setPos(_pos) {
-      L.Marker.prototype._setPos.call(this, this._map.latLngToContainerPoint(this._latlng).round());
+      const p = this._map.latLngToContainerPoint(this._latlng).round();
+      if (this._icon) L.DomUtil.setPosition(this._icon, p);
+      this._zIndex = p.y + this.options.zIndexOffset;
+      this._resetZIndex();
     },
     // Placed in container pixels, so Leaflet's zoom animation (layer pixels) would throw it off;
     // it is put back in place on every zoom step instead.
@@ -360,7 +369,9 @@
     },
   });
   function placeAll() {
-    if (group) group.eachLayer((m) => { if (m._map) m.update(); });
+    if (!group) return;
+    trafficPane();
+    group.eachLayer((m) => { if (m._map) m.update(); });
   }
   map.on('move zoom viewreset resize rotate', placeAll);
 
