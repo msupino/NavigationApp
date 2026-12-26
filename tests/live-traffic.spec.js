@@ -215,7 +215,7 @@ test('each mark says who and how high, pointing where it is going', async ({ pag
   });
   expect(first.text).toContain('BBG802');       // trimmed: the feed pads callsigns to 8
   expect(first.text).toContain('FL160');         // 15 975 ft, shown as flight level
-  expect(first.rotated).toBe('rotate(284.9deg)');
+  expect(first.rotated).toBe('rotate(calc(284.9deg + var(--map-turn, 0deg)))');
 });
 
 test('tapping one opens the inspector on it, in flight', async ({ page }) => {
@@ -479,7 +479,7 @@ test('each one is an aeroplane, turned to its track', async ({ page }) => {
   expect(out.isSvg).toBe(true);
   expect(out.glyph).toBe(false);              // the old ➤ is gone
   expect(out.path).toBe('M12 1.6 ');
-  expect(out.rotated).toBe('rotate(284.9deg)');
+  expect(out.rotated).toBe('rotate(calc(284.9deg + var(--map-turn, 0deg)))');
   expect(out.size).toBe('22');
 
   // Size follows the tunable, on the next draw.
@@ -824,4 +824,26 @@ test('the traffic inspector shows the registration when it differs from the name
   expect(await regRow('73870c')).toBe('4X-DRN');
   expect(await regRow('738a12')).toBeNull();     // the callsign is the registration (no hyphen)
   expect(await regRow('738a13')).toBeNull();     // the feed has none
+});
+
+// Reported: "same time, same plane, different places in different zooms" -- and neither was where
+// the aircraft was. A map turned, moved and turned back left every one off by the same pixels.
+test('on a turned map, and after one, an aircraft is drawn where it is and points where it flies', async ({ page }) => {
+  await boot(page);
+  await fly(page);
+  await expect(marks(page).first()).toBeVisible();
+  const at = () => page.evaluate(() => {
+    const a = window.trafficAircraft.find((x) => Number.isFinite(x.track)), c = map.getContainer().getBoundingClientRect();
+    const el = [...document.querySelectorAll('.traffic-mark')].find((e) => e.title === a.flight || e.textContent.includes(a.flight)).querySelector('.traffic-arrow');
+    const r = el.getBoundingClientRect(), q = map.latLngToContainerPoint([a.lat, a.lon]), t = new DOMMatrix(getComputedStyle(el).transform);
+    const turn = (Math.atan2(t.b, t.a) * 180 / Math.PI - a.track - map.getBearing()) % 360;
+    return { off: Math.round(Math.hypot(r.left + r.width / 2 - c.left - q.x, r.top + r.height / 2 - c.top - q.y)), turn: Math.abs(Math.round(turn)) % 360 };
+  });
+  for (const step of ['map.setBearing(40)', 'map.panBy([160, 40], { animate: false })', 'map.setBearing(0)', 'map.setZoom(map.getZoom() + 1, { animate: false })']) {
+    await page.evaluate((s) => { new Function(s)(); }, step);
+    await page.waitForTimeout(200);
+    const got = await at();
+    expect(got.off, step).toBeLessThanOrEqual(1);
+    expect(got.turn, step).toBe(0);
+  }
 });
