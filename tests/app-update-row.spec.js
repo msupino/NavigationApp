@@ -201,5 +201,5 @@ test('says it is waiting for Wi-Fi, and that a downloaded update waits for the p
   await page.evaluate(() => { window.__ota.next = { id: 'dl', version: '1.0-abcdef1', status: 'pending' };
     new Function('gpsLiveOn = true; gpsFollow = false')(); });
   await page.evaluate(() => NavAid.appUpdate.refresh());
-  await expect(row).toContainText('restart is offered when your position stops showing');
+  await expect(row).toContainText('waits until your position stops showing');
 });

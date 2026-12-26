@@ -8248,7 +8248,16 @@ function flushPersist() {
 // previous one is pushed so undo() can return to it. The first call after
 // boot only establishes the baseline (no push). `undoing` suppresses the
 // snapshot while undo() is restoring, so an undo never becomes its own entry.
-const undoStack = [];
+// Steps handed over by an update that reloaded the page (ota.js reloadOnReturn): taken once. That
+// reload is no new start: the safety notice accepted at the last one stands (disclaimer.js).
+const undoStack = (() => {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('navaid.quietReload'));
+    sessionStorage.removeItem('navaid.quietReload');
+    window.__quietReload = Array.isArray(kept);
+    return kept || [];
+  } catch (e) { return []; }
+})();
 let lastCommitted = null;
 let undoing = false;
 // A live pointer/touch drag repaints (and persists) on every move; the
@@ -8266,6 +8275,7 @@ function setLiveDragging(v) {
 function recordUndoSnapshot(serialized) {
   if (lastCommitted === null) {           // baseline — nothing to undo to yet
     lastCommitted = serialized;
+    if (undoStack.length) refreshUndoButton();
     return;
   }
   if (undoing || liveDragging || serialized === lastCommitted) return;
