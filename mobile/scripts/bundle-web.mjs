@@ -221,7 +221,8 @@ export function embeddedIndex(index) {
   if (['https://unpkg.com/', 'https://cdn.jsdelivr.net/'].some(url => index.includes(url))) {
     throw new Error('Unbundled CDN dependency in index.html');
   }
-  return index.replace('<head>', '<head>\n  <script>window.__navaidEmbedded = true;</script>');
+  // data-refresh.js acts on iOS alone, and before any app script asks for a data file.
+  return index.replace('<head>', '<head>\n  <script>window.__navaidEmbedded = true;</script>\n  <script src="data-refresh.js"></script>');
 }
 
 // `srcDir` is docs/ for a local build. The deploy passes the assembled production site
@@ -242,6 +243,7 @@ export function copyBundle(srcDir = docsDir) {
   }
   fs.cpSync(vendorDir, path.join(wwwDir, 'vendor'), { recursive: true });
   fs.cpSync(path.join(mobileRoot, 'shell', 'runners'), path.join(wwwDir, 'runners'), { recursive: true });
+  fs.copyFileSync(path.join(mobileRoot, 'shell', 'data-refresh.js'), path.join(wwwDir, 'data-refresh.js'));
   fs.writeFileSync(path.join(wwwDir, 'index.html'), embeddedIndex(srcIndex));
   // A local build (from docs/, not the deployed site) still says which commit it is, the way
   // the deploy stamps the site: 'v1.0' alone names nothing.

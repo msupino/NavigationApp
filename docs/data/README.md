@@ -4,6 +4,9 @@ Where each file came from and which edition it is, so "are we current?" is answe
 without archaeology. `scripts/aip-drift.py` answers the same question for the chart PDFs in
 `docs/byop/` and `docs/byop-enr/`.
 
+`refresh.json` lists the files an installed iPhone app takes from the site between App Store releases,
+each with the number of its form: raise it when apps already out there could not read the new file.
+
 | File | Source | Edition |
 |---|---|---|
 | `airfields.json` | CAAI AIP AD 2 / per-airfield packs, plus hand-fitted overlay corners | AIP packs of May 2026 |
