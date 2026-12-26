@@ -96,6 +96,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Gradle libraries kept from earlier builds
+        uses: ./.github/actions/gradle-cache
+
       - name: Check secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -370,3 +373,9 @@ jobs:
       - name: Remove the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/navaid-release.jks" mobile/android/keystore.properties
+
+      # Last, and never a reason to fail a release that is already uploaded.
+      - name: Keep the libraries for the next build
+        continue-on-error: true
+        uses: ./.github/actions/gradle-cache
+        with: { save: 'true' }
