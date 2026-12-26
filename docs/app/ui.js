@@ -13062,6 +13062,24 @@ DRIFTLINEWIDTH_EL.oninput = e => {
   catch (err) { /* storage unavailable */ }
   draw();
 };
+// Outline width of the route's waypoints and of the identification points, as scales. The shipped
+// lines are thin (1 and 1.5 px), so there is far more room to thicken than to thin. A waypoint stops
+// at 3: thicker, the circle's line covers part of the name inside it.
+for (const [name, key, id, max] of [['wpLineWidth', 'navaid.wpLineWidth', 'wp-line-width', 3],
+  ['rpLineWidth', 'navaid.rpLineWidth', 'rp-line-width', 4]]) {
+  const el = document.getElementById(id);
+  el.min = '0.5'; el.max = String(max); el.step = '0.5';
+  window[name] = adoptRangedNumber(key, [], 0.5, max, window[name]);
+  el.value = window[name];
+  updateSliderVal(el, window[name].toFixed(1));
+  el.oninput = () => {
+    window[name] = parseFloat(el.value);
+    updateSliderVal(el, window[name].toFixed(1));
+    try { localStorage.setItem(key, String(window[name])); }
+    catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
 // Per-slider reset buttons for the Display section sliders + the magnifier
 // zoom and wind-field altitude sliders (each restores its HTML default value
 // and re-fires the slider's own input handler).
@@ -13100,7 +13118,7 @@ if (RPALPHA_EL) {
   RPALPHA_EL.parentElement.appendChild(btn);
 }
 ['yellow-alpha', 'map-opacity', 'wp-size', 'vor-text-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
- 'mag-zoom', 'windfield-alt']
+ 'wp-line-width', 'rp-line-width', 'mag-zoom', 'windfield-alt']
   .forEach(id => addSliderReset(document.getElementById(id)));
 // Magnetic variation has its own control under the default speed (magvar-mode).
 

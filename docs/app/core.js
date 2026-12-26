@@ -4141,6 +4141,10 @@ window.S = Object.assign({
   tbTransparencyTitle: 'Opacity of the waypoint discs and their label backgrounds',
   tbLegArrowAlpha: 'Leg arrow opacity',
   tbLegArrowAlphaTitle: 'Fill opacity of the leg / cumulative arrows and notes — on screen and in print/export alike',
+  tbWpLineWidth: 'Waypoint line width',
+  tbWpLineWidthTitle: 'Thickness of the outline of the route\'s waypoint circles, on screen and in print/export',
+  tbRpLineWidth: 'Identification point line width',
+  tbRpLineWidthTitle: 'Thickness of the outline of the identification-point ovals on the legs, on screen and in print/export',
   tbRpAlpha: 'Identification point opacity',
   tbRpAlphaTitle: 'Fill opacity of the identification-point ovals on the legs — on screen and in print/export alike',
   tbVorFixColor: 'Radial/DME arrow color',
@@ -4882,6 +4886,8 @@ var mapTextZoomOn = true;   // the chart labels also grow as the map zooms in (D
 var minuteMarkerSize = 1;   // minute marks (ticks and numbers) size scale, Display -> Minute markers
 var legLineWidth = 0.5;     // leg route line width scale (0.5 ≈ 1.75 px of the 3.5 px route width)
 var driftLineWidth = 1;     // drift reference line width scale (1 = default 1.5 px)
+var wpLineWidth = 1;        // route waypoint outline width scale (1 = waypointStrokeWidthPx)
+var rpLineWidth = 1;        // identification point outline width scale (1 = noteStrokeWidthPx)
 
 function legZoomScale() {   // zoom + legArrowSize → pixel multiplier for offsets/sizes
   // Capped as well as floored. The raw curve doubles every zoom level (8x at the

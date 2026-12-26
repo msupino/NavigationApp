@@ -397,7 +397,7 @@ const GDRIVE_SETTINGS_KEYS = [
   // legLineWidth2, not legLineWidth: the key was bumped to v2 when the slider's
   // range changed, and the old name has not been written since — so this list was
   // syncing a dead key and leaving the live one behind.
-  'navaid.legArrowSize', 'navaid.legLineWidth3', 'navaid.driftLineWidth2',
+  'navaid.legArrowSize', 'navaid.legLineWidth3', 'navaid.driftLineWidth2', 'navaid.wpLineWidth', 'navaid.rpLineWidth',
   'navaid.wpSize', 'navaid.vorTextScale', 'navaid.legArrowAlpha', 'navaid.rpAlpha', 'navaid.rpColor', 'navaid.vorFixColor', 'navaid.yellowAlpha', 'navaid.mapTextScale', 'navaid.mapTextZoom',
   // Colours picked in the Display menu. Written by wireColorPicker with the key
   // passed as an ARGUMENT, which is exactly why the drift guard could not see
