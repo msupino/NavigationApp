@@ -179,7 +179,7 @@ window.S = {
   tbLoadRouteTitle: 'פתיחת המסלולים השמורים לטעינה',
   routeFileSave: 'שמור מסלול',
   routeFileSaveShort: 'שמור',
-  appUpdateVersion: function (v) { return 'גרסת האפליקציה ' + v; },
+  appUpdateVersion: function (v, b) { return (v ? 'גרסה ' + v + ' · ' : '') + 'בנייה ' + b; },
   appUpdateCurrent: 'מעודכנת',
   appUpdateAvailable: function (size) { return 'יש עדכון' + (size ? ' · ' + size : ''); },
   appUpdatePending: 'העדכון מוכן: יותקן בהפעלה הבאה של NavAid, או כשתחזרו אליה אחרי זמן מה',

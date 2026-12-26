@@ -382,6 +382,7 @@ async function showNativeAppVersion() {
   try {
     const info = await app.getInfo();
     if (!info || !info.version) return '';
+    NavAid.storeVersion = info.version;      // the Settings row says it too
     const kind = typeof cap.getPlatform === 'function' && cap.getPlatform() === 'ios' ? 'iOS' : 'APK';
     const text = 'v' + NavAid.version + ' · ' + kind + ' ' + info.version;
     for (const id of ['app-version', 'legend-version']) {
@@ -416,7 +417,10 @@ const appUpdate = (function () {
   // or "26 MB" comes out "MB 26" and "1.0-90a0542" breaks around its hyphen.
   const ltr = (t) => '\u2066' + t + '\u2069';
   function paint(st, busy) {
-    const version = (window.NavAid && NavAid.version) || '';
+    // 1.0-849107e: the web build's id, which the row called the app's version (reported). That is the
+    // store's number, 1.66, and an update over the air changes the one and not the other.
+    const build = String((window.NavAid && NavAid.version) || '').replace(/^[\d.]+-/, '');
+    const store = (window.NavAid && NavAid.storeVersion) || '';
     // A download under way, whether the automatic one on Wi-Fi or one asked for here: shown
     // with its progress, and nothing to press (reported: it was not shown, and Download could
     // start the same download again).
@@ -443,7 +447,7 @@ const appUpdate = (function () {
     else { line = S.appUpdateUnknown || 'Could not check for updates'; action = 'check'; }
     text.textContent = line;
     const sub = document.createElement('small');
-    sub.textContent = typeof S.appUpdateVersion === 'function' ? S.appUpdateVersion(ltr(version)) : 'App version ' + version;
+    sub.textContent = S.appUpdateVersion(store && ltr(store), ltr(build));
     text.appendChild(sub);
     if (bar) {
       bar.hidden = busy !== 'downloading';
