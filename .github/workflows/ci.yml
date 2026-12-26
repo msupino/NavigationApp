@@ -74,6 +74,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Gradle libraries kept from earlier builds
+        uses: ./.github/actions/gradle-cache
+
       # Instant alerts (relay/push): Firebase's config for Android push. A repo secret, never
       # committed (.gitignore); absent, the app builds without push and its switch stays unusable.
       - name: Firebase config for push (when set)
@@ -104,6 +107,10 @@ jobs:
         run: |
           cd mobile/android
           ./gradlew --no-daemon :app:bundleRelease :wear:bundleRelease
+
+      - name: Keep the libraries for the next build
+        uses: ./.github/actions/gradle-cache
+        with: { save: 'true' }
 
   native-ios:
     # Skip the dev -> main promotion PR. It is opened by GITHUB_TOKEN, so its
