@@ -479,6 +479,48 @@
     return r;
   }
 
+  // --- Taking it quietly -----------------------------------------------------------------
+  // Asked: "can the app load new code without restart?". Swapping scripts under a running map is
+  // not safe, but the reload can come when it costs nothing: as the pilot comes back to NavAid
+  // after being away a while. No question then. The gist has the switch (featureOtaQuietReload)
+  // and the time (otaQuietReloadMinutes); off, the question below is asked as before.
+  const quietOn = () => typeof tune === 'function' && tune('featureOtaQuietReload') === true;
+  const RETURN_SETTLE_MS = 1000;
+  // What a reload would interrupt or lose. '' when there is nothing.
+  function busyWith() {
+    if (inFlight()) return 'position live';
+    if (window.NavAid.exporting) return 'exporting';
+    if (document.body.classList.contains('follow-me-viewing')) return 'following an aircraft';
+    if (window.fpOpen || document.body.classList.contains('disclaimer-open')
+      || document.querySelector('.modal-back, .sim-overlay:not(.hidden)')) return 'a window is open';
+    const a = document.activeElement;
+    if (a && (a.isContentEditable || a.matches('textarea, select, input:not([type="range"]):not([type="checkbox"]):not([type="button"])'))) return 'typing';
+    return '';
+  }
+  // Something the return itself brought: a tap, a key, a picked file, a file opened from elsewhere.
+  let lastTouch = 0;
+  async function reloadOnReturn(awayMs, opts) {
+    const o = opts || {};
+    const p = o.plugin || plugin();
+    if (!p || !quietOn()) return { installed: false, reason: 'off' };
+    if (!(awayMs >= tune('otaQuietReloadMinutes') * 60000)) return { installed: false, reason: 'not away long enough' };
+    const back = Date.now();
+    await new Promise((r) => setTimeout(r, o.settleMs !== undefined ? o.settleMs : RETURN_SETTLE_MS));
+    const why = document.hidden ? 'away again' : lastTouch >= back ? 'in use' : busyWith();
+    if (why) return { installed: false, reason: why };
+    // The route, the view and the selection come back by themselves; the undo steps are handed over.
+    if (typeof flushPersist === 'function') flushPersist();
+    if (typeof persistInspectorSelection === 'function') persistInspectorSelection();
+    let pending = null;
+    try { pending = await p.getNextBundle(); } catch (e) { /* nothing waiting */ }
+    if (!pending || !pending.id) return { installed: false, reason: 'no pending bundle' };
+    const hand = (steps) => { try { sessionStorage.setItem('navaid.quietReload', JSON.stringify(steps)); return true; } catch (e) { return false; } };
+    if (!hand(typeof undoStack !== 'undefined' ? undoStack : [])) hand([]);     // too big: without them
+    const r = await installPendingAtStartup({ plugin: p });
+    if (!r.installed) { try { sessionStorage.removeItem('navaid.quietReload'); } catch (e) { /* */ } }
+    return r;
+  }
+
   // Once per version, unless the pilot just asked for the download (`always`).
   async function offerRestart(version, opts) {
     const o = opts || {};
@@ -631,8 +673,10 @@
       quiet = !!play.version;
     }
     const web = await checkForUpdate({ plugin: o.plugin });
-    // Downloaded now, or earlier and still waiting: offer it (once per version).
+    // Downloaded now, or earlier and still waiting: it goes in when the pilot comes back to the app
+    // (reloadOnReturn), or with that switched off, on a question (once per version).
     if (web && (web.updated || web.pending)) {
+      quiet = quiet || quietOn();
       if (!quiet) await offerRestart(web.version || '', { plugin: o.plugin, pollMs: o.pollMs });
       return { web, quiet };
     }
@@ -643,7 +687,7 @@
 
   window.NavAid = window.NavAid || {};
   NavAid.ota = {
-    autoCheck,
+    autoCheck, reloadOnReturn, busyWith,
     notifyReady, checkForUpdate, readManifest, appIsUp, installPendingAtStartup, MANIFEST,
     status, downloadNow, downloading, onUnmeteredConnection, sameBuild, updateBytes,
     restartNow, offerRestart, checkForNewApk, checkForPlayUpdate, newerVersion,
@@ -690,8 +734,16 @@
         });
       } catch (e) { /* no listener: the checks below still run */ }
     }
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && Date.now() - lastCheck > 30 * 60000) check(false);
+    const touched = () => { lastTouch = Date.now(); };
+    for (const k of ['pointerdown', 'keydown', 'change']) document.addEventListener(k, touched, true);
+    try { Capacitor.Plugins.App.addListener('appUrlOpen', touched); } catch (e) { /* no plugin */ }
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      if (away && (await reloadOnReturn(away, { plugin: p })).installed) return;
+      if (Date.now() - lastCheck > 30 * 60000) check(false);
     });
   }
 
