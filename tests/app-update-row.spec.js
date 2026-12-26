@@ -216,4 +216,8 @@ test('the row tells the store version and the build apart', async ({ page }) => 
     await NavAid.appUpdate.refresh();
   });
   expect(await small()).toBe('Version 1.66 · build 849107e');
+  // Once: the old line above it is for where there is no such row.
+  await expect(page.locator('#app-version')).toBeHidden();
+  await page.evaluate(() => { document.getElementById('app-update').hidden = true; });
+  await expect(page.locator('#app-version')).toBeVisible();
 });

@@ -2655,6 +2655,9 @@ body.theme-light .insp-btn.insp-btn-safe.insp-btn-on:hover {
 }
 #toolbar .app-update.has-update .app-update-btn { background: #1f5f9e; border-color: #2b78c4; color: #fff; }
 body.theme-light .app-update { border-top-color: #c6ccd6; }
+/* The installed app's update row says the version and the build itself (reported: "why show version
+   twice"). Without that row -- the website, the iPhone -- this line is the one that does. */
+#app-version:has(+ #app-update:not([hidden])) { display: none; }
 #app-version {
   display: block;
   text-align: right;
