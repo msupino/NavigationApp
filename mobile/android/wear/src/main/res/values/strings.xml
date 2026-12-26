@@ -18,6 +18,11 @@
     <string name="no_data">No data from phone</string>
     <!-- Under "No data from phone" / "No position": what to do for the pages to fill. -->
     <string name="location_hint">Turn on Location in NavAid on your phone to show the details</string>
+    <!-- The watch's own GPS has no position yet; the hint comes after a while. -->
+    <string name="locating">Getting position…</string>
+    <string name="locating_hint">Better outdoors. Or turn on Location in NavAid on your phone</string>
+    <!-- Under "No route", on the ground. -->
+    <string name="no_route_hint">The map shows your position</string>
     <string name="off_route">Off route</string>
     <string name="leg">Leg</string>
     <string name="age">%1$d s old</string>

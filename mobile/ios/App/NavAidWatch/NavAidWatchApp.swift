@@ -137,9 +137,10 @@ struct WatchRoot: View {
     // the pages from the route the phone sent -- the figures the phone would send.
     private func shown(_ phoneView: WatchView, at date: Date) -> WatchView {
         let nowMs = Int64(date.timeIntervalSince1970 * 1000)
-        guard !phoneLive(phoneView), OwnFix.usable(ownLocation.fix, phoneLive: false, now: nowMs),
-              let n = store.local(own: ownLocation.fix) else { return phoneView }
-        return .live(n, ageSec: nil, now: nowMs)
+        guard !phoneLive(phoneView) else { return phoneView }
+        let hasFix = OwnFix.usable(ownLocation.fix, phoneLive: false, now: nowMs)
+        if hasFix, let n = store.local(own: ownLocation.fix) { return .live(n, ageSec: nil, now: nowMs) }
+        return withOwnGps(phoneView, allowed: !ownLocation.refused, hasFix: hasFix, sinceStartMs: nowMs - store.startedAt)
     }
 
     private func map(_ view: WatchView, phoneView: WatchView, now: Date, inset: EdgeInsets) -> some View {
@@ -198,6 +199,9 @@ final class OwnLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBest
     }
+
+    // The pilot said no, or may not: the watch will have no position of its own.
+    var refused: Bool { manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted }
 
     func start() {
         wanted = true

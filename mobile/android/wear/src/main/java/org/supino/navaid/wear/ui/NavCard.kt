@@ -47,8 +47,16 @@ internal fun NavCard(view: View, magnetic: Boolean = true, onToggleMagnetic: (()
         View.Connecting -> LogoOnly()
         View.Gone -> Message(stringResource(R.string.no_data), Warn, stringResource(R.string.location_hint))
         View.NoFix -> Message(stringResource(R.string.no_fix), Warn, stringResource(R.string.location_hint))
+        is View.Locating, View.NoRoute -> OwnGpsMessage(view)
         is View.Live -> LiveCard(view, magnetic, onToggleMagnetic)
     }
+}
+
+// The watch on its own GPS with no figures yet: looking for a position, or on the ground with no route.
+@Composable
+internal fun OwnGpsMessage(view: View) {
+    if (view == View.NoRoute) Message(stringResource(R.string.no_route), hint = stringResource(R.string.no_route_hint))
+    else Message(stringResource(R.string.locating), hint = if ((view as? View.Locating)?.long == true) stringResource(R.string.locating_hint) else null)
 }
 
 @Composable
