@@ -2152,7 +2152,8 @@ window.S = Object.assign({
   tbLoadRouteTitle: 'Open your saved routes to load one',
   routeFileSave: 'Save route',
   routeFileSaveShort: 'Save',
-  appUpdateVersion: function (v) { return 'App version ' + v; },
+  // v: the store's version, '' when not known; b: the web build in it.
+  appUpdateVersion: function (v, b) { return (v ? 'Version ' + v + ' · build ' : 'Build ') + b; },
   appUpdateCurrent: 'Up to date',
   appUpdateAvailable: function (size) { return 'Update available' + (size ? ' · ' + size : ''); },
   appUpdatePending: 'Update ready: installs the next time NavAid starts, or when you come back to it after a while',

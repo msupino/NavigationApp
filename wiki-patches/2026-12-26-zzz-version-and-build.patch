@@ -1,0 +1,39 @@
+From 5c9da111ed857ed3509a2bfb59b999bd6c9702ae Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 26 Dec 2026 09:10:23 +0000
+Subject: [PATCH] Toolbar: the version and the build are two things, EN and HE
+
+---
+ Toolbar-he.md | 2 +-
+ Toolbar.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 114a969..e3556ee 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -143,7 +143,7 @@
+ | **בהירות מסך** | *(אפליקציית אנדרואיד)* מחוון לתא הטייס בלילה, גם מתחת למינימום של הטלפון (מסך כהה משלים את השאר; בדפדפן יש רק אותו). **בהירות: חזרה להגדרת הטלפון** מחזירה לטלפון. מקומי למכשיר (<span dir="ltr"><code>navaid.brightness</code></span>). ב-gist: <span dir="ltr"><code>featureBrightness</code></span>. |
+ | **כיוון המסך** | *(אפליקציה)* **אוטומטי**, **לאורך** או **לרוחב**: מונע מהמסך להסתובב במערבולות. נשמר במכשיר (<span dir="ltr"><code>navaid.orientationLock</code></span>) ומוחל בהפעלה. בדפדפן — מעומעם, כי דפדפן אינו יכול לנעול את המסך. ב-gist: <span dir="ltr"><code>featureOrientationLock</code></span>. |
+ | **חיבור GPS בבלוטות׳** | *(אפליקציית אנדרואיד, כבוי כברירת מחדל — <span dir="ltr"><code>featureBleGps</code></span>)* GPS חיצוני ב-Bluetooth LE (NMEA $..RMC/$..GGA). כשהוא מספק מיקום, המיקום של הטלפון זז הצידה ושורת ה-GPS מראה **BT**. מחוץ לאפליקציה הוא מעומעם, עם הסיבה. |
+-| **גרסת האפליקציה** | הגרסה המותקנת, וב-APK למה עדכון מחכה — ראו [לא מקוון ו-PWA](Offline-and-PWA-he#אפליקציית-מובייל-android). |
++| **גרסה ובנייה** (בתחתית התפריט, באפליקציה המותקנת) | הגרסה מהחנות (1.66) והבנייה של היישום שבתוכה (<span dir="ltr">849107e</span>), שעדכון מהיר מחליף, ולמה עדכון מחכה — ראו [לא מקוון ו-PWA](Offline-and-PWA-he#אפליקציית-מובייל-android). |
+ 
+ המטוס והנתונים שלו נמצאים עכשיו בשורת **כלי טיס** שבתוכנית הטיסה, לא כאן — ראו
+ [תכנית טיסה](Flight-Plan-he#קלטי-כלי-טיס).
+diff --git a/Toolbar.md b/Toolbar.md
+index f00ab1c..ef0bcb6 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -149,7 +149,7 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ | **Screen brightness** | *(Android app)* A slider for the cockpit at night, below the phone's own minimum if needed (a dark veil does the rest; in a browser the veil is all there is). **Brightness: back to the phone's setting** hands it back. Device-local (`navaid.brightness`). Gist: `featureBrightness`. |
+ | **Screen orientation** | *(App)* **Auto**, **Portrait** or **Landscape**: keeps the screen from turning in turbulence. Kept on this device (`navaid.orientationLock`) and applied at start. Dimmed in a browser, which cannot lock the screen. Gist: `featureOrientationLock`. |
+ | **Connect Bluetooth GPS** | *(Android app, off by default — `featureBleGps`)* An external GPS over Bluetooth LE (NMEA $..RMC/$..GGA). While it delivers, the phone's own fixes step aside and the GPS line shows **BT**. Dimmed, with its reason, outside the app. |
+-| **App version** | The installed version, and in the APK what an update is waiting for — see [Offline and PWA](Offline-and-PWA#mobile-app-android). |
++| **Version and build** (at the foot of the menu, installed app) | The store version (1.66) and the build of the web app in it (849107e), which an over-the-air update changes, and what an update is waiting for — see [Offline and PWA](Offline-and-PWA#mobile-app-android). |
+ 
+ The aircraft and its figures are in the flight plan's **Aircraft** row now, not here — see
+ [Flight Plan](Flight-Plan#aircraft-inputs).
+-- 
+2.43.0
+
