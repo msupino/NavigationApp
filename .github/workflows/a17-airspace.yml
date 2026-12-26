@@ -1,0 +1,69 @@
+name: A-17 airspace
+
+# Prohibited, restricted and danger areas are read from chapter A-17 of the domestic AIP (PAMAT), a
+# book the CAA posts on gov.il and that no index lists. This watches it against
+# scripts/a17/watch.json and keeps ONE open issue, "A-17 airspace update", the same way
+# cvfr-sheets.yml does for the chart sheets. AIP ENR 5.1, which A-17 refers to, is in
+# aip-updates.yml's index.
+
+on:
+  schedule:
+    - cron: '7 5 * * *'      # daily, after cvfr-sheets.yml (04:53)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: a17-airspace
+  cancel-in-progress: false
+
+jobs:
+  a17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Probe the domestic AIP book
+        id: probe
+        run: |
+          set +e
+          python3 scripts/cvfr-sheets.py --config scripts/a17/watch.json --md /tmp/a17.md | tee /tmp/a17.txt
+          echo "changed=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          { echo '### A-17 airspace'; echo '```'; cat /tmp/a17.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the issue for the owner
+        if: steps.probe.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE='A-17 airspace update'
+          {
+            echo 'The CAA'"'"'s domestic AIP book differs from the copy NavAid'"'"'s prohibited, restricted and danger areas were read from:'
+            echo
+            cat /tmp/a17.md
+            echo
+            echo 'Opened by the `A-17 airspace` workflow. It closes when nothing is left to report.'
+          } > /tmp/body.md
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+                -q "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -z "$N" ]; then
+            gh issue create --title "$TITLE" --body-file /tmp/body.md --assignee "${{ github.repository_owner }}"
+          elif [ "$(gh issue view "$N" --json body -q .body)" != "$(cat /tmp/body.md)" ]; then
+            gh issue edit "$N" --body-file /tmp/body.md
+            gh issue comment "$N" --body 'What this reports has changed; the description above is current.'
+          fi
+
+      - name: Close the issue once the book matches
+        if: steps.probe.outputs.changed == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE='A-17 airspace update'
+          N=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+                -q "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          [ -z "$N" ] || gh issue close "$N" --comment 'The book matches `scripts/a17/watch.json` again.'

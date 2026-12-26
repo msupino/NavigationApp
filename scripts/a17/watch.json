@@ -1,0 +1,21 @@
+{
+  "_about": "The domestic AIP (PAMAT) book that chapter A-17's areas were read from (scripts/extract-a17.py), watched daily by the 'A-17 airspace' workflow through scripts/cvfr-sheets.py. The CAA takes an edition down when it posts the next. Page: https://www.gov.il/he/pages/aip",
+  "title": "A-17 airspace",
+  "refresh": "To refresh: cut annexes B, C and D of chapter A-17 out of the new book into `scripts/a17/`, point `PDF` and `EDITION` in `scripts/extract-a17.py` at them, run it with `--write` (it stops on anything it cannot read), compare the areas that changed with annex A's map, bump `?v=` in `loadAirspace()`, and record the book as `used` in `scripts/a17/watch.json` (url, edition, modified, sha256).",
+  "sheets": {
+    "a17": {
+      "name": "Domestic AIP (PAMAT), chapter A-17",
+      "used": {
+        "url": "https://www.gov.il/BlobFolder/guide/aip/he/%D7%A4%D7%9E%D7%AA%20%D7%9E%D7%9C%D7%90%202-26.pdf",
+        "edition": "2/26 (26 Nov 2026)",
+        "size": 76954524,
+        "modified": "2026-12-22",
+        "sha256": "7d7ae7ee113ff890ea4597cfaf3a599d6827ded27c0c45e07c09de2a46489f7d"
+      },
+      "watch": [
+        "https://www.gov.il/BlobFolder/guide/aip/he/%D7%A4%D7%9E%D7%AA%20%D7%9E%D7%9C%D7%90%20{edition}.pdf",
+        "https://www.gov.il/BlobFolder/generalpage/idcunim-{year}/he/%D7%A7%D7%95%D7%91%D7%A5%20%D7%A2%D7%93%D7%9B%D7%95%D7%9F%20-%20{edition}.pdf"
+      ]
+    }
+  }
+}

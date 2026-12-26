@@ -237,6 +237,9 @@
     return null;
   }
   const WARN_KINDS = { prohibited: 1, restricted: 1 };
+  // LLR31 is closed to balloon flights only. The code names an area here: its full name ("Judea and
+  // Samaria Centre") does not fit a watch.
+  const warns = (a) => !!(a && WARN_KINDS[a.kind] && !a.balloonsOnly);
   function atAltitude(a, alt) {
     if (!finite(alt)) return true;                     // no altitude: assume it matters
     const lo = finite(a.lowerFt) ? a.lowerFt : 0;
@@ -252,16 +255,16 @@
   function airspaceAhead(own, trkTrue, gs, alt) {
     const areas = loadAreas();
     if (!areas || !own || typeof airspaceContains !== 'function') return null;
-    const cands = areas.filter(a => WARN_KINDS[a.kind] && atAltitude(a, alt));
+    const cands = areas.filter(a => warns(a) && atAltitude(a, alt));
     for (const a of cands) {
-      if (airspaceContains(a, own)) return { name: a.name || a.id, kind: a.kind, inSec: 0, h24: (a.hours || []).includes('H24') };
+      if (airspaceContains(a, own)) return { name: a.id || a.name, kind: a.kind, inSec: 0, h24: (a.hours || []).includes('H24') };
     }
     if (!finite(trkTrue) || !finite(gs) || gs < 20) return null;
     const look = tn('watchAirspaceLookaheadSec', 120);
     for (let s = 10; s <= look; s += 10) {
       const p = ahead(own, trkTrue, gs, s);
       for (const a of cands) {
-        if (airspaceContains(a, p)) return { name: a.name || a.id, kind: a.kind, inSec: s, h24: (a.hours || []).includes('H24') };
+        if (airspaceContains(a, p)) return { name: a.id || a.name, kind: a.kind, inSec: s, h24: (a.hours || []).includes('H24') };
       }
     }
     return null;
@@ -368,7 +371,7 @@
   //              AREA_PTS points (the airspace warning).
   //   tune    -- the alert thresholds (the gist's watch* tunables).
   //   log     -- the last flights.
-  const FIELD_NM = 30, FIELD_MAX = 40, AREA_NM = 15, AREA_MAX = 40, AREA_PTS = 48;
+  const FIELD_NM = 30, FIELD_MAX = 40, AREA_NM = 15, AREA_MAX = 80, AREA_PTS = 48;   // A-17 has 71 to warn of: none is left out
   const r4 = (x) => Math.round(x * 1e4) / 1e4;
   function nearRoute(p, wps, nm) {
     if (typeof geo !== 'function') return false;
@@ -398,10 +401,11 @@
     // The closest to the route's waypoints first, when there are more than FIELD_MAX.
     return out.sort((a, b) => a.d - b.d).slice(0, FIELD_MAX).map(x => x.f);
   }
-  function thin(ring) {
-    if (ring.length <= AREA_PTS) return ring;
-    const step = ring.length / AREA_PTS, out = [];
-    for (let k = 0; k < AREA_PTS; k++) out.push(ring[Math.floor(k * step)]);
+  function thin(ring, nm2) {
+    const max = nm2 < 10 ? AREA_PTS / 2 : AREA_PTS;    // a small circle is as round with half the points
+    if (ring.length <= max) return ring;
+    const step = ring.length / max, out = [];
+    for (let k = 0; k < max; k++) out.push(ring[Math.floor(k * step)]);
     return out;
   }
   function routeAreas(wps) {
@@ -409,13 +413,13 @@
     if (!areas) return [];
     const out = [];
     for (const a of areas) {
-      if (!a || !WARN_KINDS[a.kind] || !Array.isArray(a.ring) || a.ring.length < 3) continue;
+      if (!warns(a) || !Array.isArray(a.ring) || a.ring.length < 3) continue;
       const near = a.ring.some(c => nearRoute({ lat: c[0], lng: c[1] }, wps, AREA_NM)) ||
         wps.some(w => typeof airspaceContains === 'function' && airspaceContains(a, w));
       if (!near) continue;
-      out.push({ name: String(a.name || a.id || ''), kind: a.kind,
+      out.push({ name: String(a.id || a.name || ''), kind: a.kind,
         lo: finite(a.lowerFt) ? a.lowerFt : null, hi: finite(a.upperFt) ? a.upperFt : null,
-        h24: (a.hours || []).includes('H24'), ring: thin(a.ring).map(c => [r4(c[0]), r4(c[1])]) });
+        h24: (a.hours || []).includes('H24'), ring: thin(a.ring, a.areaNm2).map(c => [r4(c[0]), r4(c[1])]) });
       if (out.length >= AREA_MAX) break;
     }
     return out;
