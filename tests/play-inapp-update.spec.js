@@ -115,6 +115,7 @@ const both = async (page, info, installer) => {
   await stub(page, info, installer);
   await page.evaluate(() => {
     window.__navaidEmbedded = true; window.__ota = [];
+    setTune('featureOtaQuietReload', false);   // the question is what these look at (ota-quiet-reload.spec.js has the other way)
     try { localStorage.removeItem('navaid.otaAskedVersion'); } catch (e) { /* */ }
     const P = window.Capacitor.Plugins;
     P.Network = { getStatus: async () => ({ connected: true, connectionType: 'wifi' }) };
