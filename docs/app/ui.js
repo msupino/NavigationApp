@@ -9030,6 +9030,7 @@ function refreshSettingsAircraft() {
   }
   const cs = acEl('ac-callsign');
   if (cs && document.activeElement !== cs) cs.value = prof ? prof.name : '';
+  if (NavAid.aircraftRegister) NavAid.aircraftRegister.showLine(prof ? prof.name : '');
   const model = acEl('ac-model');
   const icao = acEl('ac-icao');
   if (model) {
@@ -9131,7 +9132,11 @@ window.refreshSettingsAircraft = refreshSettingsAircraft;
       : null;
     const cs = aircraftCallSign(name);
     if (!cs) { refreshSettingsAircraft(); return; }        // cancelled: the picker shows what is in use
-    createAircraftProfile(cs, aircraft && aircraft.type);
+    const before = aircraftProfiles.length;
+    const made = createAircraftProfile(cs, aircraft && aircraft.type);
+    // A new one takes the type the register gives, where that is certain; the pilot can change it.
+    const known = NavAid.aircraftRegister && aircraftProfiles.length > before ? await NavAid.aircraftRegister.findSoon(cs) : null;
+    if (known && known.icao && made && activeAircraftProfile() === made) setAircraftProfileType(known.icao);
     pushToPlan();
     const fig = acEl('ac-custom');
     if (fig) fig.open = true;                                 // where its type is selected

@@ -1,0 +1,40 @@
+From a7505111a4a5b0b4372ca041ad20c18933148668 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 26 Dec 2026 16:58:13 +0000
+Subject: [PATCH] Flight plan: the aircraft register under the call sign, EN
+ and HE
+
+---
+ Flight-Plan-he.md | 2 ++
+ Flight-Plan.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index fa3543d..5ccb86e 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -141,6 +141,8 @@
+ נשמר ב-<span dir="ltr"><code>navaid.aircraft</code></span> (המטוס שבשימוש) וב-<span dir="ltr"><code>navaid.aircraftProfiles</code></span> (המטוסים
+ שלכם); שניהם מסתנכרנים עם Drive כש**סנכרן גם הגדרות** דולק.
+ 
++**מרשם כלי הטיס.** מתחת לאות הקריאה NavAid מציגה מה רשום במרשם כלי הטיס האזרחי בישראל: יצרן, דגם, שנה ומשקל מרבי (<span dir="ltr">CESSNA 172P · 1981 · 1,157 kg</span>). כלי טיס חדש מקבל משם גם את הסוג, כשהדגם אינו משאיר ספק; אפשר לשנות אותו. אותה שורה מופיעה בחלון של תעבורה חיה. הנתונים מ-<span dir="ltr">data.gov.il</span> (אוגוסט 2025) ואינם משנים נתוני דלק או מהירות.
++
+ ## רדיאל / DME
+ 
+ כאשר נבחרת תחנת VOR כללית או עקיפה לקטע, הטבלה מציגה עמודות **רדיאל** ו-**DME**.
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index 2798f7e..0c7411f 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -156,6 +156,8 @@ set in the nav log itself (500 fpm for every listed type).
+ Stored as `navaid.aircraft` (the aircraft in use) and `navaid.aircraftProfiles` (your own aircraft);
+ both sync with Drive when **Sync settings too** is on.
+ 
++**The aircraft register.** Under the call sign NavAid shows what the Israeli civil aircraft register says it is: maker, model, year and maximum weight (*CESSNA 172P · 1981 · 1,157 kg*). A new aircraft also gets its type from there when the model leaves no doubt; you can change it. The live-traffic panel shows the same line. The data is from data.gov.il (August 2025); it changes no fuel or speed figure.
++
+ ## Radial / DME
+ 
+ When a global VOR reference or a per-leg VOR override is selected, the table shows **Radial** and **DME** columns.
+-- 
+2.43.0
+

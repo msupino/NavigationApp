@@ -1669,6 +1669,8 @@
         // Closed runways and the end the wind favours: the watch, the widgets and the landing card.
         'app/runway-rules.js' + v,
         'app/watch-extras.js' + v,
+        // What a 4X- call sign is (the aircraft form, live traffic).
+        'app/aircraft-register.js' + v,
         // In flight, near the destination: the landing runway.
         'app/landing-card.js' + v,
         'app/wear.js' + v,
@@ -1887,6 +1889,7 @@
             <span data-i18n="acCallSign"></span>
             <span class="ac-callsign-box" dir="ltr"><span class="ac-callsign-prefix">4X-</span><input type="text" id="ac-callsign" maxlength="4" autocapitalize="characters" spellcheck="false" dir="ltr"></span>
           </label>
+          <div class="settings-hint ac-register" id="ac-register" hidden></div>
           <label class="ac-own-row" id="ac-model-row" data-i18n-title="acIcaoTypeTitle">
             <span data-i18n="tbAircraftType"></span>
             <select id="ac-model"></select>

@@ -11094,6 +11094,7 @@ body.deck-on .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: min(9.5em
 .ac-callsign-box { display: inline-flex; align-items: center; gap: 2px; }
 .ac-callsign-prefix { opacity: .8; font-variant-numeric: tabular-nums; }
 #ac-callsign, #ac-icao { width: 56px; text-transform: uppercase; }
+.ac-custom-grid > .ac-register { flex: 1 0 100%; margin: -2px 0 2px; }
 .ac-own-row.is-dim > :not(span:first-child) { opacity: .55; }
 .ac-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ac-profile-btn {
