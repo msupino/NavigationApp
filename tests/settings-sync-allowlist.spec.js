@@ -102,6 +102,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.notamViewTime$/,     'transient timeline scrub'],
   [/^navaid\.notamModalSize$/,    'NOTAM sheet dimensions are device-local geometry'],
   [/^navaid\.(sigmet|airmet)ListSize$/, 'SIGMET / AIRMET list dimensions are device-local geometry'],
+  [/^navaid\.quietReload$/,        'undo steps handed over one reload (sessionStorage), taken at once'],
   [/^navaid\.fpUserSize$/,         'the flight plan window size is device-local geometry'],
   [/^navaid\.ota(Failed|Installing)Version$/, 'which update bundle this device tried and which failed -- this device only'],
   [/^navaid\.notamAlertsAsked$/,  'the one-time offer of NOTAM alerts is made once per device, as the permission is'],

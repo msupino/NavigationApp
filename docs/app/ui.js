@@ -436,8 +436,8 @@ const appUpdate = (function () {
       action = 'download';
     } else if (st.state === 'pending') {
       line = st.wait === 'flight'
-        ? (S.appUpdatePendingFlight || 'Update ready: restart is offered when your position stops showing, or at the next start')
-        : (S.appUpdatePending || 'Update ready: installs the next time NavAid starts');
+        ? S.appUpdatePendingFlight
+        : S.appUpdatePending;
       action = 'restart';
     }
     else { line = S.appUpdateUnknown || 'Could not check for updates'; action = 'check'; }
