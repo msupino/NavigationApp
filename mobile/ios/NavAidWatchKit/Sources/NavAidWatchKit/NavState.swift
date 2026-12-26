@@ -222,6 +222,9 @@ public enum WatchView: Equatable {
     case connecting     // just opened, the phone's first message on its way: the logo
     case gone
     case noFix
+    // The watch's own GPS is looking; long: for a while now, so with a word on what helps.
+    case locating(long: Bool)
+    case noRoute        // the watch has a position, and on the ground nowhere to go
     case live(NavState, ageSec: Int?, now: Int64)
 }
 
@@ -246,6 +249,17 @@ public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64, startedAt: I
     case .stale: return nav.fix ? .live(nav, ageSec: Int((now - receivedAt) / 1000), now: now) : .noFix
     case .live: return nav.fix ? .live(nav, ageSec: nil, now: now) : .noFix
     }
+}
+
+// What the pages show while the phone sends no position. The watch navigates on its own GPS then, so
+// "No data from phone, turn on Location there" was the wrong thing to say: it stood until the GPS had
+// a position, then jumped to the figures (reported). It is said only when the watch may not use its
+// location. Same as the Pixel Watch's withOwnGps (NavAidWearApp.kt).
+public let locatingHintMs: Int64 = 45_000
+public func withOwnGps(_ phone: WatchView, allowed: Bool, hasFix: Bool, sinceStartMs: Int64) -> WatchView {
+    if case .live = phone { return phone }
+    if phone == .connecting || !allowed { return phone }
+    return hasFix ? .noRoute : .locating(long: sinceStartMs >= locatingHintMs)
 }
 
 // A flight running: a picture (live, or late but not gone) with somewhere to go, or in the air with

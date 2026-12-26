@@ -18,6 +18,11 @@ public struct L10n {
     public var noData: String { he ? "אין נתונים מהטלפון" : "No data from phone" }
     // Under "No data from phone" / "No position": what to do for the pages to fill.
     public var locationHint: String { he ? "הפעילו מיקום ב-NavAid בטלפון כדי להציג את הפרטים" : "Turn on Location in NavAid on your iPhone to show the details" }
+    // The watch's own GPS has no position yet; the hint comes after a while.
+    public var locating: String { he ? "מאתר מיקום…" : "Getting position…" }
+    public var locatingHint: String { he ? "הקליטה טובה יותר בחוץ. או הפעילו מיקום ב-NavAid בטלפון" : "Better outdoors. Or turn on Location in NavAid on your iPhone" }
+    // Under "No route", on the ground.
+    public var noRouteHint: String { he ? "המפה מציגה את המיקום שלך" : "The map shows your position" }
     public var offRoute: String { he ? "מחוץ למסלול" : "Off route" }
     public var noRoute: String { he ? "אין מסלול" : "No route" }
     // FMS-style prefixes, like ETE and GS: the full word does not fit the line.

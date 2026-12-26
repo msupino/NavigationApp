@@ -19,6 +19,8 @@ struct LiveOnly<Content: View>: View {
             case .connecting: NavAidLogo().frame(width: 64, height: 64).accessibilityLabel("NavAid")
             case .gone: msg(l.noData, WatchColors.warn, hint: l.locationHint)
             case .noFix: msg(l.noFix, WatchColors.warn, hint: l.locationHint)
+            case let .locating(long): msg(l.locating, WatchColors.dim, hint: long ? l.locatingHint : nil)
+            case .noRoute: msg(l.noRoute, WatchColors.dim, hint: l.noRouteHint)
             case let .live(nav, age, now): content(nav, now).opacity(age == nil ? 1 : 0.5)
             }
         }

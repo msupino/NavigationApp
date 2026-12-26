@@ -35,6 +35,8 @@ final class SnapshotTests: XCTestCase {
         try shoot("card-waiting", .waiting)
         try shoot("card-waiting-he", .waiting, lang: "he")
         try shoot("card-gone", .gone)
+        try shoot("card-locating", .locating(long: true))
+        try shoot("card-no-route-he", .noRoute, lang: "he")
         var hebrewName = live; hebrewName.next?.name = "בצרה"
         try shoot("card-hebrew-name", .live(hebrewName, ageSec: nil, now: 2_000))
     }

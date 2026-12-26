@@ -14,6 +14,9 @@
     <string name="layer_helicopters">מסוקים</string>
     <string name="no_data">אין נתונים מהטלפון</string>
     <string name="location_hint">הפעילו מיקום ב-NavAid בטלפון כדי להציג את הפרטים</string>
+    <string name="locating">מאתר מיקום…</string>
+    <string name="locating_hint">הקליטה טובה יותר בחוץ. או הפעילו מיקום ב-NavAid בטלפון</string>
+    <string name="no_route_hint">המפה מציגה את המיקום שלך</string>
     <string name="off_route">מחוץ למסלול</string>
     <string name="leg">קטע</string>
     <string name="age">לפני %1$d שנ׳</string>
