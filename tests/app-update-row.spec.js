@@ -203,3 +203,21 @@ test('says it is waiting for Wi-Fi, and that a downloaded update waits for the p
   await page.evaluate(() => NavAid.appUpdate.refresh());
   await expect(row).toContainText('waits until your position stops showing');
 });
+
+// Reported: "גרסת אפליקציה is wrong, it's build number or something similar". The row called the web
+// build's id the app's version; the version is the store's, and an update changes only the build.
+test('the row tells the store version and the build apart', async ({ page }) => {
+  const row = await boot(page, { manifest: MANIFEST, network: 'wifi', running: '1.0-849107e' });
+  const small = async () => (await row.locator('small').textContent() || '').replace(/[⁦-⁩]/g, '');
+  expect(await small()).toBe('Build 849107e');              // an app that cannot say its version
+  await page.evaluate(async () => {
+    window.Capacitor.Plugins.App = Object.assign({ addListener: async () => ({ remove() {} }) }, { getInfo: async () => ({ version: '1.66', build: '66' }) });
+    await NavAid.showNativeAppVersion();
+    await NavAid.appUpdate.refresh();
+  });
+  expect(await small()).toBe('Version 1.66 · build 849107e');
+  // Once: the old line above it is for where there is no such row.
+  await expect(page.locator('#app-version')).toBeHidden();
+  await page.evaluate(() => { document.getElementById('app-update').hidden = true; });
+  await expect(page.locator('#app-version')).toBeVisible();
+});
