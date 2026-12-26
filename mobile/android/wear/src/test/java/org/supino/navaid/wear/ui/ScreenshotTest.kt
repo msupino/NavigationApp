@@ -81,6 +81,9 @@ class ScreenshotTest {
     @Test fun cardNoRoute() = shoot(false) { NavCard(liveView(live.copy(next = null, dest = null))) }
     @Test fun cardWaiting() = shoot(false) { NavCard(View.Waiting) }
     @Test fun cardWaitingHe() = shoot(true) { NavCard(View.Waiting) }
+    @Test fun cardLocating() = shoot(false) { NavCard(View.Locating(true)) }
+    @Test fun cardLocatingHe() = shoot(true) { NavCard(View.Locating(true)) }
+    @Test fun cardNoRouteHe() = shoot(true) { NavCard(View.NoRoute) }
     @Test fun cardGone() = shoot(false) { NavCard(View.Gone) }
     @Test fun cardGoneHe() = shoot(true) { NavCard(View.Gone) }
     // 20..60 s without a message: the last picture, dimmed, under its age.

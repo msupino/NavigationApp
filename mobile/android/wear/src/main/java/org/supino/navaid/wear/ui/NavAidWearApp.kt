@@ -48,6 +48,9 @@ internal sealed interface View {
     data object Connecting : View       // just opened, the phone's first message on its way: the logo
     data object Gone : View             // nothing from the phone for a minute
     data object NoFix : View            // the phone has no position
+    // The watch's own GPS is looking; long: for a while now, so with a word on what helps.
+    data class Locating(val long: Boolean) : View
+    data object NoRoute : View          // the watch has a position, and on the ground nowhere to go
     // ageSec: set when the picture is late (20..60 s): shown dimmed, with its age.
     data class Live(val nav: NavState, val ageSec: Int? = null, val now: Long = 0L) : View
 }
@@ -65,6 +68,17 @@ internal fun viewOf(s: Snapshot, now: Long, startedAt: Long? = null): View {
         NavState.Freshness.STALE -> if (nav.fix) View.Live(nav, ((now - s.receivedAt) / 1000).toInt(), now) else View.NoFix
         NavState.Freshness.LIVE -> if (nav.fix) View.Live(nav, null, now) else View.NoFix
     }
+}
+
+// What the pages show while the phone sends no position. The watch navigates on its own GPS then, so
+// "No data from phone, turn on Location there" was the wrong thing to say: it stood until the GPS had
+// a position, then jumped to the figures (reported). It is said only when the watch may not use its
+// location. Same as the Apple Watch's withOwnGps (NavState.swift).
+internal const val LOCATING_HINT_MS = 45_000L
+internal fun withOwnGps(phone: View, allowed: Boolean, hasFix: Boolean, sinceStartMs: Long): View = when {
+    phone is View.Live || phone == View.Connecting || !allowed -> phone
+    hasFix -> View.NoRoute
+    else -> View.Locating(sinceStartMs >= LOCATING_HINT_MS)
 }
 
 // A flight running: a picture (live, or late but not gone) with somewhere to go, or in the air with
@@ -145,9 +159,10 @@ fun NavAidWearApp(
         android.content.pm.PackageManager.PERMISSION_GRANTED
     var permitted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(granted()) }
     var asked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var answered by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-    ) { permitted = granted() }
+    ) { permitted = granted(); answered = true }
     // On screen only: the GPS stops when the app does.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val resumed = lifecycle.currentStateFlow.collectAsStateWithLifecycle().value
@@ -184,7 +199,8 @@ fun NavAidWearApp(
     androidx.compose.runtime.LaunchedEffect(localNav?.alert?.id) {
         if (!phoneLive && localNav?.alert != null) org.supino.navaid.wear.Alerts.maybeBuzz(ctx, localNav)
     }
-    val view = if (!phoneLive && localNav != null) View.Live(localNav, null, now) else phoneView
+    val view = if (!phoneLive && localNav != null) View.Live(localNav, null, now)
+        else withOwnGps(phoneView, allowed = ownLocation != null && (permitted || !answered), hasFix = own != null, sinceStartMs = now - startedAt)
     val flying = stayOn(view)
     androidx.compose.runtime.LaunchedEffect(flying) { onStayOn?.invoke(flying) }
     val dimmed = ambient?.collectAsStateWithLifecycle()?.value == true

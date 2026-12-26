@@ -134,6 +134,8 @@ class RoundFitTest(private val px: Int, private val he: Boolean) {
         shoot("off route") { NavCard(View.Live(nav.copy(offRoute = true), null, now)) }
         shoot("needle") { CdiPage(live) }
         shoot("waiting") { NavCard(View.Waiting) }
+        shoot("locating") { NavCard(View.Locating(true)) }
+        shoot("no route") { NavCard(View.NoRoute) }
         shoot("no data") { NavCard(View.Gone) }
         shoot("no position") { NavCard(View.NoFix) }
         shoot("divert?") { DivertConfirm(nav.nearest[2], {}, {}) }
