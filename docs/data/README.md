@@ -9,6 +9,7 @@ each with the number of its form: raise it when apps already out there could not
 
 | File | Source | Edition |
 |---|---|---|
+| `aircraft-register.json` | Israeli civil aircraft register, data.gov.il (Ministry of Transport and Road Safety, open licence), by `scripts/build-aircraft-register.py` | 3 AUG 2025 |
 | `airfields.json` | CAAI AIP AD 2 / per-airfield packs, plus hand-fitted overlay corners | AIP packs of May 2026 |
 | `airspace.json` | Domestic AIP (PAMAT) A-17 (prohibited / restricted / danger) with AIP ENR 5.1 for the boundaries it refers to; ENR 2.1 (FIR, TMA), AD 2.17 (CTRs). Watched by the `A-17 airspace` workflow | A-17 update 2/26, 26 NOV 2026 · ENR 2.1 06 AUG 2026 · AD 2.17 2025–2026 |
 | `ats-chart.json` | AIP ENR 6.1 ATS routes chart, warped by `scripts/warp-ats-chart.py` | amendment 2/25, effective 02 OCT 2025 |

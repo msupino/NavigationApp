@@ -1,4 +1,13 @@
 {
+ "aircraft-register.json": {
+  "form": 1,
+  "fields": [
+   "._note",
+   ".aircraft",
+   ".source",
+   ".updated"
+  ]
+ },
  "airfield-hours.json": {
   "form": 1,
   "fields": [

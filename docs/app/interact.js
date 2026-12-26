@@ -5272,6 +5272,8 @@ function showInspector() {
     const heli = typeof window.trafficIsRotorcraft === 'function' && window.trafficIsRotorcraft(ac);
     const typeText = [ac.type, heli ? (S.trafficHelicopter || 'Helicopter') : ''].filter(Boolean).join(' · ');
     if (typeText) body.appendChild(textRow(S.trafficType || 'Type', typeText));
+    const onRegister = NavAid.aircraftRegister && NavAid.aircraftRegister.ofTraffic(ac);
+    if (onRegister) body.appendChild(textRow(S.acRegister, NavAid.aircraftRegister.text(onRegister)));
     // The registration, unless it is the name already shown (a callsign is often the
     // registration without its hyphen: 4XCGM for 4X-CGM).
     const bare = s => String(s || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
