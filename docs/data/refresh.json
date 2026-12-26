@@ -1,0 +1,20 @@
+{
+  "_about": "Data files an installed iPhone app may take from the site between App Store releases (mobile/shell/data-refresh.js). The number is the file's form: raise it in the change that makes the file unreadable to apps already out there (a field renamed or removed, a new meaning), and they keep their own copy until their next release. Adding a field or a record needs no new number. tests/data-refresh.spec.js holds the fields each form promises.",
+  "files": {
+    "airfield-hours.json": 1,
+    "airfields.json": 1,
+    "airspace.json": 1,
+    "ats-airways.json": 1,
+    "ats-route-graph.json": 1,
+    "ats-waypoints.json": 1,
+    "commfail.json": 1,
+    "ctr-boundaries.json": 1,
+    "cvfr-route-graph.json": 1,
+    "heli-route-graph.json": 1,
+    "lsa-areas.json": 1,
+    "lsa-route-graph.json": 1,
+    "notam-borders.json": 1,
+    "route-templates.json": 1,
+    "vor.json": 1
+  }
+}
