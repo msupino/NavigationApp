@@ -1403,11 +1403,13 @@ NavAid.tuningDefaults = {
   defaultShowAirspace: { value: false, type: 'bool', label: 'Default: show airspace areas' },
   airspaceProhibitedColor: { value: '#c0392b', type: 'color', label: 'Prohibited area outline color' },
   airspaceRestrictedColor: { value: '#b06a00', type: 'color', label: 'Restricted area outline color' },
+  airspaceDangerColor: { value: '#8a3fb0', type: 'color', label: 'Danger area outline color' },
   airspaceTmaColor: { value: '#2a63b5', type: 'color', label: 'TMA sector outline color' },
   airspaceCtrColor: { value: '#1c7c74', type: 'color', label: 'CTR outline color' },
   airspaceFillAlpha: { value: 0.08, min: 0, max: 0.5, step: 0.01, label: 'Airspace fill opacity' },
   airspaceLineWidthPx: { value: 1.6, min: 0.5, max: 6, step: 0.1, label: 'Airspace outline width (px)' },
   airspaceLabelMinZoom: { value: 9, min: 5, max: 14, step: 1, label: 'Airspace labels appear at zoom' },
+  airspaceLabelMinPx: { value: 26, min: 0, max: 200, step: 2, label: 'Airspace labels need the area to be this wide on screen (px)' },
   airspaceLabelFontPx: { value: 12, min: 7, max: 24, step: 1, label: 'Airspace label size (px)' },
   defaultShowAirways: { value: false, type: 'bool', label: 'Default: show airways (IFR)' },
   airwayColor: { value: '#3a6fd8', type: 'color', label: 'Airway line color' },
@@ -1506,8 +1508,8 @@ NavAid.tuningGroups = [
   { name: 'Density altitude', keys: ['featureDensityAltitude', 'daWarnAboveElevFt', 'daForecastHours',
     'daMetarMaxAgeMin'] },
   { name: 'Airspace', keys: ['defaultShowAirspace', 'airspaceProhibitedColor', 'airspaceRestrictedColor',
-    'airspaceTmaColor', 'airspaceCtrColor', 'airspaceFillAlpha', 'airspaceLineWidthPx', 'airspaceLabelMinZoom',
-    'airspaceLabelFontPx'] },
+    'airspaceDangerColor', 'airspaceTmaColor', 'airspaceCtrColor', 'airspaceFillAlpha', 'airspaceLineWidthPx', 'airspaceLabelMinZoom',
+    'airspaceLabelMinPx', 'airspaceLabelFontPx'] },
   { name: 'Airways', keys: ['defaultShowAirways', 'airwayColor', 'airwayLineWidthPx', 'airwayConditionalDashPx',
     'airwayConditionalGapPx', 'airwayArrowPx', 'airwayArrowLabelOffsetPx', 'airwayLabelMinZoom',
     'airwayLimitsMinZoom', 'airwayHitPx'] },
@@ -3998,9 +4000,10 @@ window.S = Object.assign({
   platePlaceOnMapTitle: 'Lay this sheet over the map, georeferenced, and go to it. The same layer you would switch on in Extra layers.',
   hideThisLayer: 'Hide this chart',
   tbShowAirspace: 'Controlled & restricted airspace',
-  tbShowAirspaceTitle: 'Three different things, from the AIP (ENR 5.1 and ENR 2.1): prohibited areas (LLP — closed), restricted areas (LLR — conditional, most have published hours or an activating NOTAM) and the Ben-Gurion TMA sectors (controlled — entered with a clearance). Each is drawn with its vertical limits, and those limits are the point: the boundaries are lateral, so a leg crossing one on the map may be well above or below it.',
+  tbShowAirspaceTitle: 'From the domestic AIP (chapter A-17) and the AIP: prohibited areas (LLP — closed), restricted areas (LLR — conditional, most have published hours or an activating NOTAM), danger areas (LLD — hazardous activity) and the Ben-Gurion TMA sectors (controlled — entered with a clearance). Each is drawn with its vertical limits, and those limits are the point: the boundaries are lateral, so a leg crossing one on the map may be well above or below it.',
   airspaceProhibited: 'Prohibited',
   airspaceRestricted: 'Restricted',
+  airspaceDanger: 'Danger',
   airspaceTma: 'TMA',
   airspaceCtr: 'CTR',
   airspaceKindCtr: 'Control zone — clearance required',
@@ -4011,6 +4014,7 @@ window.S = Object.assign({
   airspaceKind: 'Class',
   airspaceKindProhibited: 'Prohibited — closed',
   airspaceKindRestricted: 'Restricted — conditional',
+  airspaceKindDanger: 'Danger — hazardous activity',
   airspaceKindTma: 'Controlled — clearance required',
   airspaceVertical: 'Vertical limits',
   airspaceYourRoute: 'Your route',
@@ -8966,6 +8970,18 @@ function routeCheckSamples(a, b, n) {
   }
   return out;
 }
+// The points of a leg to try against one area: close enough together that none steps over it. A
+// fixed 24 a leg let a 30 NM leg pass through a 1 km circle unseen (A-17 has dozens of those).
+// Nothing at all when the leg's box and the area's do not meet.
+function airspaceLegSamples(area, a, b) {
+  const ring = area && area.ring;
+  if (!Array.isArray(ring) || !(area.areaNm2 > 0)) return routeCheckSamples(a, b);
+  const box = area._box || (area._box = [0, 1].map(k => [Math.min(...ring.map(p => p[k])), Math.max(...ring.map(p => p[k]))]));
+  if (Math.max(a.lat, b.lat) < box[0][0] || Math.min(a.lat, b.lat) > box[0][1]
+    || Math.max(a.lng, b.lng) < box[1][0] || Math.min(a.lng, b.lng) > box[1][1]) return [];
+  const step = Math.max(0.02, Math.sqrt(area.areaNm2) / 8);
+  return routeCheckSamples(a, b, Math.min(1500, Math.max(ROUTE_CHECK_SAMPLES, Math.ceil(routeCheckNmBetween(a, b) / step))));
+}
 // Great-circle-ish distance in NM, good enough at Israeli scales for a radius test.
 function routeCheckNmBetween(p, q) {
   const dLat = (q.lat - p.lat) * 60;
@@ -9174,6 +9190,9 @@ function routeCheckFindings(input) {
       // something it crosses: the pilot is talking to that tower anyway (reported on LLHZ-LLHA:
       // "we supposed to land in llha, not pass ctr"). Another field's CTR on the way still is.
       if (a.kind === 'ctr' && ends.some(p => o.contains(a, p))) continue;
+      if (a.balloonsOnly) continue;                     // LLR31: closed to balloon flights, nobody else
+      // On a small circle 0.2 NM is most of it: never more than a quarter of the way in.
+      const edge = a.areaNm2 > 0 ? Math.min(edgeNm, Math.sqrt(a.areaNm2 / Math.PI) / 4) : edgeNm;
       for (let i = 0; i < legs.length; i++) {
         const w1 = wps[i], w2 = wps[i + 1];
         if (!w1 || !w2) continue;
@@ -9181,14 +9200,15 @@ function routeCheckFindings(input) {
         // area's boundary sits a few hundred feet either side of the drawn line, and flagging it
         // was wrong (reported: Habonim on LLHZ-LLHA, "we pass on its border, not inside" -- the
         // coastal route is ~0.08 NM in by the polygon).
-        const hit = routeCheckSamples(w1, w2).some(p => o.contains(a, p)
-          && !(Array.isArray(a.ring) && routeCheckNmToRing(p, a.ring) <= edgeNm));
+        const hit = airspaceLegSamples(a, w1, w2).some(p => o.contains(a, p)
+          && !(Array.isArray(a.ring) && routeCheckNmToRing(p, a.ring) <= edge));
         if (!hit) continue;
         const alt = altOf(i);
         const inBand = routeCheckAltInBand(alt, a.lowerFt, a.upperFt);
         if (inBand === false) continue;                 // over the top or under the base
         add({
-          kind: 'airspace', severity: inBand === null ? 'warn' : 'stop', leg: i,
+          // A danger area is a hazard to weigh, not a closure.
+          kind: 'airspace', severity: inBand === null || a.kind === 'danger' ? 'warn' : 'stop', leg: i,
           name: a.name || a.id || '', airspaceClass: a.class || '',
           lowerFt: a.lowerFt, upperFt: a.upperFt, altFt: alt,
           noAltitude: inBand === null,
