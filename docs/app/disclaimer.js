@@ -275,7 +275,8 @@
     window.dispatchEvent(new Event('navaid-disclaimer-done'));
   }
   function maybeShowDisclaimer() {
-    if (!featureOn() || suppressed()) { markDone(); return null; }
+    // An update that went in as the pilot came back (ota.js reloadOnReturn) is not a launch.
+    if (!featureOn() || suppressed() || window.__quietReload) { markDone(); return null; }
     return showDisclaimer(markDone);
   }
 
