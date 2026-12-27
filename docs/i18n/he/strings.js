@@ -44,6 +44,7 @@ window.S = {
   tbWpSizeTitle: 'גודל ציון דרך ושמו',
   inspVorFix: 'חץ רדיאל/DME על המפה',
   inspVorFixTitle: 'הצג את חץ הרדיאל/DME של נקודה זו (תחנה, רדיאל, D-). נשמר עם המסלול.',
+  inspVorFixNoVorTitle: 'אין חץ בלי תחנה: בחרו קודם VOR 1 למעלה.',
   inspVorFixOffTitle: 'כל חצי הרדיאל/DME כבויים: הפעילו קודם את תרשים ← רדיאל/DME בנקודות הציון.',
   tbVorTextSize: 'גודל טקסט VOR',
   tbVorTextSizeTitle: 'גודל התוויות של התחנה, הרדיאל ו-D- על חצי הרדיאל/DME בנקודות הציון',

@@ -72,6 +72,7 @@ final class HomeWidgetRefreshTests: XCTestCase {
         let t = try read(XCTUnwrap(HomeWidgetRefresh.merge(snap, wx: wx, notams: notams, now: now)), now)
         XCTAssertEqual(t.weather, "Wind 270° 12 kt")
         XCTAssertEqual(t.homeNotams, "1 new NOTAM")
+        XCTAssertEqual(t.homeNotamsURL?.absoluteString, "navaid://notams/LLHZ")
         XCTAssertNil(t.warning)
         XCTAssertEqual(t.s.at, now)
         XCTAssertEqual(t.s.route?.notams, 4)

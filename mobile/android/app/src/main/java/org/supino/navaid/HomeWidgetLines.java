@@ -10,10 +10,16 @@ public final class HomeWidgetLines {
   public final String text;
   public final int color, sp;
   public final boolean bold;
+  public final String notamsOf;     // a tap opens the NOTAM list of this airfield, or "route"; null: the app
 
-  private HomeWidgetLines(String text, int color, int sp, boolean bold) {
-    this.text = text; this.color = color; this.sp = sp; this.bold = bold;
+  private HomeWidgetLines(String text, int color, int sp, boolean bold, String notamsOf) {
+    this.text = text; this.color = color; this.sp = sp; this.bold = bold; this.notamsOf = notamsOf;
   }
+
+  static String homeNotamsOf(HomeWidgetData d) { return d.hasHome && d.homeNotams > 0 ? d.icao : null; }
+  static String routeNotamsOf(HomeWidgetData d) { return d.hasRoute && d.routeNotams > 0 ? "route" : null; }
+  // What home-widget.js openLink reads.
+  static String link(String notamsOf) { return "navaid://notams/" + notamsOf; }
 
   static final int PLAIN = 0xFFE3E7EC, WARN = 0xFFFFB300, AWAY = 0xFF9DC7FF;
   static int stateColor(HomeWidgetData d) { return "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4; }
@@ -29,12 +35,13 @@ public final class HomeWidgetLines {
     add(out, HomeWidgetText.warning(d), WARN, 13, true);
     add(out, HomeWidgetText.weather(d), PLAIN, 13, false);
     add(out, HomeWidgetText.air(d), PLAIN, 13, false);
-    add(out, HomeWidgetText.homeNotams(d), WARN, 13, false);
-    add(out, HomeWidgetText.route(d), PLAIN, 13, false);
+    add(out, HomeWidgetText.homeNotams(d), WARN, 13, false, homeNotamsOf(d));
+    add(out, HomeWidgetText.route(d), PLAIN, 13, false, routeNotamsOf(d));
     if (low) add(out, HomeWidgetText.updated(d, tz, now), 0xFF9AA3AE, 11, false);
     return out;
   }
-  private static void add(List<HomeWidgetLines> out, String text, int color, int sp, boolean bold) {
-    if (text != null) out.add(new HomeWidgetLines(text, color, sp, bold));
+  private static void add(List<HomeWidgetLines> out, String text, int color, int sp, boolean bold) { add(out, text, color, sp, bold, null); }
+  private static void add(List<HomeWidgetLines> out, String text, int color, int sp, boolean bold, String notamsOf) {
+    if (text != null) out.add(new HomeWidgetLines(text, color, sp, bold, notamsOf));
   }
 }

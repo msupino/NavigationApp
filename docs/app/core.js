@@ -2021,6 +2021,7 @@ window.S = Object.assign({
   tbWpSizeTitle: 'Waypoint circle and name size',
   inspVorFix: 'Radial/DME arrow on the map',
   inspVorFixTitle: 'Show this point\'s radial/DME arrow (station, radial, D-). Saved with the route.',
+  inspVorFixNoVorTitle: 'No arrow without a station: choose VOR 1 above first.',
   inspVorFixOffTitle: 'Every radial/DME arrow is off: turn on Chart → Radial/DME at waypoints first.',
   tbVorTextSize: 'VOR text size',
   tbVorTextSizeTitle: 'Size of the station, radial and D- labels on the radial/DME arrows at the waypoints',

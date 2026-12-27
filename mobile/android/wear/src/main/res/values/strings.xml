@@ -21,11 +21,12 @@
     <!-- The watch's own GPS has no position yet; the hint comes after a while. -->
     <string name="locating">Getting position…</string>
     <string name="locating_hint">Better outdoors. Or turn on Location in NavAid on your phone</string>
-    <!-- Under "No route": what each page shows with one. -->
-    <string name="with_route_card">With a route: the next waypoint, its distance and arrival time</string>
-    <string name="with_route_cdi">With a route: the course needle and how far you are off it</string>
-    <string name="with_route_info">With a route: frequency, weather at the destination and flight times</string>
-    <string name="with_route_nearest">With a route: the nearest airfields, and Divert</string>
+    <!-- Under "No route": where to set one (asked), and what each page shows then. set_route where there are figures too. -->
+    <string name="set_route">Set one in NavAid on your phone</string>
+    <string name="with_route_card">Set a route in NavAid on your phone to see the next waypoint, its distance and arrival time</string>
+    <string name="with_route_cdi">Set a route in NavAid on your phone to see the course needle and how far you are off it</string>
+    <string name="with_route_info">Set a route in NavAid on your phone to see frequency, destination weather and flight times</string>
+    <string name="with_route_nearest">Set a route in NavAid on your phone to see the nearest airfields and Divert</string>
     <string name="off_route">Off route</string>
     <string name="leg">Leg</string>
     <string name="age">%1$d s old</string>

@@ -28,7 +28,7 @@
     }
     const seen = notamSeenRead();
     const firstRun = Object.keys(seen).length === 0;
-    const live = typeof activeNotams === 'function' ? activeNotams({ allCharts: true }) : notams;
+    const live = typeof activeNotams === 'function' ? activeNotams({ allCharts: true, now: Date.now() }) : notams;
     return live.filter(n => notamIsNew(n, seen, firstRun) && (
       (typeof notamAffectsPlannedRoute === 'function' && notamAffectsPlannedRoute(n, route)) ||
       ends.has(String(n && n.icao || '').toUpperCase()))).length;
