@@ -2209,7 +2209,24 @@ document.addEventListener('change', e => {
 function placeEditColumn() {
   const wrap = document.querySelector('.edit-col-ctrl');
   if (!wrap) return;
-  if (document.body.classList.contains('deck-on')) { wrap.style.marginTop = ''; wrap.style.maxHeight = ''; wrap.classList.remove('edit-col-scroll'); return; }
+  const count = wrap.querySelectorAll(':scope > button:not(#sim-ctl-map)').length;
+  const tall = count * 52 - 8;                                   // 44 px buttons, 8 px apart
+  if (document.body.classList.contains('deck-on')) {
+    // Under the strip (style.css); a phone too short for it, or held sideways, scrolls it above the tab
+    // bar, which hid half of the buttons.
+    const at = wrap.scrollTop;
+    wrap.style.marginTop = ''; wrap.style.maxHeight = '';
+    wrap.classList.remove('edit-col-scroll');
+    const tabs = document.getElementById('deck-bar'), tr = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect() : null;
+    const room = (tr ? tr.top : window.innerHeight) - wrap.getBoundingClientRect().top - 10;
+    if (room < tall) {
+      wrap.style.maxHeight = Math.max(100, room + 8) + 'px';
+      wrap.classList.add('edit-col-scroll');
+      wrap.scrollTop = at;
+    }
+    wireEditColumnScroll(wrap);
+    return;
+  }
   const search = document.getElementById('search-overlay');
   const mapBox = map.getContainer().getBoundingClientRect();
   const s = search && !search.classList.contains('hidden') && search.getClientRects().length
@@ -2222,8 +2239,6 @@ function placeEditColumn() {
   const legend = document.querySelector('.legend-ctrl button');
   const lr = legend && legend.getClientRects().length ? legend.getBoundingClientRect() : null;
   const floor = (lr && lr.left < mapBox.left + 70 ? lr.top : mapBox.bottom) - mapBox.top - 10;
-  const count = wrap.querySelectorAll(':scope > button:not(#sim-ctl-map)').length;
-  const tall = count * 52 - 8;                                   // 44 px buttons, 8 px apart
   const bar = document.getElementById('toolbar');
   const br = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
   const under = br && br.left < mapBox.left + 70 && br.bottom < mapBox.top + 120 ? br.bottom - mapBox.top + 12 : 12;
@@ -2232,6 +2247,9 @@ function placeEditColumn() {
   wrap.style.marginTop = top - (scroll ? 4 : 0) + 'px';
   wrap.style.maxHeight = scroll ? Math.max(100, floor - top + 8) + 'px' : '';
   wrap.classList.toggle('edit-col-scroll', scroll);
+  wireEditColumnScroll(wrap);
+}
+function wireEditColumnScroll(wrap) {
   if (!wrap._moreWired) {
     wrap._moreWired = true;
     wrap.addEventListener('scroll', () => editColumnMore(wrap), { passive: true });

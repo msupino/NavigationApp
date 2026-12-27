@@ -61,6 +61,8 @@ test('a short phone: the open legend steps clear of the column', async ({ page }
 
 test('a short phone: the whole column is above the bottom bar, its buttons still 44 px', async ({ page }) => {
   await boot(page, { width: 360, height: 640 });
+  // Laid out by the stylesheet: on a busy machine it could be measured before that (8102 px down).
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.edit-col-ctrl button')).height === '44px' && document.getElementById('deck-bar'));
   const out = await page.evaluate(() => {
     const b = [...document.querySelectorAll('.edit-col-ctrl button')].map(x => x.getBoundingClientRect());
     return { bottom: Math.max(...b.map(r => r.bottom)), min: Math.min(...b.map(r => Math.min(r.width, r.height))),
@@ -256,3 +258,24 @@ test('scrolled, the line button still opens its tools beside it', async ({ page 
     const e = document.elementFromPoint(l.right + 8 + 22, l.top + 22); return e && e.closest('button') ? e.closest('button').id || e.closest('button').className : ''; });
   expect(t).not.toBe('');
 });
+
+// Held sideways, the bottom tab bar hid half of the column.
+for (const [name, width, height] of /** @type {Array<[string, number, number]>} */ ([['a small phone', 375, 553], ['a phone held sideways', 844, 390]])) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('every button of the column can be reached above the tab bar', async ({ page }) => {
+      await page.goto('?lang=en&nogist');
+      await page.waitForFunction(() => document.body.classList.contains('deck-on') && document.querySelector('.edit-col-ctrl.edit-col-scroll'));
+      await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); });
+      await page.waitForTimeout(300);
+      const out = await page.evaluate(() => [...document.querySelectorAll('.edit-col-ctrl > button:not(#sim-ctl-map)')].map((b) => {
+        b.scrollIntoView({ block: 'nearest' });
+        const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { id: b.id, on: !!e && b.contains(e), left: Math.round(r.left) };
+      }));
+      expect(out.length).toBeGreaterThan(8);
+      expect(out.filter((b) => !b.on)).toEqual([]);
+      expect(new Set(out.map((b) => b.left))).toEqual(new Set([10]));      // where they stand on a taller phone
+    });
+  });
+}

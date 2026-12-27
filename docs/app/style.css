@@ -1446,6 +1446,10 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   -webkit-mask-image: linear-gradient(#000 calc(100% - var(--more, 0px)), transparent);
   mask-image: linear-gradient(#000 calc(100% - var(--more, 0px)), transparent);
 }
+body.deck-on .leaflet-control.edit-col-ctrl.edit-col-scroll {   /* the padding's 4 px back: the buttons stay put */
+  margin-top: calc(var(--navaid-deck-strip-h, 46px) - env(safe-area-inset-top, 0px) + 6px) !important;
+  margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + env(safe-area-inset-left, 0px) - 4px) !important;
+}
 .leaflet-control.edit-col-ctrl.edit-col-scroll:has(> #sim-ctl-map) { padding-right: 56px; }
 .leaflet-control.edit-col-ctrl.edit-col-scroll::-webkit-scrollbar { display: none; }
 .leaflet-control.edit-col-ctrl.edit-col-scroll > * { pointer-events: auto; flex: none; }
