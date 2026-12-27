@@ -226,6 +226,7 @@
           if (!(v.v.coverageNm > 0)) o.textContent += ' \u00b7 ' + S.vorNoRangeShort;
           else if (Number(v.dme) > v.v.coverageNm) o.textContent += ' \u00b7 ' + S.vorFarShort;
         }
+        if (typeof browseThenChoose === 'function') browseThenChoose(pick.vor);
         pick.vor.addEventListener('change', () => {
           const vorCrs = { vor: pick.vor.value, dir: pick.dir.value };
           closeMenu();

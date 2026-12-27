@@ -7104,7 +7104,7 @@ function setVorFreqOverride(ident, val) {
   const o = vorFreqOverrides();
   if (val) o[ident] = val; else delete o[ident];
   const vor = NavAid.corrections && (vors || []).find(v => v && v.ident === ident);
-  if (vor) NavAid.corrections.frequency(ident, 'VOR ' + ident, freqClean(vor.freq), val);
+  if (vor) NavAid.corrections.frequency(ident, 'VOR ' + ident, freqClean(vor.freq), val, () => vorFreqOverrides()[ident]);
   return navSetItemCritical('navaid.vorFreqOverrides', JSON.stringify(o));
 }
 // Effective (override-aware) frequency for a VOR object.

@@ -991,7 +991,7 @@ function syncMapControlClearance() {
   const corner = document.querySelector('.leaflet-bottom.leaflet-right');
   // Scrolling (placeRightColumn), any of its controls may stand beside the coordinates, the dial too.
   if (corner && corner.classList.contains('right-col-scroll')) {
-    const clear = document.body.classList.contains('deck-on') ? '74px' : '62px';
+    const clear = 'calc(' + (document.body.classList.contains('deck-on') ? 74 : 62) + 'px + env(safe-area-inset-right, 0px))';
     root.style.setProperty('--navaid-map-ctrl-clear', clear);
     root.style.setProperty('--navaid-map-ctrl-clear-low', clear);
     root.style.removeProperty('--navaid-map-ctrl-wrapped');
@@ -1065,8 +1065,12 @@ function placeRightColumn() {
     if (r && r.right > mapBox.right - 60 && r.top < mapBox.top + 160) top = Math.max(top, r.bottom + 8);
   }
   const room = Math.floor(foot - top - (deck ? 0 : 20)), scroll = tall > room + 1, was = corner.classList.contains('right-col-scroll');
+  // A position being typed in the readout: moving it closes the keyboard and the typing with it (a phone's
+  // keyboard is what shortens the screen). It is placed when the typing ends (focusout).
+  const typing = document.activeElement;
+  if (scroll !== was && typing && typing.tagName === 'INPUT' && (corner.contains(typing) || (side && side.contains(typing)))) return;
   if (scroll) {
-    if (!side) { side = document.createElement('div'); side.className = 'leaflet-bottom leaflet-right map-readouts'; corner.after(side); }
+    if (!side) { side = document.createElement('div'); side.className = 'leaflet-bottom leaflet-right map-readouts'; corner.after(side); if (window.watchReadouts) watchReadouts(side); }
     for (const el of [...corner.children]) if (beside(el)) side.appendChild(el);
     const h = Math.max(100, room) + 'px';
     if (corner.style.getPropertyValue('--right-col-h') !== h) corner.style.setProperty('--right-col-h', h);
@@ -1117,6 +1121,13 @@ window.placeRightColumn = placeRightColumn;
     if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(corner);
     new MutationObserver(later).observe(corner, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
     new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    corner.parentElement.addEventListener('focusout', () => setTimeout(later, 0));
+    // What it stands under on a desktop: the menu bar wraps, the search card opens and closes.
+    for (const el of [document.getElementById('toolbar'), document.getElementById('search-overlay')]) {
+      if (!el) continue;
+      if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(el);
+      new MutationObserver(later).observe(el, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    }
     later();
   };
   start();
@@ -2930,7 +2941,9 @@ window.liftRouteSummaryClearOfReadouts = liftRouteSummaryClearOfReadouts;
     const pill = document.getElementById('route-summary');
     if (!corner || !pill) return false;
     const mo = new MutationObserver(later);
-    mo.observe(corner, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    // Beside a scrolling column the readouts stand in a corner of their own (placeRightColumn).
+    window.watchReadouts = (el) => mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    for (const el of [corner, ...document.querySelectorAll('.map-readouts')]) if (el) window.watchReadouts(el);
     mo.observe(pill, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(pill);
     addEventListener('resize', later);
@@ -3952,13 +3965,9 @@ async function applyRouteTemplate(template, speed, closeModal, opts) {
 }
 
 // Where the ready-made routes from this airfield go: [{ label, template }] by name, for its panel and its
-// right-click menu (asked: "a dest select to each airfield we have a source of"). Null until the
-// templates are read; they are asked for here, and the panel is drawn again when they come.
+// right-click menu (asked: "a dest select to each airfield we have a source of"). Null until they are read.
 function routeTemplatesFrom(code) {
-  if (!Array.isArray(routeTemplates)) {
-    loadRouteTemplates().then(() => { if (state.selected && state.selected.type === 'airfield' && routeTemplates.length) showInspector(); });
-    return null;
-  }
+  if (!Array.isArray(routeTemplates)) return null;
   const he = (window.__navLang || document.documentElement.lang || '').toLowerCase().slice(0, 2) === 'he';
   const pfx = typeof layerDataPrefix === 'function' ? layerDataPrefix() : 'cvfr';
   // "Herzliya to Masada (via Beer Sheva)" -> "Masada (via Beer Sheva)"; the way round where two go there.
@@ -3971,16 +3980,36 @@ function routeTemplatesFrom(code) {
   }
   return list.sort((x, y) => x.label.localeCompare(y.label, he ? 'he' : 'en'));
 }
-// A dropdown of them; null when no route starts here.
+// A dropdown of them; null when no route starts here. Before the templates are read it is dimmed, and
+// fills itself when they come -- or takes its row away, where no route starts.
 function routeDestSelect(code) {
   const list = routeTemplatesFrom(code);
-  if (!list || !list.length) return null;
+  if (list && !list.length) return null;
   const sel = document.createElement('select');
   sel.className = 'route-dest-select';
   sel.setAttribute('aria-label', S.routeDest);
   sel.add(new Option(S.routeDestPick, '', true, true));
-  for (const x of list) sel.add(new Option(x.label, x.template.id));
+  const fill = (l) => { for (const x of l) sel.add(new Option(x.label, x.template.id)); };
+  if (list) fill(list);
+  else {
+    sel.disabled = true;
+    loadRouteTemplates().then(() => {
+      const l = routeTemplatesFrom(code) || [];
+      if (l.length) { fill(l); sel.disabled = false; } else (sel.closest('.ctx-choice, .row') || sel).remove();
+    });
+  }
+  browseThenChoose(sel);
   return sel;
+}
+// For a dropdown that acts on the choice: on Windows and Linux an arrow or a letter on the closed list chooses
+// at once, so the first press acted. The key opens the list instead, as on a Mac, and Enter chooses.
+function browseThenChoose(sel) {
+  if (typeof sel.showPicker !== 'function') return;
+  sel.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !(/^(Arrow|Page|Home$|End$)/.test(e.key) || (e.key.length === 1 && e.key !== ' '))) return;
+    e.preventDefault();
+    try { sel.showPicker(); } catch (err) { /* open already, or no gesture */ }
+  });
 }
 async function buildRouteTo(id) {
   const t = (routeTemplates || []).find(x => x.id === id);

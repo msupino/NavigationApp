@@ -104,3 +104,53 @@ for (const [name, viewport, phone, lang] of /** @type {Array<[string, any, boole
     });
   });
 }
+
+// From the code review of the scrolling column.
+test('typing a position: the keyboard shortens the screen, and the typing goes on', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof enterGotoEdit === 'function' && document.querySelector('.follow-ctrl'));
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => !!document.querySelector('.right-col-scroll'))).toBe(false);
+  await page.evaluate(() => { enterGotoEdit(); document.querySelector('#coord-readout input').focus(); });
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => [gotoEditing, document.activeElement.tagName])).toEqual([true, 'INPUT']);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.waitForFunction(() => !gotoEditing && document.querySelector('.right-col-scroll'));
+  await ctx.close();
+});
+
+test('beside a scrolling column the totals still make way for a readout that grows', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => document.querySelector('.map-readouts') && typeof liftRouteSummaryClearOfReadouts === 'function');
+  await page.waitForTimeout(800);
+  const n = await page.evaluate(async () => {
+    const el = document.createElement('div');
+    let seen = 0;
+    const pill = document.getElementById('route-summary'), real = pill.getBoundingClientRect;
+    pill.getBoundingClientRect = function () { seen++; return real.call(this); };
+    pill.classList.remove('hidden'); pill.textContent = 'x';
+    await new Promise((r) => setTimeout(r, 300));
+    seen = 0;
+    document.querySelector('.map-readouts').appendChild(el);
+    await new Promise((r) => setTimeout(r, 300));
+    return seen;
+  });
+  expect(n).toBeGreaterThan(0);
+  await ctx.close();
+});
+
+test('Hebrew desktop: the column follows the search card as it grows and closes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto('?lang=he&nogist');
+  await page.waitForFunction(() => document.querySelector('.right-col-scroll'));
+  await page.waitForTimeout(1200);
+  const h = () => page.evaluate(() => parseInt(document.querySelector('.right-col-scroll').style.getPropertyValue('--right-col-h'), 10));
+  const before = await h();
+  await page.evaluate(() => { document.getElementById('search-overlay').style.minHeight = (document.getElementById('search-overlay').offsetHeight + 50) + 'px'; });
+  await expect.poll(h).toBeLessThan(before - 30);
+});

@@ -76,3 +76,31 @@ for (const lang of ['he', 'en']) {
     expect(r.inside).toBe(true);
   });
 }
+
+// From the code review: the first right-click had no "Route to", and the panel was drawn again over other windows.
+test('before the routes are read the dropdown is there, dimmed, and fills itself without redrawing the panel', async ({ page }) => {
+  let go; const held = new Promise((r) => { go = r; });
+  await page.route(/route-templates\.json/, async (r) => { await held; await r.continue(); });
+  await boot(page);
+  await open(page, 'LLHZ');
+  const sel = page.locator('.route-dest-row select');
+  await expect(sel).toBeDisabled();
+  await page.evaluate(() => { document.getElementById('inspector').classList.add('hidden'); });
+  go();
+  await expect(sel.locator('option')).toHaveCount(1 + templates.filter((t) => t.waypoints[0] === 'LLHZ').length);
+  await expect(sel).toBeEnabled();
+  expect(await page.evaluate(() => document.getElementById('inspector').classList.contains('hidden'))).toBe(true);
+});
+
+test('an arrow key looks through the destinations; it does not build the first', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => loadRouteTemplates());
+  await open(page, 'LLHZ');
+  const sel = page.locator('.route-dest-row select');
+  await sel.evaluate((s) => { s.showPicker = () => { window.__opened = (window.__opened || 0) + 1; }; });
+  await sel.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => [window.__opened, state.waypoints.length])).toEqual([1, 0]);
+  await expect(sel).toHaveValue('');
+});

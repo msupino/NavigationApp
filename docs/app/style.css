@@ -11205,7 +11205,7 @@ body.deck-on .leaflet-bottom.leaflet-right.right-col-scroll { flex-wrap: nowrap;
 body.deck-on .leaflet-bottom.leaflet-right.map-readouts { display: block; }
 .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { position: absolute; bottom: 0; right: 0; margin: 0 !important; }
 /* Beside the column on a phone, not over its zoom button. */
-body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px); background: none; }
+body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px + env(safe-area-inset-right, 0px)); background: none; }
 /* Whole names always: where the panel is too narrow for both, the dropdown takes a line of its own. */
 .route-dest-row { cursor: pointer; flex-wrap: wrap; gap: 4px 8px; }
 /* A VOR with no published range: its course length is a default -- said under the field. */
@@ -12034,6 +12034,7 @@ body.deck-on #deck-sheet #toolbar .tb-group-box > :is(.notam-updated, .wind-fetc
 .corrections-note { margin: 10px 0 0; }
 .corrections-list { margin: 0 0 12px; padding-inline-start: 18px; line-height: 1.6; }
 .corrections-now { font-weight: 700; }
+.corrections-list bdi { white-space: nowrap; }
 .corrections-was { opacity: 0.75; }
 .corrections-modal { max-width: min(460px, calc(100vw - 16px)); }
 .corrections-modal .modal-btns { flex-wrap: wrap; gap: 8px; }
