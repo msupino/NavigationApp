@@ -73,11 +73,11 @@ test('live traffic says what the aircraft is, by registration or call sign', asy
   const rows = async (ac) => page.evaluate(async (a) => {
     window.trafficAircraft = [a]; state.selected = { type: 'traffic', hex: a.hex }; showInspector();
     await NavAid.aircraftRegister.load(); await new Promise((r) => setTimeout(r, 50));
-    return document.getElementById('inspector').textContent;
+    return document.getElementById('inspector').innerText;
   }, ac);
   const base = { hex: '738aaa', lat: 32.1, lon: 34.9, alt: 1400, gs: 97, track: 180, type: '', reg: '' };
-  expect(plain(await rows({ ...base, flight: '4XCDE' }))).toContain('CESSNA 172P · 1981 · 1,157 ק״ג');
-  expect(await rows({ ...base, flight: 'ELY315' })).not.toContain('מרשם כלי הטיס');
+  expect(plain(await rows({ ...base, flight: '4XCDE' }))).toMatch(/CESSNA 172P\s*\n\s*1981 · 1,157 ק״ג/);
+  expect(await rows({ ...base, flight: 'ELY315' })).not.toContain('מרשם');
 });
 
 test('no network: the forms work as before', async ({ page }) => {
@@ -85,3 +85,49 @@ test('no network: the forms work as before', async ({ page }) => {
   await boot(page);
   expect(await page.evaluate(async () => [await NavAid.aircraftRegister.find('CDE'), createAircraftProfile('CDE', 'C152').type])).toEqual([null, 'C152']);
 });
+
+// Reported with a picture: on a narrow panel the line broke in the middle, "· REIMS CESSNA F.172P" over
+// "1981 · 1,089 kg". Two lines of their own, each whole.
+test('the register reads in two whole lines on a narrow panel', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, 'he');
+  const r = await page.evaluate(async () => {
+    await NavAid.aircraftRegister.load();
+    window.trafficAircraft = [{ hex: '738bbb', flight: '4XDBR', lat: 32.1, lon: 34.9, alt: 5850, gs: 100, track: 131, type: 'C172', reg: '' }];
+    state.selected = { type: 'traffic', hex: '738bbb' }; showInspector();
+    const p = document.getElementById('inspector'); p.style.width = '275px';
+    const l = [...p.querySelectorAll('.insp-line')].map((e) => ({ t: e.textContent, h: e.getClientRects().length, left: e.getBoundingClientRect().left }));
+    return { l, inside: l.every((x) => x.left >= p.getBoundingClientRect().left) };
+  });
+  expect(r.l.map((x) => plain(x.t))).toEqual(['REIMS CESSNA F.172P', '1981 · 1,089 ק״ג']);
+  expect(r.l.every((x) => x.h === 1)).toBe(true);
+  expect(r.inside).toBe(true);
+});
+
+// Followed or not, whoever made it: the longest name in the register stays inside the panel.
+for (const lang of ['he', 'en']) {
+  test(`following an aircraft with a long maker name, ${lang}: nothing leaves the panel or touches its label`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await boot(page, lang);
+    const r = await page.evaluate(async () => {
+      await NavAid.aircraftRegister.load();
+      const out = [];
+      for (const [flight, hex] of [['4XBEX', '738b01'], ['4XDBR', '738b02']]) {
+        window.trafficAircraft = [{ hex, flight, lat: 32.1, lon: 34.9, alt: 1500, gs: 100, track: 131, type: 'S76', reg: '' }];
+        state.selected = { type: 'traffic', hex }; showInspector();
+        document.getElementById('insp-traffic-follow').click();
+        const p = document.getElementById('inspector'); p.style.width = '275px';
+        const row = p.querySelector('.insp-line').closest('.row'), box = p.getBoundingClientRect();
+        const lab = row.querySelector('label').getBoundingClientRect();
+        const text = [...row.querySelectorAll('.insp-line')].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+        out.push({ following: document.getElementById('insp-traffic-follow').getAttribute('aria-pressed'),
+          inside: text.every((t) => t.left >= box.left && t.right <= box.right),
+          // At the same edge as the other values.
+          edge: Math.max(...text.map((t) => document.documentElement.dir === 'rtl' ? t.left - row.getBoundingClientRect().left : row.getBoundingClientRect().right - t.right)),
+          gap: Math.min(...text.map((t) => Math.max(t.left - lab.right, lab.left - t.right))) });
+      }
+      return out;
+    });
+    for (const x of r) { expect(x.following).toBe('true'); expect(x.inside).toBe(true); expect(x.gap).toBeGreaterThanOrEqual(8); expect(x.edge).toBeLessThan(2); }
+  });
+}

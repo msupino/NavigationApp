@@ -16,7 +16,8 @@
   ],
   "schema": {
     "segments": "Candidate direct green CVFR route segments. Endpoint coordinates are looked up by from/to in docs/data/cvfr-nav-waypoints.json or docs/data/airfields.json. inboundAltitude is from -> to; outboundAltitude is to -> from. Altitudes are feet MSL. A single null means that direction is not allowed and requires oneWay=true; two nulls require status=unknown and mean the row is an editable placeholder. Candidate values may come from chart-read yellow CVFR altitude arrows/markers or from source=cvfr-map airway adjacency sibling coverage. Double-ended same-route markers may apply the same altitude both directions. status=reviewed marks rows confirmed from maintainer-provided evidence.",
-    "nodes": "Reporting points and airfields. layers[] records which layer waypoint files held the point. active:false marks a row the chart rebuild misread as a reporting point -- it is kept, with inactiveReason, so the coordinates and names survive and a later chart edition can flip one boolean; absent means active, so a row is a real point by default. Consumers that surface points to the pilot must skip active:false (see navWaypointsFromGraph); routing consumers need not, because an inactive row carries no segments. noSegmentsReason explains a point that legitimately carries no segment in this graph (a military-route reporting point, for instance) -- it is a real published point and must not be mistaken for an extraction artefact and removed."
+    "nodes": "Reporting points and airfields. layers[] records which layer waypoint files held the point. active:false marks a row the chart rebuild misread as a reporting point -- it is kept, with inactiveReason, so the coordinates and names survive and a later chart edition can flip one boolean; absent means active, so a row is a real point by default. Consumers that surface points to the pilot must skip active:false (see navWaypointsFromGraph); routing consumers need not, because an inactive row carries no segments. noSegmentsReason explains a point that legitimately carries no segment in this graph (a military-route reporting point, for instance) -- it is a real published point and must not be mistaken for an extraction artefact and removed.",
+    "bend": "The published route bends between these two points, by the CAA's corridor layer (data.gov.il, CVFR, Dec 2025) laid over chart 2/25; NavAid draws the leg straight unless its turning points are put in. via: those turning points, [lat, lng] in the leg's order, traced along the corridor's middle (scripts/cvfr-bends.py). nm: the distance printed on the chart. clears: prohibited (LLP) and restricted (LLR) areas the route goes round and the straight line enters, at the leg's altitudes. AMNON-HULAT goes over Rosh Pina: its nm is the sum of the two printed legs."
   },
   "callSigns": {
     "AZAM": {
@@ -3820,7 +3821,32 @@
         "distanceNm": 10.08,
         "chartDistanceNm": 10.1,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 10.6,
+          "via": [
+            [
+              32.56006,
+              35.17126
+            ],
+            [
+              32.52485,
+              35.13802
+            ],
+            [
+              32.50976,
+              35.1133
+            ],
+            [
+              32.49969,
+              35.0677
+            ],
+            [
+              32.4846,
+              35.04426
+            ]
+          ]
+        }
       },
       {
         "to": "LLMG",
@@ -3903,7 +3929,16 @@
         "distanceNm": 5.26,
         "chartDistanceNm": 5.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 5.4,
+          "via": [
+            [
+              31.98678,
+              35.33588
+            ]
+          ]
+        }
       }
     ],
     "FAZEL": [
@@ -3923,7 +3958,19 @@
         "distanceNm": 8.29,
         "chartDistanceNm": 8.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 8.3,
+          "clears": [
+            "LLR900"
+          ],
+          "via": [
+            [
+              32.07986,
+              35.49254
+            ]
+          ]
+        }
       },
       {
         "to": "NAAMA",
@@ -3947,7 +3994,16 @@
         "distanceNm": 5.26,
         "chartDistanceNm": 5.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 5.4,
+          "via": [
+            [
+              31.98678,
+              35.33588
+            ]
+          ]
+        }
       },
       {
         "to": "DUMIM",
@@ -3984,7 +4040,27 @@
         "distanceNm": 7.15,
         "chartDistanceNm": 7.1,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 11.3,
+          "clears": [
+            "LLP18"
+          ],
+          "via": [
+            [
+              31.78954,
+              35.49425
+            ],
+            [
+              31.82727,
+              35.52513
+            ],
+            [
+              31.88512,
+              35.5154
+            ]
+          ]
+        }
       },
       {
         "to": "YRIHO",
@@ -4002,7 +4078,16 @@
         "distanceNm": 4.43,
         "chartDistanceNm": 4.4,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 4.5,
+          "via": [
+            [
+              31.74144,
+              35.46261
+            ]
+          ]
+        }
       }
     ],
     "NAAMA": [
@@ -4013,7 +4098,27 @@
         "distanceNm": 7.15,
         "chartDistanceNm": 7.1,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 11.3,
+          "clears": [
+            "LLP18"
+          ],
+          "via": [
+            [
+              31.88512,
+              35.5154
+            ],
+            [
+              31.82727,
+              35.52513
+            ],
+            [
+              31.78954,
+              35.49425
+            ]
+          ]
+        }
       },
       {
         "to": "FAZEL",
@@ -4037,7 +4142,16 @@
         "distanceNm": 4.43,
         "chartDistanceNm": 4.4,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 4.5,
+          "via": [
+            [
+              31.74144,
+              35.46261
+            ]
+          ]
+        }
       },
       {
         "to": "SHALM",
@@ -4353,7 +4467,16 @@
         "distanceNm": 8.87,
         "chartDistanceNm": 8.9,
         "status": "candidate",
-        "source": "missing link on a published route: Amnon to Hulata. Distance computed from our own coordinates; altitudes cross-referenced from a secondary source (Aug 2026), pending a chart read."
+        "source": "missing link on a published route: Amnon to Hulata. Distance computed from our own coordinates; altitudes cross-referenced from a secondary source (Aug 2026), pending a chart read.",
+        "bend": {
+          "nm": 9.2,
+          "via": [
+            [
+              32.9812,
+              35.57117
+            ]
+          ]
+        }
       },
       {
         "to": "LLIB",
@@ -4373,7 +4496,16 @@
         "distanceNm": 8.87,
         "chartDistanceNm": 8.9,
         "status": "candidate",
-        "source": "missing link on a published route: Amnon to Hulata. Distance computed from our own coordinates; altitudes cross-referenced from a secondary source (Aug 2026), pending a chart read."
+        "source": "missing link on a published route: Amnon to Hulata. Distance computed from our own coordinates; altitudes cross-referenced from a secondary source (Aug 2026), pending a chart read.",
+        "bend": {
+          "nm": 9.2,
+          "via": [
+            [
+              32.9812,
+              35.57117
+            ]
+          ]
+        }
       },
       {
         "to": "BASAN",
@@ -4806,7 +4938,19 @@
         "distanceNm": 8.29,
         "chartDistanceNm": 8.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 8.3,
+          "clears": [
+            "LLR900"
+          ],
+          "via": [
+            [
+              32.07986,
+              35.49254
+            ]
+          ]
+        }
       },
       {
         "to": "TIRAT",
@@ -4815,7 +4959,27 @@
         "distanceNm": 15.1,
         "chartDistanceNm": 15.1,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 15.2,
+          "clears": [
+            "LLR900"
+          ],
+          "via": [
+            [
+              32.21348,
+              35.54899
+            ],
+            [
+              32.29254,
+              35.54899
+            ],
+            [
+              32.38632,
+              35.52901
+            ]
+          ]
+        }
       }
     ],
     "TIRAT": [
@@ -4826,7 +4990,27 @@
         "distanceNm": 15.1,
         "chartDistanceNm": 15.1,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 15.2,
+          "clears": [
+            "LLR900"
+          ],
+          "via": [
+            [
+              32.38632,
+              35.52901
+            ],
+            [
+              32.29254,
+              35.54899
+            ],
+            [
+              32.21348,
+              35.54899
+            ]
+          ]
+        }
       },
       {
         "to": "EITAN",
@@ -5601,7 +5785,32 @@
         "distanceNm": 18.28,
         "chartDistanceNm": 18.2,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 19.8,
+          "via": [
+            [
+              30.90175,
+              34.47404
+            ],
+            [
+              30.92043,
+              34.56493
+            ],
+            [
+              30.96571,
+              34.62944
+            ],
+            [
+              30.95816,
+              34.66085
+            ],
+            [
+              30.95708,
+              34.69394
+            ]
+          ]
+        }
       }
     ],
     "NIZAN": [
@@ -6247,7 +6456,28 @@
         "distanceNm": 15.63,
         "chartDistanceNm": 15.6,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 16.5,
+          "via": [
+            [
+              30.35058,
+              35.1698
+            ],
+            [
+              30.39945,
+              35.15188
+            ],
+            [
+              30.44508,
+              35.15188
+            ],
+            [
+              30.47778,
+              35.17188
+            ]
+          ]
+        }
       },
       {
         "to": "ZZHOR",
@@ -6307,7 +6537,28 @@
         "distanceNm": 15.63,
         "chartDistanceNm": 15.6,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 16.5,
+          "via": [
+            [
+              30.47778,
+              35.17188
+            ],
+            [
+              30.44508,
+              35.15188
+            ],
+            [
+              30.39945,
+              35.15188
+            ],
+            [
+              30.35058,
+              35.1698
+            ]
+          ]
+        }
       },
       {
         "to": "HAZVA",
@@ -6359,7 +6610,20 @@
         "chartDistanceNm": 14.1,
         "status": "reviewed",
         "onAtcApproval": true,
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 15.1,
+          "via": [
+            [
+              30.28907,
+              34.98756
+            ],
+            [
+              30.31422,
+              34.9634
+            ]
+          ]
+        }
       },
       {
         "to": "SITIM",
@@ -6399,7 +6663,31 @@
         "distanceNm": 7.04,
         "chartDistanceNm": 7,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 7.6,
+          "clears": [
+            "LLR618"
+          ],
+          "via": [
+            [
+              30.8874,
+              34.79008
+            ],
+            [
+              30.90734,
+              34.78065
+            ],
+            [
+              30.951,
+              34.78673
+            ],
+            [
+              30.98405,
+              34.76997
+            ]
+          ]
+        }
       },
       {
         "to": "YRUHM",
@@ -6408,7 +6696,27 @@
         "distanceNm": 9.43,
         "chartDistanceNm": 9.4,
         "status": "reviewed",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 9.8,
+          "clears": [
+            "LLR589"
+          ],
+          "via": [
+            [
+              30.88919,
+              34.8074
+            ],
+            [
+              30.90967,
+              34.84259
+            ],
+            [
+              30.96321,
+              34.89872
+            ]
+          ]
+        }
       }
     ],
     "LLRM": [
@@ -6488,7 +6796,31 @@
         "distanceNm": 7.04,
         "chartDistanceNm": 7,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 7.6,
+          "clears": [
+            "LLR618"
+          ],
+          "via": [
+            [
+              30.98405,
+              34.76997
+            ],
+            [
+              30.951,
+              34.78673
+            ],
+            [
+              30.90734,
+              34.78065
+            ],
+            [
+              30.8874,
+              34.79008
+            ]
+          ]
+        }
       },
       {
         "to": "LLKZ",
@@ -6497,7 +6829,32 @@
         "distanceNm": 18.28,
         "chartDistanceNm": 18.2,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 19.8,
+          "via": [
+            [
+              30.95708,
+              34.69394
+            ],
+            [
+              30.95816,
+              34.66085
+            ],
+            [
+              30.96571,
+              34.62944
+            ],
+            [
+              30.92043,
+              34.56493
+            ],
+            [
+              30.90175,
+              34.47404
+            ]
+          ]
+        }
       },
       {
         "to": "NEGEV",
@@ -6517,7 +6874,27 @@
         "distanceNm": 9.43,
         "chartDistanceNm": 9.4,
         "status": "reviewed",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 9.8,
+          "clears": [
+            "LLR589"
+          ],
+          "via": [
+            [
+              30.96321,
+              34.89872
+            ],
+            [
+              30.90967,
+              34.84259
+            ],
+            [
+              30.88919,
+              34.8074
+            ]
+          ]
+        }
       },
       {
         "to": "DIMON",
@@ -6526,7 +6903,16 @@
         "distanceNm": 6.77,
         "chartDistanceNm": 6.8,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 7.1,
+          "via": [
+            [
+              30.99745,
+              34.93997
+            ]
+          ]
+        }
       }
     ],
     "BOREN": [
@@ -6633,15 +7019,6 @@
         "chartDistanceNm": 2.6,
         "status": "reviewed",
         "source": "cvfr-map airway adjacency"
-      },
-      {
-        "to": "LLBO",
-        "inboundAltitude": 1500,
-        "outboundAltitude": 1000,
-        "distanceNm": 6.24,
-        "chartDistanceNm": 6.2,
-        "status": "candidate",
-        "source": "cvfr-map airway adjacency"
       }
     ],
     "LLBO": [
@@ -6662,15 +7039,6 @@
         "chartDistanceNm": 3.6,
         "status": "unknown",
         "source": "missing link on a published route: Habonim to Fureidis junction. Distance computed from our own coordinates; altitudes not read from the chart yet."
-      },
-      {
-        "to": "HOTRM",
-        "inboundAltitude": 1000,
-        "outboundAltitude": 1500,
-        "distanceNm": 6.24,
-        "chartDistanceNm": 6.2,
-        "status": "candidate",
-        "source": "cvfr-map airway adjacency"
       }
     ],
     "BOVED": [
@@ -6911,7 +7279,20 @@
         "distanceNm": 4.63,
         "chartDistanceNm": 4.6,
         "status": "reviewed",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 4.9,
+          "via": [
+            [
+              29.84846,
+              35.02799
+            ],
+            [
+              29.87433,
+              35.03959
+            ]
+          ]
+        }
       }
     ],
     "BSEMS": [
@@ -7314,7 +7695,20 @@
         "distanceNm": 3.31,
         "chartDistanceNm": 3.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 4.1,
+          "via": [
+            [
+              32.82683,
+              34.94354
+            ],
+            [
+              32.84156,
+              34.96022
+            ]
+          ]
+        }
       },
       {
         "to": "HOTRM",
@@ -7334,7 +7728,20 @@
         "distanceNm": 3.31,
         "chartDistanceNm": 3.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 4.1,
+          "via": [
+            [
+              32.84156,
+              34.96022
+            ],
+            [
+              32.82683,
+              34.94354
+            ]
+          ]
+        }
       },
       {
         "to": "GILAM",
@@ -7519,7 +7926,16 @@
         "distanceNm": 6.77,
         "chartDistanceNm": 6.8,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 7.1,
+          "via": [
+            [
+              30.99745,
+              34.93997
+            ]
+          ]
+        }
       },
       {
         "to": "ZAFIT",
@@ -7612,7 +8028,32 @@
         "distanceNm": 10.08,
         "chartDistanceNm": 10.1,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 10.6,
+          "via": [
+            [
+              32.4846,
+              35.04426
+            ],
+            [
+              32.49969,
+              35.0677
+            ],
+            [
+              32.50976,
+              35.1133
+            ],
+            [
+              32.52485,
+              35.13802
+            ],
+            [
+              32.56006,
+              35.17126
+            ]
+          ]
+        }
       }
     ],
     "SDTYM": [
@@ -8595,7 +9036,16 @@
         "distanceNm": 5.34,
         "chartDistanceNm": 5.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 5.5,
+          "via": [
+            [
+              29.94916,
+              35.05996
+            ]
+          ]
+        }
       }
     ],
     "YOTVT": [
@@ -8606,7 +9056,16 @@
         "distanceNm": 5.34,
         "chartDistanceNm": 5.3,
         "status": "candidate",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 5.5,
+          "via": [
+            [
+              29.94916,
+              35.05996
+            ]
+          ]
+        }
       },
       {
         "to": "SAMAR",
@@ -8615,7 +9074,20 @@
         "distanceNm": 4.63,
         "chartDistanceNm": 4.6,
         "status": "reviewed",
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 4.9,
+          "via": [
+            [
+              29.87433,
+              35.03959
+            ],
+            [
+              29.84846,
+              35.02799
+            ]
+          ]
+        }
       },
       {
         "to": "SHRUT",
@@ -9109,7 +9581,20 @@
         "chartDistanceNm": 14.1,
         "status": "reviewed",
         "onAtcApproval": true,
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "bend": {
+          "nm": 15.1,
+          "via": [
+            [
+              30.31422,
+              34.9634
+            ],
+            [
+              30.28907,
+              34.98756
+            ]
+          ]
+        }
       }
     ],
     "MINGV": [

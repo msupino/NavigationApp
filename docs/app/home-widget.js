@@ -25,6 +25,9 @@
 //              wxMaxAgeMin, runways ("10/28"), calmKt and startMin (for the runway the wind favours, drawn on
 //              the phone widget, and shown closed until startMin before the field opens), qnhUnit ('inHg' or 'hPa', the pilot's), near (the other stations, nearest first), seen (NOTAM ids there already
 //              read; null: count none) } },
+//     others: [home, ...] the same for up to eight other airfields -- the route's ends, then the nearest
+//             -- one of which the phone widget can show for a while instead (asked: "select airfield ?
+//             and restore to home after a while"). Not sent to the watch,
 //     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
 //
 // Opening hours are the airfield-hours rules (the panel's own); the wind, ceiling and "below
@@ -83,7 +86,7 @@
   // through the panel's own rules and narrowing each change to its minute. The span ends on a
   // six-hour mark, so an unchanged picture stays the same text; worked out once per span.
   const HOURS_AHEAD = 72 * 3600e3, STEP = 15 * 60e3, MARK = 6 * 3600e3;
-  let ahead = null;
+  const aheadOf = new Map();       // by airfield
   function hoursAhead(icao, af, now) {
     const AH = window.NavAid && NavAid.airfieldHours;
     if (!AH || !af) return { hours: [], hoursTo: null };
@@ -96,8 +99,8 @@
     };
     const same = (a, b) => a.state === b.state && a.until === b.until && a.opens === b.opens;
     try {
-      const first = at(now);
-      if (ahead && ahead.icao === icao && ahead.entry === entry && ahead.to === to && same(first, ahead.pick(now))) return ahead.out;
+      const first = at(now), ahead = aheadOf.get(icao);
+      if (ahead && ahead.entry === entry && ahead.to === to && same(first, ahead.pick(now))) return ahead.out;
       const hours = [Object.assign({ t: 0 }, first)];
       let prev = first, t0 = now;
       for (let t = Math.floor(now / STEP) * STEP + STEP; t <= to; t += STEP) {
@@ -112,8 +115,9 @@
         t0 = t;
       }
       const pick = (n) => { let h = hours[0]; for (const x of hours) if (x.t <= n) h = x; return h; };
-      ahead = { icao, entry, to, pick, out: { hours, hoursTo: to } };
-      return ahead.out;
+      const out = { hours, hoursTo: to };
+      aheadOf.set(icao, { entry, to, pick, out });
+      return out;
     } catch (e) { return { hours: [], hoursTo: null }; }
   }
 
@@ -136,12 +140,14 @@
   // The forecast wind at the home base itself, hour by hour, from the airfield-wind layer's own
   // request: every airfield at once, so it says nothing about whose home base is where.
   let fcReady = false;
+  function hasMetar(icao, now) {
+    const s = wx && wx.stations && wx.stations[icao], at = obsAt(s && s.metar);
+    return !!at && now < at + (typeof tune === 'function' ? Number(tune('wxStaleAfterMin')) || 90 : 90) * 60e3;
+  }
   async function refreshForecast(now) {
-    const icao = homeIcao(), m = wx && wx.stations && wx.stations[icao] && wx.stations[icao].metar;
-    const at = obsAt(m), aw = window.NavAid && NavAid.afWind;
-    const maxMin = typeof tune === 'function' ? Number(tune('wxStaleAfterMin')) || 90 : 90;
+    const icao = homeIcao(), aw = window.NavAid && NavAid.afWind;
     fcReady = false;
-    if (!icao || (at && now < at + maxMin * 60e3) || !aw || typeof aw.fetchWinds !== 'function') return;
+    if (!icao || [icao, ...otherIcaos()].every(k => hasMetar(k, now)) || !aw || typeof aw.fetchWinds !== 'function') return;
     try { fcReady = !!(await aw.fetchWinds(fields())); } catch (e) { /* offline: no forecast */ }
   }
   function forecastPart(af, now) {
@@ -186,15 +192,24 @@
   }
 
   const homeIcao = () => (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
-  function homePart(now) {
-    const icao = homeIcao();
+  // The airfields the widget can show instead: the loaded route's ends, then the nearest to home.
+  const OTHERS = 8;
+  function otherIcaos() {
+    const home = homeIcao(), af = fieldOf(home);
+    if (!af || typeof geo !== 'function') return [];
+    const wps = (typeof state !== 'undefined' && Array.isArray(state.waypoints)) ? state.waypoints : [];
+    const ends = wps.length > 1 ? [wps[wps.length - 1], wps[0]].map(w => String((w && w.name) || '').toUpperCase()).filter(fieldOf) : [];
+    const near = fields().filter(f => f && /^LL[A-Z]{2}$/.test(f.name)).map(f => ({ k: f.name, d: geo(af, f).dist })).sort((a, b) => a.d - b.d).map(x => x.k);
+    return [...new Set([...ends, ...near])].filter(k => k !== home).slice(0, OTHERS);
+  }
+  function homePart(now, icao = homeIcao()) {
     if (!icao) return null;
     const af = fieldOf(icao);
     const out = { icao, name: af ? ((lang() === 'he' ? af.he : af.en) || icao) : icao,
       state: null, until: null, opens: null, wind: null, ceilFt: null, below: false, wxAt: null, qnh: null, notams: newAt(icao),
       check: checkPart(icao, af) };
     out.near = nearPart(out.check, now);
-    out.fc = forecastPart(af, now);
+    out.fc = hasMetar(icao, now) ? null : forecastPart(af, now);
     out.rwyClosed = RR().closures(icao, out.check.runways);
     const AH = window.NavAid && NavAid.airfieldHours;
     if (AH && af) {
@@ -254,7 +269,7 @@
 
   function snapshot(now) {
     const t = Number.isFinite(now) ? now : Date.now();
-    return { v: 1, at: t, lang: lang(), home: homePart(t), route: routePart(), qnh: qnhPart(t) };
+    return { v: 1, at: t, lang: lang(), home: homePart(t), others: otherIcaos().map(k => homePart(t, k)), route: routePart(), qnh: qnhPart(t) };
   }
 
   let lastBody = null;    // the snapshot last sent, without its time, to send only changes
@@ -275,7 +290,7 @@
       const json = JSON.stringify(s);
       await P.update({ json });
       const W = watchPlugin();
-      if (W) await W.publishHome({ json }).catch(() => { /* no watch: nothing to do */ });
+      if (W) await W.publishHome({ json: JSON.stringify(Object.assign({}, s, { others: undefined })) }).catch(() => { /* no watch: nothing to do */ });
       lastBody = body; lastAt = s.at;
     } catch (e) { /* plugin gone: the next sync tries again */ }
     return s;

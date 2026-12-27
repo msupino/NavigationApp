@@ -23,6 +23,20 @@ public final class HomeWidgetText {
     return rtl(d, d.name == null || d.name.isEmpty() || d.name.equals(d.icao) ? code : code + " · " + d.name);
   }
 
+  // Another airfield is shown: until when, and the home base that comes back.
+  public static String away(HomeWidgetData d, TimeZone tz) {
+    if (d.awayUntil <= 0) return null;
+    Calendar c = Calendar.getInstance(tz);
+    c.setTimeInMillis(d.awayUntil);
+    String t = String.format(Locale.ROOT, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
+    return rtl(d, (he(d) ? "חזרה ל-" : "Back to ") + iso(d, d.base + " " + t));
+  }
+  public static String pickTitle(HomeWidgetData d) { return rtl(d, he(d) ? "בחירת שדה תעופה" : "Choose an airfield"); }
+  public static String choice(HomeWidgetData d, String icao, String name, boolean home) {
+    String s = iso(d, icao) + (name == null || name.isEmpty() || name.equals(icao) ? "" : " · " + name);
+    return rtl(d, home ? s + (he(d) ? " (שדה הבית)" : " (home base)") : s);
+  }
+
   public static String status(HomeWidgetData d) {
     if (!d.hasHome) return null;
     boolean h = he(d);

@@ -1218,6 +1218,7 @@ function hitCumLabel(px, py) {
     if (typeof legOffCumClock === 'function'
       ? legOffCumClock(i)
       : (typeof legInsideCtr === 'function' && legInsideCtr(i))) continue;
+    if (isBend(state.waypoints[i + 1])) continue;      // none drawn at a turning point
     const c = cumLabelCenter(i);
     const ends = (typeof legScreenEnds === 'function') ? legScreenEnds(i) : null;
     const b = ends ? ends.b : (state.waypoints[i + 1] && proj(state.waypoints[i + 1]));
@@ -1315,6 +1316,7 @@ function hitCumLabelRet(px, py) {
     if (typeof legDirVisible === 'function' && !legDirVisible(i)) continue;
     if (!legAllowsReturn(i)) continue;
     if (typeof legInsideCtr === 'function' && legInsideCtr(i)) continue;   // not drawn inside a CTR
+    if (isBend(state.waypoints[i])) continue;
     const c = cumLabelRetCenter(i);
     const retEnds = (typeof legScreenEnds === 'function') ? legScreenEnds(i) : null;
     const a = retEnds ? retEnds.a : (state.waypoints[i] && proj(state.waypoints[i]));   // return kite points toward A
@@ -1365,6 +1367,11 @@ function propagateAlt(i, key, newVal, oldVal) {
 // their altitudes / speeds aligned with the route geometry.
 function deleteWaypoint(k) {
   const wp = state.waypoints[k];
+  // A published point takes the turning points of the legs beside it along: they lead nowhere else.
+  if (wp && !isBend(wp)) {
+    while (isBend(state.waypoints[k + 1])) deleteWaypoint(k + 1);
+    while (isBend(state.waypoints[k - 1])) deleteWaypoint(--k);
+  }
   const ccName = wp && typeof canonicalNavWaypointName === 'function'
     ? canonicalNavWaypointName(wp.name) : '';
   // Where the report points sit on the ground, before the splice renumbers legs.
@@ -4697,6 +4704,24 @@ function showInspector() {
     if (_dirA && _dirB) {
       const _g = geo(_dirA, _dirB);
       // Magnetic, what the compass flies, and true, what the chart's protractor reads: a line each.
+      const _bend = legBend(idx);
+      if (_bend) {
+        const row = textRow(S.legBend, S.legBendText(_bend.nm, (_bend.clears || []).join(', ')));
+        row.classList.add('insp-row-closed', 'insp-row-stack');
+        body.appendChild(row);
+        if (_bend.via) {
+          const follow = document.createElement('button');
+          follow.type = 'button';
+          follow.className = 'insp-btn insp-btn-safe leg-bend-follow';
+          follow.textContent = S.legBendFollow;
+          follow.onclick = () => {
+            if (typeof routeEditLocked === 'function' && routeEditLocked()) { showToast(S.editLockBlockedToast); return; }
+            if (!insertLegBend(idx)) return;
+            draw(); showInspector();
+          };
+          row.appendChild(follow);      // under its own warning, not among the panel's actions
+        }
+      }
       body.appendChild(textRow(S.legDirection || 'Magnetic track', pad3(toMagnetic(_g.brg)) + '°M'));
       body.appendChild(textRow(S.legTrueTrack || 'True track', pad3(((Math.round(_g.brg) % 360) + 360) % 360) + '°T'));
       body.appendChild(textRow(S.legDistance || 'Leg length', _g.dist.toFixed(1) + ' NM'));
@@ -5273,7 +5298,18 @@ function showInspector() {
     const typeText = [ac.type, heli ? (S.trafficHelicopter || 'Helicopter') : ''].filter(Boolean).join(' · ');
     if (typeText) body.appendChild(textRow(S.trafficType || 'Type', typeText));
     const onRegister = NavAid.aircraftRegister && NavAid.aircraftRegister.ofTraffic(ac);
-    if (onRegister) body.appendChild(textRow(S.acRegister, NavAid.aircraftRegister.text(onRegister)));
+    if (onRegister) {
+      // The model on one line, year and weight on the next: in one run they broke in the middle on a
+      // narrow panel, and the Hebrew order fell apart (reported).
+      const row = textRow(S.acRegister, '');
+      for (const part of NavAid.aircraftRegister.lines(onRegister)) {
+        const line = document.createElement('span');
+        line.className = 'insp-line';
+        line.textContent = part;
+        row.querySelector('.val').appendChild(line);
+      }
+      body.appendChild(row);
+    }
     // The registration, unless it is the name already shown (a callsign is often the
     // registration without its hyphen: 4XCGM for 4X-CGM).
     const bare = s => String(s || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
@@ -6715,7 +6751,7 @@ window.addRoutePoint = addRoutePoint;
 function autoRouteSpliceAfterAdd(prevWp, newWp) {
   if (!prevWp || !newWp || typeof autoRouteChain !== 'function') return;
   autoRouteChain(prevWp, newWp).then(mid => {
-    if (!mid || !mid.length) return;
+    mid = mid || [];
     const idx = state.waypoints.indexOf(newWp);
     if (idx < 1 || state.waypoints[idx - 1] !== prevWp) return;
     // Capture what is selected BEFORE the indices shift, and re-point that -- not newWp.
@@ -6727,12 +6763,15 @@ function autoRouteSpliceAfterAdd(prevWp, newWp) {
     state.waypoints.splice(idx, 0, ...mid);
     if (mid.closedCorridor && typeof warnAutoRouteClosedCorridor === 'function') warnAutoRouteClosedCorridor();
     syncLegs();
+    let added = mid.length;
+    if (window.autoRouteCorridors) for (let i = idx + mid.length - 1; i >= idx - 1; i--) added += insertLegBend(i);
+    if (!added) return;
     if (typeof seedCommChangeNotes === 'function') seedCommChangeNotes();
     if (selWp) {
       const at = state.waypoints.indexOf(selWp);
       if (at >= 0) state.selected = { type: 'wp', index: at };
     } else if (sel && sel.type === 'leg' && sel.index >= idx) {
-      state.selected = { type: 'leg', index: sel.index + mid.length };
+      state.selected = { type: 'leg', index: sel.index + added };
     }
     draw();
     if (typeof showInspector === 'function' && state.selected) showInspector();

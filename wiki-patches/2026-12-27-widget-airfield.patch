@@ -1,0 +1,68 @@
+From b45900dfdcf60afffba7ce331096401aee536526 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 27 Dec 2026 07:32:04 +0000
+Subject: [PATCH] Widget: another airfield for a while; watch pages with no
+ route, EN and HE
+
+---
+ Phone-Layout-he.md | 2 ++
+ Phone-Layout.md    | 2 ++
+ Watch-App-he.md    | 2 +-
+ Watch-App.md       | 2 +-
+ 4 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index 650d261..a099433 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -176,6 +176,8 @@
+ - את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
+ - **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום. **כפתור הרענון** שלידו מביא מיד את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (ב-iPhone החל מ-iOS 17).
+ 
++**שדה אחר לזמן מה:** הקישו על שם השדה. ב-Android נפתחת רשימה: שדה הבית, קצות המסלול הטעון והשדות הקרובים, תשעה בסך הכול. ב-iPhone (החל מ-iOS 17) כל הקשה מציגה את השדה הבא. הווידג'ט מציג מתי הוא חוזר (*חזרה ל-<span dir="ltr">LLHZ 09:30</span>*): אחרי שעתיים שדה הבית חוזר מעצמו.
++
+ האפליקציה מרעננת אותו בכל פעם שהיא פועלת: מיד כשמשהו משתנה, ולפחות כל 15 דקות. כשהאפליקציה סגורה הווידג'ט מתעדכן בעצמו:
+ 
+ - הוא עובר מפתוח לסגור ובחזרה לפי שעות הפעילות המפורסמות, עד שלושה ימים בלי האפליקציה; אחר כך הוא מציג *שעות הפעילות לא ידועות*;
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index e1d335b..168296b 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -192,6 +192,8 @@ The wind picks the runway shown, not the tower: always use the one you are given
+ - the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
+ - **Updated HH:MM**: when it was last refreshed, with the day if that was not today. The **refresh button** beside it fetches the home base's weather and NOTAMs at once (on iPhone, from iOS 17).
+ 
++**Another airfield for a while:** tap the airfield's name. On Android a list opens: the home base, the loaded route's ends and the nearest airfields, nine in all. On iPhone (from iOS 17) each tap shows the next of them. The widget says when it goes back (*Back to LLHZ 09:30*): after two hours the home base returns by itself.
++
+ The app refreshes it whenever it runs: at once when something changes, and at least every 15 minutes. With the app closed, the widget keeps itself current:
+ 
+ - it goes from open to closed, and back, by the published hours, for up to three days without the app; after that it says *Hours not known*;
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index c7695ed..66eef4c 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -24,7 +24,7 @@
+ 
+ השעון נפתח תמיד על המפה, בין שהטלפון שולח ובין שלא; החליקו לכרטיס. הכרטיס: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
+ (סופר לאחור בעצמו) וה-ETA (Z), GS וגובה מול התוכנית, והיעד. נתונים בני יותר מ-20 שניות מעומעמים עם
+-גילם; אחרי 60 שניות השעון עובר ל-GPS שלו: **מאתר מיקום…** בזמן החיפוש, ואז שוב הנתונים, או **אין מסלול** על
++גילם; אחרי 60 שניות השעון עובר ל-GPS שלו: **מאתר מיקום…** בזמן החיפוש, ואז שוב הנתונים, או **אין מסלול** (ומה העמוד מציג כשיש מסלול) על
+ הקרקע כשאין לאן לטוס. **אין נתונים מהטלפון** מוצג רק כשל-NavAid אין הרשאה למיקום בשעון. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
+ 
+ ## המפה
+diff --git a/Watch-App.md b/Watch-App.md
+index d18193e..27b58d4 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -27,7 +27,7 @@ The watch always opens on the map, whether or not the phone is sending; swipe to
+ distance and bearing, the time to go (it counts down by itself) and the ETA (Z), GS and altitude
+ against the plan, and the destination. Data more than 20 s old is dimmed with its age; after 60 s
+ the watch goes over to its own GPS: **Getting position…** while it looks, then the figures again, or
+-**No route** on the ground with nothing to fly. **No data from phone** is shown only when NavAid may not use
++**No route** on the ground with nothing to fly, with what that page shows once there is a route. **No data from phone** is shown only when NavAid may not use
+ the watch's location. Off the route, it says so. English and Hebrew.
+ 
+ ## The map
+-- 
+2.43.0
+
