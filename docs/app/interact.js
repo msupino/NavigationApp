@@ -5117,7 +5117,6 @@ function showInspector() {
       row.className = 'row route-dest-row';
       const text = document.createElement('span');
       text.textContent = S.routeDest;
-      dest.add(new Option(S.routeDestPick, '', true, true), 0);
       dest.addEventListener('change', async () => { if (dest.value && !(await buildRouteTo(dest.value))) dest.value = ''; });
       row.append(text, dest);
       body.appendChild(row);

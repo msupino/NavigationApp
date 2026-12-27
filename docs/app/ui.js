@@ -3978,6 +3978,7 @@ function routeDestSelect(code) {
   const sel = document.createElement('select');
   sel.className = 'route-dest-select';
   sel.setAttribute('aria-label', S.routeDest);
+  sel.add(new Option(S.routeDestPick, '', true, true));
   for (const x of list) sel.add(new Option(x.label, x.template.id));
   return sel;
 }

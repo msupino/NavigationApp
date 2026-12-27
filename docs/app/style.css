@@ -11224,6 +11224,13 @@ body.deck-on .leaflet-bottom.leaflet-right.map-readouts { display: block; }
 /* Beside the column on a phone, not over its zoom button. */
 body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px); background: none; }
 .route-dest-row { cursor: pointer; }
+.ctx-choice { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ctx-choice .mi-icon { display: inline-flex; flex: 0 0 16px; opacity: 0.85; }
+.ctx-choice select {
+  flex: 1 1 auto; min-width: 0; font: inherit; padding: 5px 6px; border-radius: 4px; cursor: pointer;
+  color: #e8e8e8; background: #2f2b2b; border: 1px solid #5a5454;
+}
+body.theme-light .ctx-choice select { color: #1f252c; background: #fff; border-color: #b8c2ce; }
 .row .route-dest-select { width: auto; min-width: 0; max-width: 65%; flex: 0 1 auto; margin-inline-start: 8px; }
 
 

@@ -80,6 +80,18 @@
         menu.appendChild(sep);
       }
       lastDanger = !!it.danger;
+      if (it.control) {                       // a dropdown that acts by itself: its name and it, no button
+        const row = document.createElement('label');
+        row.className = 'ctx-choice';
+        const ico = document.createElement('span');
+        ico.className = 'mi-icon';
+        ico.innerHTML = typeof navIconSvg === 'function' ? navIconSvg(it.icon, 16) : '';
+        const text = document.createElement('span');
+        text.textContent = it.label;
+        row.append(ico, text, it.control);
+        menu.appendChild(row);
+        continue;
+      }
       menu.appendChild(itemButton(it));
       // Controls that go with an item (the VOR course's dropdowns), on a line under it.
       if (it.after && it.after.length) {
@@ -279,11 +291,12 @@
       extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit',
         run: () => focusInspectorField(arrow ? '.freq-arrow-station-row select' : 'textarea') });
     }
-    // The ready-made routes from this airfield, a line for each destination: one click builds it.
+    // The ready-made routes from this airfield: one dropdown, and choosing in it builds the route.
     const field = target.type === 'airfield' && Array.isArray(airfields) ? airfields[target.index] : null;
-    const dests = field && typeof routeTemplatesFrom === 'function' ? routeTemplatesFrom(field.name) : null;
-    for (const d of dests || []) {
-      extra.push({ label: S.routeDest + ' ' + d.label, icon: 'templates', why: lockWhy(), run: () => buildRouteTo(d.template.id) });
+    const dest = field && typeof routeDestSelect === 'function' ? routeDestSelect(field.name) : null;
+    if (dest) {
+      dest.addEventListener('change', () => { const id = dest.value; closeMenu(); buildRouteTo(id); });
+      extra.push({ label: S.routeDest, icon: 'templates', control: dest });
     }
     const title = (document.getElementById('insp-title') || {}).value || '';
     // Insert / rename first, then the inspector's own actions in its order, Delete last.
