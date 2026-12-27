@@ -1451,6 +1451,7 @@ body.deck-on .leaflet-control.edit-col-ctrl.edit-col-scroll {   /* the padding's
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + env(safe-area-inset-left, 0px) - 4px) !important;
 }
 .leaflet-control.edit-col-ctrl.edit-col-scroll:has(> #sim-ctl-map) { padding-right: 56px; }
+.leaflet-control.edit-col-ctrl.edit-col-scroll > button#sim-ctl-map { top: 4px; left: 56px; }     /* inside the scroller's own padding: 4 + 44 + 8 */
 .leaflet-control.edit-col-ctrl.edit-col-scroll::-webkit-scrollbar { display: none; }
 .leaflet-control.edit-col-ctrl.edit-col-scroll > * { pointer-events: auto; flex: none; }
 .leaflet-control.edit-col-ctrl button {
