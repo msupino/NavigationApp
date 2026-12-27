@@ -105,6 +105,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.quietReload$/,        'undo steps handed over one reload (sessionStorage), taken at once'],
   [/^navaid\.fpUserSize$/,         'the flight plan window size is device-local geometry'],
   [/^navaid\.ota(Failed|Installing)Version$/, 'which update bundle this device tried and which failed -- this device only'],
+  [/^navaid\.correctionsOff$/,    '"Don\'t offer this" about sending corrections -- said on this device'],
   [/^navaid\.notamAlertsAsked$/,  'the one-time offer of NOTAM alerts is made once per device, as the permission is'],
   [/^navaid\.notamAlerts$/,       'NOTAM alerts need this phone to allow notifications: switched on per device'],
   [/^navaid\.push(Alerts|AlertsAt|Token|Delete)$/, "instant alerts: this phone's push token and its registration -- this device only"],

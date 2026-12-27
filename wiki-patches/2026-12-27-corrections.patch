@@ -1,0 +1,55 @@
+From 98226636601bff45fa243afcfaf88b9fb002340d Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 27 Dec 2026 12:21:10 +0000
+Subject: [PATCH] Sending a correction to a published frequency or altitude, EN
+ and HE
+
+---
+ Frequency-Changes-he.md |  9 +++++++++
+ Frequency-Changes.md    | 10 ++++++++++
+ 2 files changed, 19 insertions(+)
+
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index 1a98f9e..2717724 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -198,6 +198,15 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ 
+ <span dir="ltr"><code>featureNotamFreqRows</code></span> ב-gist מכבה את התדרים המוחלים; התג נשאר.
+ 
++## שליחת תיקון ל-NavAid
++
++כשמשנים תדר **מפורסם**, או גובה מפורסם של קטע CVFR, מופיעה הודעה קטנה שמציעה לשלוח את השינוי. הקשה עליה פותחת חלון עם
++מה ששיניתם לצד הערך המפורסם. **פתיחת מייל** פותחת באפליקציית המייל שלכם הודעה אל <span dir="ltr">navaid@supino.org</span> עם הערכים; הוסיפו היכן זה
++כתוב (מפה ומהדורה, פמ"ת, <span dir="ltr">NOTAM</span>) ושלחו. דבר לא נשלח אלא אם שלחתם את ההודעה, ואין בה פרטים עליכם. אין אפליקציית מייל? **העתקת הטקסט**.
++
++ההצעה מופיעה פעם אחת לכל ערך כל עוד האפליקציה פתוחה, ולא כשהמיקום דלוק. **לא להציע יותר** מכבה אותה, ו**הגדרות ← הצעה לשלוח
++תיקונים** מדליק שוב. <span dir="ltr">Gist: <code>featureCorrections</code></span>.
++
+ ## חצי תדר משלכם
+ 
+ אפשר לרשום תדר בכל מקום על המפה, לא רק בנקודה של המסלול. בחרו **חץ תדר** בקטע "עריכה" (או הקישו על כפתור הקו בעמודת העריכה שעל המפה, ואז על **חץ תדר**) והקישו על המפה: מופיע אותו חץ של שינויי התדר במסלול, והראש שלו בנקודה שהקשתם. כל הקשה מניחה חץ אחד.
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index c921b17..3d6234e 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -178,6 +178,16 @@ A frequency a NOTAM states outright is the value **in force**, and the table sho
+ - **Reset undoes your edit, not the NOTAM.** ↻ returns the row to the frequency in force, which is the NOTAM's while one is in force.
+ - Nothing is stored: when the NOTAM leaves the feed the row returns to the published value on its own, and a row a NOTAM created stops existing.
+ 
++## Sending a correction to NavAid
++
++Change a **published** frequency, or a CVFR leg's published altitude, to something else, and a small message offers to
++send it in. Tap it for a window with what you changed beside what is published. **Open email** starts a message to
++navaid@supino.org in your own mail app, with those values written; add where you read them (chart and edition, AIP, NOTAM)
++and send it. Nothing is sent unless you send that message, and nothing about you is put in it. With no mail app, **Copy text**.
++
++It asks once for each value while the app is open, and not while Location is on. **Don't offer this** switches it off;
++**Settings → Offer to send corrections** switches it on again. Gist: `featureCorrections`.
++
+ ## Your own frequency arrows
+ 
+ A frequency can be written anywhere on the chart, not only at a route point. Choose **Frequency arrow** in Edit (or tap the line button in the map's edit column, then **Frequency arrow**) and tap the chart: the same arrow the route's frequency changes use appears, with its point on the spot you tapped. One tap places one arrow.
+-- 
+2.43.0
+

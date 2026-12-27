@@ -1205,6 +1205,7 @@
         </label>
         <!-- The headset's voice button (app/voice-questions.js puts the row here). -->
         <div id="voice-headset-slot" hidden></div>
+        <div id="corrections-slot" hidden></div>
         <div class="tb-group tb-group-phone" data-i18n="tbSetPanel"></div>
         <!-- What a tap does while the position shows: behaviour, not something the map draws. -->
         <label class="navtoggle" data-i18n-title="tbInspectorTrackingTitle">
@@ -1679,6 +1680,8 @@
         'app/speech-input.js' + v,
         // Questions by voice: Siri, a headset's button, the mic (#3227).
         'app/voice-questions.js' + v,
+        // A published altitude or frequency changed: offer to send it in.
+        'app/corrections.js' + v,
         'app/notam-badge.js' + v,
         // New NOTAMs on the route as a notification with the app closed (a background runner).
         'app/notam-alerts.js' + v,
