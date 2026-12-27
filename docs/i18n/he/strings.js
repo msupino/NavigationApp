@@ -430,7 +430,6 @@ window.S = {
   routeTemplateEmpty: 'אין תבניות מסלול זמינות',
   routeDest: 'מסלול אל',
   routeDestPick: 'בחירה…',
-  routeDestBuild: 'בניית מסלול אל',
   routeTemplateLoadError: 'לא ניתן לטעון תבניות מסלול.',
   routeTemplateReplaceConfirm: 'להחליף את המסלול הנוכחי בתבנית הזו?',
   routeTemplateBadSpeed: 'הזן מהירות תקינה בקשרים.',

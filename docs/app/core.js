@@ -2404,7 +2404,6 @@ window.S = Object.assign({
   routeTemplateEmpty: 'No route templates available',
   routeDest: 'Route to',
   routeDestPick: 'Choose…',
-  routeDestBuild: 'Build route to',
   routeTemplateLoadError: 'Could not load route templates.',
   routeTemplateReplaceConfirm: 'Replace the current route with this template?',
   routeTemplateBadSpeed: 'Enter a valid speed in knots.',

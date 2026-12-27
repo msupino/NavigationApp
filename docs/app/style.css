@@ -11225,7 +11225,6 @@ body.deck-on .leaflet-bottom.leaflet-right.map-readouts { display: block; }
 body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px); background: none; }
 .route-dest-row { cursor: pointer; }
 .row .route-dest-select { width: auto; min-width: 0; max-width: 65%; flex: 0 1 auto; margin-inline-start: 8px; }
-.ctx-controls .route-dest-select { max-width: 100%; }
 
 
 /* The map's controls show once the first loading phase has run. Before that they could paint

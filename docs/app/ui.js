@@ -1068,30 +1068,43 @@ function placeRightColumn() {
   if (scroll) {
     if (!side) { side = document.createElement('div'); side.className = 'leaflet-bottom leaflet-right map-readouts'; corner.after(side); }
     for (const el of [...corner.children]) if (beside(el)) side.appendChild(el);
-    corner.style.setProperty('--right-col-h', Math.max(100, room) + 'px');
+    const h = Math.max(100, room) + 'px';
+    if (corner.style.getPropertyValue('--right-col-h') !== h) corner.style.setProperty('--right-col-h', h);
   }
   if (scroll !== was) {
     corner.classList.toggle('right-col-scroll', scroll);
     if (!scroll && side) { corner.append(...side.children); side.remove(); orderMapControls(corner); }
-    corner._byHand = false;
+    corner._fromTop = 0;             // it opens at its top button, as the left column
   }
-  if (scroll && !corner._moreWired) {
+  if (!scroll) return;
+  if (!corner._moreWired) {
     corner._moreWired = true;
-    corner.addEventListener('scroll', () => rightColumnMore(corner), { passive: true });
-    for (const ev of ['wheel', 'touchmove', 'focusin']) corner.addEventListener(ev, () => { corner._byHand = true; }, { passive: true });
+    corner.addEventListener('scroll', () => { corner._fromTop = rightColumnFromTop(corner); rightColumnMore(corner); }, { passive: true });
     if (window.L && L.DomEvent) L.DomEvent.disableScrollPropagation(corner);
   }
-  // At its top button, as the left column, until the pilot scrolls it: putting the controls in order
-  // (orderMapControls) loses the place.
-  if (scroll && !corner._byHand) corner.scrollTop = deck ? -corner.scrollHeight : 0;
-  if (scroll) rightColumnMore(corner);
+  // Its place is kept, not reset: only a column that became longer or shorter is put back where it was.
+  // (Put to the top on every pass, it jumped back at each turn of the wheel: reported.)
+  const len = corner.scrollHeight - corner.clientHeight;
+  if (corner._len !== len || scroll !== was) { corner._len = len; keepRightColumnPlace(corner); }
+  rightColumnMore(corner);
 }
-// Faded at either end while there is more that way. A reversed column (the phone) scrolls from 0 down
-// to minus its length, the plain one from 0 up.
+// How far it is scrolled from its top. The phone's column is reversed (style.css): it counts from 0 at the
+// foot down to minus its length at the top.
+function rightColumnFromTop(corner) {
+  return getComputedStyle(corner).flexDirection === 'column-reverse' ? corner.scrollHeight - corner.clientHeight + corner.scrollTop : corner.scrollTop;
+}
+function keepRightColumnPlace(corner) {
+  if (!corner.classList.contains('right-col-scroll')) return;
+  const by = (corner._fromTop || 0) - rightColumnFromTop(corner);
+  if (Math.abs(by) > 1) corner.scrollTop += by;
+}
+// Faded at either end while there is more that way.
 function rightColumnMore(corner) {
-  const len = corner.scrollHeight - corner.clientHeight, at = corner.scrollTop, up = at < 0 || document.body.classList.contains('deck-on') ? len + at : at;
-  corner.style.setProperty('--more-up', up > 6 ? '24px' : '0px');
-  corner.style.setProperty('--more-down', len - up > 6 ? '24px' : '0px');
+  const up = rightColumnFromTop(corner), down = corner.scrollHeight - corner.clientHeight - up;
+  for (const [k, more] of [['--more-up', up], ['--more-down', down]]) {
+    const v = more > 6 ? '24px' : '0px';
+    if (corner.style.getPropertyValue(k) !== v) corner.style.setProperty(k, v);
+  }
 }
 window.placeRightColumn = placeRightColumn;
 (function watchMapControlClearance() {
@@ -1128,7 +1141,8 @@ function orderMapControls(corner) {
   sorted.forEach((el, i) => { el.style.order = String(sorted.length - i); });
   // Only touch the DOM when the order actually differs: this runs on every fix.
   for (let i = 0; i < sorted.length; i++) {
-    if (rows[i] !== sorted[i]) { sorted.forEach(el => corner.appendChild(el)); return; }
+    // Taking them out and in again loses a scrolled column's place.
+    if (rows[i] !== sorted[i]) { sorted.forEach(el => corner.appendChild(el)); keepRightColumnPlace(corner); return; }
   }
 }
 window.orderMapControls = orderMapControls;

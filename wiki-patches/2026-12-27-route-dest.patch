@@ -1,4 +1,4 @@
-From 3f290f44d4a800256cafd4ab382d64de17d2381c Mon Sep 17 00:00:00 2001
+From 6de095460453cf7200242227421959a3a109e7b4 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Sun, 27 Dec 2026 11:58:01 +0000
 Subject: [PATCH] Routes from an airfield's panel; the right-hand buttons
@@ -12,7 +12,7 @@ Subject: [PATCH] Routes from an airfield's panel; the right-hand buttons
  4 files changed, 10 insertions(+), 1 deletion(-)
 
 diff --git a/Route-and-Legs-he.md b/Route-and-Legs-he.md
-index f212c3f..d9d57be 100644
+index f212c3f..bd03e82 100644
 --- a/Route-and-Legs-he.md
 +++ b/Route-and-Legs-he.md
 @@ -15,6 +15,9 @@
@@ -20,13 +20,13 @@ index f212c3f..d9d57be 100644
  **אמרו את המסלול.** המיקרופון שליד תיבת החיפוש מאזין (בשפת הדף) וכותב לתיבה את מה ששמע: האלפבית הפונטי הופך לקודים (<span dir="ltr"><code>lima lima hotel zulu</code></span> ← <span dir="ltr"><code>LLHZ</code></span>), שמות באותיות גדולות (<span dir="ltr"><code>bazra</code></span> ← <span dir="ltr"><code>BAZRA</code></span>), ומספרים לספרות (<span dir="ltr"><code>122.8</code></span>, גם מספרים בעברית). שום דבר לא מוחל בלי שראיתם: בדקו ואז הקישו Enter. הקשה נוספת על המיקרופון עוצרת את ההאזנה. במכשיר בלי קלט קולי המיקרופון מעומעם, עם הסיבה. ב-gist: <span dir="ltr"><code>featureSpeechInput</code></span>. באפליקציה השדה שמקלידים בו נגלל מעל המקלדת, והקשה על המפה סוגרת אותה (<span dir="ltr"><code>featureKeyboardScroll</code></span>).
  
 +**מסלול מוכן משדה התעופה.** בחלונית של שדה שיוצא ממנו מסלול מוכן מופיע **מסלול אל** עם רשימת היעדים, ובתפריט
-+הלחיצה הימנית **בניית מסלול אל**. בחירה בונה את המסלול.
++הלחיצה הימנית שורה לכל יעד (**מסלול אל חיפה**). בחירה בונה את המסלול.
 +
  **כל דרך להוסיף נקודה בונה אותו מסלול.** לחיצה במצב הוספה, תיבת החיפוש, **הוסף למסלול** בחלונית
  (של נקודת מפה, שדה תעופה או נקודה שנלחצה לחיצה ארוכה), תפריט הלחיצה הימנית, **הוסף** בלחיצה ארוכה
  בטלפון ו**ישר לשם** — כולן עוברות דרך אותה הוספה: נקודה בלי שם נצמדת לנקודה המפורסמת שמתחתיה,
 diff --git a/Route-and-Legs.md b/Route-and-Legs.md
-index 180386a..57a0b85 100644
+index 180386a..50a0a77 100644
 --- a/Route-and-Legs.md
 +++ b/Route-and-Legs.md
 @@ -16,7 +16,9 @@ A route is **waypoints** plus the **legs** between them. There is always exactly
@@ -35,7 +35,7 @@ index 180386a..57a0b85 100644
    "Unknown waypoint", and searching it alone offers a row that switches **Nav waypoints from** to that chart.
 -- **Templates** — Charts → Templates for a ready-made route.
 +- **Templates** — Charts → Templates for a ready-made route. Or from the airfield it starts at: **Route to** in the
-+  airfield's panel, and **Build route to** in its right-click menu, list the destinations. An airfield no ready-made
++  airfield's panel lists the destinations, and its right-click menu has a line for each (**Route to Haifa**). An airfield no ready-made
 +  route starts from has neither.
  - **Split a leg** — drag its midpoint, and the new waypoint inherits the leg's speed.
  

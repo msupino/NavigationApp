@@ -67,6 +67,34 @@ for (const [name, viewport, phone, lang] of /** @type {Array<[string, any, boole
       expect(beside).toMatchObject({ apart: true, clear: true, onScreen: true });
       expect(beside.col).toBeLessThan(80);
     });
+    // Reported: "it jumps around up and down". Every turn of the wheel was answered by going back to the top.
+    test('scrolled, it stays where it was left, while fixes and readouts keep coming', async ({ page }) => {
+      await page.goto(`?lang=${lang}&nogist`);
+      await page.waitForFunction(() => document.querySelector('.right-col-scroll'));
+      await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); });
+      await page.waitForTimeout(1500);
+      const top = () => page.evaluate(() => Math.round(document.querySelector('.follow-ctrl').getBoundingClientRect().top));
+      const start = await top();
+      const at = await page.locator('.orient-ctrl').boundingBox();
+      if (phone) await page.evaluate(() => { document.querySelector('.right-col-scroll').scrollTop += 1000; });
+      else { await page.mouse.move((at ? at.x : 0) + 20, (at ? at.y : 0) + 20); await page.mouse.wheel(0, 1000); }
+      await page.waitForTimeout(250);
+      const left = await top();
+      expect(left).toBeLessThan(start - 1);
+      const seen = await page.evaluate(async () => {
+        const out = [], c = document.querySelector('.right-col-scroll');
+        for (let i = 0; i < 12; i++) {
+          document.getElementById('coord-readout').textContent = 'N ' + i;
+          c.appendChild(c.firstElementChild);                      // out of order, as a control that comes back
+          orderMapControls(c);
+          dispatchEvent(new Event('resize'));
+          await new Promise((r) => setTimeout(r, 60));
+          out.push(Math.round(document.querySelector('.follow-ctrl').getBoundingClientRect().top));
+        }
+        return [...new Set(out)];
+      });
+      expect(seen).toEqual([left]);
+    });
     test('room again: one plain column, everything back in its corner', async ({ page }) => {
       await page.goto(`?lang=${lang}&nogist`);
       await page.waitForFunction(() => document.querySelector('.right-col-scroll'));

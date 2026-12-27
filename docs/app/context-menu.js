@@ -279,15 +279,15 @@
       extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit',
         run: () => focusInspectorField(arrow ? '.freq-arrow-station-row select' : 'textarea') });
     }
-    // A ready-made route from this airfield, to the destination in the dropdown under it.
+    // The ready-made routes from this airfield, a line for each destination: one click builds it.
     const field = target.type === 'airfield' && Array.isArray(airfields) ? airfields[target.index] : null;
-    const dest = field && typeof routeDestSelect === 'function' ? routeDestSelect(field.name) : null;
-    if (dest) {
-      extra.push({ label: S.routeDestBuild, icon: 'templates', why: lockWhy(), after: [dest], run: () => buildRouteTo(dest.value) });
+    const dests = field && typeof routeTemplatesFrom === 'function' ? routeTemplatesFrom(field.name) : null;
+    for (const d of dests || []) {
+      extra.push({ label: S.routeDest + ' ' + d.label, icon: 'templates', why: lockWhy(), run: () => buildRouteTo(d.template.id) });
     }
     const title = (document.getElementById('insp-title') || {}).value || '';
     // Insert / rename first, then the inspector's own actions in its order, Delete last.
-    const items = extra.filter(x => !x.danger).concat(own.filter(x => !x.danger),
+    const items = (field ? own.concat(extra) : extra.concat(own)).filter(x => !x.danger).concat(
       extra.filter(x => x.danger), own.filter(x => x.danger));
     return { title, items };
   }

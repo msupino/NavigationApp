@@ -42,15 +42,15 @@ test('a route already on the map: it asks first, and No keeps it', async ({ page
   expect(await page.evaluate(() => state.waypoints.map((w) => w.name))).toEqual(['A', 'B']);
 });
 
-test('the right-click menu, in Hebrew: a dropdown under Build route to', async ({ page }) => {
+test('the right-click menu, in Hebrew: a line for each destination, one click builds it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await boot(page, 'he');
   await page.evaluate(async () => { document.getElementById('boot-loading')?.remove(); await loadRouteTemplates(); map.setView([32.17944, 34.83444], 11, { animate: false }); draw(); });
   const p = await page.evaluate(() => { const q = map.latLngToContainerPoint([32.17944, 34.83444]), r = map.getContainer().getBoundingClientRect(); return [q.x + r.left, q.y + r.top]; });
   await page.mouse.click(p[0], p[1], { button: 'right' });
-  const sel = page.locator('.ctx-menu .route-dest-select');
-  await sel.selectOption({ label: 'חיפה' });
-  await page.locator('.ctx-menu .ctx-item', { hasText: 'בניית מסלול אל' }).click();
+  await expect(page.locator('.ctx-menu select')).toHaveCount(0);
+  await expect(page.locator('.ctx-menu .ctx-item', { hasText: 'מסלול אל' })).toHaveCount(templates.filter((t) => t.waypoints[0] === 'LLHZ').length);
+  await page.locator('.ctx-menu .ctx-item', { hasText: 'מסלול אל חיפה' }).click();
   await page.waitForFunction(() => state.waypoints.length > 2);
   expect(await page.evaluate(() => state.waypoints.at(-1).name)).toBe('LLHA');
 });
