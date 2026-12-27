@@ -458,3 +458,15 @@ test('a one-way leg is flyable in the direction that carries its altitude', () =
   expect(seen.size).toBe(21);
   expect(offenders).toEqual([]);
 });
+
+// Read off chart 2/25 and confirmed by the maintainer, 2026-12-27: Nitzan-Tzidfa was the wrong way round
+// (oncoming traffic's altitude), and Fureidis-Sdot Yam carried its neighbour's 3000.
+test('the coast north of Nitzan is 1200 northbound and 800 southbound; Fureidis to Sdot Yam is 2000', () => {
+  const g = layerGraph('cvfr'), e = (a, b) => { const x = g.edges[a].find(z => z.to === b); return [x.inboundAltitude, x.outboundAltitude]; };
+  for (const [a, b] of [['ASKLN', 'NITZA'], ['NITZA', 'ZDAFA'], ['ZDAFA', 'NMASD']]) {
+    expect(e(a, b), a + '-' + b).toEqual([1200, 800]);
+    expect(e(b, a), b + '-' + a).toEqual([800, 1200]);
+  }
+  expect(e('FRDIS', 'SDTYM')).toEqual([2000, null]);
+  expect(e('SDTYM', 'FRDIS')).toEqual([null, 2000]);
+});

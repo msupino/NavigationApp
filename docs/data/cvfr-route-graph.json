@@ -5409,11 +5409,11 @@
       },
       {
         "to": "ZDAFA",
-        "inboundAltitude": 800,
-        "outboundAltitude": 1200,
+        "inboundAltitude": 1200,
+        "outboundAltitude": 800,
         "distanceNm": 3.76,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency"
       }
     ],
@@ -6140,11 +6140,11 @@
       },
       {
         "to": "NITZA",
-        "inboundAltitude": 1200,
-        "outboundAltitude": 800,
+        "inboundAltitude": 800,
+        "outboundAltitude": 1200,
         "distanceNm": 3.76,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency"
       },
       {
@@ -6988,7 +6988,7 @@
       },
       {
         "to": "SDTYM",
-        "inboundAltitude": 3000,
+        "inboundAltitude": 2000,
         "outboundAltitude": null,
         "distanceNm": 6.51,
         "chartDistanceNm": 6.5,
@@ -8075,7 +8075,7 @@
       {
         "to": "FRDIS",
         "inboundAltitude": null,
-        "outboundAltitude": 3000,
+        "outboundAltitude": 2000,
         "distanceNm": 6.51,
         "chartDistanceNm": 6.5,
         "oneWay": true,

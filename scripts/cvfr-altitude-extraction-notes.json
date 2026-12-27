@@ -450,13 +450,13 @@
       "segment": "FRDIS-SDTYM",
       "from": "FRDIS",
       "to": "SDTYM",
-      "inboundAltitude": 3000,
+      "inboundAltitude": 2000,
       "outboundAltitude": null,
       "oneWay": true,
       "status": "reviewed",
       "distanceNm": 6.5,
       "crop": "/tmp/navaid-altitude-extract/FRDIS_SDTYM.png",
-      "evidence": "Maintainer-confirmed: FRDIS->SDTYM 3000; SDTYM->FRDIS blocked (one-way). Corrected inbound 2000->3000; promoted candidate -> reviewed."
+      "evidence": "Chart 2/25: the 6.5 NM leg carries one 2000 arrow to Sdot Yam; the 3000 beside it is on EIRON->SDTYM. Maintainer-confirmed 2000, 2026-12-27 (3000 until then). SDTYM->FRDIS blocked (one-way)."
     },
     {
       "segment": "GOVRN-NOAAM",
@@ -2542,12 +2542,12 @@
       "segment": "NITZA-ZDAFA",
       "from": "NITZA",
       "to": "ZDAFA",
-      "inboundAltitude": 800,
-      "outboundAltitude": 1200,
-      "status": "candidate",
+      "inboundAltitude": 1200,
+      "outboundAltitude": 800,
+      "status": "reviewed",
       "distanceNm": 3.8,
       "crop": "/tmp/navaid-altitude-extract/NITZA_ZDAFA.png",
-      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
+      "evidence": "Chart 2/25: 1200 northbound to Tzidfa, 800 southbound to Nitzan, as on ASKLN-NITZA and ZDAFA-NMASD either side; the seeded pair was the wrong way round. Maintainer-confirmed 2026-12-27."
     },
     {
       "segment": "PARDS-ROKCH",
