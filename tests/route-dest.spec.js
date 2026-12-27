@@ -56,3 +56,23 @@ test('the right-click menu, in Hebrew: one dropdown, and choosing in it builds t
   await page.waitForFunction(() => state.waypoints.length > 2);
   expect(await page.evaluate(() => state.waypoints.at(-1).name)).toBe('LLHA');
 });
+
+// As was reported of the VOR dropdown (#3337): a name cut off in a narrow panel.
+for (const lang of ['he', 'en']) {
+  test(`the narrowest panel shows the longest destination whole, ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await boot(page, lang);
+    await page.evaluate(() => loadRouteTemplates());
+    await open(page, 'LLHZ');
+    const r = await page.evaluate(() => {
+      document.getElementById('inspector').style.width = '220px';
+      const s = /** @type {HTMLSelectElement} */ (document.querySelector('.route-dest-row select')), cs = getComputedStyle(s), row = s.closest('.row').getBoundingClientRect(), b = s.getBoundingClientRect();
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = cs.font;
+      return { need: Math.max(...[...s.options].map((o) => c.measureText(o.text).width)), room: s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 16,
+        inside: b.left >= row.left - 1 && b.right <= row.right + 1 };
+    });
+    expect(r.room).toBeGreaterThanOrEqual(r.need);
+    expect(r.inside).toBe(true);
+  });
+}

@@ -11223,7 +11223,8 @@ body.deck-on .leaflet-bottom.leaflet-right.map-readouts { display: block; }
 .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { position: absolute; bottom: 0; right: 0; margin: 0 !important; }
 /* Beside the column on a phone, not over its zoom button. */
 body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px); background: none; }
-.route-dest-row { cursor: pointer; }
+/* Whole names always: where the panel is too narrow for both, the dropdown takes a line of its own. */
+.route-dest-row { cursor: pointer; flex-wrap: wrap; gap: 4px 8px; }
 .ctx-choice { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .ctx-choice .mi-icon { display: inline-flex; flex: 0 0 16px; opacity: 0.85; }
 .ctx-choice select {
@@ -11231,7 +11232,7 @@ body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attri
   color: #e8e8e8; background: #2f2b2b; border: 1px solid #5a5454;
 }
 body.theme-light .ctx-choice select { color: #1f252c; background: #fff; border-color: #b8c2ce; }
-.row .route-dest-select { width: auto; min-width: 0; max-width: 65%; flex: 0 1 auto; margin-inline-start: 8px; }
+.row .route-dest-select { width: auto; max-width: 100%; flex: 0 0 auto; }
 
 
 /* The map's controls show once the first loading phase has run. Before that they could paint
