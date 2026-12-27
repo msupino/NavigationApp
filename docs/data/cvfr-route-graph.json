@@ -4717,11 +4717,12 @@
       {
         "to": "RIDNG",
         "inboundAltitude": 800,
-        "outboundAltitude": 1600,
+        "outboundAltitude": null,
         "distanceNm": 6.44,
         "chartDistanceNm": 6.4,
-        "status": "candidate",
-        "source": "route template correction"
+        "status": "reviewed",
+        "source": "route template correction",
+        "oneWay": true
       },
       {
         "to": "VINGT",
@@ -5409,11 +5410,11 @@
       },
       {
         "to": "ZDAFA",
-        "inboundAltitude": 800,
-        "outboundAltitude": 1200,
+        "inboundAltitude": 1200,
+        "outboundAltitude": 800,
         "distanceNm": 3.76,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency"
       }
     ],
@@ -5660,13 +5661,15 @@
       },
       {
         "to": "ESTOL",
-        "inboundAltitude": 1200,
+        "inboundAltitude": null,
         "outboundAltitude": 2200,
         "distanceNm": 3.77,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency",
-        "onAtcApproval": true
+        "onAtcApproval": true,
+        "oneWay": true,
+        "blocked": true
       },
       {
         "to": "SHARG",
@@ -6140,11 +6143,11 @@
       },
       {
         "to": "NITZA",
-        "inboundAltitude": 1200,
-        "outboundAltitude": 800,
+        "inboundAltitude": 800,
+        "outboundAltitude": 1200,
         "distanceNm": 3.76,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency"
       },
       {
@@ -6988,7 +6991,7 @@
       },
       {
         "to": "SDTYM",
-        "inboundAltitude": 3000,
+        "inboundAltitude": 2000,
         "outboundAltitude": null,
         "distanceNm": 6.51,
         "chartDistanceNm": 6.5,
@@ -7317,13 +7320,15 @@
       },
       {
         "to": "NCSHN",
-        "inboundAltitude": 3500,
+        "inboundAltitude": null,
         "outboundAltitude": 4000,
         "distanceNm": 4.92,
         "chartDistanceNm": 4.9,
-        "status": "candidate",
+        "status": "reviewed",
         "onAtcApproval": true,
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "oneWay": true,
+        "blocked": true
       },
       {
         "to": "ZHRYA",
@@ -7348,12 +7353,13 @@
       {
         "to": "LTRUN",
         "inboundAltitude": 2200,
-        "outboundAltitude": 1200,
+        "outboundAltitude": null,
         "distanceNm": 3.77,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency",
-        "onAtcApproval": true
+        "onAtcApproval": true,
+        "oneWay": true
       },
       {
         "to": "SORES",
@@ -7369,12 +7375,13 @@
       {
         "to": "BSEMS",
         "inboundAltitude": 4000,
-        "outboundAltitude": 3500,
+        "outboundAltitude": null,
         "distanceNm": 4.92,
         "chartDistanceNm": 4.9,
-        "status": "candidate",
+        "status": "reviewed",
         "onAtcApproval": true,
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "oneWay": true
       },
       {
         "to": "NSHRM",
@@ -7483,12 +7490,14 @@
       },
       {
         "to": "SFAIM",
-        "inboundAltitude": 1600,
+        "inboundAltitude": null,
         "outboundAltitude": 800,
         "distanceNm": 6.44,
         "chartDistanceNm": 6.4,
-        "status": "candidate",
-        "source": "route template correction"
+        "status": "reviewed",
+        "source": "route template correction",
+        "oneWay": true,
+        "blocked": true
       }
     ],
     "TYONA": [
@@ -8075,7 +8084,7 @@
       {
         "to": "FRDIS",
         "inboundAltitude": null,
-        "outboundAltitude": 3000,
+        "outboundAltitude": 2000,
         "distanceNm": 6.51,
         "chartDistanceNm": 6.5,
         "oneWay": true,

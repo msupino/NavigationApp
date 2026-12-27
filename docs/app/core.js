@@ -8552,6 +8552,8 @@ function inferConsistentLegAltitude(from, to, directDistanceNm) {
         foundAltitudes.add(altitude);
         continue;
       }
+      // To an airfield, never through one, as routes are: Riding to Shefayim is not flown by way of Herzliya.
+      if (Array.isArray(airfields) && airfields.some(a => a && a.name === edge.to)) continue;
       const key = edge.to + '|' + altitude;
       if (Number.isFinite(bestDistance[key]) && bestDistance[key] <= distanceNm) continue;
       bestDistance[key] = distanceNm;
