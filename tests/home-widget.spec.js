@@ -513,7 +513,7 @@ async function linkBoot(page) {
   await page.evaluate((feed) => {
     localStorage.setItem('navaid.notamSeen', JSON.stringify({ 'A1/26': Date.now(), 'A4/26': Date.now() }));
     notamMeta = { generatedAt: '2026-12-27T00:00:00Z' };
-    notams = []; window.loadNotam = async () => { notams = feed; return notams; };     // the app's copy is older than the widget's
+    notams = []; window.loadNotam = async () => { notams = feed; return feed; };     // the app's copy is older than the widget's
   }, LINK_FEED);
 }
 test('a tap on the widget NOTAM count opens that airfield, the new one first, from a fresh feed', async ({ page }) => {
@@ -541,7 +541,7 @@ test('a slow feed fills the open list when it comes; with nothing held, no list 
   await linkBoot(page);
   await page.evaluate((feed) => {
     const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
-    notams = [feed[0]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(notams); }; });
+    notams = [feed[0]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(feed); }; });
     window.__open = NavAid.homeWidget.openLink('navaid://notams/LLHZ');
   }, LINK_FEED);
   await expect.poll(() => shownIds(page)).toEqual(['A1/26']);
@@ -558,7 +558,7 @@ test('a held feed with nothing at the airfield still opens that airfield, not th
   await linkBoot(page);
   await page.evaluate((feed) => {
     const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
-    notams = [feed[2], feed[3]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(notams); }; });
+    notams = [feed[2], feed[3]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(feed); }; });
     NavAid.homeWidget.openLink('navaid://notams/LLHZ');
   }, LINK_FEED);
   await expect(page.locator('.notam-modal')).toHaveCount(1);
@@ -570,7 +570,7 @@ test('a late feed also brings its counts, and draws the map', async ({ page }) =
   await linkBoot(page);
   await page.evaluate((feed) => {
     const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
-    notams = [feed[2]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(notams); }; });
+    notams = [feed[2]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(feed); }; });
     NavAid.homeWidget.openLink('navaid://notams/LLHZ');
   }, LINK_FEED);
   await expect(page.locator('.notam-modal')).toHaveCount(1);
@@ -591,7 +591,7 @@ test('a late feed also brings its counts, and draws the map', async ({ page }) =
 test('offline with nothing held, it says the NOTAMs are not available', async ({ page }) => {
   await linkBoot(page);
   expect(await page.evaluate(() => { window.__said = []; window.showToast = showToast = (m) => { window.__said.push(m); };
-    window.loadNotam = async () => { notams = []; notamMeta = { generatedAt: null }; return notams; };
+    window.loadNotam = async () => { notams = []; notamMeta = { generatedAt: null }; return []; };
     return NavAid.homeWidget.openLink('navaid://notams/LLHZ'); })).toBe(false);
   await expect(page.locator('.notam-modal')).toHaveCount(0);
   expect(await page.evaluate(() => window.__said)).toEqual(['NOTAMs unavailable.']);
@@ -651,7 +651,7 @@ test('the count and the list are about now, wherever the time slider is', async 
   await linkBoot(page);
   await page.evaluate((feed) => {
     const soon = Object.assign({}, feed[1], { end: new Date(Date.now() + 3 * 3600e3).toISOString() });
-    window.loadNotam = async () => { notams = [feed[0], soon]; return notams; };
+    window.loadNotam = async () => { notams = [feed[0], soon]; return []; };
     window.notamViewNow = notamViewNow = () => Date.now() + 12 * 3600e3;
     return NavAid.homeWidget.openLink('navaid://notams/LLHZ');
   }, LINK_FEED);
