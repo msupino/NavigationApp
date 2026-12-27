@@ -1,0 +1,99 @@
+From f0776d355772e3a29414a01e1711ec00b2cbbcd0 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 27 Dec 2026 11:58:01 +0000
+Subject: [PATCH] Routes from an airfield's panel; the right-hand buttons
+ scroll, EN and HE
+
+---
+ Keyboard-and-Touch-he.md | 2 +-
+ Keyboard-and-Touch.md    | 2 +-
+ Route-and-Legs-he.md     | 3 +++
+ Route-and-Legs.md        | 4 +++-
+ The-Map-he.md            | 2 ++
+ The-Map.md               | 2 ++
+ 6 files changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/Keyboard-and-Touch-he.md b/Keyboard-and-Touch-he.md
+index c1ed0da..90e05a8 100644
+--- a/Keyboard-and-Touch-he.md
++++ b/Keyboard-and-Touch-he.md
+@@ -39,7 +39,7 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ 
+ - לחיצה ימנית על פריט **בוחרת אותו**, כמו לחיצה רגילה, כך ש[החלונית](Inspector-he) שלו נפתחת ליד התפריט. התפריט מציג את כפתורי החלונית עצמם, עם אותם סמלים, אותו מראה לחוץ (אדום עם מסגרת לבנה) ואותה עמעום — כך שהשניים תמיד מסכימים.
+ - **מעומעם, לא מוסתר:** פריט מעומעם אומר למה כשלוחצים עליו — המסלול נעול, לנקודה האחרונה אין קטע אחריה, אין מיקום עבור *ישר לשם* או המרחק.
+-- **כיוון VOR מכאן:** שתי רשימות מתחת לפריט: התחנה (אלה שבטווח, הקרובה ראשונה, עם המרחק; VOR 1 ראשונה כשהיא בטווח) ו-**TO** או **FROM**. לחיצה על הפריט פותחת את *מה יש כאן* לנקודה עם הכיוון — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה, עם עיגול מלא על הנקודה — גוררים את העיגול כדי להזיז את הנקודה, והכיוון מתעדכן. כשהנקודה רחוקה יותר מהכיסוי המפורסם של התחנה, הערה בכתום מתחת לכיוון אומרת שהיא מחוץ לטווח, עם שני המרחקים (למשל *מחוץ לטווח: <span dir="ltr">BGN</span> מכסה <span dir="ltr">40 NM</span>, הנקודה במרחק <span dir="ltr">50.0 NM</span>*); הכיוון עדיין מוצג. תחנה בלי טווח מפורסם (רמון) מקבלת הערה בכל מרחק: *<span dir="ltr">RAM</span> — טווח לא פורסם: הקליטה כאן אינה מובטחת*. התפריט מציג את אותה הערה מתחת לרשימות, לפי התחנה שבוחרים. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת. ל*מה יש כאן* שנפתח בכל דרך אחרת (התפריט, לחיצה ארוכה, קואורדינטה שהוקלדה) יש אותה שורת **כיוון VOR**, על *ללא* עד שבוחרים תחנה. הנקודה מוצגת במפה כעיגול מלא בכל מקרה; גוררים אותו כדי להזיז את הנקודה, ותמונת הלוויין בחלונית זזה איתו.
++- **כיוון VOR מכאן:** **TO** או **FROM**, והתחנה: אלה שבהישג, הקרובה ראשונה, עם המרחק, ועם *מחוץ לטווח* או *טווח לא פורסם* כשזה המצב. בחירת התחנה פותחת את *מה יש כאן* לנקודה עם הכיוון; אם רוצים FROM, בוחרים אותו קודם — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה, עם עיגול מלא על הנקודה — גוררים את העיגול כדי להזיז את הנקודה, והכיוון מתעדכן. כשהנקודה רחוקה יותר מהכיסוי המפורסם של התחנה, הערה בכתום מתחת לכיוון אומרת שהיא מחוץ לטווח, עם שני המרחקים (למשל *מחוץ לטווח: <span dir="ltr">BGN</span> מכסה <span dir="ltr">40 NM</span>, הנקודה במרחק <span dir="ltr">50.0 NM</span>*); הכיוון עדיין מוצג. תחנה בלי טווח מפורסם (רמון) מקבלת הערה בכל מרחק: *<span dir="ltr">RAM</span> — טווח לא פורסם: הקליטה כאן אינה מובטחת*. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת. ל*מה יש כאן* שנפתח בכל דרך אחרת (התפריט, לחיצה ארוכה, קואורדינטה שהוקלדה) יש אותה שורת **כיוון VOR**, על *ללא* עד שבוחרים תחנה. הנקודה מוצגת במפה כעיגול מלא בכל מקרה; גוררים אותו כדי להזיז את הנקודה, ותמונת הלוויין בחלונית זזה איתו.
+ - **מקלדת:** ↑ / ↓, Home / End, Enter. **Esc**, לחיצה במקום אחר, הזזה או התקרבות סוגרים אותו.
+ - עכבר בלבד. במסך מגע לחיצה ארוכה פותחת את *מה יש כאן* ([פריסת טלפון](Phone-Layout-he)).
+ 
+diff --git a/Keyboard-and-Touch.md b/Keyboard-and-Touch.md
+index 90c0cd3..fc0f829 100644
+--- a/Keyboard-and-Touch.md
++++ b/Keyboard-and-Touch.md
+@@ -36,7 +36,7 @@ On a computer with a mouse, a right-click on the map opens a small menu at the p
+ 
+ - Right-clicking an item **selects it**, as a click does, so its [inspector](Inspector) opens beside the menu. The menu carries that panel's own buttons with the same icons, the same pressed look (red with a white ring) and the same dimming, so the two always agree.
+ - **Dimmed, never hidden:** a dimmed item says why when pressed — the route is locked, the last point has no leg after it, no position for *Direct to* or the distance.
+-- **VOR course from here:** two dropdowns under the item: the station (those in reach, nearest first, with their distance; VOR 1 first choice when it is in reach) and **TO** or **FROM**. Press the item and *What's here* opens for the spot with the course — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot, with a filled circle on the spot — drag the circle to move the spot, and the course follows. When the spot is farther than the station's published coverage, an amber note under the course says it is out of range, with both distances (e.g. *Out of range: BGN covers 40 NM, this spot is 50.0 NM away*); the course is still given. A station that publishes no range (Ramon) gets a note at any distance: *RAM publishes no range: reception here is not assured*. The menu shows the same note under its dropdowns, following the station you pick. Change the station or TO / FROM in the panel; the arrow goes when the panel closes. *What's here* opened any other way (the menu, a long press, a typed coordinate) has the same **VOR course** row, set to *none* until you pick a station. Its spot is a filled dot on the map either way; drag it to move the spot, and the panel's satellite picture follows.
++- **VOR course from here:** **TO** or **FROM**, and the station: those in reach, nearest first, with their distance, and *out of range* or *range not published* where that is so. Choosing the station opens *What's here* for the spot with the course; set FROM first if you want it — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot, with a filled circle on the spot — drag the circle to move the spot, and the course follows. When the spot is farther than the station's published coverage, an amber note under the course says it is out of range, with both distances (e.g. *Out of range: BGN covers 40 NM, this spot is 50.0 NM away*); the course is still given. A station that publishes no range (Ramon) gets a note at any distance: *RAM publishes no range: reception here is not assured*. Change the station or TO / FROM in the panel; the arrow goes when the panel closes. *What's here* opened any other way (the menu, a long press, a typed coordinate) has the same **VOR course** row, set to *none* until you pick a station. Its spot is a filled dot on the map either way; drag it to move the spot, and the panel's satellite picture follows.
+ - **Keyboard:** ↑ / ↓, Home / End, Enter. **Esc**, a click elsewhere, a pan or a zoom closes it.
+ - Mouse only. On a touch screen a long press opens *What's here* ([Phone Layout](Phone-Layout#press-and-hold-the-chart)).
+ 
+diff --git a/Route-and-Legs-he.md b/Route-and-Legs-he.md
+index f212c3f..c8eb1c0 100644
+--- a/Route-and-Legs-he.md
++++ b/Route-and-Legs-he.md
+@@ -15,6 +15,9 @@
+ 
+ **אמרו את המסלול.** המיקרופון שליד תיבת החיפוש מאזין (בשפת הדף) וכותב לתיבה את מה ששמע: האלפבית הפונטי הופך לקודים (<span dir="ltr"><code>lima lima hotel zulu</code></span> ← <span dir="ltr"><code>LLHZ</code></span>), שמות באותיות גדולות (<span dir="ltr"><code>bazra</code></span> ← <span dir="ltr"><code>BAZRA</code></span>), ומספרים לספרות (<span dir="ltr"><code>122.8</code></span>, גם מספרים בעברית). שום דבר לא מוחל בלי שראיתם: בדקו ואז הקישו Enter. הקשה נוספת על המיקרופון עוצרת את ההאזנה. במכשיר בלי קלט קולי המיקרופון מעומעם, עם הסיבה. ב-gist: <span dir="ltr"><code>featureSpeechInput</code></span>. באפליקציה השדה שמקלידים בו נגלל מעל המקלדת, והקשה על המפה סוגרת אותה (<span dir="ltr"><code>featureKeyboardScroll</code></span>).
+ 
++**מסלול מוכן משדה התעופה.** בחלונית של שדה שיוצא ממנו מסלול מוכן מופיע **מסלול אל** עם רשימת היעדים, וכך גם בתפריט
++הלחיצה הימנית. בחירה ביעד בונה את המסלול.
++
+ **כל דרך להוסיף נקודה בונה אותו מסלול.** לחיצה במצב הוספה, תיבת החיפוש, **הוסף למסלול** בחלונית
+ (של נקודת מפה, שדה תעופה או נקודה שנלחצה לחיצה ארוכה), תפריט הלחיצה הימנית, **הוסף** בלחיצה ארוכה
+ בטלפון ו**ישר לשם** — כולן עוברות דרך אותה הוספה: נקודה בלי שם נצמדת לנקודה המפורסמת שמתחתיה,
+diff --git a/Route-and-Legs.md b/Route-and-Legs.md
+index 180386a..3056afb 100644
+--- a/Route-and-Legs.md
++++ b/Route-and-Legs.md
+@@ -16,7 +16,9 @@ A route is **waypoints** plus the **legs** between them. There is always exactly
+   Codes come from the waypoints in use: the base chart's, or the set chosen in **Nav waypoints from**. A code that
+   belongs to another chart (an ATS point while the CVFR waypoints are in use) is named with its chart instead of
+   "Unknown waypoint", and searching it alone offers a row that switches **Nav waypoints from** to that chart.
+-- **Templates** — Charts → Templates for a ready-made route.
++- **Templates** — Charts → Templates for a ready-made route. Or from the airfield it starts at: **Route to**, in the
++  airfield's panel and in its right-click menu, lists the destinations; choosing one builds the route. An airfield no ready-made
++  route starts from has neither.
+ - **Split a leg** — drag its midpoint, and the new waypoint inherits the leg's speed.
+ 
+ Extending a route continues at the speed already being flown, rather than resetting to the default.
+diff --git a/The-Map-he.md b/The-Map-he.md
+index 632a945..27b0ad7 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -38,6 +38,8 @@ NavAid משתמש ב-[Leaflet](https://leafletjs.com/) להצגת מפות אי
+ 
+ ## עמודת הכפתורים (פינה תחתונה)
+ 
++במסך נמוך מדי לעמודה (טלפון לרוחב, חלון נמוך) היא נגללת, ודוהה בקצה שבו יש עוד.
++
+ מעל כפתורי הזום. כפתורי הטיסה הם **כפתורים עגולים כהים עם סמלי קו לבנים**, משפחה אחת; כפתור
+ פעיל מתמלא בצבע — **כחול** = פעיל, **ירוק** = משתף (טבעת ירוקה בזמן התחברות), **ענבר** = המסלול
+ נעול או שהמפה סובבה ביד.
+diff --git a/The-Map.md b/The-Map.md
+index 7820e76..133dc1f 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -59,6 +59,8 @@ Panning or zooming by hand while following suspends it for a few seconds (`follo
+ fix does not snatch the view back mid-look, then following resumes on its own. Tapping a control in
+ this column is not a pan and does not suspend anything.
+ 
++On a screen too short for it (a phone held sideways, a low window) the column scrolls, faded where there is more.
++
+ ### What following does to the zoom
+ 
+ Two different moments, on purpose:
+-- 
+2.43.0
+

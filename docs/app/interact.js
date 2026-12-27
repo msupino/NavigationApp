@@ -1345,6 +1345,12 @@ function propagateAlt(i, key, newVal, oldVal) {
   if (altitudeKey) {
     markLegAltitudeManual(i);
     pairChanged = syncLegAltitudePairFromRouteLeg(i, key, newVal) || pairChanged;
+    // Not what the chart says: offer to send it in (corrections.js). The leg edited, not those after it.
+    if (NavAid.corrections) {
+      const ends = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
+      if (key === 'outboundAltitude') ends.reverse();
+      NavAid.corrections.altitude(ends[0], ends[1], newVal);
+    }
   }
   const dir = key === 'outboundAltitude' || key === 'outboundSpeed' ? -1 : 1;
   for (let j = i + dir; j >= 0 && j < state.legs.length; j += dir) {
@@ -5110,6 +5116,17 @@ function showInspector() {
     title.value = airfieldInspectorTitle(af);
     title.placeholder = ''; title.readOnly = true; title.oninput = null;
     appendPointCoordinateRows(body, af);
+    // A ready-made route from here: picking where to builds it.
+    const dest = typeof routeDestSelect === 'function' ? routeDestSelect(af.name) : null;
+    if (dest) {
+      const row = document.createElement('label');
+      row.className = 'row route-dest-row';
+      const text = document.createElement('span');
+      text.textContent = S.routeDest;
+      dest.addEventListener('change', async () => { if (dest.value && !(await buildRouteTo(dest.value))) dest.value = ''; });
+      row.append(text, dest);
+      body.appendChild(row);
+    }
     appendAirfieldDetailRows(body, af, title.value);
     // The same pair every point-to-fly-to has (reporting points, map points, VORs).
     appendDirectToButton(body, af);

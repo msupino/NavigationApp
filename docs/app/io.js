@@ -10420,6 +10420,8 @@ function renderAltitudePairsTable(altSection, opts) {
         input.setAttribute('aria-invalid', 'false');
         setLegAltitudePairValue(segment, input.dataset.altKey, next);
         input.value = String(segment[input.dataset.altKey]);
+        const ends = input.dataset.altKey === 'outboundAltitude' ? [segment.to, segment.from] : [segment.from, segment.to];
+        if (NavAid.corrections) NavAid.corrections.altitude(ends[0], ends[1], next);
       }
       syncPairEdit();
     };

@@ -355,7 +355,7 @@ test.describe('route templates', () => {
         'DUMIM', 'YRIHO', 'ALMOG', 'ZUKIM', 'SHALM', 'ENGDI', 'LLMZ'],
       alts: {
         0: [1200, 'NaN'],
-        1: [800, 1600],
+        1: [800, 'NaN'],         // one leg southbound only: northbound the altitude changes at Hatzuk
         4: [800, 1200],
         14: [4500, 5000],
         15: [3500, 4000],

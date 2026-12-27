@@ -749,7 +749,9 @@ test('the position is retained while sharing and cleared when it stops', async (
     const retainBit = pub[0] & 1;
     window.__sent.length = 0;
     const stopped = F.stop();
-    await new Promise(r => setTimeout(r, 10));
+    // Until the QoS 1 frame is out: sealing it takes longer than a fixed pause on a busy machine.
+    const sentQos1 = () => window.__sent.some(f => (f[0] & 0xf0) === 0x30 && ((f[0] >> 1) & 3) === 1);
+    for (let i = 0; i < 300 && !sentQos1(); i++) await new Promise(r => setTimeout(r, 10));
     // The POSITION tombstone specifically: stopping also clears the retained route on
     // <topic>/route, which is published first and at QoS 0. This test is about the one the
     // stop waits for.
@@ -910,7 +912,9 @@ test('Stop stays pending until an unreadable session store can be revoked', asyn
       window.__stopSettled = true;
       return result;
     });
-    await new Promise(r => setTimeout(r, 20));
+    // Until the QoS 1 frame is out: sealing it takes longer than a fixed pause on a busy machine.
+    const sentQos1 = () => window.__sent.some(f => (f[0] & 0xf0) === 0x30 && ((f[0] >> 1) & 3) === 1);
+    for (let i = 0; i < 300 && !sentQos1(); i++) await new Promise(r => setTimeout(r, 10));
     const F = NavAid.followMe;
     const frame = new Uint8Array(window.__sent.find(f =>
       (f[0] & 0xf0) === 0x30 && ((f[0] >> 1) & 3) === 1));

@@ -455,6 +455,26 @@ test('a one-way leg is flyable in the direction that carries its altitude', () =
       if (!Number.isFinite(fly.inboundAltitude)) offenders.push(flyFrom + '->' + flyTo);
     }
   }
-  expect(seen.size).toBe(21);
+  expect(seen.size).toBe(24);      // +3: Eshtaol to Latrun, Nachshon Junction to Beit Shemesh, Shefayim to Riding (2026-12-27)
   expect(offenders).toEqual([]);
+});
+
+// Read off chart 2/25 and confirmed by the maintainer, 2026-12-27: Nitzan-Tzidfa was the wrong way round
+// (oncoming traffic's altitude), and Fureidis-Sdot Yam carried its neighbour's 3000.
+test('the coast north of Nitzan is 1200 northbound and 800 southbound; Fureidis to Sdot Yam is 2000; Eshtaol to Latrun 2200 and Nachshon to Beit Shemesh 4000, one way', () => {
+  const g = layerGraph('cvfr'), e = (a, b) => { const x = g.edges[a].find(z => z.to === b); return [x.inboundAltitude, x.outboundAltitude]; };
+  for (const [a, b] of [['ASKLN', 'NITZA'], ['NITZA', 'ZDAFA'], ['ZDAFA', 'NMASD']]) {
+    expect(e(a, b), a + '-' + b).toEqual([1200, 800]);
+    expect(e(b, a), b + '-' + a).toEqual([800, 1200]);
+  }
+  expect(e('FRDIS', 'SDTYM')).toEqual([2000, null]);
+  expect(e('SDTYM', 'FRDIS')).toEqual([null, 2000]);
+  // By ATC approval only, and one way: Latrun to Eshtaol is not allowed.
+  expect(e('ESTOL', 'LTRUN')).toEqual([2200, null]);
+  expect(e('LTRUN', 'ESTOL')).toEqual([null, 2200]);
+  // The same for Nachshon Junction to Beit Shemesh: 4000, and no way back.
+  expect(e('NCSHN', 'BSEMS')).toEqual([4000, null]);
+  expect(e('BSEMS', 'NCSHN')).toEqual([null, 4000]);
+  for (const [a, b] of [['ESTOL', 'LTRUN'], ['LTRUN', 'ESTOL'], ['NCSHN', 'BSEMS'], ['BSEMS', 'NCSHN']]) expect(g.edges[a].find(z => z.to === b).oneWay).toBe(true);
+  expect(g.edges.LTRUN.find(z => z.to === 'ESTOL').onAtcApproval).toBe(true);
 });
