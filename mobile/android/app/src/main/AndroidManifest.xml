@@ -81,8 +81,9 @@
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 
-        <!-- No emoji font from Google Play services: the app's text is the web page's. Holding that
-             provider, NavAid was killed whenever Play services restarted (it updates itself). -->
+        <!-- No emoji font from Google Play services: the app's text is the web page's. Android kills an
+             app that holds that provider when Play services restarts (it updates itself); WebView holds it
+             for some seconds after a start whatever we do, this helper need not add to that. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
