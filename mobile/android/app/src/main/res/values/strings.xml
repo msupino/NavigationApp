@@ -6,4 +6,8 @@
     <string name="package_name">org.supino.navaid</string>
     <string name="custom_url_scheme">org.supino.navaid</string>
     <string name="home_widget_desc">Home base hours, wind and NOTAMs, and your loaded route</string>
+    <string name="ask_listen">Ask NavAid</string>
+    <string name="ask_nearest">Nearest airfield</string>
+    <string name="ask_next">Next waypoint</string>
+    <string name="ask_destination">Time to destination</string>
 </resources>

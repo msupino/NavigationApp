@@ -23,6 +23,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
             <!-- "Open with NavAid" for a GPX, KML or KMZ from Files, Drive, mail or another app
                  (docs/app/file-open.js reads it and geo-import.js opens it). Only these types:
@@ -40,6 +41,20 @@
             </intent-filter>
 
         </activity>
+
+        <!-- A Bluetooth headset's voice button, when the pilot chose NavAid for it in Settings
+             (NavAidVoicePlugin.headsetButton): off, the button is the assistant's as ever. -->
+        <activity-alias
+            android:name=".VoiceButton"
+            android:targetActivity=".MainActivity"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- The home-screen widget (#3226): HomeWidgetProvider, fed by the app (HomeWidgetPlugin). -->
         <receiver
@@ -90,6 +105,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- The foreground-service notification (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A question spoken into a Bluetooth headset (NavAidVoicePlugin.headsetMic). -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- No advertising ID. @capgo/capacitor-social-login bundles Facebook's SDK (NavAid signs in with
          Google only), and that SDK declares the advertising ID and the Privacy Sandbox ad APIs. Play

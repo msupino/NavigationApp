@@ -32,6 +32,7 @@ public class MainActivity extends BridgeActivity
     registerPlugin(WearBridgePlugin.class);
     registerPlugin(LockScreenPlugin.class);
     registerPlugin(HomeWidgetPlugin.class);
+    registerPlugin(NavAidVoicePlugin.class);
     super.onCreate(savedInstanceState);
     applySystemFontScale();
   }

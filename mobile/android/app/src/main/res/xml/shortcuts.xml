@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the NavAid icon: a question asked and answered aloud (NavAidVoicePlugin, #3227). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="listen" android:enabled="true" android:icon="@drawable/ic_ask"
+        android:shortcutShortLabel="@string/ask_listen" android:shortcutLongLabel="@string/ask_listen">
+        <intent android:action="org.supino.navaid.ASK" android:targetPackage="org.supino.navaid"
+            android:targetClass="org.supino.navaid.MainActivity">
+            <extra android:name="q" android:value="listen" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="nearest" android:enabled="true" android:icon="@drawable/ic_ask"
+        android:shortcutShortLabel="@string/ask_nearest" android:shortcutLongLabel="@string/ask_nearest">
+        <intent android:action="org.supino.navaid.ASK" android:targetPackage="org.supino.navaid"
+            android:targetClass="org.supino.navaid.MainActivity">
+            <extra android:name="q" android:value="nearest" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="next" android:enabled="true" android:icon="@drawable/ic_ask"
+        android:shortcutShortLabel="@string/ask_next" android:shortcutLongLabel="@string/ask_next">
+        <intent android:action="org.supino.navaid.ASK" android:targetPackage="org.supino.navaid"
+            android:targetClass="org.supino.navaid.MainActivity">
+            <extra android:name="q" android:value="next" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="destination" android:enabled="true" android:icon="@drawable/ic_ask"
+        android:shortcutShortLabel="@string/ask_destination" android:shortcutLongLabel="@string/ask_destination">
+        <intent android:action="org.supino.navaid.ASK" android:targetPackage="org.supino.navaid"
+            android:targetClass="org.supino.navaid.MainActivity">
+            <extra android:name="q" android:value="destination" />
+        </intent>
+    </shortcut>
+</shortcuts>
