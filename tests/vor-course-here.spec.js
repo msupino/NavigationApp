@@ -34,7 +34,7 @@ const expected = (page, ident, at = SPOT) => page.evaluate(([ident, ll]) => {
   return { from: String(r).padStart(3, '0'), to: String(((r + 180) % 360) || 360).padStart(3, '0'), dme: rd.dme };
 }, [ident, at]);
 
-test('the menu item: the nearest station first, TO by default; pressing it opens the course', async ({ page }) => {
+test('the menu: the nearest station first, TO by default; choosing a station opens the course, nothing to press', async ({ page }) => {
   await boot(page);
   await rightClick(page, SPOT);
   const menu = await page.evaluate((ll) => {
@@ -43,20 +43,22 @@ test('the menu item: the nearest station first, TO by default; pressing it opens
     // Nearest first, by distance from the spot.
     const want = vors.filter(v => !v.dmeOnly).map(v => ({ id: v.ident, d: vorRadialDme(v, ll[0], ll[1]).dme }))
       .filter(x => Number(x.d) <= tune('vorReadoutMaxNm')).sort((a, b) => a.d - b.d).map(x => x.id);
-    return { items: [...m.querySelectorAll('.ctx-item')].map(b => b.textContent.trim()),
-      vors: [...vor.options].map(o => o.value), vor: vor.value, dir: dir.value,
+    return { items: [...m.querySelectorAll('.ctx-item')].map(b => b.textContent.trim()), name: vor.closest('.ctx-choice').textContent,
+      vors: [...vor.options].map(o => o.value).slice(1), vor: vor.value, dir: dir.value,
       dirs: [...dir.options].map(o => o.value), want,
       labelled: !!vor.getAttribute('aria-label') && !!dir.getAttribute('aria-label') };
   }, SPOT);
-  expect(menu.items).toContain('VOR course from here');
+  expect(menu.items).not.toContain('VOR course from here');
+  expect(menu.name).toContain('VOR course from here');
   expect(menu.vors).toEqual(menu.want);
-  expect(menu.vor).toBe(menu.want[0]);
+  expect(menu.vor).toBe('');                       // Choose…
   expect(menu.dirs).toEqual(['to', 'from']);
   expect(menu.dir).toBe('to');
   expect(menu.labelled).toBe(true);
-  // Pick FROM in the menu, then press the item.
+  // FROM first: nothing happens yet; the station does it.
   await page.selectOption('.ctx-menu select.ctx-vor-crs-dir', 'from');
-  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.includes('VOR course')).click());
+  await expect(page.locator('.ctx-menu')).toHaveCount(1);
+  await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', menu.want[0]);
   await expect(page.locator('.ctx-menu')).toHaveCount(0);
   const got = await page.evaluate(() => ({ sel: state.selected, row: document.querySelector('#inspector .vor-crs-here-val').textContent,
     line: window.vorCourseHereLine() }));
@@ -120,7 +122,7 @@ test('Hebrew: the item, the TO/FROM words and the row read right to left', async
   await rightClick(page, SPOT);
   const m = await page.evaluate(() => {
     const menu = document.querySelector('.ctx-menu');
-    return { items: [...menu.querySelectorAll('.ctx-item')].map(b => b.textContent.trim()),
+    return { items: [...menu.querySelectorAll('.ctx-choice > span')].map(b => b.textContent.trim()),
       dirs: [...menu.querySelector('select.ctx-vor-crs-dir').options].map(o => o.textContent) };
   });
   expect(m.items).toContain(await page.evaluate(() => S.ctxVorCourseHere));
@@ -141,7 +143,11 @@ for (const lang of ['en', 'he']) {
       return { text, need: Math.ceil(c.measureText(text).width) + 20, have: sel.clientWidth };
     }));
     for (const f of await fit()) expect(f.have, f.text).toBeGreaterThanOrEqual(f.need);
-    await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.nextElementSibling && b.nextElementSibling.classList.contains('ctx-controls')).click());
+    // In the menu, the longest name of the list too: a chosen one is never cut.
+    const longest = await page.evaluate(() => { const sel = document.querySelector('.ctx-menu select.ctx-vor-crs-vor'), c = document.createElement('canvas').getContext('2d');
+      c.font = getComputedStyle(sel).font; return { need: Math.max(...[...sel.options].map(o => c.measureText(o.textContent).width)) + 20, have: sel.clientWidth }; });
+    expect(longest.have).toBeGreaterThanOrEqual(longest.need);
+    await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', { index: 1 });
     // The panel at its narrowest.
     await page.evaluate(() => { const i = document.getElementById('inspector'); i.style.width = '260px'; });
     const panel = await fit();
@@ -209,7 +215,7 @@ test('What\'s here always has the VOR course row; none chosen, nothing drawn', a
   const plain = await rows();
   await page.evaluate(() => { state.selected = null; showInspector(); });
   await rightClick(page, SPOT);
-  await page.evaluate(() => [...document.querySelectorAll('.ctx-menu .ctx-item')].find(b => b.textContent.includes('VOR course')).click());
+  await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', { index: 1 });
   expect(await rows()).toEqual(plain);
 });
 
@@ -298,32 +304,27 @@ test('a station with no published range: the panel warns at any distance', async
   expect(he).toContain('לא פורסם');
 });
 
-// Asked: "Show the out of range on the right click menu for vor". The menu's VOR course item
-// carries the same note as What's here under its dropdowns, following the station picked:
-// beyond the published coverage, or a station that publishes none (Ramon); none in range.
-test('the right-click menu says when the picked station is out of range, or publishes no range', async ({ page }) => {
+// Asked: "Show the out of range on the right click menu for vor". The list says it of each station, before
+// the choice; the panel it opens has the whole note.
+test('the right-click menu marks the stations out of range, or that publish no range', async ({ page }) => {
   await boot(page);
-  const c = await page.evaluate(() => {
-    const v = vorByIdent('BGN');
-    return { cov: v.coverageNm, lat: v.lat, lng: v.lng };
-  });
+  const c = await page.evaluate(() => { const v = vorByIdent('BGN'); return { cov: v.coverageNm, lat: v.lat, lng: v.lng }; });
   const spot = [c.lat + (c.cov + 10) / 60, c.lng];
   await page.evaluate((ll) => map.setView(ll, 9, { animate: false }), spot);
   await rightClick(page, spot);
-  const note = page.locator('.ctx-menu .ctx-vor-crs-range');
+  const got = await page.evaluate((ll) => {
+    const near = vorsNearPoint(ll[0], ll[1]);
+    return [...document.querySelectorAll('.ctx-menu select.ctx-vor-crs-vor option')].slice(1).map(o => {
+      const n = near.find(x => x.v.ident === o.value), d = Number(n.dme), cov = n.v.coverageNm;
+      // Within a mile of its edge either is right: the click lands on a pixel.
+      return { id: o.value, text: o.textContent, want: !(cov > 0) ? 'range not published' : d > cov + 1 ? 'out of range' : d < cov - 1 ? '' : null };
+    });
+  }, spot);
+  expect(got.find(x => x.id === 'BGN').text).toMatch(/ · out of range$/);
+  for (const x of got) {
+    if (x.want === '') expect(x.text, x.id).toMatch(/ NM$/);
+    else if (x.want) expect(x.text, x.id).toContain(x.want);
+  }
   await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', 'BGN');
-  await expect(note).toBeVisible();
-  await expect(note).toHaveText(/^Out of range: BGN covers 40 NM, this spot is \d+(\.\d)? NM away$/);
-  // A station in range of the spot: no note.
-  const inRange = await page.evaluate((ll) => (vorsNearPoint(ll[0], ll[1]).find(x => x.v.coverageNm > 0 && Number(x.dme) <= x.v.coverageNm) || {}).v?.ident || null, spot);
-  if (inRange) {
-    await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', inRange);
-    await expect(note).toBeHidden();
-  }
-  // Ramon, where it is offered: the no-range note.
-  const ramOffered = await page.evaluate(() => [...document.querySelectorAll('.ctx-menu select.ctx-vor-crs-vor option')].some(o => o.value === 'RAM'));
-  if (ramOffered) {
-    await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', 'RAM');
-    await expect(note).toHaveText('RAM publishes no range: reception here is not assured');
-  }
+  await expect(page.locator('#inspector .vor-crs-here-range')).toHaveText(/^Out of range: BGN covers 40 NM/);
 });

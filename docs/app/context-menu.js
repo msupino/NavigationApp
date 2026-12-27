@@ -81,27 +81,18 @@
       }
       lastDanger = !!it.danger;
       if (it.control) {                       // a dropdown that acts by itself: its name and it, no button
-        const row = document.createElement('label');
+        const row = document.createElement(Array.isArray(it.control) ? 'div' : 'label');
         row.className = 'ctx-choice';
         const ico = document.createElement('span');
         ico.className = 'mi-icon';
         ico.innerHTML = typeof navIconSvg === 'function' ? navIconSvg(it.icon, 16) : '';
         const text = document.createElement('span');
         text.textContent = it.label;
-        row.append(ico, text, it.control);
+        row.append(ico, text, ...[].concat(it.control));
         menu.appendChild(row);
         continue;
       }
       menu.appendChild(itemButton(it));
-      // Controls that go with an item (the VOR course's dropdowns), on a line under it.
-      if (it.after && it.after.length) {
-        const row = document.createElement('div');
-        row.className = 'ctx-controls';
-        for (const el of it.after) row.appendChild(el);
-        menu.appendChild(row);
-      }
-      // A note that goes with those controls (the VOR course's range warning), under them.
-      if (it.note) menu.appendChild(it.note);
     }
     document.body.appendChild(menu);
     // At the cursor, kept inside the window.
@@ -221,37 +212,29 @@
         label: t('deckHereTitle', 'What\'s here'), icon: 'location',
         run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true }),
       });
-      // A VOR course from here, TO or FROM a station picked in the menu's own dropdowns: opens the
-      // spot's What's here with the course, and its arrow on the map.
+      // A VOR course from here: choosing the station opens the spot's What's here with the course (and its
+      // range warning), and its arrow on the map. TO or FROM stands before it, to set first when it is not TO.
       if (typeof vors !== 'undefined' && vors === null && typeof loadVors === 'function') loadVors();
       const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(latlng.lat, latlng.lng) : [];
-      const pick = typeof vorCourseHereSelects === 'function'
-        ? vorCourseHereSelects(latlng.lat, latlng.lng,
-          { vor: typeof vorCourseHereDefault === 'function' ? vorCourseHereDefault(latlng.lat, latlng.lng) : '', dir: 'to' }, 'ctx-')
-        : null;
-      // Under the dropdowns, the same range warning as What's here, following the station picked
-      // (asked: "Show the out of range on the right click menu for vor").
-      let rangeNote = null;
-      if (pick && typeof vorCrsRangeText === 'function' && typeof vorCourseHere === 'function') {
-        rangeNote = document.createElement('div');
-        rangeNote.className = 'ctx-vor-crs-range';
-        rangeNote.setAttribute('role', 'note');
-        const show = () => {
-          rangeNote.textContent = pick.vor.value
-            ? vorCrsRangeText(vorCourseHere(pick.vor.value, pick.dir.value, latlng.lat, latlng.lng)) : '';
-          rangeNote.hidden = !rangeNote.textContent;
-        };
-        pick.vor.addEventListener('change', show);
-        show();
+      const pick = near.length && typeof vorCourseHereSelects === 'function'
+        ? vorCourseHereSelects(latlng.lat, latlng.lng, { vor: '', dir: 'to' }, 'ctx-', true) : null;
+      if (pick) {
+        pick.vor.options[0].textContent = S.routeDestPick;
+        // Said in the list, before the choice (asked: "Show the out of range on the right click menu").
+        for (const o of [...pick.vor.options].slice(1)) {
+          const v = near.find(x => x.v.ident === o.value);
+          if (!(v.v.coverageNm > 0)) o.textContent += ' \u00b7 ' + S.vorNoRangeShort;
+          else if (Number(v.dme) > v.v.coverageNm) o.textContent += ' \u00b7 ' + S.vorFarShort;
+        }
+        pick.vor.addEventListener('change', () => {
+          const vorCrs = { vor: pick.vor.value, dir: pick.dir.value };
+          closeMenu();
+          if (vorCrs.vor) select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true, vorCrs });
+        });
       }
-      items.push({
-        label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass',
-        why: pick && near.length ? null : t('whyVorCourseNone', 'No VOR in reach of this spot'),
-        after: pick ? [pick.vor, pick.dir] : null,
-        note: rangeNote,
-        run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true,
-          vorCrs: { vor: pick.vor.value, dir: pick.dir.value } }),
-      });
+      items.push(pick
+        ? { label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass', control: [pick.dir, pick.vor] }
+        : { label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass', why: t('whyVorCourseNone', 'No VOR in reach of this spot') });
       const live = typeof measureLiveFrom === 'function' && measureLiveFrom();
       items.push({
         label: t('ctxDistanceHere', 'Distance from the aircraft'), icon: 'ruler',

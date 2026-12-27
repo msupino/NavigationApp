@@ -1334,6 +1334,8 @@ window.S = {
   ctxMenuLabel: 'פעולות מהירות',
   ctxAddNoteHere: 'הוסף הערה כאן',
   ctxVorCourseHere: 'כיוון VOR מכאן',
+  vorFarShort: 'מחוץ לטווח',
+  vorNoRangeShort: 'טווח לא פורסם',
   whyVorCourseNone: 'אין VOR בטווח מהנקודה הזו',
   vorCrsHereLabel: 'כיוון VOR',
   vorCrsHereVor: 'VOR',

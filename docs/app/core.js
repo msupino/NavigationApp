@@ -3337,6 +3337,8 @@ window.S = Object.assign({
   ctxMenuLabel: 'Quick actions',
   ctxAddNoteHere: 'Add note here',
   ctxVorCourseHere: 'VOR course from here',
+  vorFarShort: 'out of range',
+  vorNoRangeShort: 'range not published',
   whyVorCourseNone: 'No VOR in reach of this spot',
   vorCrsHereLabel: 'VOR course',
   vorCrsHereVor: 'VOR',
