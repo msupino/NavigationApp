@@ -5,15 +5,25 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:padding="12dp"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingBottom="12dp" android:paddingTop="4dp"
     android:background="@drawable/home_widget_bg">
 
     <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
         android:orientation="vertical">
 
-    <TextView android:id="@+id/hw_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold"
-        android:maxLines="2" android:ellipsize="end" android:textAlignment="viewStart" />
+    <!-- A tap chooses another airfield (HomeWidgetPickActivity). The room above it is the card's own
+         margin, so there is more to touch. -->
+    <LinearLayout android:id="@+id/hw_title_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="36dp" android:paddingTop="6dp" android:gravity="center_vertical|start" android:orientation="horizontal">
+        <TextView android:id="@+id/hw_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="0"
+            android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold"
+            android:maxLines="2" android:ellipsize="end" android:textAlignment="viewStart" />
+        <ImageView android:id="@+id/hw_pick" android:layout_width="18dp" android:layout_height="18dp"
+            android:layout_marginStart="2dp" android:src="@drawable/ic_widget_pick" android:contentDescription="@null" android:visibility="gone" />
+    </LinearLayout>
+    <TextView android:id="@+id/hw_away" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#FF9DC7FF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"
+        android:textAlignment="viewStart" android:visibility="gone" />
     <TextView android:id="@+id/hw_status" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textSize="14sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"
         android:textAlignment="viewStart" />
@@ -44,7 +54,7 @@
     <!-- The runway the wind favours (HomeWidgetRunwayPicture): GONE on a small widget. At the top,
          beside the lines, however tall the widget is (asked). -->
     <LinearLayout android:id="@+id/hw_runway_box" android:layout_width="wrap_content" android:layout_height="match_parent"
-        android:layout_marginStart="6dp" android:gravity="top|center_horizontal" android:orientation="vertical" android:visibility="gone">
+        android:layout_marginStart="6dp" android:paddingTop="8dp" android:gravity="top|center_horizontal" android:orientation="vertical" android:visibility="gone">
         <ImageView android:id="@+id/hw_runway" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@null" />
         <TextView android:id="@+id/hw_runway_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#FFC3CAD3" android:textSize="12sp" android:maxLines="1" android:importantForAccessibility="no" />

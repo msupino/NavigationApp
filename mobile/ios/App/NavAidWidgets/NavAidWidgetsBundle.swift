@@ -24,7 +24,7 @@ struct HomeEntry: TimelineEntry {
 struct HomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> HomeEntry { HomeEntry(date: Date(), snap: HomeWidgetSnapshot()) }
     func getSnapshot(in context: Context, completion: @escaping (HomeEntry) -> Void) {
-        completion(HomeEntry(date: Date(), snap: HomeWidgetStore.read().at(Date())))
+        completion(HomeEntry(date: Date(), snap: Self.shown(HomeWidgetStore.read(), Date())))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<HomeEntry>) -> Void) {
         Task {
@@ -32,9 +32,19 @@ struct HomeProvider: TimelineProvider {
             let now = Date()
             let snap = HomeWidgetStore.read()
             // One entry now and one at every change known ahead: iOS draws them on time by itself.
-            let entries = ([now] + snap.changes(after: now).prefix(60)).map { HomeEntry(date: $0, snap: snap.at($0)) }
+            var dates = snap.changes(after: now)
+            if let p = HomeWidgetStore.pick(), now < p.until {
+                dates = Array(Set(dates + snap.showing(p.icao, until: p.until, at: now).changes(after: now) + [p.until])).sorted()
+            }
+            let entries = ([now] + dates.prefix(60)).map { HomeEntry(date: $0, snap: Self.shown(snap, $0)) }
             completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
         }
+    }
+
+    // The picked airfield until its time is up, the home base after it.
+    private static func shown(_ snap: HomeWidgetSnapshot, _ date: Date) -> HomeWidgetSnapshot {
+        let p = HomeWidgetStore.pick()
+        return snap.showing(p?.icao, until: p?.until ?? .distantPast, at: date).at(date)
     }
 
     // Fresh weather and NOTAMs, unless the app (or this) saved a picture in the last 20 minutes.
@@ -70,6 +80,18 @@ struct RefreshHomeWidget: AppIntent {
     }
 }
 
+// The airfield's name (iOS 17 and later): each tap shows the next of the airfields the app sent, and
+// round to the home base. A widget cannot open a list.
+@available(iOS 17.0, *)
+struct NextAirfield: AppIntent {
+    static var title: LocalizedStringResource = "Next airfield in NavAid widget"
+    static var isDiscoverable: Bool = false
+    func perform() async throws -> some IntentResult {
+        HomeWidgetStore.pickNext()
+        return .result()
+    }
+}
+
 struct HomeWidgetView: View {
     let entry: HomeEntry
     @Environment(\.widgetFamily) private var family
@@ -81,7 +103,20 @@ struct HomeWidgetView: View {
         let picture = family != .systemSmall && t.painted != nil
         HStack(alignment: .top, spacing: 6) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(t.title).font(.headline).lineLimit(2).foregroundStyle(.white)
+                if #available(iOS 17.0, *), !(entry.snap.others ?? []).isEmpty {
+                    Button(intent: NextAirfield()) {
+                        HStack(spacing: 4) {
+                            Text(t.title).font(.headline).lineLimit(2).foregroundStyle(.white)
+                            Image(systemName: "chevron.forward").font(.caption2.bold()).foregroundStyle(Color(red: 0.61, green: 0.78, blue: 1))
+                        }
+                        .frame(minHeight: 28).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(entry.snap.lang == "he" ? "לשדה הבא" : "Next airfield")
+                } else {
+                    Text(t.title).font(.headline).lineLimit(2).foregroundStyle(.white)
+                }
+                if let a = t.away { Text(a).font(.caption2).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Color(red: 0.61, green: 0.78, blue: 1)) }
                 if let s = t.status {
                     Text(s).font(.subheadline.bold()).lineLimit(1)
                         .foregroundStyle(t.isOpen == true ? Color.green : t.isOpen == false ? Color.red : Color.gray)
@@ -90,7 +125,7 @@ struct HomeWidgetView: View {
                 if let a = t.air { Text(a).font(.caption).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.white.opacity(0.9)) }
                 if let w = t.warning { Text(w).font(.caption.bold()).foregroundStyle(amber) }
                 if let n = t.homeNotams { Text(n).font(.caption).foregroundStyle(amber) }
-                if family != .systemSmall, let r = t.route {
+                if family != .systemSmall, t.away == nil, let r = t.route {
                     Text(r).font(.caption).lineLimit(2).foregroundStyle(.white.opacity(0.9)).padding(.top, 4)
                 }
                 Spacer(minLength: 0)

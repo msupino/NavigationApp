@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
@@ -67,7 +68,8 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     String json = ctx.getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE)
         .getString(HomeWidgetPlugin.KEY, null);
     long now = System.currentTimeMillis();
-    HomeWidgetData d = HomeWidgetData.fromJson(json, now);
+    SharedPreferences p = ctx.getSharedPreferences(HomeWidgetPlugin.PREFS, Context.MODE_PRIVATE);
+    HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetPick.shown(json, p.getString(HomeWidgetPickActivity.ICAO, null), p.getLong(HomeWidgetPickActivity.UNTIL, 0), now), now);
     Intent open = new Intent(ctx, MainActivity.class);
     open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     PendingIntent tap = PendingIntent.getActivity(ctx, 0, open,
@@ -75,6 +77,13 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     for (int id : ids) {
       RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.home_widget);
       v.setTextViewText(R.id.hw_title, HomeWidgetText.title(d));
+      line(v, R.id.hw_away, HomeWidgetText.away(d, TimeZone.getDefault()));
+      // The airfield opens the list of others (HomeWidgetPickActivity); the rest opens the app.
+      v.setViewVisibility(R.id.hw_pick, d.choices ? View.VISIBLE : View.GONE);
+      if (d.choices) v.setContentDescription(R.id.hw_pick, HomeWidgetText.pickTitle(d));
+      Intent pick = new Intent(ctx, HomeWidgetPickActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+      v.setOnClickPendingIntent(R.id.hw_title_row, d.choices
+          ? PendingIntent.getActivity(ctx, 3, pick, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : tap);
       line(v, R.id.hw_status, HomeWidgetText.status(d));
       line(v, R.id.hw_weather, HomeWidgetText.weather(d));
       line(v, R.id.hw_air, HomeWidgetText.air(d));
@@ -95,6 +104,10 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       // row stays.
       boolean tight = wide < HomeWidgetRunwayPicture.WIDE || size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) < 180;
       v.setInt(R.id.hw_route, "setMaxLines", painted != null && tight ? 1 : 2);
+      // The line that says until when takes the route's place where there is little room, and the QNH's
+      // in the lowest widget.
+      if (d.awayUntil > 0 && tight) v.setViewVisibility(R.id.hw_route, View.GONE);
+      if (d.awayUntil > 0 && size != null && size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180) < 180) v.setViewVisibility(R.id.hw_air, View.GONE);
       v.setViewVisibility(R.id.hw_runway_box, painted == null ? View.GONE : View.VISIBLE);
       if (painted != null) {
         v.setImageViewBitmap(R.id.hw_runway, HomeWidgetRunwayPicture.draw(painted, d.runway, d.strongSide, HomeWidgetRunway.shut(d),

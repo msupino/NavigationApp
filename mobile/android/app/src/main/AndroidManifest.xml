@@ -53,6 +53,13 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_info" />
         </receiver>
+        <!-- The list its airfield opens. -->
+        <activity
+            android:name=".HomeWidgetPickActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false" />
         <!-- Its weather and NOTAMs with the app closed. -->
         <service
             android:name=".HomeWidgetJob"

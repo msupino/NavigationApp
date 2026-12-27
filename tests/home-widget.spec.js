@@ -173,7 +173,7 @@ test('the watch gets the same snapshot as the phone widget', async ({ page }) =>
   await boot(page, { native: true, home: 'LLHZ' });
   await page.evaluate(() => NavAid.homeWidget.sync(true));
   const [w, p] = await page.evaluate(() => [window.__watch.at(-1), window.__widget.at(-1)]);
-  expect(w).toEqual(p);
+  expect(w).toEqual({ ...p, others: undefined });     // the choices are the phone widget's
   expect(w.home.icao).toBe('LLHZ');
 });
 
@@ -460,4 +460,20 @@ test('a runway closed by NOTAM is sent with its times, also one still to come', 
     { id: 'C2/26', icao: 'LLHZ', type: 'OBCE', text: 'CRANE ERECTED.' }]; });
   await page.evaluate(() => NavAid.homeWidget.sync(true));
   expect((await last(page)).home.rwyClosed).toEqual([{ ends: ['10', '28'], from: Date.parse('2027-01-02T06:00:00Z'), to: Date.parse('2027-01-02T09:00:00Z') }]);
+});
+
+test('the widget gets other airfields to choose from, the watch does not', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate(() => { state.waypoints = [{ name: 'LLHZ', lat: 32.18, lng: 34.83 }, { name: 'LLIB', lat: 32.98, lng: 35.57 }]; syncLegs(); persist(); });
+  await page.evaluate(() => NavAid.homeWidget.sync(true));
+  const s = await last(page);
+  const codes = s.others.map((o) => o.icao);
+  expect(codes[0]).toBe('LLIB');                 // where the route goes, first
+  expect(codes.length).toBe(8);
+  expect(new Set(codes).size).toBe(8);
+  expect(codes).not.toContain('LLHZ');
+  for (const o of s.others) { expect(o.check).toBeTruthy(); expect(o.hours.length).toBeGreaterThan(0); }
+  expect(s.home.icao).toBe('LLHZ');
+  expect(JSON.stringify(s).length).toBeLessThan(120e3);
+  expect(await page.evaluate(() => 'others' in window.__watch.at(-1))).toBe(false);
 });

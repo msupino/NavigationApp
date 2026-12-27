@@ -18,6 +18,22 @@ enum HomeWidgetStore {
     static func write(_ json: String) {
         UserDefaults(suiteName: group)?.set(json, forKey: key)
     }
+
+    // Another airfield in the phone's widget, for a while (asked: "select airfield ? and restore to home
+    // after a while"). Same as HomeWidgetPick.java.
+    static let stays: TimeInterval = 2 * 3600
+    static func pick() -> (icao: String, until: Date)? {
+        guard let g = UserDefaults(suiteName: group), let i = g.string(forKey: "homeWidgetPick") else { return nil }
+        return (i, Date(timeIntervalSince1970: g.double(forKey: "homeWidgetPickUntil")))
+    }
+    // The next of the choices, round to the home base again.
+    static func pickNext(now: Date = Date()) {
+        let snap = read(), p = pick()
+        let next = snap.next(after: p.flatMap { now < $0.until ? $0.icao : nil })
+        let g = UserDefaults(suiteName: group)
+        g?.set(next, forKey: "homeWidgetPick")          // nil removes it: the home base
+        g?.set(now.addingTimeInterval(stays).timeIntervalSince1970, forKey: "homeWidgetPickUntil")
+    }
 }
 
 struct HomeWidgetSnapshot: Codable {
@@ -58,6 +74,8 @@ struct HomeWidgetSnapshot: Codable {
     var lang: String? = "en"
     var at: Double? = 0
     var home: Home? = nil
+    // The other airfields the phone's widget can show instead.
+    var others: [Home]?
     var route: Route? = nil
     // Set by at(), not in the JSON: nothing current at the home base or near it; the airfields the
     // wind and the ceiling and QNH are from, when not the home base; and whether the wind is the
@@ -69,11 +87,31 @@ struct HomeWidgetSnapshot: Codable {
     var closedEnds: Set<String> = []
     // Outside its hours, and not yet time to start engines.
     var fieldClosed = false
-    private enum CodingKeys: String, CodingKey { case lang, at, home, route }
+    // Another airfield is shown until then; nil: the home base.
+    var awayUntil: Date?
+    var base = ""           // the home base's code meanwhile
+    private enum CodingKeys: String, CodingKey { case lang, at, home, others, route }
 }
 
 // The snapshot read at another time than it was made: the app may have been closed for hours.
 extension HomeWidgetSnapshot {
+    // With the picked airfield in the home base's place until its time is up; the home base itself after
+    // it, or when the pick is no longer among the choices.
+    func showing(_ icao: String?, until: Date, at date: Date) -> HomeWidgetSnapshot {
+        guard let icao, date < until, let x = others?.first(where: { $0.icao == icao }) else { return self }
+        var s = self
+        s.home = x
+        s.awayUntil = until
+        s.base = home?.icao ?? ""
+        return s
+    }
+    // The choice after this one; nil: the home base.
+    func next(after icao: String?) -> String? {
+        let all = (others ?? []).map { $0.icao }
+        guard let icao, let i = all.firstIndex(of: icao) else { return all.first }
+        return i + 1 < all.count ? all[i + 1] : nil
+    }
+
     private func gone(_ wxAt: Double?) -> Double? {
         guard let a = wxAt, a > 0, let m = home?.check?.wxMaxAgeMin, m > 0 else { return nil }
         return a + m * 60_000
@@ -269,11 +307,21 @@ enum HomeWidgetRefresh {
     // "updated" time moves only when both did. nil: nothing to refresh.
     static func merge(_ json: String, wx: Data?, notams: Data?, now: Double) -> String? {
         func object(_ d: Data?) -> [String: Any]? { d.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
-        guard var o = object(json.data(using: .utf8)), var home = o["home"] as? [String: Any],
-              let check = home["check"] as? [String: Any] else { return nil }
+        guard var o = object(json.data(using: .utf8)), let home = o["home"] as? [String: Any] else { return nil }
+        let stations = object(wx)?["stations"] as? [String: Any], list = object(notams)?["notams"] as? [[String: Any]]
+        guard let fresh = field(home, stations: stations, list: list, now: now) else { return nil }
+        o["home"] = fresh
+        if let others = o["others"] as? [[String: Any]] { o["others"] = others.map { field($0, stations: stations, list: list, now: now) ?? $0 } }
+        if stations != nil && list != nil { o["at"] = now }
+        return (try? JSONSerialization.data(withJSONObject: o)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    // One airfield of the snapshot; nil: nothing came for it.
+    private static func field(_ was: [String: Any], stations: [String: Any]?, list: [[String: Any]]?, now: Double) -> [String: Any]? {
+        var home = was
+        guard let check = home["check"] as? [String: Any], stations != nil || list != nil else { return nil }
         let icao = (home["icao"] as? String ?? "").uppercased()
-        var gotWx = false, gotNotams = false
-        if let stations = object(wx)?["stations"] as? [String: Any] {
+        if let stations {
             if let metar = (stations[icao] as? [String: Any])?["metar"] as? [String: Any] { weather(&home, metar: metar, check: check) }
             if let k = nearestCurrent(stations, near: check["near"] as? [String] ?? [], maxAgeMin: num(check["wxMaxAgeMin"]) ?? 0, now: now),
                let metar = (stations[k] as? [String: Any])?["metar"] as? [String: Any] {
@@ -282,20 +330,15 @@ enum HomeWidgetRefresh {
                 near["below"] = nil       // the minima are for the home base's own weather
                 home["near"] = near
             } else { home["near"] = NSNull() }
-            gotWx = true
         }
-        if let list = object(notams)?["notams"] as? [[String: Any]] {
+        if let list {
             home["notams"] = newNotams(list, icao: icao, seen: check["seen"] as? [String], now: now)
             home["rwyClosed"] = list.compactMap { n -> [String: Any]? in
                 let ends = closedEnds(n, icao: icao, runways: check["runways"] as? [String] ?? [])
                 return ends.isEmpty ? nil : ["ends": ends, "from": orNull(time(n["start"])), "to": orNull(time(n["end"]))]
             }
-            gotNotams = true
         }
-        guard gotWx || gotNotams else { return nil }
-        o["home"] = home
-        if gotWx && gotNotams { o["at"] = now }
-        return (try? JSONSerialization.data(withJSONObject: o)).flatMap { String(data: $0, encoding: .utf8) }
+        return home
     }
 }
 
@@ -315,6 +358,14 @@ struct HomeWidgetText {
         guard let h = s.home else { return rtl(he ? "הגדירו שדה בית בפרטי טייס" : "Set a home base in Pilot details")! }
         if let n = h.name, !n.isEmpty, n != h.icao { return rtl(iso(h.icao) + " · " + n)! }
         return rtl(iso(h.icao))!
+    }
+    // Another airfield is shown: until when, and the home base that comes back.
+    var away: String? {
+        guard let until = s.awayUntil else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm"
+        return rtl((he ? "חזרה ל-" : "Back to ") + iso(s.base + " " + f.string(from: until)))
     }
     var status: String? {
         guard let h = s.home else { return nil }

@@ -21,8 +21,11 @@ public struct L10n {
     // The watch's own GPS has no position yet; the hint comes after a while.
     public var locating: String { he ? "מאתר מיקום…" : "Getting position…" }
     public var locatingHint: String { he ? "הקליטה טובה יותר בחוץ. או הפעילו מיקום ב-NavAid בטלפון" : "Better outdoors. Or turn on Location in NavAid on your iPhone" }
-    // Under "No route", on the ground.
-    public var noRouteHint: String { he ? "המפה מציגה את המיקום שלך" : "The map shows your position" }
+    // Under "No route": what each page shows with one.
+    public var withRouteCard: String { he ? "עם מסלול: ציון הדרך הבא, המרחק אליו ושעת ההגעה" : "With a route: the next waypoint, its distance and arrival time" }
+    public var withRouteCdi: String { he ? "עם מסלול: מחט הנתיב והסטייה ממנו" : "With a route: the course needle and how far you are off it" }
+    public var withRouteInfo: String { he ? "עם מסלול: תדר, מזג אוויר ביעד וזמני הטיסה" : "With a route: frequency, weather at the destination and flight times" }
+    public var withRouteNearest: String { he ? "עם מסלול: השדות הקרובים והסטה לשדה" : "With a route: the nearest airfields, and Divert" }
     public var offRoute: String { he ? "מחוץ למסלול" : "Off route" }
     public var noRoute: String { he ? "אין מסלול" : "No route" }
     // FMS-style prefixes, like ETE and GS: the full word does not fit the line.

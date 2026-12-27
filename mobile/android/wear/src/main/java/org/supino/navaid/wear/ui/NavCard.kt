@@ -53,9 +53,11 @@ internal fun NavCard(view: View, magnetic: Boolean = true, onToggleMagnetic: (()
 }
 
 // The watch on its own GPS with no figures yet: looking for a position, or on the ground with no route.
+// noRoute: what this page shows once there is one (asked: "add what each screen would show if a route is
+// loaded").
 @Composable
-internal fun OwnGpsMessage(view: View) {
-    if (view == View.NoRoute) Message(stringResource(R.string.no_route), hint = stringResource(R.string.no_route_hint))
+internal fun OwnGpsMessage(view: View, noRoute: Int = R.string.with_route_card) {
+    if (view == View.NoRoute) Message(stringResource(R.string.no_route), hint = stringResource(noRoute))
     else Message(stringResource(R.string.locating), hint = if ((view as? View.Locating)?.long == true) stringResource(R.string.locating_hint) else null)
 }
 
