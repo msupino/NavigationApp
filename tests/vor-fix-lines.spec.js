@@ -546,3 +546,28 @@ test('with names turned with the kites, the arrow text turns the way the leg rea
   expect(r.upright).toBeGreaterThan(0.9);   // reads left to right on the screen
   expect(r.turned).toBeLessThan(-0.9);      // turned round with the kite of the leg flown south
 });
+
+// "dim if VOR 1 is not defined, either global or personal; dim and uncheck".
+test('with no VOR 1 the switch is dimmed and unticked, and comes back with a station', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const sw = () => page.evaluate(() => {
+    const cb = document.querySelector('#inspector .insp-vor-fix-cb');
+    return [cb.disabled, cb.checked, cb.closest('label').classList.contains('navtoggle-disabled'), vorFixLines().some(x => x.i === 0)];
+  });
+  const open = () => page.evaluate(() => { state.selected = { type: 'wp', index: 0 }; showInspector(); });
+  await open();
+  expect(await sw()).toEqual([false, true, false, true]);             // VOR 1 for all points
+  await page.locator('#inspector select.insp-vor-ref').selectOption('');
+  expect(await sw()).toEqual([true, false, true, false]);             // none for this one, at once
+  await page.evaluate(() => { vorRef = null; delete state.waypoints[0].vorRef; });
+  await open();
+  expect(await sw()).toEqual([true, false, true, false]);             // none for any
+  expect(await page.evaluate(() => state.waypoints[0].vorFixHide)).toBeUndefined();   // the choice is not touched
+  await page.locator('#inspector select.insp-vor-ref').selectOption('BGN');
+  expect(await sw()).toEqual([false, true, false, true]);             // its own
+  await page.locator('#inspector .insp-vor-fix-cb').uncheck();
+  await page.locator('#inspector select.insp-vor-ref').selectOption('');
+  await page.locator('#inspector select.insp-vor-ref').selectOption('BGN');
+  expect(await sw()).toEqual([false, false, false, false]);           // switched off by the pilot stays off
+});
