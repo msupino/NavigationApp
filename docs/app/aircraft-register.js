@@ -24,11 +24,9 @@
     return e ? { maker: e[0], model: e[1], year: e[2] || null, kg: e[3] || null, icao: e[4] || '' } : null;
   };
   const find = (reg) => (key(reg) ? load().then(() => entry(reg)) : Promise.resolve(null));
-  function text(e) {
-    if (!e) return '';
-    return ['\u2068' + e.maker + ' ' + e.model + '\u2069', e.year,
-      e.kg ? '\u2068' + e.kg.toLocaleString('en-US') + '\u2069 ' + S.unitKg : ''].filter(Boolean).join(' · ');
-  }
+  const lines = (e) => (e ? ['\u2068' + e.maker + ' ' + e.model + '\u2069',
+    [e.year, e.kg ? '\u2068' + e.kg.toLocaleString('en-US') + '\u2069 ' + S.unitKg : ''].filter(Boolean).join(' · ')].filter(Boolean) : []);
+  const text = (e) => lines(e).join(' · ');
   // For a form that waits on the answer: not for long.
   const findSoon = (reg) => Promise.race([find(reg), new Promise(r => setTimeout(() => r(null), 2500))]);
   const updated = () => (data && data.updated) || '';
@@ -56,6 +54,6 @@
       if (e) { el.textContent = S.acRegister + ': ' + text(e); el.title = S.acRegisterTitle(updated()); }
     });
   }
-  NavAid.aircraftRegister = { load, find, findSoon, text, key, ofTraffic, showLine };
+  NavAid.aircraftRegister = { load, find, findSoon, text, lines, key, ofTraffic, showLine };
   if (typeof refreshSettingsAircraft === 'function') refreshSettingsAircraft();
 }());
