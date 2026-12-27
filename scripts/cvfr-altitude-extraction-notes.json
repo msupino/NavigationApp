@@ -450,13 +450,13 @@
       "segment": "FRDIS-SDTYM",
       "from": "FRDIS",
       "to": "SDTYM",
-      "inboundAltitude": 3000,
+      "inboundAltitude": 2000,
       "outboundAltitude": null,
       "oneWay": true,
       "status": "reviewed",
       "distanceNm": 6.5,
       "crop": "/tmp/navaid-altitude-extract/FRDIS_SDTYM.png",
-      "evidence": "Maintainer-confirmed: FRDIS->SDTYM 3000; SDTYM->FRDIS blocked (one-way). Corrected inbound 2000->3000; promoted candidate -> reviewed."
+      "evidence": "Chart 2/25: the 6.5 NM leg carries one 2000 arrow to Sdot Yam; the 3000 beside it is on EIRON->SDTYM. Maintainer-confirmed 2000, 2026-12-27 (3000 until then). SDTYM->FRDIS blocked (one-way)."
     },
     {
       "segment": "GOVRN-NOAAM",
@@ -2246,11 +2246,12 @@
       "from": "ESTOL",
       "to": "LTRUN",
       "inboundAltitude": 2200,
-      "outboundAltitude": 1200,
-      "status": "candidate",
+      "outboundAltitude": null,
+      "status": "reviewed",
       "distanceNm": 3.8,
       "crop": "/tmp/navaid-altitude-extract/ESTOL_LTRUN.png",
-      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
+      "evidence": "Chart 2/25 prints one arrow on this leg, 2200 toward Latrun. Maintainer-confirmed 2026-12-27: ATC approval only, one way ESTOL->LTRUN; LTRUN->ESTOL is not allowed.",
+      "oneWay": true
     },
     {
       "segment": "BSEMS-LTRUN",
@@ -2278,12 +2279,13 @@
       "segment": "BSEMS-NCSHN",
       "from": "BSEMS",
       "to": "NCSHN",
-      "inboundAltitude": 3500,
+      "inboundAltitude": null,
       "outboundAltitude": 4000,
-      "status": "candidate",
+      "status": "reviewed",
       "distanceNm": 4.9,
       "crop": "/tmp/navaid-altitude-extract/BSEMS_NCSHN.png",
-      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
+      "evidence": "Chart 2/25 prints one arrow on this leg, 4000 toward Beit Shemesh. Maintainer-confirmed 2026-12-27: one way NCSHN->BSEMS; the 3500 seeded for BSEMS->NCSHN is not on the chart.",
+      "oneWay": true
     },
     {
       "segment": "NCSHN-NSHRM",
@@ -2542,12 +2544,12 @@
       "segment": "NITZA-ZDAFA",
       "from": "NITZA",
       "to": "ZDAFA",
-      "inboundAltitude": 800,
-      "outboundAltitude": 1200,
-      "status": "candidate",
+      "inboundAltitude": 1200,
+      "outboundAltitude": 800,
+      "status": "reviewed",
       "distanceNm": 3.8,
       "crop": "/tmp/navaid-altitude-extract/NITZA_ZDAFA.png",
-      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
+      "evidence": "Chart 2/25: 1200 northbound to Tzidfa, 800 southbound to Nitzan, as on ASKLN-NITZA and ZDAFA-NMASD either side; the seeded pair was the wrong way round. Maintainer-confirmed 2026-12-27."
     },
     {
       "segment": "PARDS-ROKCH",
@@ -2885,10 +2887,11 @@
       "from": "SFAIM",
       "to": "RIDNG",
       "inboundAltitude": 800,
-      "outboundAltitude": 1600,
-      "status": "candidate",
+      "outboundAltitude": null,
+      "status": "reviewed",
       "distanceNm": 6.4,
-      "evidence": "Promoted from maintainer route-template altitude payloads before stripping embedded template legs. Current route direction values are authoritative; return-side values fill only directions that were not already known in the shared altitude table."
+      "evidence": "Maintainer, 2026-12-27: southbound 800 all the way, so one leg. Northbound it is 1200 as far as HTZUK and 1600 after, so it is flown through HTZUK, not as this leg.",
+      "oneWay": true
     },
     {
       "segment": "SFAIM-HTZUK",
