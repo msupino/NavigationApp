@@ -9,6 +9,7 @@ import SwiftUI
 struct LiveOnly<Content: View>: View {
     let view: WatchView
     let l: L10n
+    let noRoute: String     // what this page shows once there is a route
     @ViewBuilder let content: (NavState, Int64) -> Content
 
     var body: some View {
@@ -20,7 +21,7 @@ struct LiveOnly<Content: View>: View {
             case .gone: msg(l.noData, WatchColors.warn, hint: l.locationHint)
             case .noFix: msg(l.noFix, WatchColors.warn, hint: l.locationHint)
             case let .locating(long): msg(l.locating, WatchColors.dim, hint: long ? l.locatingHint : nil)
-            case .noRoute: msg(l.noRoute, WatchColors.dim, hint: l.noRouteHint)
+            case .noRoute: msg(l.noRoute, WatchColors.dim, hint: noRoute)
             case let .live(nav, age, now): content(nav, now).opacity(age == nil ? 1 : 0.5)
             }
         }
@@ -46,7 +47,7 @@ public struct CdiView: View {
     public init(view: WatchView, l10n: L10n = .device) { self.view = view; self.l = l10n }
 
     public var body: some View {
-        LiveOnly(view: view, l: l) { nav, _ in
+        LiveOnly(view: view, l: l, noRoute: l.withRouteCdi) { nav, _ in
             VStack(spacing: 4) {
                 if let cdi = nav.extras.cdi {
                     Text(l.dtk + " " + Fmt.heading(cdi.crsMag) + "°").font(.system(size: 22, weight: .bold)).foregroundColor(.white)
@@ -106,7 +107,7 @@ public struct InfoView: View {
     public init(view: WatchView, l10n: L10n = .device, scrolls: Bool = true) { self.view = view; self.l = l10n; self.scrolls = scrolls }
 
     public var body: some View {
-        LiveOnly(view: view, l: l) { nav, now in
+        LiveOnly(view: view, l: l, noRoute: l.withRouteInfo) { nav, now in
             let content = VStack(spacing: 2) { lines(nav, now: now) }
                 // One line each, shrunk a little to fit rather than cut; the two long lines wrap instead.
                 .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.horizontal, 8).padding(.vertical, 6)
@@ -181,7 +182,7 @@ public struct NearestView: View {
     }
 
     public var body: some View {
-        LiveOnly(view: view, l: l) { nav, _ in
+        LiveOnly(view: view, l: l, noRoute: l.withRouteNearest) { nav, _ in
             if scrolls { ScrollView { list(nav) } } else { list(nav).frame(maxHeight: .infinity, alignment: .top).clipped() }
         }
     }

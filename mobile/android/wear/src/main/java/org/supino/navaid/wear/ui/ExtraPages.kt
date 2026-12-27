@@ -46,13 +46,13 @@ import org.supino.navaid.wear.R
 
 // A page that only makes sense with a live picture says why it is empty otherwise.
 @Composable
-private fun LiveOnly(view: View, content: @Composable (View.Live) -> Unit) {
+private fun LiveOnly(view: View, noRoute: Int, content: @Composable (View.Live) -> Unit) {
     when (view) {
         View.Waiting -> Message(stringResource(R.string.waiting))
         View.Connecting -> LogoOnly()
         View.Gone -> Message(stringResource(R.string.no_data), Warn, stringResource(R.string.location_hint))
         View.NoFix -> Message(stringResource(R.string.no_fix), Warn, stringResource(R.string.location_hint))
-        is View.Locating, View.NoRoute -> OwnGpsMessage(view)
+        is View.Locating, View.NoRoute -> OwnGpsMessage(view, noRoute)
         is View.Live -> content(view)
     }
 }
@@ -61,7 +61,7 @@ private fun LiveOnly(view: View, content: @Composable (View.Live) -> Unit) {
 // of it, it swings left: fly toward the needle), five dots a side, CDI_FULL_NM at full scale;
 // the cross-track distance, track and altitude against the plan below; and the airspace ahead.
 @Composable
-internal fun CdiPage(view: View) = LiveOnly(view) { live ->
+internal fun CdiPage(view: View) = LiveOnly(view, R.string.with_route_cdi) { live ->
     val nav = live.nav
     val cdi = nav.cdi
     Column(
@@ -124,7 +124,7 @@ private fun Needle(pos: Float, modifier: Modifier) {
 
 // Page 4: the radio, the destination's weather, and the flight's times. Scrolls with the crown.
 @Composable
-internal fun InfoPage(view: View, scroll: ScrollState = rememberScrollState()) = LiveOnly(view) { live ->
+internal fun InfoPage(view: View, scroll: ScrollState = rememberScrollState()) = LiveOnly(view, R.string.with_route_info) { live ->
     Scrolling(scroll) { InfoBody(live, scroll) }
 }
 
@@ -212,7 +212,7 @@ private fun InfoBody(live: View.Live, scroll: ScrollState) {
 // re-routes straight there.
 @Composable
 internal fun NearestPage(view: View, scroll: ScrollState = rememberScrollState(), onPick: (NavState.Field) -> Unit = {}) =
-    LiveOnly(view) { live -> Scrolling(scroll) { NearestBody(live, scroll, onPick) } }
+    LiveOnly(view, R.string.with_route_nearest) { live -> Scrolling(scroll) { NearestBody(live, scroll, onPick) } }
 
 @Composable
 private fun NearestBody(live: View.Live, scroll: ScrollState, onPick: (NavState.Field) -> Unit) {

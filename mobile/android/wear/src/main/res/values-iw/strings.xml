@@ -16,7 +16,10 @@
     <string name="location_hint">הפעילו מיקום ב-NavAid בטלפון כדי להציג את הפרטים</string>
     <string name="locating">מאתר מיקום…</string>
     <string name="locating_hint">הקליטה טובה יותר בחוץ. או הפעילו מיקום ב-NavAid בטלפון</string>
-    <string name="no_route_hint">המפה מציגה את המיקום שלך</string>
+    <string name="with_route_card">עם מסלול: ציון הדרך הבא, המרחק אליו ושעת ההגעה</string>
+    <string name="with_route_cdi">עם מסלול: מחט הנתיב והסטייה ממנו</string>
+    <string name="with_route_info">עם מסלול: תדר, מזג אוויר ביעד וזמני הטיסה</string>
+    <string name="with_route_nearest">עם מסלול: השדות הקרובים והסטה לשדה</string>
     <string name="off_route">מחוץ למסלול</string>
     <string name="leg">קטע</string>
     <string name="age">לפני %1$d שנ׳</string>
