@@ -3597,6 +3597,7 @@ async function buildRouteFromQuery(raw) {
       }
       if (closed && typeof warnAutoRouteClosedCorridor === 'function') warnAutoRouteClosedCorridor();
       syncLegs();
+      for (let i = state.legs.length - 1; i >= 0; i--) insertLegBend(i);
       if (typeof seedCommChangeNotes === 'function') seedCommChangeNotes();
       draw();
       fitView();

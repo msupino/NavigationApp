@@ -68,7 +68,8 @@ const DOCS = path.join(ROOT, 'docs');
 // check that tries a leg against small areas closely enough. 560 leaves ~0.1%.
 // 2026-12-27: 560.4 KB with the legs whose route bends (their warning, EN/HE) and the button column
 // that fits a short window. 561 leaves ~0.1%.
-const CRITICAL_PATH_BUDGET_KB = 561;   // +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
+// 2026-12-27: 561.3 KB with the turning points of those legs. 562 leaves ~0.1%.
+const CRITICAL_PATH_BUDGET_KB = 562;   // +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

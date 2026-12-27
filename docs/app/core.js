@@ -418,6 +418,7 @@ NavAid.tuningDefaults = {
   // this only overrides the disc size while exporting a page frame.
   waypointPrintDiaMm: { value: 7, min: 1, max: 40, step: 0.5, label: 'Waypoint circle print diameter (mm)' },
   waypointFontPx: { value: 13, min: 4, max: 40, step: 1, label: 'Waypoint text size (px)' },
+  bendPointScale: { value: 0.4, min: 0.1, max: 1, step: 0.05, label: 'Turning-point size on a bending CVFR leg (of a waypoint)' },
   waypointTextFitFactor: { value: 0.85, min: 0.3, max: 1, step: 0.05, label: 'Waypoint text fit (fraction of diameter)' },
   waypointMinZoomScale: { value: 0.35, min: 0.1, max: 2, step: 0.05, label: 'Waypoint min zoom scale' },
   waypointSelectedRadiusAddPx: { value: 2, min: 0, max: 20, step: 0.5, label: 'Selected waypoint radius add (px)' },
@@ -1545,7 +1546,7 @@ NavAid.tuningGroups = [
   { name: 'Cumulative kites', keys: ['cumKiteAngleDeg', 'cumKiteAngleReturnDeg', 'cumKiteFillColor', 'returnCumKiteFillColor', 'cumKiteHeightPx', 'cumKiteCellWidthPx', 'cumKiteTriangleLenPx', 'cumKitePrintHeightMm', 'cumKiteBorderPx', 'cumKiteTextPx'] },
   { name: 'Minute markers', keys: ['minuteMarkerToColor', 'minuteMarkerFromColor', 'minuteMarkerFontPx', 'minuteTickEvenPx', 'minuteTickOddPx', 'minuteTickEvenWidthPx', 'minuteTickOddWidthPx', 'minuteLabelOffsetPx'] },
   { name: 'Distance badges', keys: ['distanceBadgeRadiusPx', 'distanceBadgeBorderPx', 'distanceBadgeFontPx', 'distanceBadgeFillColor'] },
-  { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
+  { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'bendPointScale', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
   { name: 'Chart symbols by zoom', keys: ['chartShrinkFromZoom', 'chartShrinkRate', 'chartShrinkSmallest', 'chartShrinkMinTextPx', 'symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
   { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldRunwayMinPx', 'airfieldRunwayMinZoom', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
   { name: 'Nav waypoints', keys: ['reportingPointRadiusPx', 'navWaypointStrokeWidthPx', 'navWaypointLabelFontPx', 'navWaypointLabelOffsetPx', 'navWaypointLabelHaloPx', 'navWaypointDotColor'] },
@@ -3188,6 +3189,8 @@ window.S = Object.assign({
   speedKt: 'Speed (kt)',
   speedResetDefault: 'Reset to default speed',
   legBend: 'The route bends',
+  legBendFollow: 'Follow the chart\'s route',
+  bendPoint: 'Turn ',
   legBendText: function (nm, areas) { return 'On the chart this leg is ' + nm + ' NM and is not straight' + (areas ? '; the line here enters ' + areas + ', which the route goes round' : '') + '. Fly the chart\'s route.'; },
   legDirection: 'Magnetic track',
   legTrueTrack: 'True track',
@@ -8476,6 +8479,28 @@ function legAltitudePointAtWaypoint(wp) {
   if (Array.isArray(airfields)) airfields.forEach(visit);
   return best ? best.name : '';
 }
+// A turning point of a bending CVFR leg (the graph's bend.via): on the route, but not a published
+// point -- no name, never filed. Known by its mark or, off a share link, by where it is.
+let _bendKeys = null, _bendGraph = null;
+function isBend(wp) {
+  if (!wp || wp.name) return false;
+  if (wp._bend) return true;
+  const g = typeof routeGraphDataSync === 'function' ? routeGraphDataSync('cvfr') : null;
+  if (!g) return false;
+  if (g !== _bendGraph) {
+    _bendGraph = g; _bendKeys = new Set();
+    for (const es of Object.values(g.edges)) for (const e of es) for (const p of (e.bend && e.bend.via) || []) _bendKeys.add(r5(p[0]) + ',' + r5(p[1]));
+  }
+  return _bendKeys.has(r5(wp.lat) + ',' + r5(wp.lng));
+}
+window.isBend = isBend;
+// The two published points leg i lies between: its own ends, past any turning points.
+function legPublishedEnds(i) {
+  const w = state.waypoints; let a = i, b = i + 1;
+  while (a > 0 && isBend(w[a])) a--;
+  while (b < w.length - 1 && isBend(w[b])) b++;
+  return [w[a], w[b]];
+}
 function legAltitudeDirectionalEdges() {
   const edges = {};
   const add = (from, to, altitude, distanceNm) => {
@@ -8543,8 +8568,7 @@ function inferConsistentLegAltitude(from, to, directDistanceNm) {
 }
 function legAltitudeForLeg(i) {
   if (!legAltitudeMap || !state.waypoints[i] || !state.waypoints[i + 1]) return null;
-  const from = legAltitudePointAtWaypoint(state.waypoints[i]);
-  const to = legAltitudePointAtWaypoint(state.waypoints[i + 1]);
+  const [from, to] = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
   if (!from || !to || from === to) return null;
   const resolveSegment = (segment, reverse) => {
     const inboundAltitude = reverse ? segment.outboundAltitude : segment.inboundAltitude;
@@ -8586,8 +8610,7 @@ function legAltitudeForLeg(i) {
 }
 function legAltitudePairMatchForLeg(i) {
   if (!legAltitudeMap || !state.waypoints[i] || !state.waypoints[i + 1]) return null;
-  const from = legAltitudePointAtWaypoint(state.waypoints[i]);
-  const to = legAltitudePointAtWaypoint(state.waypoints[i + 1]);
+  const [from, to] = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
   if (!from || !to || from === to) return null;
   const key = legAltitudeKey(from, to);
   const segment = legAltitudeMap[key];
@@ -9594,8 +9617,7 @@ function legAllowsReturn(i) {
 // altitude elsewhere doesn't redefine what "charted" means in the inspector.
 function legAltitudeOriginForLeg(i) {
   if (!legAltitudeOriginMap || !state.waypoints[i] || !state.waypoints[i + 1]) return null;
-  const from = legAltitudePointAtWaypoint(state.waypoints[i]);
-  const to = legAltitudePointAtWaypoint(state.waypoints[i + 1]);
+  const [from, to] = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
   if (!from || !to || from === to) return null;
   const resolve = (segment, reverse) => {
     const inboundAltitude = reverse ? segment.outboundAltitude : segment.inboundAltitude;

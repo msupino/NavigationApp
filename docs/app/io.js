@@ -1279,6 +1279,7 @@ function serializeRoute() {
       // a route that went out to a file (or the route library) and came back showed a
       // nearby chart point's name in the inspector where it used to read WP n.
       ...(w._defaultWpName ? { _defaultWpName: 1 } : {}),
+    ...(w._bend ? { _bend: 1 } : {}),
       // Only when set: a loop route repeats no waypoint, so nothing in the geometry says
       // where it turns for home -- the pilot does.
       ...(w.turn ? { turn: 1 } : {}),
@@ -2508,9 +2509,9 @@ function buildIcaoFpl(profile, opts) {
   // picked. Outbound and return are separate NavAid routes so each keeps its own nav log
   // and exports; they are joined ONLY here, to describe one flight in field 15. Nothing
   // below mutates state.waypoints.
-  const outWps = state.waypoints || [];
+  const outWps = (state.waypoints || []).filter(w => !isBend(w));   // turning points are not filed
   const retData = o.returnRouteData || null;
-  const retWps = (retData && Array.isArray(retData.waypoints)) ? retData.waypoints : [];
+  const retWps = (retData && Array.isArray(retData.waypoints)) ? retData.waypoints.filter(w => !isBend(w)) : [];
   const errs = [];
   if (outWps.length < 2) return { errs: ['errFplNeedRoute'] };
   if (retData && retWps.length < 2) return { errs: ['errFplReturnNeedRoute'] };
@@ -3388,6 +3389,7 @@ function applyRouteData(d) {
   state.waypoints = d.waypoints.map(w => ({
     lat: r5(w.lat), lng: r5(w.lng), name: w.name,
     ...(w._defaultWpName ? { _defaultWpName: 1 } : {}),
+    ...(w._bend ? { _bend: 1 } : {}),
     ...(w.turn ? { turn: 1 } : {}),
     ...(w.timerStart ? { timerStart: 1 } : {}),
     // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
@@ -8384,6 +8386,7 @@ function restoreRoute() {
   state.waypoints = d.waypoints.map(w => ({
     lat: r5(w.lat), lng: r5(w.lng), name: w.name,
     ...(w._defaultWpName ? { _defaultWpName: 1 } : {}),
+    ...(w._bend ? { _bend: 1 } : {}),
     // Third place waypoints are rebuilt field by field (serializeRoute and applyRouteData
     // are the other two). Anything not named here is dropped, which is how a marked
     // turning point vanished on every reload -- and switching language IS a reload.
@@ -12815,6 +12818,7 @@ function showFplDialog(opts) {
       const d = returnRouteData();
       let seq = (state.waypoints || []).slice();
       if (d) seq = seq.concat((d.waypoints || []).slice(1));
+      seq = seq.filter(w => !isBend(w));
       if (!d && !expandCb.checked) { retPreview.hidden = true; return; }
       let note = '';
       if (expandCb.checked) {

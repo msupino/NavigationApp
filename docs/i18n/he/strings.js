@@ -1196,6 +1196,8 @@ window.S = {
   speedKt: 'מהירות (קשר)',
   speedResetDefault: 'חזרה למהירות ברירת המחדל',
   legBend: 'הנתיב מתעקל',
+  legBendFollow: 'מעבר לנתיב שבמפה',
+  bendPoint: 'פנייה ',
   legBendText: function (nm, areas) { return 'במפה אורך הקטע \u2066' + nm + ' NM\u2069 והוא אינו ישר' + (areas ? '; הקו כאן נכנס ל-\u2066' + areas + '\u2069, שהנתיב עוקף' : '') + '. יש לטוס לפי הנתיב במפה.'; },
   legDirection: 'כיוון מגנטי',
   legTrueTrack: 'כיוון אמיתי',

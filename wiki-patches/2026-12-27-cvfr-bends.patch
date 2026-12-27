@@ -1,39 +1,43 @@
-From 043802e6a4a2b9382b26930299050465f2ef4621 Mon Sep 17 00:00:00 2001
+From ed24b3fd1e987f68e275a7aa37fe1f5836c7cdce Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Sun, 27 Dec 2026 07:13:13 +0000
 Subject: [PATCH] Route check: legs whose published route bends, EN and HE
 
 ---
- Route-Check-he.md | 3 +++
- Route-Check.md    | 4 ++++
- 2 files changed, 7 insertions(+)
+ Route-Check-he.md | 5 +++++
+ Route-Check.md    | 6 ++++++
+ 2 files changed, 11 insertions(+)
 
 diff --git a/Route-Check-he.md b/Route-Check-he.md
-index 0c06b88..aff607c 100644
+index 0c06b88..494018e 100644
 --- a/Route-Check-he.md
 +++ b/Route-Check-he.md
-@@ -54,6 +54,9 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+@@ -54,6 +54,11 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
    <span dir="ltr"><code>routeCheckAirspaceEdgeNm</code></span>; באזור קטן הוא לכל היותר רבע מהדרך פנימה, כך שקטע שעובר בעיגול
    ברוחב כמה מאות מטרים עדיין מסומן.
  - **אזור מסוכן** (LLD) הוא אזהרה ולא עצירה. <span dir="ltr">LLR31</span> סגור לטיסת בלונים בלבד ואינו נבדק.
-+- קטע CVFR **שהנתיב המפורסם שלו מתעקל** בעוד NavAid מציירת אותו ישר מופיע עם המרחק שבמפה. זו עצירה כשהקו
-+  הישר נכנס לאזור אסור שהנתיב עוקף (אלמוג עד נעמה: <span dir="ltr">11.3 NM</span> מסביב ליריחו, <span dir="ltr">LLP18</span>), וקטע כזה גם נצבע באדום במפה.
-+  במקומות אחרים זו אזהרה. חלון הקטע אומר אותו דבר. המרחק, הזמן והדלק הם עדיין של הקו הישר.
++- קטע CVFR **שהנתיב המפורסם שלו מתעקל**: הוספת נקודה מציבה את הקטע על הנתיב שבמפה, דרך נקודות הפנייה שלו, עם חץ,
++  כיוון וזמן לכל חלק ישר (כשהניתוב האוטומטי פעיל). נקודות הפנייה הן עיגולים קטנים ללא שם ("פנייה 1") ואינן נכללות
++  בתכנית הטיסה המוגשת. קטע שכבר צויר ישר מופיע כאן עם המרחק שבמפה, ובחלון שלו הכפתור **מעבר לנתיב שבמפה**.
++  זו עצירה, והקטע אדום במפה, כשהקו הישר נכנס לאזור אסור שהנתיב עוקף (אלמוג עד נעמה: <span dir="ltr">11.3 NM</span> מסביב ליריחו, <span dir="ltr">LLP18</span>);
++  במקומות אחרים זו אזהרה.
  - **ה־CTR של שדה ההמראה או שדה היעד** אינו ממצא: שם ממריאים או נוחתים, ומדברים עם המגדל שלו.
    CTR של שדה אחר בדרך עדיין מסומן.
  
 diff --git a/Route-Check.md b/Route-Check.md
-index f7b0012..397528b 100644
+index f7b0012..8da1f38 100644
 --- a/Route-Check.md
 +++ b/Route-Check.md
-@@ -54,6 +54,10 @@ those along your route.
+@@ -54,6 +54,12 @@ those along your route.
    the way in, so a leg through a circle a few hundred metres wide is still caught.
  - A **danger area** (LLD) is a warning, not a stop. LLR31 is closed to balloon flights only and is
    not checked.
-+- A CVFR leg **whose published route bends** while NavAid draws it straight is listed with the chart's
-+  distance. It is a stop when the straight line enters a prohibited area the route goes round (Almog to
-+  Naama: 11.3 NM round Jericho, LLP18), and such a leg is also painted red on the map. Elsewhere it is a
-+  warning. The leg's own panel says the same. Distance, time and fuel are still those of the straight line.
++- A CVFR leg **whose published route bends**: adding a point puts the leg on the chart's route, through its
++  turning points, with an arrow, a heading and a time for each straight part (when automatic routing is on).
++  The turning points are small unnamed discs ("Turn 1"); they are not filed in the flight plan. A leg already
++  drawn straight is listed here with the chart's distance, and its panel has **Follow the chart's route**.
++  It is a stop, and red on the map, when the straight line enters a prohibited area the route goes round
++  (Almog to Naama: 11.3 NM round Jericho, LLP18); elsewhere it is a warning.
  - The **CTR of the departure or destination field** is not a finding: that is where you
    are taking off or landing, and you will be talking to its tower. Another field's CTR on the
    way still is.
