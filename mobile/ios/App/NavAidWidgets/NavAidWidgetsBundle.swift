@@ -124,9 +124,9 @@ struct HomeWidgetView: View {
                 if let w = t.weather { Text(w).font(.caption).lineLimit(picture ? 1 : 2).minimumScaleFactor(0.7).foregroundStyle(.white.opacity(0.9)) }
                 if let a = t.air { Text(a).font(.caption).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.white.opacity(0.9)) }
                 if let w = t.warning { Text(w).font(.caption.bold()).foregroundStyle(amber) }
-                if let n = t.homeNotams { Text(n).font(.caption).foregroundStyle(amber) }
+                if let n = t.homeNotams { linked(t.homeNotamsURL) { Text(n).font(.caption).foregroundStyle(amber) } }
                 if family != .systemSmall, t.away == nil, let r = t.route {
-                    Text(r).font(.caption).lineLimit(2).foregroundStyle(.white.opacity(0.9)).padding(.top, 4)
+                    linked(t.routeNotamsURL) { Text(r).font(.caption).lineLimit(2).multilineTextAlignment(.leading).foregroundStyle(.white.opacity(0.9)).padding(.top, 4) }
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 5) {
@@ -155,7 +155,13 @@ struct HomeWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // The app's language decides the reading direction, not the phone's.
         .environment(\.layoutDirection, entry.snap.lang == "he" ? .rightToLeft : .leftToRight)
+        // The small widget is one tap target (iOS allows no other): its NOTAM list while there are new ones.
+        .widgetURL(family == .systemSmall ? t.homeNotamsURL : nil)
         .widgetCard(Color(red: 0.12, green: 0.14, blue: 0.16))
+    }
+
+    @ViewBuilder private func linked<V: View>(_ url: URL?, @ViewBuilder _ text: () -> V) -> some View {
+        if let url { Link(destination: url) { text() } } else { text() }
     }
 }
 

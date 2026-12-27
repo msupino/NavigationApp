@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
@@ -32,6 +33,12 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     v.setViewVisibility(id, text == null ? View.GONE : View.VISIBLE);
   }
 
+  // The app on the NOTAM list of an airfield, or of the route's (home-widget.js openLink).
+  private static Intent notams(Intent i, String of) { return i.setAction(Intent.ACTION_VIEW).setData(Uri.parse(HomeWidgetLines.link(of))); }
+  private static PendingIntent notamsTap(Context ctx, Intent open, String of, PendingIntent otherwise) {
+    return of == null ? otherwise : PendingIntent.getActivity(ctx, 5, notams(new Intent(open), of), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+  }
+
   // The lines as a list that scrolls, given to the widget whole (Android 12 on). A tap on one opens the app, as
   // on the rest of the card: a list's rows need an intent of their own, filled in, hence mutable.
   @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
@@ -46,7 +53,7 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       row.setTextColor(R.id.hw_line, l.color);
       row.setTextViewTextSize(R.id.hw_line, TypedValue.COMPLEX_UNIT_SP, l.sp);
       row.setInt(R.id.hw_line, "setLayoutDirection", "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-      row.setOnClickFillInIntent(R.id.hw_line, new Intent());
+      row.setOnClickFillInIntent(R.id.hw_line, l.notamsOf == null ? new Intent() : notams(new Intent(), l.notamsOf));
       rows.addItem(n++, row);
     }
     v.setRemoteAdapter(R.id.hw_list, rows.build());
@@ -148,6 +155,8 @@ public class HomeWidgetProvider extends AppWidgetProvider {
         v.setTextColor(R.id.hw_runway_text, HomeWidgetRunway.shut(d) ? 0xFFFF8A80 : 0xFFC3CAD3);
       }
       v.setOnClickPendingIntent(R.id.hw_root, tap);
+      v.setOnClickPendingIntent(R.id.hw_home_notams, notamsTap(ctx, open, HomeWidgetLines.homeNotamsOf(d), tap));
+      v.setOnClickPendingIntent(R.id.hw_route, notamsTap(ctx, open, HomeWidgetLines.routeNotamsOf(d), tap));
       Intent again = new Intent(ctx, HomeWidgetProvider.class);
       again.setAction(ACTION_REFRESH);
       again.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);

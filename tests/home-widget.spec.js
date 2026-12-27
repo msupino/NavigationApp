@@ -54,7 +54,8 @@ test('the snapshot: home base hours, wind and ceiling, the route and its departu
   expect(s.v).toBe(1);
   expect(Math.abs(s.at - Date.now())).toBeLessThan(60e3);
   expect(s.lang).toBe('en');
-  expect(s.home).toMatchObject({ icao: 'LLHZ', name: want.name, state: want.state, until: want.until, opens: want.opens });
+  expect(s.home).toMatchObject({ icao: 'LLHZ', name: want.name, state: want.state, until: want.until });
+  if (want.opens) expect(s.home.opens).toBe(want.opens);     // the panel names one later today only
   // The wind in magnetic, as the rest of the app shows it; BKN012 is below the 1500 ft minimum.
   expect(s.home.wind).toMatchObject({ kt: 12, gust: 20 });
   expect(Number.isFinite(s.home.wind.dir)).toBe(true);
@@ -478,4 +479,54 @@ test('the widget gets other airfields to choose from, the watch does not', async
   expect(s.home.icao).toBe('LLHZ');
   expect(JSON.stringify(s).length).toBeLessThan(120e3);
   expect(await page.evaluate(() => 'others' in window.__watch.at(-1))).toBe(false);
+});
+
+// Reported in the evening: "widget says LLHZ is closed, not when it opens".
+test('after the last closing of the day the widget still says when the field opens', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  const r = await page.evaluate(() => {
+    const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime(), c = (t, opens = null) => ({ t, state: 'closed', until: null, opens });
+    const open = (t) => ({ t, state: 'open', until: '14:00', opens: null }), f = NavAid.homeWidget._withOpening;
+    return {
+      evening: f([c(0), c(at(5, 0), '07:00'), open(at(5, 7))], at(4, 21)),
+      // Friday 14:00 to Sunday 07:00: the day until it is a day away, then the time alone.
+      weekend: f([c(0), open(at(3, 7))], at(1, 14)), split: at(2, 7),
+      unknown: f([c(0), { t: at(5, 7), state: null, until: null, opens: null }], at(4, 21)),
+      never: f([c(0)], at(4, 21)),
+    };
+  });
+  expect(r.evening.map((h) => [h.state, h.opens])).toEqual([['closed', '07:00'], ['closed', '07:00'], ['open', null]]);
+  expect(r.weekend.map((h) => [h.t, h.opens]).slice(0, 2)).toEqual([[0, 'Sun 07:00'], [r.split, '07:00']]);
+  expect(r.unknown[0].opens).toBe(null);
+  expect(r.never).toEqual([{ t: 0, state: 'closed', until: null, opens: null }]);
+});
+
+// Asked: "widget says there is a new notam, how can I tell which it is?"
+const LINK_FEED = [
+  { id: 'A1/26', icao: 'LLHZ', text: 'CRANE ERECTED' }, { id: 'A2/26', icao: 'LLHZ', text: 'TWY CLSD' },
+  { id: 'A3/26', icao: 'LLBG', text: 'TWY B CLSD' }, { id: 'A4/26', icao: 'LLLL', text: 'GPS JAMMING' }];
+const shownIds = (page) => page.evaluate(() => [...document.querySelectorAll('.notam-item .notam-id')].map((e) => e.textContent.split(' ')[0]));
+async function linkBoot(page) {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate((feed) => {
+    localStorage.setItem('navaid.notamSeen', JSON.stringify({ 'A1/26': Date.now(), 'A4/26': Date.now() }));
+    notams = []; window.loadNotam = async () => { notams = feed; return notams; };     // the app's copy is older than the widget's
+  }, LINK_FEED);
+}
+test('a tap on the widget NOTAM count opens that airfield, the new one first, from a fresh feed', async ({ page }) => {
+  await linkBoot(page);
+  expect(await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/LLHZ'))).toBe(true);
+  expect(await shownIds(page)).toEqual(['A2/26', 'A1/26']);
+  await expect(page.locator('.notam-item').first()).toHaveClass(/notam-item-new/);
+  // The app is told twice when the tap starts it: one list.
+  expect(await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/LLHZ'))).toBe(false);
+  await expect(page.locator('.modal-back[data-chart-modal="notam-list"]')).toHaveCount(1);
+});
+test('the route line opens them all, new first; other links are left alone', async ({ page }) => {
+  await linkBoot(page);
+  for (const u of ['content://x/y.gpx', 'navaid://notams/', 'navaid://notams/LLHZ/x', '', null]) expect(await page.evaluate((u) => NavAid.homeWidget.openLink(u), u)).toBe(false);
+  await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/route'));
+  const ids = await shownIds(page);
+  expect(ids.slice(0, 2).sort()).toEqual(['A2/26', 'A3/26']);
+  expect(ids.length).toBe(4);
 });

@@ -87,6 +87,23 @@
   // six-hour mark, so an unchanged picture stays the same text; worked out once per span.
   const HOURS_AHEAD = 72 * 3600e3, STEP = 15 * 60e3, MARK = 6 * 3600e3;
   const aheadOf = new Map();       // by airfield
+  // The rules name an opening later the same day only: after the last closing a field was "Closed" with no
+  // word of when it opens (reported). From the hours ahead: the clock time within a day of it, the day of
+  // the week with it before that. Nothing past hours that are not known.
+  const DAY_MS = 24 * 3600e3;
+  function withOpening(hours, now) {
+    const two = (n) => String(n).padStart(2, '0'), out = [];
+    hours.forEach((h, i) => {
+      let j = i;
+      while (j < hours.length && hours[j].state === 'closed') j++;
+      if (j === i || h.opens || !hours[j] || hours[j].state !== 'open') { out.push(h); return; }
+      const t = hours[j].t, d = new Date(t), clock = two(d.getHours()) + ':' + two(d.getMinutes()), dayBefore = t - DAY_MS;
+      const end = hours[i + 1].t, from = Math.max(h.t, now);
+      if (from < dayBefore) out.push(Object.assign({}, h, { opens: d.toLocaleDateString(lang() === 'he' ? 'he-IL' : 'en-GB', { weekday: 'short' }) + ' ' + clock }));
+      if (end > dayBefore) out.push(Object.assign({}, h, { t: from < dayBefore ? dayBefore : h.t, opens: clock }));
+    });
+    return out;
+  }
   function hoursAhead(icao, af, now) {
     const AH = window.NavAid && NavAid.airfieldHours;
     if (!AH || !af) return { hours: [], hoursTo: null };
@@ -100,7 +117,7 @@
     const same = (a, b) => a.state === b.state && a.until === b.until && a.opens === b.opens;
     try {
       const first = at(now), ahead = aheadOf.get(icao);
-      if (ahead && ahead.entry === entry && ahead.to === to && same(first, ahead.pick(now))) return ahead.out;
+      if (ahead && ahead.entry === entry && ahead.to === to && ahead.lang === lang() && same(first, ahead.pick(now))) return ahead.out;
       const hours = [Object.assign({ t: 0 }, first)];
       let prev = first, t0 = now;
       for (let t = Math.floor(now / STEP) * STEP + STEP; t <= to; t += STEP) {
@@ -115,8 +132,8 @@
         t0 = t;
       }
       const pick = (n) => { let h = hours[0]; for (const x of hours) if (x.t <= n) h = x; return h; };
-      const out = { hours, hoursTo: to };
-      aheadOf.set(icao, { entry, to, pick, out });
+      const out = { hours: withOpening(hours, now), hoursTo: to };
+      aheadOf.set(icao, { entry, to, lang: lang(), pick, out });
       return out;
     } catch (e) { return { hours: [], hoursTo: null }; }
   }
@@ -219,6 +236,7 @@
       } catch (e) { /* rules could not decide */ }
     }
     Object.assign(out, hoursAhead(icao, af, now));
+    if (out.state === 'closed' && !out.opens && out.hours.length && out.hours[0].state === 'closed') out.opens = out.hours[0].opens;
     const m = wx && wx.stations && wx.stations[icao] && wx.stations[icao].metar;
     const we = window.NavAid && NavAid.watchExtras;
     if (m && we && typeof we.wxOf === 'function') {
@@ -294,10 +312,39 @@
     return s;
   }
 
+  // A tap on the widget's NOTAM line (asked: "how can I tell which it is?"): the list of that airfield, or
+  // of them all from the route's line, with the new ones first. The feed is read again before: the widget
+  // reads it by itself, and may know of one the app does not yet.
+  const LINK = /^navaid:\/\/notams\/([a-z]{4}|route)$/i, LINK_KEY = 'navaid.widgetLink', FEED_WAIT_MS = 4000;
+  let linkAt = 0;
+  async function openLink(url) {
+    const m = LINK.exec(String(url || ''));
+    if (!m || typeof showNotamModal !== 'function' || Date.now() - linkAt < 3000) return false;   // told twice when it starts the app
+    linkAt = Date.now();
+    try { sessionStorage.setItem(LINK_KEY, url); } catch (e) { /* no storage */ }
+    const fresh = Promise.resolve(typeof loadNotam === 'function' ? loadNotam(true) : null).then(() => ensureNotams());
+    try { await Promise.race([fresh, new Promise(r => setTimeout(r, FEED_WAIT_MS))]); } catch (e) { /* what there is */ }
+    showNotamModal(null, { filterIcao: m[1].toLowerCase() === 'route' ? '' : m[1], newFirst: true });
+    return true;
+  }
+  (async () => {
+    const C = window.Capacitor, A = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && C.Plugins && C.Plugins.App;
+    if (!A) return;
+    try {
+      const l = A.addListener && A.addListener('appUrlOpen', (e) => { openLink(e && e.url); });
+      if (l && l.catch) l.catch(() => {});
+    } catch (e) { /* plugin gone */ }
+    try {
+      const u = A.getLaunchUrl && await A.getLaunchUrl();
+      // The page can reload (an update) in an app the widget started: not opened again then.
+      if (u && u.url && sessionStorage.getItem(LINK_KEY) !== u.url) openLink(u.url);
+    } catch (e) { /* no launch url */ }
+  })();
+
   setInterval(() => { sync(); }, REFRESH_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
+  window.NavAid.homeWidget = { sync, snapshot, openLink, _withOpening: withOpening, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
 })();

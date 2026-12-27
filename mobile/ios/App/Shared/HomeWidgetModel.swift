@@ -478,6 +478,9 @@ struct HomeWidgetText {
         if he { return n == 1 ? iso("NOTAM") + " חדש" : "\(n) הודעות " + iso("NOTAM") + " חדשות" }
         return n == 1 ? "1 new NOTAM" : "\(n) new NOTAMs"
     }
+    // Where a tap on a NOTAM count goes: the app, on that airfield's list or the route's (home-widget.js openLink).
+    var homeNotamsURL: URL? { homeNotams == nil ? nil : s.home.flatMap { URL(string: "navaid://notams/" + $0.icao) } }
+    var routeNotamsURL: URL? { (s.route?.notams ?? 0) > 0 ? URL(string: "navaid://notams/route") : nil }
     var homeNotams: String? { s.home == nil ? nil : rtl(notams(s.home?.notams)) }
     var route: String? {
         guard let r = s.route, !r.title.isEmpty else { return nil }

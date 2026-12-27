@@ -9930,20 +9930,22 @@ function showNotamModal(only, opts) {
   // look-ahead) opens on All, or it would show nothing at all.
   let timeFrame = (!clicked && opts && opts.timeFrame === 'all') ? 'all' : 'active';
   let sortMode = 'relevance';
+  // From the phone widget: every chart's, as it counts them, new ones first.
+  const newFirst = !!(opts && opts.newFirst);
+  // Read once: the badges must not move while the pilot reads; marking happens on close.
+  const seenBefore = notamSeenRead();
+  const firstRun = Object.keys(seenBefore).length === 0;
   const feedFor = (frame) => {
     let feed;
     if (clicked) feed = clicked;
     else if (frame === 'all') feed = Array.isArray(notams) ? notams.slice() : [];
-    else feed = (typeof activeNotams === 'function') ? activeNotams()
+    else feed = (typeof activeNotams === 'function') ? activeNotams({ allCharts: newFirst })
       : (Array.isArray(notams) ? notams : []);
-    return sortNotamsForFlight(feed, sortMode);
+    const sorted = sortNotamsForFlight(feed, sortMode), old = n => (notamIsNew(n, seenBefore, firstRun) ? 0 : 1);
+    return newFirst && sortMode === 'relevance' ? sorted.sort((a, b) => old(a) - old(b)) : sorted;
   };
   let shown = feedFor(timeFrame);
   const h = document.createElement('h3');
-  // Read once, for the life of this modal: the badges must not move while the pilot is
-  // reading, and marking happens on close.
-  const seenBefore = notamSeenRead();
-  const firstRun = Object.keys(seenBefore).length === 0;
   // Title scope: when the shown set is one airfield, name it; otherwise LLLL
   // (FIR-wide / mixed). Updates when the filter narrows the list.
   const updateTitle = (subset) => {

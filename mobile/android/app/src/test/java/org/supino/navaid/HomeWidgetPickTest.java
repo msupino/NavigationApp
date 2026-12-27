@@ -60,7 +60,13 @@ public class HomeWidgetPickTest {
     assertEquals(HomeWidgetText.status(d), l.get(1).text);
     assertEquals(0xFFFF8A80, l.get(1).color);
     assertEquals(HomeWidgetText.warning(d), l.get(2).text);
+    // A tap on the NOTAM count opens that airfield's list; on the route's line only when it has new ones.
+    assertEquals("navaid://notams/LLHA", HomeWidgetLines.link(l.get(5).notamsOf));
+    assertNull(l.get(1).notamsOf);
+    assertNull(l.get(6).notamsOf);
     assertEquals(HomeWidgetText.route(d), l.get(6).text);
+    d.routeNotams = 3;
+    assertEquals("navaid://notams/route", HomeWidgetLines.link(HomeWidgetLines.of(d, TimeZone.getTimeZone("UTC"), false, NOW).get(6).notamsOf));
     // A low widget has no refresh row: when it was updated is the last line.
     l = HomeWidgetLines.of(d, TimeZone.getTimeZone("UTC"), true, NOW);
     assertEquals(HomeWidgetText.updated(d, TimeZone.getTimeZone("UTC"), NOW), l.get(7).text);

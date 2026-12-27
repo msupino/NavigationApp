@@ -202,6 +202,7 @@ const NOT_A_SYNCED_SETTING = [
   // carry between devices next to the layer being on at all, which IS synced.
   [/^navaid\.ifrSheet/,         'which IFR sheet per field, composed key, per device'],
   // sessionStorage, not a setting: these live for one tab visit.
+  [/^navaid\.widgetLink$/,       'sessionStorage — the widget link already followed, not again after a reload'],
   [/^navaid\.selected$/,         'sessionStorage — restores the selection after a reload'],
   [/^navaid\.fpOpen$/,           'sessionStorage — was the flight plan open'],
   [/^navaid\.openChartModal$/,   'sessionStorage — reopen the chart viewer after a reload'],
