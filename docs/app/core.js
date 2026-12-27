@@ -2403,6 +2403,8 @@ window.S = Object.assign({
   routeTemplateSwapNone: 'No route template goes back the other way',
   routeTemplateApply: 'Build route',
   routeTemplateEmpty: 'No route templates available',
+  routeDest: 'Route to',
+  routeDestPick: 'Choose…',
   routeTemplateLoadError: 'Could not load route templates.',
   routeTemplateReplaceConfirm: 'Replace the current route with this template?',
   routeTemplateBadSpeed: 'Enter a valid speed in knots.',
@@ -3336,6 +3338,8 @@ window.S = Object.assign({
   ctxMenuLabel: 'Quick actions',
   ctxAddNoteHere: 'Add note here',
   ctxVorCourseHere: 'VOR course from here',
+  vorFarShort: 'out of range',
+  vorNoRangeShort: 'range not published',
   whyVorCourseNone: 'No VOR in reach of this spot',
   vorCrsHereLabel: 'VOR course',
   vorCrsHereVor: 'VOR',
@@ -7100,7 +7104,7 @@ function setVorFreqOverride(ident, val) {
   const o = vorFreqOverrides();
   if (val) o[ident] = val; else delete o[ident];
   const vor = NavAid.corrections && (vors || []).find(v => v && v.ident === ident);
-  if (vor) NavAid.corrections.frequency(ident, 'VOR ' + ident, freqClean(vor.freq), val);
+  if (vor) NavAid.corrections.frequency(ident, 'VOR ' + ident, freqClean(vor.freq), val, () => vorFreqOverrides()[ident]);
   return navSetItemCritical('navaid.vorFreqOverrides', JSON.stringify(o));
 }
 // Effective (override-aware) frequency for a VOR object.

@@ -10988,23 +10988,6 @@ body.theme-light .ctx-item.ctx-on:hover, body.theme-light .ctx-item.ctx-on:focus
   color: #ffd7a1; background: rgba(196, 127, 23, 0.18); border: 1px solid rgba(196, 127, 23, 0.5);
 }
 .vor-crs-here-range[hidden] { display: none; }
-/* The same warning in the right-click menu, under the VOR course's dropdowns. */
-.ctx-vor-crs-range {
-  font-size: 12px; line-height: 1.35; padding: 4px 6px; margin: 0 8px 6px; border-radius: 4px; max-width: 260px;
-  color: #ffd7a1; background: rgba(196, 127, 23, 0.18); border: 1px solid rgba(196, 127, 23, 0.5);
-}
-.ctx-vor-crs-range[hidden] { display: none; }
-body.theme-light .ctx-vor-crs-range { color: #7a4a00; background: rgba(196, 127, 23, 0.12); }
-/* A VOR with no published range: its course length is a default -- said under the field. */
-.vor-course-default { font-size: 12px; line-height: 1.35; opacity: 0.75; padding: 0 0 6px; text-align: end; }
-body.theme-light .vor-crs-here-range { color: #7a4a00; background: rgba(196, 127, 23, 0.12); }
-/* An item's own controls (the VOR course's station and TO/FROM), on a line under it. */
-.ctx-controls { display: flex; gap: 6px; padding-block: 2px 6px; padding-inline: 34px 10px; }
-.ctx-controls select { font: inherit; min-height: 28px; border-radius: 5px; padding: 2px 4px;
-  background: #3d3737; color: inherit; border: 1px solid #5a5353; }
-.ctx-controls select:first-child { flex: 1 1 auto; min-width: 7.5em; }
-.ctx-controls select:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 1px; }
-body.theme-light .ctx-controls select { background: #fff; border-color: #cfd6e0; }
 .ctx-sep { height: 1px; background: #4a4444; margin: 3px 4px; }
 body.theme-light .ctx-menu { background: #fafcff; color: #1d2430; border-color: #cfd6e0; box-shadow: 0 6px 24px rgba(20, 30, 50, 0.18); }
 body.theme-light .ctx-title { color: #5b6575; border-bottom-color: #dfe4ec; }
@@ -11200,6 +11183,44 @@ body.theme-light .compass-status { color: #a15c00; }
    that edge: a layout shift on every desktop boot. Its controls float right as before, and a
    Leaflet corner takes no pointer events, so the map under it is untouched. */
 .leaflet-bottom.leaflet-right { left: 0; }
+/* Too short for the column (placeRightColumn): one column that scrolls, faded where there is more.
+   Only the buttons take the pointer; the map keeps the rest of its strip. */
+.leaflet-bottom.leaflet-right.right-col-scroll,
+body.deck-on .leaflet-bottom.leaflet-right.right-col-scroll {
+  left: auto;
+  width: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px + env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  max-height: var(--right-col-h);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--more-up, 0px), #000 calc(100% - var(--more-down, 0px)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--more-up, 0px), #000 calc(100% - var(--more-down, 0px)), transparent);
+}
+body:not(.deck-on) .leaflet-bottom.leaflet-right.right-col-scroll { bottom: 20px; }
+body.deck-on .leaflet-bottom.leaflet-right.right-col-scroll { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end; }
+.right-col-scroll::-webkit-scrollbar { display: none; }
+.right-col-scroll > .leaflet-control { flex: none; }
+.right-col-scroll > .atc-fab-off { display: none; }
+body.deck-on .leaflet-bottom.leaflet-right.map-readouts { display: block; }
+.leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { position: absolute; bottom: 0; right: 0; margin: 0 !important; }
+/* Beside the column on a phone, not over its zoom button. */
+body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px + env(safe-area-inset-right, 0px)); background: none; }
+/* Whole names always: where the panel is too narrow for both, the dropdown takes a line of its own. */
+.route-dest-row { cursor: pointer; flex-wrap: wrap; gap: 4px 8px; }
+/* A VOR with no published range: its course length is a default -- said under the field. */
+.vor-course-default { font-size: 12px; line-height: 1.35; opacity: 0.75; padding: 0 0 6px; text-align: end; }
+body.theme-light .vor-crs-here-range { color: #7a4a00; background: rgba(196, 127, 23, 0.12); }
+.ctx-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: 330px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ctx-choice .mi-icon { display: inline-flex; flex: 0 0 16px; opacity: 0.85; }
+.ctx-choice select:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 1px; }
+.ctx-choice .ctx-vor-crs-dir { flex: 0 0 auto; }
+.ctx-choice select {
+  flex: 1 1 auto; min-width: 0; max-width: 100%; font: inherit; padding: 5px 6px; border-radius: 4px; cursor: pointer;
+  color: #e8e8e8; background: #2f2b2b; border: 1px solid #5a5454;
+}
+body.theme-light .ctx-choice select { color: #1f252c; background: #fff; border-color: #b8c2ce; }
+.row .route-dest-select { width: auto; max-width: 100%; flex: 0 0 auto; }
 
 
 /* The map's controls show once the first loading phase has run. Before that they could paint
@@ -12013,6 +12034,7 @@ body.deck-on #deck-sheet #toolbar .tb-group-box > :is(.notam-updated, .wind-fetc
 .corrections-note { margin: 10px 0 0; }
 .corrections-list { margin: 0 0 12px; padding-inline-start: 18px; line-height: 1.6; }
 .corrections-now { font-weight: 700; }
+.corrections-list bdi { white-space: nowrap; }
 .corrections-was { opacity: 0.75; }
 .corrections-modal { max-width: min(460px, calc(100vw - 16px)); }
 .corrections-modal .modal-btns { flex-wrap: wrap; gap: 8px; }

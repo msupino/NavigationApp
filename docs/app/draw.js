@@ -4561,7 +4561,7 @@ function vorCourseHereLine() {
 window.vorCourseHereLine = vorCourseHereLine;
 // Drawn as the VOR course lines are (their colour, width and label size), dashed so it reads as
 // a reading rather than something on the route, with an arrowhead the way it is flown and the
-// course mid-line, along it.
+// course along it, beside the spot.
 // The spot What's here is open on (a held / right-clicked / typed position), or null. Shown
 // as the filled dot whether or not a VOR course is chosen (asked: "show the dot if no VOR was
 // selected"), and it drags either way.
@@ -4576,6 +4576,21 @@ function drawSpotDot(p, r, w) {
   octx.fillStyle = tune('vorCourseColor'); octx.fill();
   octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = tune('vorCourseSpotRingColor'); octx.stroke();
 }
+// Where the course's text goes: along the line from the spot's circle, on whichever end the spot is. Mid-line
+// it was off the screen on a long course (asked: "i need to move map to see it"). Where the line leaves the
+// screen too soon for it, on the other side of the spot; on a line shorter than the text, in its middle.
+// p: the spot, q: the station (screen px); w: the text's width. -> { x, y, ang, align }
+function vorCourseLabelAt(p, q, w, gap, size) {
+  const len = Math.hypot(q.x - p.x, q.y - p.y) || 1, ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
+  let ang = Math.atan2(uy, ux);
+  const turned = ang > Math.PI / 2 || ang <= -Math.PI / 2;      // never upside down
+  if (turned) ang += ang > 0 ? -Math.PI : Math.PI;
+  if (len < gap + w) return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, ang, align: 'center' };
+  const seen = (d) => { const x = p.x + ux * d, y = p.y + uy * d; return x >= 0 && y >= 0 && x <= size.x && y <= size.y; };
+  const side = !seen(gap + w) && seen(-gap - w) ? -1 : 1;
+  return { x: p.x + ux * gap * side, y: p.y + uy * gap * side, ang, align: (side > 0) === turned ? 'right' : 'left' };
+}
+window.vorCourseLabelAt = vorCourseLabelAt;
 function drawVorCourseHere() {
   const l = vorCourseHereLine();
   const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
@@ -4614,13 +4629,12 @@ function drawVorCourseHere() {
   const sp = spotAtEnd ? b : a;
   // Filled, and it drags (interact.js 'vorcrs'): a white ring keeps it apart from the chart.
   drawSpotDot(sp, cr, w);
-  // The label mid-line, turned along it (never upside down), on a halo over the chart.
-  let ang = Math.atan2(dy, dx);
-  if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
-  octx.translate((a.x + b.x) / 2, (a.y + b.y) / 2);
-  octx.rotate(ang);
+  // The label beside the spot, turned along the line, on a halo over the chart.
   octx.font = `bold ${tune('vorCourseFontPx') * sc}px sans-serif`;
-  octx.textAlign = 'center';
+  const at = vorCourseLabelAt(sp, spotAtEnd ? a : b, octx.measureText(l.label).width, cr + (spotAtEnd ? ah : 0) + 4 * sc, map.getSize());
+  octx.translate(at.x, at.y);
+  octx.rotate(at.ang);
+  octx.textAlign = at.align;
   octx.textBaseline = 'bottom';
   octx.direction = 'ltr';
   const ly = -4 * sc;
@@ -5041,7 +5055,8 @@ function commSetCallSignFreqOverride(id, freq) {
   if (!formatted || (template && formatted === template)) delete overrides[key];
   else overrides[key] = formatted;
   commWriteFreqOverrides(overrides);
-  if (NavAid.corrections) NavAid.corrections.frequency(key, commCallSignLabel(key, commCatalogCallSignRow(key)), template, formatted);
+  if (NavAid.corrections) NavAid.corrections.frequency(key, commCallSignLabel(key, commCatalogCallSignRow(key)),
+    commCallSignPublishedFreq(key), formatted, () => commCallSignOverrideFreq(key));      // the published one, not a NOTAM's
   return formatted || template || '';
 }
 function commApplyCallSignFreqOverride(id, freq) {

@@ -83,3 +83,61 @@ test('"Don\'t offer this" is kept, and Settings turns it on again; Hebrew', asyn
   await page.evaluate(() => NavAid.corrections.altitude('HODYA', 'NITZA', 1900));
   await expect(offer(page)).toHaveCount(1);
 });
+
+// From the code review of this change: each of these put a wrong or repeated value in the mail.
+test('a value put back in the tables, by a reset or Restore all, is not offered', async ({ page }) => {
+  await boot(page);
+  const left = await page.evaluate(async () => {
+    if (vors === null) await loadVors();
+    const seg = legAltitudeMap[legAltitudeKey('NITZA', 'HODYA')], k = seg.from === 'NITZA' ? 'inboundAltitude' : 'outboundAltitude';
+    setLegAltitudePairValue(seg, k, 1800); NavAid.corrections.altitude('NITZA', 'HODYA', 1800);
+    setAirfieldFreqOverride('LLHZ|clearance|0', '121.95'); setVorFreqOverride('NAT', '113.95');
+    const before = NavAid.corrections._items.size;
+    setLegAltitudePairValue(seg, k, 1500);                                      // the row's reset
+    localStorage.removeItem('navaid.airfieldFreqOverrides'); localStorage.removeItem('navaid.vorFreqOverrides');      // Restore all
+    NavAid.corrections._mailUrl();
+    return [before, NavAid.corrections._items.size];
+  });
+  expect(left).toEqual([3, 0]);
+  await page.waitForTimeout(250);
+  await expect(offer(page)).toHaveCount(0);
+});
+
+test('a frequency a NOTAM moved: the mail gives the published one, and back to the NOTAM\'s is no correction', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const id = AIRFIELD_CALL_SIGN_IDS.LLHZ, pub = commCallSignPublishedFreq(id);
+    window.airfieldFreqChanges = (c) => (c === 'LLHZ' ? [{ service: 'tower', freq: '125.60' }] : []);
+    const out = { pub, template: commCallSignTemplateFreq(id) };
+    const list = () => { NavAid.corrections._mailUrl(); return [...NavAid.corrections._items.values()].map((x) => [x.was, x.now]); };
+    commSetCallSignFreqOverride(id, '123.45'); out.other = list();
+    commSetCallSignFreqOverride(id, '125.60'); out.back = list();
+    commSetCallSignFreqOverride(id, pub); out.chart = list();
+    return out;
+  });
+  expect(r.template).toBe('125.60');
+  expect(r.other).toEqual([[r.pub, '123.45']]);
+  expect(r.back).toEqual([]);
+  expect(r.chart).toEqual([]);
+});
+
+test('Arrival and Departure ATIS are two corrections, each by its name', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { setAirfieldFreqOverride('LLBG|atis|0', '132.55'); setAirfieldFreqOverride('LLBG|atis|1', '132.85'); });
+  const got = (await items(page)).map((x) => x[0]);
+  expect(got.length).toBe(2);
+  expect(got[0]).toMatch(/^LLBG atis Arr/i);
+  expect(got[1]).toMatch(/^LLBG atis Dep/i);
+});
+
+test('what was sent is not sent again with the next; a refused copy shows the text', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(async () => { if (vors === null) await loadVors(); setVorFreqOverride('NAT', '113.95'); });
+  await offer(page).click();
+  await page.locator('.corrections-send').click();
+  await page.evaluate(() => { window.navCopyText = async () => { throw new Error('no clipboard'); }; });
+  await page.locator('.corrections-copy').click();
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('textarea')].some((t) => t.value.includes('113.95')))).toBe(true);
+  await page.evaluate(() => setAirfieldFreqOverride('LLHZ|clearance|0', '121.95'));
+  expect((await items(page)).map((x) => x[0])).toEqual(['LLHZ clearance']);
+});

@@ -989,6 +989,14 @@ const MAP_CONTROL_ORDER = ['atc-fab-control', 'voice-ctrl', 'orient-ctrl', 'foll
 function syncMapControlClearance() {
   const root = document.documentElement;
   const corner = document.querySelector('.leaflet-bottom.leaflet-right');
+  // Scrolling (placeRightColumn), any of its controls may stand beside the coordinates, the dial too.
+  if (corner && corner.classList.contains('right-col-scroll')) {
+    const clear = 'calc(' + (document.body.classList.contains('deck-on') ? 74 : 62) + 'px + env(safe-area-inset-right, 0px))';
+    root.style.setProperty('--navaid-map-ctrl-clear', clear);
+    root.style.setProperty('--navaid-map-ctrl-clear-low', clear);
+    root.style.removeProperty('--navaid-map-ctrl-wrapped');
+    return;
+  }
   if (!corner || !document.body.classList.contains('deck-on')) {
     root.style.removeProperty('--navaid-map-ctrl-clear');
     root.style.removeProperty('--navaid-map-ctrl-clear-low');
@@ -1027,9 +1035,85 @@ function syncMapControlClearance() {
     root.style.removeProperty('--navaid-map-ctrl-wrapped');
   }
 }
+// The right-hand column, as the left one (placeEditColumn): where the screen is too short for it, it
+// scrolls. A phone wrapped it into a second column and a short desktop window pushed its top buttons
+// off the screen (asked: "the left buttons scroll is great, do the same for the right side").
+// A scroller clips what hangs out of it, so what lies BESIDE the column -- the coordinates, the clock,
+// the VOR and wind lines, the credits -- moves to a corner of its own meanwhile (.map-readouts).
+function placeRightColumn() {
+  const all = document.querySelectorAll('.leaflet-control-container .leaflet-bottom.leaflet-right');
+  const corner = [...all].find(c => !c.classList.contains('map-readouts'));
+  if (!corner || typeof map === 'undefined' || !map) return;
+  const mapBox = map.getContainer().getBoundingClientRect(), deck = document.body.classList.contains('deck-on');
+  let side = document.querySelector('.map-readouts');
+  const beside = (el) => el.classList.contains('leaflet-control-attribution') || getComputedStyle(el).position === 'absolute';
+  // What the column needs, whether it scrolls now or not.
+  let tall = 0;
+  for (const el of corner.children) {
+    if (el.offsetParent === null || el.classList.contains('atc-fab-off') || beside(el)) continue;
+    const cs = getComputedStyle(el);
+    tall += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+  }
+  const bar = document.getElementById('deck-bar');
+  const foot = deck && bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : mapBox.bottom;
+  // Under the phone's strip; on a desktop under what reaches over this edge: the menu bar, or the search
+  // card in Hebrew.
+  let top = mapBox.top + 8;
+  const over = deck ? ['deck-strip'] : ['toolbar', 'search-overlay'];
+  for (const id of over) {
+    const el = document.getElementById(id), r = el && !el.classList.contains('hidden') && el.getClientRects().length ? el.getBoundingClientRect() : null;
+    if (r && r.right > mapBox.right - 60 && r.top < mapBox.top + 160) top = Math.max(top, r.bottom + 8);
+  }
+  const room = Math.floor(foot - top - (deck ? 0 : 20)), scroll = tall > room + 1, was = corner.classList.contains('right-col-scroll');
+  // A position being typed in the readout: moving it closes the keyboard and the typing with it (a phone's
+  // keyboard is what shortens the screen). It is placed when the typing ends (focusout).
+  const typing = document.activeElement;
+  if (scroll !== was && typing && typing.tagName === 'INPUT' && (corner.contains(typing) || (side && side.contains(typing)))) return;
+  if (scroll) {
+    if (!side) { side = document.createElement('div'); side.className = 'leaflet-bottom leaflet-right map-readouts'; corner.after(side); if (window.watchReadouts) watchReadouts(side); }
+    for (const el of [...corner.children]) if (beside(el)) side.appendChild(el);
+    const h = Math.max(100, room) + 'px';
+    if (corner.style.getPropertyValue('--right-col-h') !== h) corner.style.setProperty('--right-col-h', h);
+  }
+  if (scroll !== was) {
+    corner.classList.toggle('right-col-scroll', scroll);
+    if (!scroll && side) { corner.append(...side.children); side.remove(); orderMapControls(corner); }
+    corner._fromTop = 0;             // it opens at its top button, as the left column
+  }
+  if (!scroll) return;
+  if (!corner._moreWired) {
+    corner._moreWired = true;
+    corner.addEventListener('scroll', () => { corner._fromTop = rightColumnFromTop(corner); rightColumnMore(corner); }, { passive: true });
+    if (window.L && L.DomEvent) L.DomEvent.disableScrollPropagation(corner);
+  }
+  // Its place is kept, not reset: only a column that became longer or shorter is put back where it was.
+  // (Put to the top on every pass, it jumped back at each turn of the wheel: reported.)
+  const len = corner.scrollHeight - corner.clientHeight;
+  if (corner._len !== len || scroll !== was) { corner._len = len; keepRightColumnPlace(corner); }
+  rightColumnMore(corner);
+}
+// How far it is scrolled from its top. The phone's column is reversed (style.css): it counts from 0 at the
+// foot down to minus its length at the top.
+function rightColumnFromTop(corner) {
+  return getComputedStyle(corner).flexDirection === 'column-reverse' ? corner.scrollHeight - corner.clientHeight + corner.scrollTop : corner.scrollTop;
+}
+function keepRightColumnPlace(corner) {
+  if (!corner.classList.contains('right-col-scroll')) return;
+  const by = (corner._fromTop || 0) - rightColumnFromTop(corner);
+  if (Math.abs(by) > 1) corner.scrollTop += by;
+}
+// Faded at either end while there is more that way.
+function rightColumnMore(corner) {
+  const up = rightColumnFromTop(corner), down = corner.scrollHeight - corner.clientHeight - up;
+  for (const [k, more] of [['--more-up', up], ['--more-down', down]]) {
+    const v = more > 6 ? '24px' : '0px';
+    if (corner.style.getPropertyValue(k) !== v) corner.style.setProperty(k, v);
+  }
+}
+window.placeRightColumn = placeRightColumn;
 (function watchMapControlClearance() {
   let queued = false;
-  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; syncMapControlClearance(); }); } };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; placeRightColumn(); syncMapControlClearance(); }); } };
   addEventListener('resize', later);
   const start = () => {
     const corner = document.querySelector('.leaflet-bottom.leaflet-right');
@@ -1037,6 +1121,13 @@ function syncMapControlClearance() {
     if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(corner);
     new MutationObserver(later).observe(corner, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
     new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    corner.parentElement.addEventListener('focusout', () => setTimeout(later, 0));
+    // What it stands under on a desktop: the menu bar wraps, the search card opens and closes.
+    for (const el of [document.getElementById('toolbar'), document.getElementById('search-overlay')]) {
+      if (!el) continue;
+      if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(el);
+      new MutationObserver(later).observe(el, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    }
     later();
   };
   start();
@@ -1061,7 +1152,8 @@ function orderMapControls(corner) {
   sorted.forEach((el, i) => { el.style.order = String(sorted.length - i); });
   // Only touch the DOM when the order actually differs: this runs on every fix.
   for (let i = 0; i < sorted.length; i++) {
-    if (rows[i] !== sorted[i]) { sorted.forEach(el => corner.appendChild(el)); return; }
+    // Taking them out and in again loses a scrolled column's place.
+    if (rows[i] !== sorted[i]) { sorted.forEach(el => corner.appendChild(el)); keepRightColumnPlace(corner); return; }
   }
 }
 window.orderMapControls = orderMapControls;
@@ -2849,7 +2941,9 @@ window.liftRouteSummaryClearOfReadouts = liftRouteSummaryClearOfReadouts;
     const pill = document.getElementById('route-summary');
     if (!corner || !pill) return false;
     const mo = new MutationObserver(later);
-    mo.observe(corner, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    // Beside a scrolling column the readouts stand in a corner of their own (placeRightColumn).
+    window.watchReadouts = (el) => mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    for (const el of [corner, ...document.querySelectorAll('.map-readouts')]) if (el) window.watchReadouts(el);
     mo.observe(pill, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(pill);
     addEventListener('resize', later);
@@ -3868,6 +3962,62 @@ async function applyRouteTemplate(template, speed, closeModal, opts) {
     showToast(msg);
   }
   return true;
+}
+
+// Where the ready-made routes from this airfield go: [{ label, template }] by name, for its panel and its
+// right-click menu (asked: "a dest select to each airfield we have a source of"). Null until they are read.
+function routeTemplatesFrom(code) {
+  if (!Array.isArray(routeTemplates)) return null;
+  const he = (window.__navLang || document.documentElement.lang || '').toLowerCase().slice(0, 2) === 'he';
+  const pfx = typeof layerDataPrefix === 'function' ? layerDataPrefix() : 'cvfr';
+  // "Herzliya to Masada (via Beer Sheva)" -> "Masada (via Beer Sheva)"; the way round where two go there.
+  const name = (t) => routeTemplateLabel(t).split(he ? / ל(?=\S)/ : / to /).slice(1).join(he ? ' ל' : ' to ') || routeTemplateLabel(t);
+  const list = routeTemplates.filter(t => t.waypoints[0] === code && (!t.layer || t.layer === 'any' || t.layer === pfx))
+    .map(t => ({ template: t, label: name(t), to: t.waypoints[t.waypoints.length - 1] }));
+  for (const x of list) {
+    const via = he ? x.template.heVia : x.template.via;
+    if (via && !/\(/.test(x.label) && list.filter(y => y.to === x.to).length > 1) x.label += ' (' + via + ')';
+  }
+  return list.sort((x, y) => x.label.localeCompare(y.label, he ? 'he' : 'en'));
+}
+// A dropdown of them; null when no route starts here. Before the templates are read it is dimmed, and
+// fills itself when they come -- or takes its row away, where no route starts.
+function routeDestSelect(code) {
+  const list = routeTemplatesFrom(code);
+  if (list && !list.length) return null;
+  const sel = document.createElement('select');
+  sel.className = 'route-dest-select';
+  sel.setAttribute('aria-label', S.routeDest);
+  sel.add(new Option(S.routeDestPick, '', true, true));
+  const fill = (l) => { for (const x of l) sel.add(new Option(x.label, x.template.id)); };
+  if (list) fill(list);
+  else {
+    sel.disabled = true;
+    loadRouteTemplates().then(() => {
+      const l = routeTemplatesFrom(code) || [];
+      if (l.length) { fill(l); sel.disabled = false; } else (sel.closest('.ctx-choice, .row') || sel).remove();
+    });
+  }
+  browseThenChoose(sel);
+  return sel;
+}
+// For a dropdown that acts on the choice: on Windows and Linux an arrow or a letter on the closed list chooses
+// at once, so the first press acted. The key opens the list instead, as on a Mac, and Enter chooses.
+function browseThenChoose(sel) {
+  if (typeof sel.showPicker !== 'function') return;
+  sel.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !(/^(Arrow|Page|Home$|End$)/.test(e.key) || (e.key.length === 1 && e.key !== ' '))) return;
+    e.preventDefault();
+    try { sel.showPicker(); } catch (err) { /* open already, or no gesture */ }
+  });
+}
+async function buildRouteTo(id) {
+  const t = (routeTemplates || []).find(x => x.id === id);
+  if (!t) return false;
+  if (typeof routeEditLocked === 'function' && routeEditLocked()) { showToast(S.editLockBlockedToast); return false; }
+  try {
+    return await applyRouteTemplate(t, typeof _defaultLegSpeedKt === 'function' ? _defaultLegSpeedKt() : 90);
+  } catch (e) { refuse((S.routeTemplateLoadError || 'Could not load route templates.') + ' ' + (e && e.message || '')); return false; }
 }
 
 // The published return template for the route currently on the map, if that route is itself a

@@ -8,7 +8,8 @@
 //
 // The edits report themselves: NavAid.corrections.altitude() from the leg panel, the flight plan and the
 // altitude-pairs table, .frequency() from wherever a frequency override is written. A value put back to
-// the published one is no correction and drops out. Offered once for each thing changed, while the app is
+// the published one, however it was (a reset, Restore all), is no correction and drops out; so does one
+// sent, copied or answered "Not now". Offered once for each thing changed, while the app is
 // open; "Don't offer this" (navaid.correctionsOff, this device) and Settings switch it off.
 // Gist switch featureCorrections.
 (function () {
@@ -33,13 +34,22 @@
   const setOff = (v) => { try { if (v) localStorage.setItem(OFF_KEY, '1'); else localStorage.removeItem(OFF_KEY); } catch (e) { /* private mode */ } };
   const on = () => (typeof tune !== 'function' || tune('featureCorrections') !== false) && !off();
 
-  const items = new Map();       // key -> { what, name, was, now }: what is changed and not sent yet
+  const items = new Map();       // key -> { code, name, was, now, unit, live }: what is changed and not answered yet
   const offered = new Set();
   let timer = 0;
 
+  // Compared as shown: 118.4 and 118.40 are one frequency.
+  const norm = (v) => (v == null || v === '' ? '' : String(Number(v)));
+  // What still differs: a value can be put back without passing here, so each is read again (live) when asked.
+  function current() {
+    for (const [k, it] of items) {
+      const v = it.live ? norm(it.live()) : null;
+      if (v === '' || v === norm(it.was)) items.delete(k);
+    }
+    return [...items.values()];
+  }
+  const answered = (list) => { for (const [k, it] of items) if (list.includes(it)) items.delete(k); };
   function put(key, it) {
-    // Compared as shown: 118.4 and 118.40 are one frequency.
-    const norm = (v) => (v == null || v === '' ? '' : String(Number(v)));
     if (norm(it.was) === norm(it.now) || norm(it.now) === '') { items.delete(key); return; }
     items.set(key, it);
     clearTimeout(timer);
@@ -47,6 +57,7 @@
     timer = setTimeout(offer, NavAid.corrections._settleMs);
   }
   function offer() {
+    current();
     if (!on() || ![...items.keys()].some((k) => !offered.has(k))) return;
     // Not while the aircraft is being tracked: the map and the alerts come first. The next edit asks.
     if (NavAid.wear && NavAid.wear._live()) return;
@@ -64,49 +75,55 @@
     const row = legAltitudeOriginMap[legAltitudeKey(from, to)];
     if (!row) return;
     const was = row.from === from ? row.inboundAltitude : row.outboundAltitude;
-    put('alt|' + from + '|' + to, { code: from + '-' + to, name: pointName(from) + (he() ? ' ← ' : ' → ') + pointName(to),
+    const live = () => { const r = typeof legAltitudeMap !== 'undefined' && legAltitudeMap && legAltitudeMap[legAltitudeKey(from, to)]; return r ? (r.from === from ? r.inboundAltitude : r.outboundAltitude) : now; };
+    put('alt|' + from + '|' + to, { live: norm(live()) === norm(now) ? live : null, code: from + '-' + to, name: pointName(from) + (he() ? ' ← ' : ' → ') + pointName(to),
       was: Number.isFinite(was) ? was : null, now: Number.isFinite(now) ? Math.round(now) : null, unit: 'ft' });
   }
-  function frequency(code, name, was, now) {
-    put('freq|' + code, { code, name: name || code, was: was || null, now: now || null, unit: 'MHz' });
+  function frequency(code, name, was, now, live) {
+    put('freq|' + code, { live, code, name: name || code, was: was || null, now: now || null, unit: 'MHz' });
   }
   // An airfield's own frequency, by the key it is overridden under: 'LLHA|cat:secondary', 'LLHZ|clearance|0'.
   function airfieldFrequency(key, now) {
     const [code, field, i] = String(key).split('|');
     const af = (Array.isArray(window.airfields) ? airfields : []).find((a) => a && a.name === code);
     if (!af) return;
-    let was = '';
+    let was = '', part = '';
     if (/^cat:/.test(field)) {
       const row = typeof commCatalogCallSignRow === 'function' && typeof AIRFIELD_CALL_SIGN_IDS !== 'undefined' ? commCatalogCallSignRow(AIRFIELD_CALL_SIGN_IDS[code]) : null;
       was = row && row[field.slice(4)];
-    } else was = ((parseFreqParts(af[field])[Number(i)] || {}).freq);
+    } else {
+      // Ben Gurion's ATIS is two frequencies, Arrival and Departure: each its own correction, by its name.
+      const parts = parseFreqParts(af[field]), p = parts[Number(i)] || {};
+      was = p.freq;
+      if (parts.length > 1) part = ' ' + (p.label && parts.filter((x) => x.label === p.label).length === 1 ? p.label : Number(i) + 1);
+    }
     const kind = field.replace(/^cat:/, '');
     // By the panel's own name for it ("קלירנס"); the mail's first word is the code.
     const label = S[{ appPrimary: 'approach', appSecondary: 'approachSecondary', tmaPrimary: 'tma' }[kind] || kind] || kind;
-    frequency(code + ' ' + kind, pointName(code) + ' (' + code + ') ' + label, was, now);
+    frequency(code + ' ' + kind + part, pointName(code) + ' (' + code + ') ' + label + part, was, now, () => airfieldFreqOverrides()[key]);
   }
 
   const line = (it) => it.code + (it.name && it.name !== it.code ? ' (' + it.name + ')' : '') + ': ' + (it.now == null ? '-' : it.now) + ' ' + it.unit + ' [' + W().is + ': ' + (it.was == null ? W().none : it.was + ' ' + it.unit) + ']';
-  function text() {
+  function text(list = current()) {
     const layer = typeof layerDataPrefix === 'function' ? layerDataPrefix() : '';
-    return [...items.values()].map(line).join('\n') + '\n\n' + W().where + '\n\n\n--\nNavAid ' + layer + ' ' + build();
+    return list.map(line).join('\n') + '\n\n' + W().where + '\n\n\n--\nNavAid ' + layer + ' ' + build();
   }
   // Which build it was seen in: the stamp on the app's own files.
   const build = () => { const s = document.querySelector('script[src*="?v="]'); return ((s && s.src.match(/[?&]v=([\w.-]+)/)) || [])[1] || ''; };
-  function mailUrl() {
-    const all = [...items.values()];
+  function mailUrl(all = current()) {
     return 'mailto:' + TO + '?subject=' + encodeURIComponent('NavAid correction: ' + all.slice(0, 3).map((x) => x.code).join(', ') + (all.length > 3 ? ' +' + (all.length - 3) : '')) +
-      '&body=' + encodeURIComponent(text());
+      '&body=' + encodeURIComponent(text(all));
   }
 
   function open() {
-    if (!items.size || typeof createDraggableModal !== 'function') return;
+    const mine = current();         // this window's own: they leave the list once answered, and Copy still has them
+    if (!mine.length || typeof createDraggableModal !== 'function') return;
     const w = W();
     const m = createDraggableModal(w.title, 'modal corrections-modal', null, { nonBlocking: true });
     const el = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t) e.textContent = t; return e; };
     m.box.appendChild(el('p', 'corrections-intro', w.intro));
     const list = el('ul', 'corrections-list');
-    for (const it of items.values()) {
+    for (const it of mine) {
       const li = el('li');
       li.append(el('b', '', it.name), el('span', '', ' '), el('bdi', 'corrections-now', (it.now == null ? '-' : it.now) + ' ' + it.unit),
         el('span', 'corrections-was', ' (' + w.is + ': '), el('bdi', 'corrections-was', it.was == null ? w.none : it.was + ' ' + it.unit), el('span', 'corrections-was', ')'));
@@ -123,13 +140,15 @@
       note.textContent = w.sent + ' ';
       note.appendChild(el('bdi', '', TO));
       note.hidden = false;
-      NavAid.corrections._go(mailUrl());
+      NavAid.corrections._go(mailUrl(mine));
+      answered(mine);
     });
     btn(w.copy, 'corrections-copy btn-secondary', async () => {
-      const ok = typeof navCopyText === 'function' ? await navCopyText(text()).then((r) => r !== false, () => false) : false;
-      if (ok && typeof showToast === 'function') showToast(w.copied);
+      const ok = typeof navCopyText === 'function' ? await navCopyText(text(mine)).then((r) => r !== false, () => false) : false;
+      if (ok) { answered(mine); if (typeof showToast === 'function') showToast(w.copied); }
+      else if (typeof showCopyText === 'function') showCopyText(w.copy, text(mine));      // refused: to copy by hand
     });
-    btn(w.later, 'corrections-later btn-secondary', () => m.close());
+    btn(w.later, 'corrections-later btn-secondary', () => { answered(mine); m.close(); });
     btn(w.off, 'corrections-off btn-secondary', () => { setOff(true); sync(); m.close(); if (typeof showToast === 'function') showToast(w.offDone); });
     m.box.append(row, note);
     m.show();

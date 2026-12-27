@@ -122,10 +122,11 @@ test('the route, the view and the undo steps are there after it', async ({ page 
   expect(await done(page)).toBe('1');
   expect(await read()).toEqual(before);
   expect(await page.evaluate(() => sessionStorage.getItem('navaid.quietReload'))).toBeNull();
-  // Opening a route can add a step of its own (it does at any start), so: at least those, and
+  // Opening a route can add a step or two of its own (the point snapped to its place, the legs' altitudes,
+  // together or apart as the data files arrive; it does at any start), so: at least those, and
   // going back reaches the route as it was before the last edit.
   expect(await page.evaluate(() => undoStack.length)).toBeGreaterThanOrEqual(steps);
-  await page.evaluate(() => { undo(); if (state.waypoints.length === 3) undo(); });
+  await page.evaluate((own) => { while (undoStack.length >= own && state.waypoints.length === 3) undo(); }, steps);
   expect((await read()).names).toEqual(['LLHZ', 'LLHA']);
 });
 
