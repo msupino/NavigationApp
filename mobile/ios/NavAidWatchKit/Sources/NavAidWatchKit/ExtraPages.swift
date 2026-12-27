@@ -59,6 +59,7 @@ public struct CdiView: View {
                 } else {
                     Text(nav.offRoute ? l.offRoute : l.noRoute).font(.system(size: 18))
                         .foregroundColor(nav.offRoute ? WatchColors.warn : WatchColors.dim)
+                    if !nav.offRoute && nav.dest == nil { Text(l.setRoute).font(.system(size: 13)).foregroundColor(WatchColors.dim).multilineTextAlignment(.center) }
                 }
                 if let a = nav.extras.airspace {
                     Text(a.inSec <= 0 ? l.alertAirspaceInside(Fmt.name(a.name)) : l.alertAirspaceAhead(Fmt.name(a.name), Fmt.ltr(Fmt.ete(a.inSec))))

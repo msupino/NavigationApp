@@ -1810,6 +1810,7 @@ function appendVorRadialRow(body, lat, lng) {
     const st = ni >= 0 ? vorFixStation(null, ni) : vorFixStation(state.waypoints.indexOf(ownWp), null);
     shown = st ? st.ident : '';
   }
+  let refreshSwitch = null;
   populateInspectorVorSelect(sel, shown);
   if (own) window.inspectorVorRef = ownWp.vorRef;
   sel.onchange = () => {
@@ -1820,6 +1821,7 @@ function appendVorRadialRow(body, lat, lng) {
     window.inspectorVorRef = sel.value || '';
     syncInspectorVorTaken();
     render();
+    if (refreshSwitch) refreshSwitch();
     // The published-coverage ring is canvas ink keyed on this override, so changing it
     // has to repaint. Without this the ring kept showing the previous station until
     // something else happened to redraw.
@@ -1830,7 +1832,7 @@ function appendVorRadialRow(body, lat, lng) {
   render();
   body.appendChild(row);
   body.appendChild(info);
-  if (ownWp) appendVorFixSwitch(body, ownWp);
+  if (ownWp) refreshSwitch = appendVorFixSwitch(body, ownWp);
 }
 
 // The two dropdowns of a VOR course from a spot (right-click menu, and its What's here row):
@@ -1936,8 +1938,10 @@ function appendVorCourseHereRow(body, sel) {
   body.appendChild(far);
 }
 
-// A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed, never
-// hidden, while the Chart menu has every arrow off -- with the reason on its title.
+// A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed and
+// unticked, never hidden, while there is no arrow to switch -- no VOR 1 here, the point's own or
+// everyone's, or the Chart menu has every arrow off -- with the reason on its title. The point's
+// own choice (wp.vorFixHide) is left as it was. Returns the refresh for a new VOR 1.
 function appendVorFixSwitch(body, wp) {
   const row = document.createElement('div');
   row.className = 'row vor-fix-row';
@@ -1946,14 +1950,20 @@ function appendVorFixSwitch(body, wp) {
   const cb = document.createElement('input');
   cb.type = 'checkbox';
   cb.className = 'insp-vor-fix-cb';
-  cb.checked = !wp.vorFixHide;
-  let globalOn = true;
-  try { globalOn = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
-  cb.disabled = !globalOn;
   const span = document.createElement('span');
   span.textContent = S.inspVorFix || 'Radial/DME arrow on the map';
-  label.title = globalOn ? (S.inspVorFixTitle || '') : (S.inspVorFixOffTitle || '');
-  if (!globalOn) label.classList.add('navtoggle-disabled');
+  const refresh = () => {
+    let globalOn = true;
+    try { globalOn = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
+    const ni = (state.notes || []).indexOf(wp);
+    const vor = ni >= 0 ? vorFixStation(null, ni) : vorFixStation(state.waypoints.indexOf(wp), null);
+    const on = globalOn && !!vor;
+    cb.disabled = !on;
+    cb.checked = on && !wp.vorFixHide;
+    label.title = on ? S.inspVorFixTitle : globalOn ? S.inspVorFixNoVorTitle : S.inspVorFixOffTitle;
+    label.classList.toggle('navtoggle-disabled', !on);
+  };
+  refresh();
   cb.onchange = () => {
     if (cb.checked) delete wp.vorFixHide; else wp.vorFixHide = 1;
     draw();
@@ -1961,6 +1971,7 @@ function appendVorFixSwitch(body, wp) {
   label.append(cb, document.createTextNode(' '), span);
   row.appendChild(label);
   body.appendChild(row);
+  return refresh;
 }
 
 // VOR2's inspector row: the same radial/DME readout for this point, from the second reference.

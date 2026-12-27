@@ -71,7 +71,9 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-27: 561.3 KB with the turning points of those legs. 562 leaves ~0.1%.
 // 2026-12-27: 563.0 KB with the right-hand column that scrolls and the destinations of an airfield's
 // ready-made routes (EN/HE). 564 leaves ~0.2%.
-const CRITICAL_PATH_BUDGET_KB = 564;   // +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
+// 2026-12-27: just over 564.0 KB with the NOTAM list opened from the phone widget (new ones first, only those
+// displayed marked read). 565 leaves ~0.1%.
+const CRITICAL_PATH_BUDGET_KB = 565;   // +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

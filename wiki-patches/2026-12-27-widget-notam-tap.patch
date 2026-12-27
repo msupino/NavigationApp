@@ -1,0 +1,39 @@
+From afbecc333fbbed269aa1a8ccaecf788e8116e454 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 27 Dec 2026 19:44:40 +0000
+Subject: [PATCH] Phone widget: a tap on the NOTAM count opens the new ones
+
+---
+ Phone-Layout-he.md | 2 ++
+ Phone-Layout.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index cb8bcda..b5ddedd 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -178,6 +178,8 @@
+ 
+ **שדה אחר לזמן מה:** הקישו על שם השדה. אפשר לבחור בשדה הבית, הרצליה, חיפה, ראש פינה, באר שבע (תימן), בן גוריון, מצדה, מגידו ואילת (רמון). ב-Android נפתחת רשימה. ב-iPhone (החל מ-iOS 17) כל הקשה מציגה את השדה הבא. הווידג'ט מציג מתי הוא חוזר (*חזרה ל-<span dir="ltr">LLHZ 09:30</span>*): אחרי שעתיים שדה הבית חוזר מעצמו.
+ 
++**איזה NOTAM חדש?** הקישו על מספר ה-NOTAM: NavAid נפתחת ברשימה של אותו שדה, החדשים ראשונים ומסומנים **חדש**. שורת המסלול פותחת כך את הרשימה המלאה כשיש בה חדשים. בווידג'ט הקטן של iPhone הקשה בכל מקום עושה זאת כשיש לשדה NOTAM חדשים. סגירת הרשימה מסמנת אותם כנקראו, והמספר נעלם.
++
+ **כשלא הכול נכנס:** ב-Android 12 ומעלה גוללים בתוך הווידג'ט כדי לראות את שאר השורות; שם השדה וכפתור הרענון נשארים במקומם. בווידג'ט בגובה שורה אחת אין כפתור רענון, ושעת העדכון היא השורה האחרונה. ב-iPhone וידג'ט לא יכול להיגלל: בחרו גודל גדול יותר.
+ 
+ האפליקציה מרעננת אותו בכל פעם שהיא פועלת: מיד כשמשהו משתנה, ולפחות כל 15 דקות. כשהאפליקציה סגורה הווידג'ט מתעדכן בעצמו:
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index acffd57..1a5c7b9 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -194,6 +194,8 @@ The wind picks the runway shown, not the tower: always use the one you are given
+ 
+ **Another airfield for a while:** tap the airfield's name. The choices are the home base and Herzliya, Haifa, Rosh Pina, Beer Sheva (Teyman), Ben Gurion, Masada, Megiddo and Eilat (Ramon). On Android a list opens. On iPhone (from iOS 17) each tap shows the next of them. The widget says when it goes back (*Back to LLHZ 09:30*): after two hours the home base returns by itself.
+ 
++**Which NOTAM is new?** Tap the NOTAM count: NavAid opens that airfield's list with the new ones first, marked **NEW**. The route's line opens the whole list the same way while it has new ones. On the small iPhone widget the whole widget does this while the airfield has new NOTAMs. Closing the list marks them read, and the count goes.
++
+ **More than fits:** on Android 12 and later, swipe up inside the widget to see the rest of its lines; the airfield's name and the refresh button stay in place. A widget one row high has no refresh button; the time it was updated is its last line. An iPhone widget cannot scroll: choose a larger size.
+ 
+ The app refreshes it whenever it runs: at once when something changes, and at least every 15 minutes. With the app closed, the widget keeps itself current:
+-- 
+2.43.0
+

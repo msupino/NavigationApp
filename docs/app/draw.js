@@ -2288,7 +2288,7 @@ function notamOnChart(n, prefix) {
 // opts.allCharts skips the chart filter, for callers that mean "the whole feed".
 function activeNotams(opts) {
   // The timeline slider scrubs a look-ahead time; null = live "now".
-  const now = notamViewNow();
+  const now = (opts && opts.now) || notamViewNow();
   if (!Array.isArray(notams)) return [];
   const everyChart = !!(opts && opts.allCharts);
   const prefix = (typeof layerDataPrefix === 'function') ? layerDataPrefix() : 'cvfr';

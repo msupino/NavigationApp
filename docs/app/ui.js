@@ -9889,6 +9889,10 @@ if (typeof window !== 'undefined') {
 }
 
 function showNotamModal(only, opts) {
+  // Read once, before an open list closes and marks its own: the badges must not move while the pilot
+  // reads; marking happens on close.
+  const seenBefore = notamSeenRead();
+  const firstRun = Object.keys(seenBefore).length === 0;
   // Behave like every other chart modal: opening closes any other open chart
   // modal (and a prior NOTAM list, since it's tagged below) + the toolbar
   // dropdowns. One chart on screen at a time.
@@ -9929,21 +9933,21 @@ function showNotamModal(only, opts) {
   // A list opened while nothing is in force yet (the button is lit for NOTAMs later in the
   // look-ahead) opens on All, or it would show nothing at all.
   let timeFrame = (!clicked && opts && opts.timeFrame === 'all') ? 'all' : 'active';
-  let sortMode = 'relevance';
+  let sortMode = (opts && opts.sortMode) || 'relevance';
+  // From the phone widget: every chart's, as it counts them, new ones first.
+  const newFirst = !!(opts && opts.newFirst);
+  const displayed = new Set();
   const feedFor = (frame) => {
     let feed;
     if (clicked) feed = clicked;
     else if (frame === 'all') feed = Array.isArray(notams) ? notams.slice() : [];
-    else feed = (typeof activeNotams === 'function') ? activeNotams()
+    else feed = (typeof activeNotams === 'function') ? activeNotams(newFirst ? { allCharts: true, now: Date.now() } : undefined)
       : (Array.isArray(notams) ? notams : []);
-    return sortNotamsForFlight(feed, sortMode);
+    const sorted = sortNotamsForFlight(feed, sortMode), old = n => (notamIsNew(n, seenBefore, firstRun) ? 0 : 1);
+    return newFirst && sortMode === 'relevance' ? sorted.sort((a, b) => old(a) - old(b)) : sorted;
   };
   let shown = feedFor(timeFrame);
   const h = document.createElement('h3');
-  // Read once, for the life of this modal: the badges must not move while the pilot is
-  // reading, and marking happens on close.
-  const seenBefore = notamSeenRead();
-  const firstRun = Object.keys(seenBefore).length === 0;
   // Title scope: when the shown set is one airfield, name it; otherwise LLLL
   // (FIR-wide / mixed). Updates when the filter narrows the list.
   const updateTitle = (subset) => {
@@ -9984,14 +9988,14 @@ function showNotamModal(only, opts) {
   // (global); anything else is aerodrome-specific. Build a dropdown of the
   // codes present so the list can be narrowed to one airfield (or globals).
   let filterIcao = initialFilterIcao;
-  let filterText = '';
+  let filterText = (opts && opts.filterText) || '';
   // A normal list can start filtered to an airfield that currently has only
   // future entries. Build its choices from the full feed so that ICAO remains
   // selectable while the active view is empty; fixed map-click subsets still
   // expose only codes that were actually clicked.
   const codeFeed = clicked ? shown : (Array.isArray(notams) ? notams : shown);
-  const codes = Array.from(new Set(
-    codeFeed.map(n => String(n.icao || '').toUpperCase()).filter(Boolean)));
+  const codes = Array.from(new Set((newFirst ? [initialFilterIcao] : []).concat(   // the feed may have none there yet
+    codeFeed.map(n => String(n.icao || '').toUpperCase())).filter(Boolean)));
   const list = document.createElement('div');
   list.className = 'notam-list';
   // "Is there more?" has to be answerable without scrolling to find out. A card cut mid-way
@@ -10034,6 +10038,7 @@ function showNotamModal(only, opts) {
       (!filterIcao || String(n.icao || '').toUpperCase() === filterIcao) &&
       (!q || notamHay(n).indexOf(q) !== -1));
     updateTitle(subset);
+    for (const n of subset) displayed.add(n.id);
     if (!subset.length) {
       const e = document.createElement('div');
       e.className = 'notam-empty';
@@ -10069,7 +10074,7 @@ function showNotamModal(only, opts) {
       it.appendChild(id); it.appendChild(tx);
       // Clicking a NOTAM that has a map presence closes the modal, turns the
       // overlay on if needed, and blinks it on the map.
-      if (typeof notamMappable === 'function' && notamMappable(n)) {
+      if (typeof notamMappable === 'function' && notamMappable(n) && (!newFirst || activeNotams().includes(n))) {   // drawn on this chart
         it.classList.add('notam-item-clickable');
         it.title = S.notamShowOnMap || 'Show on map';
         it.onclick = () => {
@@ -10126,6 +10131,7 @@ function showNotamModal(only, opts) {
     option.textContent = label;
     sortSel.appendChild(option);
   }
+  sortSel.value = sortMode;
   sortSel.onchange = () => {
     sortMode = sortSel.value;
     shown = feedFor(timeFrame);
@@ -10142,6 +10148,7 @@ function showNotamModal(only, opts) {
     find.className = 'notam-find'; find.dir = 'auto';
     find.placeholder = S.notamSearchPh || 'Search NOTAM text…';
     find.setAttribute('aria-label', find.placeholder);
+    find.value = filterText;
     find.addEventListener('input', () => { filterText = find.value; renderList(); });
     fw.appendChild(find);
     if (!clicked) {
@@ -10198,6 +10205,16 @@ function showNotamModal(only, opts) {
     });
   };
   renderList();
+  // The feed came after the list was opened (the phone widget's tap on a slow link).
+  // Opened anew: the counts and the update time are the feed's too. Nothing is marked read by that.
+  if (opts && opts.fresh) opts.fresh.then(() => {
+    if (!list.isConnected) return;
+    displayed.clear();
+    const top = list.scrollTop;
+    showNotamModal(null, { filterIcao, newFirst: true, timeFrame, sortMode, filterText });
+    const now = document.querySelector('.notam-modal .notam-list');
+    if (now) now.scrollTop = top;
+  });
   box.appendChild(list);
   back.appendChild(box);
   document.body.appendChild(back);
@@ -10254,7 +10271,8 @@ function showNotamModal(only, opts) {
     // not been read, and marking on render would clear the very badges it was opened for.
     // Everything the pilot could see is marked, not only what the filter left showing --
     // scrolling past a card is reading it, and a filter is not a promise to come back.
-    try { notamSeenMark(shown.map(n => n && n.id).filter(Boolean)); } catch (e) { /* storage */ }
+    // From the widget, one airfield's: the others' were never there to see, and stay new.
+    try { notamSeenMark(newFirst ? [...displayed] : shown.map(n => n && n.id).filter(Boolean)); } catch (e) { /* storage */ }
     if (window.NavAid && NavAid.notamBadge) NavAid.notamBadge.refresh();   // the icon's count drops
     clearTimeout(sizeSaveTimer);
     saveSize();

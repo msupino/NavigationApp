@@ -62,16 +62,20 @@
     return res ? 'opened' : 'nothing';
   }
 
+  // A tap on the phone widget's NOTAM count comes the same way (home-widget.js). One listener for both: an
+  // event from before the page was ready goes to the first listener only.
+  const widgetLink = (url, launch) => !!(NavAid.homeWidget && NavAid.homeWidget.follow(url, launch));
+
   async function start() {
     const P = plugins();
     if (!P || !P.App) return;
     try {
-      const l = P.App.addListener && P.App.addListener('appUrlOpen', (e) => { openUrl(e && e.url); });
+      const l = P.App.addListener && P.App.addListener('appUrlOpen', (e) => { if (!widgetLink(e && e.url)) openUrl(e && e.url); });
       if (l && l.catch) l.catch(() => {});
     } catch (e) { /* plugin gone */ }
     try {
       const launch = P.App.getLaunchUrl && await P.App.getLaunchUrl();
-      if (launch && launch.url) await openUrl(launch.url);
+      if (launch && launch.url && !widgetLink(launch.url, true)) await openUrl(launch.url);
     } catch (e) { /* no launch url */ }
   }
 

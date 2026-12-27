@@ -54,7 +54,8 @@ test('the snapshot: home base hours, wind and ceiling, the route and its departu
   expect(s.v).toBe(1);
   expect(Math.abs(s.at - Date.now())).toBeLessThan(60e3);
   expect(s.lang).toBe('en');
-  expect(s.home).toMatchObject({ icao: 'LLHZ', name: want.name, state: want.state, until: want.until, opens: want.opens });
+  expect(s.home).toMatchObject({ icao: 'LLHZ', name: want.name, state: want.state, until: want.until });
+  if (want.opens) expect(s.home.opens).toBe(want.opens);     // the panel names one later today only
   // The wind in magnetic, as the rest of the app shows it; BKN012 is below the 1500 ft minimum.
   expect(s.home.wind).toMatchObject({ kt: 12, gust: 20 });
   expect(Number.isFinite(s.home.wind.dir)).toBe(true);
@@ -478,4 +479,209 @@ test('the widget gets other airfields to choose from, the watch does not', async
   expect(s.home.icao).toBe('LLHZ');
   expect(JSON.stringify(s).length).toBeLessThan(120e3);
   expect(await page.evaluate(() => 'others' in window.__watch.at(-1))).toBe(false);
+});
+
+// Reported in the evening: "widget says LLHZ is closed, not when it opens".
+test('after the last closing of the day the widget still says when the field opens', async ({ page }) => {
+  await boot(page, { native: true, home: 'LLHZ' });
+  const r = await page.evaluate(() => {
+    const at = (d, h, m = 0) => Date.UTC(2027, 0, d, h - 2, m), c = (t, opens = null) => ({ t, state: 'closed', until: null, opens });
+    const open = (t) => ({ t, state: 'open', until: '14:00', opens: null }), f = NavAid.homeWidget._withOpening;
+    return {
+      evening: f([c(0), c(at(5, 0), '07:00'), open(at(5, 7))], at(4, 21)),
+      // Friday 14:00 to Sunday 07:00: the day until it is a day away, then the time alone.
+      weekend: f([c(0), open(at(3, 7))], at(1, 14)), split: at(2, 7),
+      unknown: f([c(0), { t: at(5, 7), state: null, until: null, opens: null }], at(4, 21)),
+      never: f([c(0)], at(4, 21)),
+      shut: f([c(0), c(at(5, 0), '07:00'), open(at(5, 7))], at(4, 21), (t) => t === at(5, 7)),
+    };
+  });
+  expect(r.evening.map((h) => [h.state, h.opens])).toEqual([['closed', '07:00'], ['closed', '07:00'], ['open', null]]);
+  expect(r.weekend.map((h) => [h.t, h.opens]).slice(0, 2)).toEqual([[0, 'Sun 07:00'], [r.split, '07:00']]);
+  expect(r.unknown[0].opens).toBe(null);
+  expect(r.shut.map((h) => h.opens)).toEqual([null, null, null]);     // every runway closed by NOTAM then
+  expect(r.never).toEqual([{ t: 0, state: 'closed', until: null, opens: null }]);
+});
+
+// Asked: "widget says there is a new notam, how can I tell which it is?"
+const LINK_FEED = [
+  { id: 'A1/26', icao: 'LLHZ', text: 'CRANE ERECTED' }, { id: 'A2/26', icao: 'LLHZ', text: 'TWY CLSD' },
+  { id: 'A3/26', icao: 'LLBG', text: 'TWY B CLSD' }, { id: 'A4/26', icao: 'LLLL', text: 'GPS JAMMING' }];
+const shownIds = (page) => page.evaluate(() => [...document.querySelectorAll('.notam-item .notam-id')].map((e) => e.textContent.split(' ')[0]));
+async function linkBoot(page) {
+  await boot(page, { native: true, home: 'LLHZ' });
+  await page.evaluate((feed) => {
+    localStorage.setItem('navaid.notamSeen', JSON.stringify({ 'A1/26': Date.now(), 'A4/26': Date.now() }));
+    notamMeta = { generatedAt: '2026-12-27T00:00:00Z' };
+    notams = []; window.loadNotam = async () => { notams = feed; return feed; };     // the app's copy is older than the widget's
+  }, LINK_FEED);
+}
+test('a tap on the widget NOTAM count opens that airfield, the new one first, from a fresh feed', async ({ page }) => {
+  await linkBoot(page);
+  expect(await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/LLHZ'))).toBe(true);
+  expect(await shownIds(page)).toEqual(['A2/26', 'A1/26']);
+  await expect(page.locator('.notam-item').first()).toHaveClass(/notam-item-new/);
+  // The app is told twice when the tap starts it: one list.
+  await page.evaluate(() => { window.__first = document.querySelector('.notam-modal'); return NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  expect(await page.evaluate(() => window.__first.isConnected)).toBe(true);
+  await expect(page.locator('.modal-back[data-chart-modal="notam-list"]')).toHaveCount(1);
+  // Only what was displayed is read: LLBG's new one was never on the screen.
+  await page.locator('.notam-modal .modal-close-x').click();
+  expect(await page.evaluate(() => Object.keys(notamSeenRead()).sort())).toEqual(['A1/26', 'A2/26', 'A4/26']);
+});
+test('tapped again with the list still open, the new one is still marked', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/LLHZ'));
+  await page.evaluate(() => { const t = Date.now(); Date.now = () => t + 5000; return NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  await expect(page.locator('.modal-back[data-chart-modal="notam-list"]')).toHaveCount(1);
+  await expect(page.locator('.notam-item').first()).toHaveClass(/notam-item-new/);
+  expect((await shownIds(page))[0]).toBe('A2/26');
+});
+test('a slow feed fills the open list when it comes; with nothing held, no list says there are none', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
+    notams = [feed[0]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(feed); }; });
+    window.__open = NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  await expect.poll(() => shownIds(page)).toEqual(['A1/26']);
+  await page.evaluate(() => window.__feed());
+  await expect.poll(() => shownIds(page)).toEqual(['A2/26', 'A1/26']);
+  await page.locator('.notam-modal .modal-close-x').click();
+  await page.evaluate(() => { const t = Date.now(); Date.now = () => t + 5000; notams = null; NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  await page.waitForTimeout(400);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  await page.evaluate(() => window.__feed());
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+});
+test('a held feed with nothing at the airfield still opens that airfield, not them all', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
+    notams = [feed[2], feed[3]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(feed); }; });
+    NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  await expect(page.locator('.notam-modal')).toHaveCount(1);
+  expect(await shownIds(page)).toEqual([]);
+  await page.evaluate(() => window.__feed());
+  await expect.poll(() => shownIds(page)).toEqual(['A2/26', 'A1/26']);
+});
+test('a late feed also brings its counts, and draws the map', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
+    notams = [feed[2]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(feed); }; });
+    NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  await expect(page.locator('.notam-modal')).toHaveCount(1);
+  // What the pilot chose meanwhile stays.
+  await page.locator('#notam-show-all').check();
+  await page.locator('.notam-modal .notam-find').fill('c');
+  await page.locator('.notam-modal select').first().selectOption('number');
+  await page.evaluate(() => { window.__draws = 0; const d = draw; window.draw = draw = (...a) => { window.__draws++; return d(...a); }; window.__feed(); });
+  await expect.poll(() => shownIds(page)).toEqual(['A1/26', 'A2/26']);
+  await expect(page.locator('.notam-item').last()).toHaveClass(/notam-item-new/);
+  await expect(page.locator('#notam-show-all')).toBeChecked();
+  await expect(page.locator('.notam-modal .notam-find')).toHaveValue('c');
+  await expect(page.locator('.notam-modal select').first()).toHaveValue('number');
+  expect(await page.evaluate(() => [...document.querySelectorAll('.notam-modal option')].filter((o) => o.value === 'LLHZ' || o.value === 'LLLL').map((o) => o.textContent.match(/\((\d+)\)$/)[1]))).toEqual(['1', '2']);
+  expect(await page.evaluate(() => window.__draws)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => Object.keys(notamSeenRead()).length)).toBe(2);      // nothing marked read by that
+});
+test('offline with nothing held, it says the NOTAMs are not available', async ({ page }) => {
+  await linkBoot(page);
+  expect(await page.evaluate(() => { window.__said = []; window.showToast = showToast = (m) => { window.__said.push(m); };
+    window.loadNotam = async () => { notams = []; notamMeta = { generatedAt: null }; return []; };
+    return NavAid.homeWidget.openLink('navaid://notams/LLHZ'); })).toBe(false);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__said)).toEqual(['NOTAMs unavailable.']);
+});
+test('the list waits for the safety notice, and an update waits for the list', async ({ page }) => {
+  // Switched off in the tests, the notice says it is done at once and again when the opening screen goes.
+  await page.addInitScript(() => { window.__done = 0; window.addEventListener('navaid-disclaimer-done', () => { window.__done++; }); });
+  await linkBoot(page);
+  await page.waitForFunction(() => window.__done >= 2, null, { timeout: 20000 });
+  await page.evaluate(() => { NavAid.disclaimerDone = false; window.__p = NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  await page.waitForTimeout(400);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  expect(await page.evaluate(() => NavAid.homeWidget.opening())).toBe(true);
+  expect(await page.evaluate(() => { NavAid.disclaimerDone = true; window.dispatchEvent(new Event('navaid-disclaimer-done')); return window.__p; })).toBe(true);
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+  expect(await page.evaluate(() => NavAid.homeWidget.opening())).toBe(false);
+});
+test('a card is a way to the map only when this chart draws it', async ({ page }) => {
+  await linkBoot(page);
+  const n = await page.evaluate(async (feed) => {
+    window.notamMappable = notamMappable = () => true;
+    const real = activeNotams; window.activeNotams = activeNotams = (o) => real(o).filter((x) => (o && o.allCharts) || x.id !== 'A2/26');
+    await NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+    return [...document.querySelectorAll('.notam-item')].map((e) => e.classList.contains('notam-item-clickable'));
+  }, LINK_FEED);
+  expect(n).toEqual([false, true]);
+});
+test('another line tapped at once is the one that opens', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate(() => { NavAid.homeWidget.openLink('navaid://notams/LLHZ'); return NavAid.homeWidget.openLink('navaid://notams/route'); });
+  expect((await shownIds(page)).length).toBe(4);
+  await expect(page.locator('.notam-modal')).toHaveCount(1);
+});
+test('one listener takes the links: ours to the list, a file to the importer', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__on = []; window.__read = [];
+    localStorage.setItem('navaid.notamSeen', JSON.stringify({ x: 1 }));
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {
+      App: { addListener: async (e, f) => { if (e === 'appUrlOpen') window.__on.push(f); return {}; }, getLaunchUrl: async () => ({ url: sessionStorage.getItem('last') || '' }) },
+      Filesystem: { readFile: async (o) => { window.__read.push(o.path); throw new Error('test'); } } } };
+  });
+  await page.route(/notam-data\/notam\.json/, (r) => r.fulfill({ json: { generatedAt: '2026-12-27T00:00:00Z', notams: LINK_FEED } }));
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.fileOpen && NavAid.homeWidget);
+  await page.evaluate(() => window.__on.forEach((f) => f({ url: 'content://files/1' })));
+  expect(await page.evaluate(() => window.__read)).toEqual(['content://files/1']);
+  await page.evaluate(() => { window.__on.forEach((f) => f({ url: 'navaid://notams/LLHZ' })); sessionStorage.setItem('last', 'navaid://notams/LLHZ'); });
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+  expect(await page.evaluate(() => window.__read.length)).toBe(1);
+  // iPhone: the last link opened is told as the launch link after a reload; its list was shown.
+  await page.reload();
+  await page.waitForFunction(() => window.NavAid && NavAid.fileOpen);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+});
+test('the count and the list are about now, wherever the time slider is', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const soon = Object.assign({}, feed[1], { end: new Date(Date.now() + 3 * 3600e3).toISOString() });
+    window.loadNotam = async () => { notams = [feed[0], soon]; return []; };
+    window.notamViewNow = notamViewNow = () => Date.now() + 12 * 3600e3;
+    return NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  expect(await shownIds(page)).toEqual(['A2/26', 'A1/26']);
+  expect(await page.evaluate(() => NavAid.homeWidget.snapshot().home.notams)).toBe(1);
+});
+test('the link that started the app is followed until its list was shown, then not after a reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('navaid.notamSeen', JSON.stringify({ x: Date.now() }));
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { App: { addListener: async () => ({}), getLaunchUrl: async () => ({ url: 'navaid://notams/LLHZ' }) } } };
+  });
+  let slow = true;
+  await page.route(/notam-data\/notam\.json/, async (r) => { if (slow) await new Promise((f) => setTimeout(f, 2500)); await r.fulfill({ json: { notams: LINK_FEED } }).catch(() => {}); });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.homeWidget);
+  expect(await page.evaluate(() => sessionStorage.getItem('navaid.widgetLink'))).toBe(null);
+  slow = false;
+  await page.reload();                                   // an update installed at start-up, before the list
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+  await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/route'));
+  await page.reload();
+  await page.waitForFunction(() => window.NavAid && NavAid.homeWidget);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+});
+test('the route line opens them all, new first; other links are left alone', async ({ page }) => {
+  await linkBoot(page);
+  for (const u of ['content://x/y.gpx', 'navaid://notams/', 'navaid://notams/LLHZ/x', '', null]) expect(await page.evaluate((u) => NavAid.homeWidget.openLink(u), u)).toBe(false);
+  await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/route'));
+  const ids = await shownIds(page);
+  expect(ids.slice(0, 2).sort()).toEqual(['A2/26', 'A3/26']);
+  expect(ids.length).toBe(4);
 });
