@@ -5041,6 +5041,7 @@ function commSetCallSignFreqOverride(id, freq) {
   if (!formatted || (template && formatted === template)) delete overrides[key];
   else overrides[key] = formatted;
   commWriteFreqOverrides(overrides);
+  if (NavAid.corrections) NavAid.corrections.frequency(key, commCallSignLabel(key, commCatalogCallSignRow(key)), template, formatted);
   return formatted || template || '';
 }
 function commApplyCallSignFreqOverride(id, freq) {

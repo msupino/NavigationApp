@@ -12028,3 +12028,12 @@ body.deck-on #deck-sheet #toolbar .tb-group-box > :is(p, .hint, .notam-updated, 
 body.deck-on #deck-sheet #toolbar .tb-group-box > :is(.notam-updated, .wind-fetch-status, .af-wind-legend) { margin: 0; padding-block: 8px; font-size: 13px; }
 /* "12-25 11:00Z" is one figure in Hebrew too, not two swapped ones. */
 #toolbar #lookahead-time-val { unicode-bidi: plaintext; }
+
+/* Send a correction (corrections.js). */
+.corrections-intro, .corrections-note { margin: 0 0 10px; line-height: 1.45; }
+.corrections-note { margin: 10px 0 0; }
+.corrections-list { margin: 0 0 12px; padding-inline-start: 18px; line-height: 1.6; }
+.corrections-now { font-weight: 700; }
+.corrections-was { opacity: 0.75; }
+.corrections-modal { max-width: min(460px, calc(100vw - 16px)); }
+.corrections-modal .modal-btns { flex-wrap: wrap; gap: 8px; }
