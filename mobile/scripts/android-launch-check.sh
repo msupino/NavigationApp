@@ -23,6 +23,14 @@ adb shell am start -W -n "$PKG/.MainActivity"; sleep 15; check "resume"
 adb shell am force-stop "$PKG"; sleep 2
 adb shell am start -W -n "$PKG/.MainActivity"; sleep 30; check "cold start"
 adb exec-out screencap -p > "$OUT/cold-start.png"
+# Google Play services restarts under the app (it updates itself, on a phone in flight too). Android
+# kills every app that holds one of its providers at that moment: NavAid was one, by the emoji font
+# helper, in one of these runs in four. Stopped here right after a start, when it is asked for fonts.
+for n in 1 2 3; do
+  adb shell am force-stop "$PKG"; sleep 2
+  adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
+  adb shell am force-stop com.google.android.gms; sleep 6; check "Play services restarted ($n)"
+done
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -b crash -d > "$OUT/crash.txt"
 if grep -qE "Process: $PKG|>>> $PKG <<<|pid: .*name: .*$PKG|$PKG.*FATAL" "$OUT/crash.txt"; then
