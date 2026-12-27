@@ -103,3 +103,31 @@ test('the register reads in two whole lines on a narrow panel', async ({ page })
   expect(r.l.every((x) => x.h === 1)).toBe(true);
   expect(r.inside).toBe(true);
 });
+
+// Followed or not, whoever made it: the longest name in the register stays inside the panel.
+for (const lang of ['he', 'en']) {
+  test(`following an aircraft with a long maker name, ${lang}: nothing leaves the panel or touches its label`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await boot(page, lang);
+    const r = await page.evaluate(async () => {
+      await NavAid.aircraftRegister.load();
+      const out = [];
+      for (const [flight, hex] of [['4XBEX', '738b01'], ['4XDBR', '738b02']]) {
+        window.trafficAircraft = [{ hex, flight, lat: 32.1, lon: 34.9, alt: 1500, gs: 100, track: 131, type: 'S76', reg: '' }];
+        state.selected = { type: 'traffic', hex }; showInspector();
+        document.getElementById('insp-traffic-follow').click();
+        const p = document.getElementById('inspector'); p.style.width = '275px';
+        const row = p.querySelector('.insp-line').closest('.row'), box = p.getBoundingClientRect();
+        const lab = row.querySelector('label').getBoundingClientRect();
+        const text = [...row.querySelectorAll('.insp-line')].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+        out.push({ following: document.getElementById('insp-traffic-follow').getAttribute('aria-pressed'),
+          inside: text.every((t) => t.left >= box.left && t.right <= box.right),
+          // At the same edge as the other values.
+          edge: Math.max(...text.map((t) => document.documentElement.dir === 'rtl' ? t.left - row.getBoundingClientRect().left : row.getBoundingClientRect().right - t.right)),
+          gap: Math.min(...text.map((t) => Math.max(t.left - lab.right, lab.left - t.right))) });
+      }
+      return out;
+    });
+    for (const x of r) { expect(x.following).toBe('true'); expect(x.inside).toBe(true); expect(x.gap).toBeGreaterThanOrEqual(8); expect(x.edge).toBeLessThan(2); }
+  });
+}

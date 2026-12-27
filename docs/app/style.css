@@ -11119,7 +11119,12 @@ body.deck-on .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: min(9.5em
 .row.insp-row-stack .val { display: block; text-align: start; margin-top: 4px; line-height: 1.4; }
 .leg-bend-follow { margin: 8px 0 4px; }
 body.deck-on .leg-bend-follow { min-height: 44px; }
-.row .val > .insp-line { display: block; white-space: nowrap; unicode-bidi: plaintext; }
+/* Two lines of their own (the aircraft register); a maker with a long name wraps at a word. */
+.row:has(.insp-line) { gap: 10px; }
+.row .val:has(> .insp-line) { min-width: 0; text-align: right; }
+[dir="rtl"] .row .val:has(> .insp-line) { text-align: left; }
+.row .val > .insp-line { display: block; overflow-wrap: anywhere; }
+.row .val > .insp-line + .insp-line { white-space: nowrap; }
 .ac-custom-grid > .ac-register { flex: 1 0 100%; margin: -2px 0 2px; }
 .ac-own-row.is-dim > :not(span:first-child) { opacity: .55; }
 .ac-actions { display: flex; flex-wrap: wrap; gap: 8px; }
