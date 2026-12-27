@@ -469,10 +469,9 @@ test('the widget gets other airfields to choose from, the watch does not', async
   const s = await last(page);
   const codes = s.others.map((o) => o.icao);
   // The user's list, nearest to the home base first.
-  expect(codes).toEqual(['LLBG', 'LLHA', 'LLIB', 'LLMZ', 'LLBS', 'LLMG'].sort((a, b) => codes.indexOf(a) - codes.indexOf(b)));
-  expect(codes[0]).toBe('LLBG');
+  expect(codes).toEqual(['LLBG', 'LLMG', 'LLHA', 'LLBS', 'LLMZ', 'LLIB', 'LLER']);
   await page.evaluate(() => { localStorage.setItem('navaid.pilot.homeBase', 'LLES'); return NavAid.homeWidget.sync(true); });
-  expect((await last(page)).others.map((o) => o.icao).sort()).toEqual(['LLBG', 'LLBS', 'LLHA', 'LLHZ', 'LLIB', 'LLMG', 'LLMZ']);
+  expect((await last(page)).others.map((o) => o.icao).sort()).toEqual(['LLBG', 'LLBS', 'LLER', 'LLHA', 'LLHZ', 'LLIB', 'LLMG', 'LLMZ']);
   expect(codes).not.toContain('LLHZ');
   for (const o of s.others) { expect(o.check).toBeTruthy(); expect(o.hours.length).toBeGreaterThan(0); }
   expect(s.home.icao).toBe('LLHZ');

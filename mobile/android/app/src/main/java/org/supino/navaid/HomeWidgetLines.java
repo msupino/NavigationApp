@@ -18,7 +18,10 @@ public final class HomeWidgetLines {
   static final int PLAIN = 0xFFE3E7EC, WARN = 0xFFFFB300, AWAY = 0xFF9DC7FF;
   static int stateColor(HomeWidgetData d) { return "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4; }
 
-  public static List<HomeWidgetLines> of(HomeWidgetData d, TimeZone tz) {
+  // Too low for the refresh row besides the lines (dp; 0: not known): its time is the last line instead.
+  static boolean low(int heightDp) { return heightDp > 0 && heightDp < 150; }
+
+  public static List<HomeWidgetLines> of(HomeWidgetData d, TimeZone tz, boolean low, long now) {
     List<HomeWidgetLines> out = new ArrayList<>();
     add(out, HomeWidgetText.away(d, tz), AWAY, 12, false);
     add(out, HomeWidgetText.status(d), stateColor(d), 14, true);
@@ -28,6 +31,7 @@ public final class HomeWidgetLines {
     add(out, HomeWidgetText.air(d), PLAIN, 13, false);
     add(out, HomeWidgetText.homeNotams(d), WARN, 13, false);
     add(out, HomeWidgetText.route(d), PLAIN, 13, false);
+    if (low) add(out, HomeWidgetText.updated(d, tz, now), 0xFF9AA3AE, 11, false);
     return out;
   }
   private static void add(List<HomeWidgetLines> out, String text, int color, int sp, boolean bold) {

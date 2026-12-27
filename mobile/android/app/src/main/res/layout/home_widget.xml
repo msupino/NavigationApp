@@ -22,10 +22,13 @@
             android:layout_marginStart="2dp" android:src="@drawable/ic_widget_pick" android:contentDescription="@null" android:visibility="gone" />
     </LinearLayout>
     <!-- The lines, where they can scroll (Android 12 on: HomeWidgetProvider fills it from HomeWidgetLines);
-         hw_lines, cut to the room there is, on older phones. The title and the refresh row stay put. -->
-    <ListView android:id="@+id/hw_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+         hw_lines, cut to the room there is, on older phones. The title and the refresh row stay put.
+         The list is only as tall as its lines: a list takes the taps on its empty part, which must open the app. -->
+    <FrameLayout android:id="@+id/hw_list_box" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone">
+    <ListView android:id="@+id/hw_list" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent"
-        android:scrollbars="none" android:requiresFadingEdge="vertical" android:fadingEdgeLength="14dp" android:visibility="gone" />
+        android:scrollbars="none" android:requiresFadingEdge="vertical" android:fadingEdgeLength="14dp" />
+    </FrameLayout>
     <LinearLayout android:id="@+id/hw_lines" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
     <TextView android:id="@+id/hw_away" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#FF9DC7FF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"

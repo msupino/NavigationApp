@@ -194,7 +194,7 @@
   const homeIcao = () => (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
   // The airfields the widget can show instead of the home base, the nearest to it first. A list the user gave:
   // the rest of the file is military fields and strips nobody would look up there.
-  const WIDGET_FIELDS = ['LLHZ', 'LLHA', 'LLIB', 'LLBS', 'LLBG', 'LLMZ', 'LLMG'];
+  const WIDGET_FIELDS = ['LLHZ', 'LLHA', 'LLIB', 'LLBS', 'LLBG', 'LLMZ', 'LLMG', 'LLER'];
   function otherIcaos() {
     const home = homeIcao(), af = fieldOf(home);
     if (!af || typeof geo !== 'function') return [];

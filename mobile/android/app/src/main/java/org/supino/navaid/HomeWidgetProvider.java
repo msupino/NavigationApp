@@ -35,10 +35,10 @@ public class HomeWidgetProvider extends AppWidgetProvider {
   // The lines as a list that scrolls, given to the widget whole (Android 12 on). A tap on one opens the app, as
   // on the rest of the card: a list's rows need an intent of their own, filled in, hence mutable.
   @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
-  static void scrolling(Context ctx, RemoteViews v, HomeWidgetData d, Intent open) {
+  static void scrolling(Context ctx, RemoteViews v, HomeWidgetData d, Intent open, boolean low, long now) {
     RemoteViews.RemoteCollectionItems.Builder rows = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);
     int n = 0;
-    for (HomeWidgetLines l : HomeWidgetLines.of(d, TimeZone.getDefault())) {
+    for (HomeWidgetLines l : HomeWidgetLines.of(d, TimeZone.getDefault(), low, now)) {
       RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.home_widget_line);
       SpannableString s = new SpannableString(l.text);
       if (l.bold) s.setSpan(new StyleSpan(Typeface.BOLD), 0, s.length(), 0);
@@ -51,7 +51,8 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     }
     v.setRemoteAdapter(R.id.hw_list, rows.build());
     v.setPendingIntentTemplate(R.id.hw_list, PendingIntent.getActivity(ctx, 4, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
-    v.setViewVisibility(R.id.hw_list, View.VISIBLE);
+    v.setViewVisibility(R.id.hw_list_box, View.VISIBLE);
+    v.setViewVisibility(R.id.hw_refresh, low ? View.GONE : View.VISIBLE);
     v.setViewVisibility(R.id.hw_lines, View.GONE);
   }
 
@@ -122,8 +123,8 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       v.setInt(R.id.hw_root, "setLayoutDirection",
           "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
       v.setTextColor(R.id.hw_status, HomeWidgetLines.stateColor(d));
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) scrolling(ctx, v, d, open);
       Bundle size = mgr.getAppWidgetOptions(id);
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) scrolling(ctx, v, d, open, HomeWidgetLines.low(size == null ? 0 : size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)), now);
       int wide = size == null ? 0 : HomeWidgetRunwayPicture.widthDp(
           size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT));
       String painted = wide > 0 ? HomeWidgetRunway.painted(d) : null;
