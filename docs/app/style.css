@@ -11200,6 +11200,32 @@ body.theme-light .compass-status { color: #a15c00; }
    that edge: a layout shift on every desktop boot. Its controls float right as before, and a
    Leaflet corner takes no pointer events, so the map under it is untouched. */
 .leaflet-bottom.leaflet-right { left: 0; }
+/* Too short for the column (placeRightColumn): one column that scrolls, faded where there is more.
+   Only the buttons take the pointer; the map keeps the rest of its strip. */
+.leaflet-bottom.leaflet-right.right-col-scroll,
+body.deck-on .leaflet-bottom.leaflet-right.right-col-scroll {
+  left: auto;
+  width: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px + env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  max-height: var(--right-col-h);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--more-up, 0px), #000 calc(100% - var(--more-down, 0px)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--more-up, 0px), #000 calc(100% - var(--more-down, 0px)), transparent);
+}
+body:not(.deck-on) .leaflet-bottom.leaflet-right.right-col-scroll { bottom: 20px; }
+body.deck-on .leaflet-bottom.leaflet-right.right-col-scroll { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end; }
+.right-col-scroll::-webkit-scrollbar { display: none; }
+.right-col-scroll > .leaflet-control { flex: none; }
+.right-col-scroll > .atc-fab-off { display: none; }
+body.deck-on .leaflet-bottom.leaflet-right.map-readouts { display: block; }
+.leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { position: absolute; bottom: 0; right: 0; margin: 0 !important; }
+/* Beside the column on a phone, not over its zoom button. */
+body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px); background: none; }
+.route-dest-row { cursor: pointer; }
+.row .route-dest-select { width: auto; min-width: 0; max-width: 65%; flex: 0 1 auto; margin-inline-start: 8px; }
+.ctx-controls .route-dest-select { max-width: 100%; }
 
 
 /* The map's controls show once the first loading phase has run. Before that they could paint

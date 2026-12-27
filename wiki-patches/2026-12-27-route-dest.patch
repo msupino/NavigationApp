@@ -1,0 +1,71 @@
+From 3f290f44d4a800256cafd4ab382d64de17d2381c Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 27 Dec 2026 11:58:01 +0000
+Subject: [PATCH] Routes from an airfield's panel; the right-hand buttons
+ scroll, EN and HE
+
+---
+ Route-and-Legs-he.md | 3 +++
+ Route-and-Legs.md    | 4 +++-
+ The-Map-he.md        | 2 ++
+ The-Map.md           | 2 ++
+ 4 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/Route-and-Legs-he.md b/Route-and-Legs-he.md
+index f212c3f..d9d57be 100644
+--- a/Route-and-Legs-he.md
++++ b/Route-and-Legs-he.md
+@@ -15,6 +15,9 @@
+ 
+ **אמרו את המסלול.** המיקרופון שליד תיבת החיפוש מאזין (בשפת הדף) וכותב לתיבה את מה ששמע: האלפבית הפונטי הופך לקודים (<span dir="ltr"><code>lima lima hotel zulu</code></span> ← <span dir="ltr"><code>LLHZ</code></span>), שמות באותיות גדולות (<span dir="ltr"><code>bazra</code></span> ← <span dir="ltr"><code>BAZRA</code></span>), ומספרים לספרות (<span dir="ltr"><code>122.8</code></span>, גם מספרים בעברית). שום דבר לא מוחל בלי שראיתם: בדקו ואז הקישו Enter. הקשה נוספת על המיקרופון עוצרת את ההאזנה. במכשיר בלי קלט קולי המיקרופון מעומעם, עם הסיבה. ב-gist: <span dir="ltr"><code>featureSpeechInput</code></span>. באפליקציה השדה שמקלידים בו נגלל מעל המקלדת, והקשה על המפה סוגרת אותה (<span dir="ltr"><code>featureKeyboardScroll</code></span>).
+ 
++**מסלול מוכן משדה התעופה.** בחלונית של שדה שיוצא ממנו מסלול מוכן מופיע **מסלול אל** עם רשימת היעדים, ובתפריט
++הלחיצה הימנית **בניית מסלול אל**. בחירה בונה את המסלול.
++
+ **כל דרך להוסיף נקודה בונה אותו מסלול.** לחיצה במצב הוספה, תיבת החיפוש, **הוסף למסלול** בחלונית
+ (של נקודת מפה, שדה תעופה או נקודה שנלחצה לחיצה ארוכה), תפריט הלחיצה הימנית, **הוסף** בלחיצה ארוכה
+ בטלפון ו**ישר לשם** — כולן עוברות דרך אותה הוספה: נקודה בלי שם נצמדת לנקודה המפורסמת שמתחתיה,
+diff --git a/Route-and-Legs.md b/Route-and-Legs.md
+index 180386a..57a0b85 100644
+--- a/Route-and-Legs.md
++++ b/Route-and-Legs.md
+@@ -16,7 +16,9 @@ A route is **waypoints** plus the **legs** between them. There is always exactly
+   Codes come from the waypoints in use: the base chart's, or the set chosen in **Nav waypoints from**. A code that
+   belongs to another chart (an ATS point while the CVFR waypoints are in use) is named with its chart instead of
+   "Unknown waypoint", and searching it alone offers a row that switches **Nav waypoints from** to that chart.
+-- **Templates** — Charts → Templates for a ready-made route.
++- **Templates** — Charts → Templates for a ready-made route. Or from the airfield it starts at: **Route to** in the
++  airfield's panel, and **Build route to** in its right-click menu, list the destinations. An airfield no ready-made
++  route starts from has neither.
+ - **Split a leg** — drag its midpoint, and the new waypoint inherits the leg's speed.
+ 
+ Extending a route continues at the speed already being flown, rather than resetting to the default.
+diff --git a/The-Map-he.md b/The-Map-he.md
+index 632a945..27b0ad7 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -38,6 +38,8 @@ NavAid משתמש ב-[Leaflet](https://leafletjs.com/) להצגת מפות אי
+ 
+ ## עמודת הכפתורים (פינה תחתונה)
+ 
++במסך נמוך מדי לעמודה (טלפון לרוחב, חלון נמוך) היא נגללת, ודוהה בקצה שבו יש עוד.
++
+ מעל כפתורי הזום. כפתורי הטיסה הם **כפתורים עגולים כהים עם סמלי קו לבנים**, משפחה אחת; כפתור
+ פעיל מתמלא בצבע — **כחול** = פעיל, **ירוק** = משתף (טבעת ירוקה בזמן התחברות), **ענבר** = המסלול
+ נעול או שהמפה סובבה ביד.
+diff --git a/The-Map.md b/The-Map.md
+index 7820e76..133dc1f 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -59,6 +59,8 @@ Panning or zooming by hand while following suspends it for a few seconds (`follo
+ fix does not snatch the view back mid-look, then following resumes on its own. Tapping a control in
+ this column is not a pan and does not suspend anything.
+ 
++On a screen too short for it (a phone held sideways, a low window) the column scrolls, faded where there is more.
++
+ ### What following does to the zoom
+ 
+ Two different moments, on purpose:
+-- 
+2.43.0
+

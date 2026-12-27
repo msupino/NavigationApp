@@ -38,3 +38,41 @@ test('a normal-height phone is untouched (one column, the usual spacing)', async
   const r = await cols(390, 844, browser);
   expect(r.voiceLeft).toBe(r.orientLeft);
 });
+
+// Asked: "the left buttons scroll is great, do the same for the right side". Too short even for that, the
+// column wrapped into a second one on a phone, and on a desktop ran off the top of the window.
+for (const [name, viewport, phone, lang] of /** @type {Array<[string, any, boolean, string]>} */ ([
+  ['a phone held sideways', { width: 844, height: 390 }, true, 'en'], ['a small phone', { width: 375, height: 553 }, true, 'he'],
+  ['a short desktop window', { width: 1280, height: 400 }, false, 'en'], ['the same, in Hebrew, under the search card', { width: 1100, height: 480 }, false, 'he']])) {
+  test.describe(name, () => {
+    test.use({ viewport, hasTouch: phone, isMobile: phone });
+    test('the right-hand column scrolls: every button is reached, the readouts stay beside it', async ({ page }) => {
+      await page.goto(`?lang=${lang}&nogist`);
+      await page.waitForFunction(() => document.querySelector('.right-col-scroll'));
+      await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); });
+      await page.waitForTimeout(400);
+      const hit = `(b) => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); }`;
+      // It opens at its top button.
+      expect(await page.evaluate(`(${hit})(document.querySelector('.voice-ctrl button'))`)).toBe(true);
+      const out = await page.evaluate(`[...document.querySelectorAll('.right-col-scroll button, .right-col-scroll .leaflet-control-zoom a, #rotate-dial')]
+        .filter((b) => b.getClientRects().length).map((b) => { b.scrollIntoView({ block: 'nearest' }); return { id: b.id || b.className || b.title, on: (${hit})(b) }; })`);
+      expect(out.length).toBeGreaterThan(6);
+      expect(out.filter((b) => !b.on)).toEqual([]);
+      const beside = await page.evaluate(() => {
+        const col = document.querySelector('.right-col-scroll').getBoundingClientRect(), c = document.getElementById('coord-readout');
+        const r = c.getBoundingClientRect();
+        return { apart: !!c.closest('.map-readouts'), clear: r.right <= [...document.querySelectorAll('.right-col-scroll > *')].filter((x) => x.getClientRects().length)
+          .reduce((m, x) => Math.min(m, x.getBoundingClientRect().left), 9999), onScreen: r.bottom <= innerHeight && r.left >= 0, col: col.width };
+      });
+      expect(beside).toMatchObject({ apart: true, clear: true, onScreen: true });
+      expect(beside.col).toBeLessThan(80);
+    });
+    test('room again: one plain column, everything back in its corner', async ({ page }) => {
+      await page.goto(`?lang=${lang}&nogist`);
+      await page.waitForFunction(() => document.querySelector('.right-col-scroll'));
+      await page.setViewportSize({ width: viewport.width, height: 900 });
+      await page.waitForFunction(() => !document.querySelector('.right-col-scroll, .map-readouts'));
+      expect(await page.evaluate(() => !!document.getElementById('coord-readout').closest('.leaflet-bottom.leaflet-right'))).toBe(true);
+    });
+  });
+}

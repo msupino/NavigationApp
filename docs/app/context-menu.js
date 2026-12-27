@@ -279,6 +279,12 @@
       extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit',
         run: () => focusInspectorField(arrow ? '.freq-arrow-station-row select' : 'textarea') });
     }
+    // A ready-made route from this airfield, to the destination in the dropdown under it.
+    const field = target.type === 'airfield' && Array.isArray(airfields) ? airfields[target.index] : null;
+    const dest = field && typeof routeDestSelect === 'function' ? routeDestSelect(field.name) : null;
+    if (dest) {
+      extra.push({ label: S.routeDestBuild, icon: 'templates', why: lockWhy(), after: [dest], run: () => buildRouteTo(dest.value) });
+    }
     const title = (document.getElementById('insp-title') || {}).value || '';
     // Insert / rename first, then the inspector's own actions in its order, Delete last.
     const items = extra.filter(x => !x.danger).concat(own.filter(x => !x.danger),

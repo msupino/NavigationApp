@@ -989,6 +989,14 @@ const MAP_CONTROL_ORDER = ['atc-fab-control', 'voice-ctrl', 'orient-ctrl', 'foll
 function syncMapControlClearance() {
   const root = document.documentElement;
   const corner = document.querySelector('.leaflet-bottom.leaflet-right');
+  // Scrolling (placeRightColumn), any of its controls may stand beside the coordinates, the dial too.
+  if (corner && corner.classList.contains('right-col-scroll')) {
+    const clear = document.body.classList.contains('deck-on') ? '74px' : '62px';
+    root.style.setProperty('--navaid-map-ctrl-clear', clear);
+    root.style.setProperty('--navaid-map-ctrl-clear-low', clear);
+    root.style.removeProperty('--navaid-map-ctrl-wrapped');
+    return;
+  }
   if (!corner || !document.body.classList.contains('deck-on')) {
     root.style.removeProperty('--navaid-map-ctrl-clear');
     root.style.removeProperty('--navaid-map-ctrl-clear-low');
@@ -1027,9 +1035,68 @@ function syncMapControlClearance() {
     root.style.removeProperty('--navaid-map-ctrl-wrapped');
   }
 }
+// The right-hand column, as the left one (placeEditColumn): where the screen is too short for it, it
+// scrolls. A phone wrapped it into a second column and a short desktop window pushed its top buttons
+// off the screen (asked: "the left buttons scroll is great, do the same for the right side").
+// A scroller clips what hangs out of it, so what lies BESIDE the column -- the coordinates, the clock,
+// the VOR and wind lines, the credits -- moves to a corner of its own meanwhile (.map-readouts).
+function placeRightColumn() {
+  const all = document.querySelectorAll('.leaflet-control-container .leaflet-bottom.leaflet-right');
+  const corner = [...all].find(c => !c.classList.contains('map-readouts'));
+  if (!corner || typeof map === 'undefined' || !map) return;
+  const mapBox = map.getContainer().getBoundingClientRect(), deck = document.body.classList.contains('deck-on');
+  let side = document.querySelector('.map-readouts');
+  const beside = (el) => el.classList.contains('leaflet-control-attribution') || getComputedStyle(el).position === 'absolute';
+  // What the column needs, whether it scrolls now or not.
+  let tall = 0;
+  for (const el of corner.children) {
+    if (el.offsetParent === null || el.classList.contains('atc-fab-off') || beside(el)) continue;
+    const cs = getComputedStyle(el);
+    tall += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+  }
+  const bar = document.getElementById('deck-bar');
+  const foot = deck && bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : mapBox.bottom;
+  // Under the phone's strip; on a desktop under what reaches over this edge: the menu bar, or the search
+  // card in Hebrew.
+  let top = mapBox.top + 8;
+  const over = deck ? ['deck-strip'] : ['toolbar', 'search-overlay'];
+  for (const id of over) {
+    const el = document.getElementById(id), r = el && !el.classList.contains('hidden') && el.getClientRects().length ? el.getBoundingClientRect() : null;
+    if (r && r.right > mapBox.right - 60 && r.top < mapBox.top + 160) top = Math.max(top, r.bottom + 8);
+  }
+  const room = Math.floor(foot - top - (deck ? 0 : 20)), scroll = tall > room + 1, was = corner.classList.contains('right-col-scroll');
+  if (scroll) {
+    if (!side) { side = document.createElement('div'); side.className = 'leaflet-bottom leaflet-right map-readouts'; corner.after(side); }
+    for (const el of [...corner.children]) if (beside(el)) side.appendChild(el);
+    corner.style.setProperty('--right-col-h', Math.max(100, room) + 'px');
+  }
+  if (scroll !== was) {
+    corner.classList.toggle('right-col-scroll', scroll);
+    if (!scroll && side) { corner.append(...side.children); side.remove(); orderMapControls(corner); }
+    corner._byHand = false;
+  }
+  if (scroll && !corner._moreWired) {
+    corner._moreWired = true;
+    corner.addEventListener('scroll', () => rightColumnMore(corner), { passive: true });
+    for (const ev of ['wheel', 'touchmove', 'focusin']) corner.addEventListener(ev, () => { corner._byHand = true; }, { passive: true });
+    if (window.L && L.DomEvent) L.DomEvent.disableScrollPropagation(corner);
+  }
+  // At its top button, as the left column, until the pilot scrolls it: putting the controls in order
+  // (orderMapControls) loses the place.
+  if (scroll && !corner._byHand) corner.scrollTop = deck ? -corner.scrollHeight : 0;
+  if (scroll) rightColumnMore(corner);
+}
+// Faded at either end while there is more that way. A reversed column (the phone) scrolls from 0 down
+// to minus its length, the plain one from 0 up.
+function rightColumnMore(corner) {
+  const len = corner.scrollHeight - corner.clientHeight, at = corner.scrollTop, up = at < 0 || document.body.classList.contains('deck-on') ? len + at : at;
+  corner.style.setProperty('--more-up', up > 6 ? '24px' : '0px');
+  corner.style.setProperty('--more-down', len - up > 6 ? '24px' : '0px');
+}
+window.placeRightColumn = placeRightColumn;
 (function watchMapControlClearance() {
   let queued = false;
-  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; syncMapControlClearance(); }); } };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; placeRightColumn(); syncMapControlClearance(); }); } };
   addEventListener('resize', later);
   const start = () => {
     const corner = document.querySelector('.leaflet-bottom.leaflet-right');
@@ -3868,6 +3935,45 @@ async function applyRouteTemplate(template, speed, closeModal, opts) {
     showToast(msg);
   }
   return true;
+}
+
+// Where the ready-made routes from this airfield go: [{ label, template }] by name, for its panel and its
+// right-click menu (asked: "a dest select to each airfield we have a source of"). Null until the
+// templates are read; they are asked for here, and the panel is drawn again when they come.
+function routeTemplatesFrom(code) {
+  if (!Array.isArray(routeTemplates)) {
+    loadRouteTemplates().then(() => { if (state.selected && state.selected.type === 'airfield' && routeTemplates.length) showInspector(); });
+    return null;
+  }
+  const he = (window.__navLang || document.documentElement.lang || '').toLowerCase().slice(0, 2) === 'he';
+  const pfx = typeof layerDataPrefix === 'function' ? layerDataPrefix() : 'cvfr';
+  // "Herzliya to Masada (via Beer Sheva)" -> "Masada (via Beer Sheva)"; the way round where two go there.
+  const name = (t) => routeTemplateLabel(t).split(he ? / ל(?=\S)/ : / to /).slice(1).join(he ? ' ל' : ' to ') || routeTemplateLabel(t);
+  const list = routeTemplates.filter(t => t.waypoints[0] === code && (!t.layer || t.layer === 'any' || t.layer === pfx))
+    .map(t => ({ template: t, label: name(t), to: t.waypoints[t.waypoints.length - 1] }));
+  for (const x of list) {
+    const via = he ? x.template.heVia : x.template.via;
+    if (via && !/\(/.test(x.label) && list.filter(y => y.to === x.to).length > 1) x.label += ' (' + via + ')';
+  }
+  return list.sort((x, y) => x.label.localeCompare(y.label, he ? 'he' : 'en'));
+}
+// A dropdown of them; null when no route starts here.
+function routeDestSelect(code) {
+  const list = routeTemplatesFrom(code);
+  if (!list || !list.length) return null;
+  const sel = document.createElement('select');
+  sel.className = 'route-dest-select';
+  sel.setAttribute('aria-label', S.routeDest);
+  for (const x of list) sel.add(new Option(x.label, x.template.id));
+  return sel;
+}
+async function buildRouteTo(id) {
+  const t = (routeTemplates || []).find(x => x.id === id);
+  if (!t) return false;
+  if (typeof routeEditLocked === 'function' && routeEditLocked()) { showToast(S.editLockBlockedToast); return false; }
+  try {
+    return await applyRouteTemplate(t, typeof _defaultLegSpeedKt === 'function' ? _defaultLegSpeedKt() : 90);
+  } catch (e) { refuse((S.routeTemplateLoadError || 'Could not load route templates.') + ' ' + (e && e.message || '')); return false; }
 }
 
 // The published return template for the route currently on the map, if that route is itself a

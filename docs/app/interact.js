@@ -5110,6 +5110,18 @@ function showInspector() {
     title.value = airfieldInspectorTitle(af);
     title.placeholder = ''; title.readOnly = true; title.oninput = null;
     appendPointCoordinateRows(body, af);
+    // A ready-made route from here: picking where to builds it.
+    const dest = typeof routeDestSelect === 'function' ? routeDestSelect(af.name) : null;
+    if (dest) {
+      const row = document.createElement('label');
+      row.className = 'row route-dest-row';
+      const text = document.createElement('span');
+      text.textContent = S.routeDest;
+      dest.add(new Option(S.routeDestPick, '', true, true), 0);
+      dest.addEventListener('change', async () => { if (dest.value && !(await buildRouteTo(dest.value))) dest.value = ''; });
+      row.append(text, dest);
+      body.appendChild(row);
+    }
     appendAirfieldDetailRows(body, af, title.value);
     // The same pair every point-to-fly-to has (reporting points, map points, VORs).
     appendDirectToButton(body, af);
