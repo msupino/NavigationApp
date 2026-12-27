@@ -59,7 +59,7 @@
 
   function liveNotams() {
     if (typeof notams === 'undefined' || !Array.isArray(notams)) return [];
-    return typeof activeNotams === 'function' ? activeNotams({ allCharts: true }) : notams;
+    return typeof activeNotams === 'function' ? activeNotams({ allCharts: true, now: Date.now() }) : notams;     // now, wherever the map's time slider is
   }
   function newAt(icao) {
     if (typeof notamSeenRead !== 'function' || typeof notamIsNew !== 'function') return 0;
@@ -92,14 +92,15 @@
   // the week with it before that. Nothing past hours that are not known.
   const DAY_MS = 24 * 3600e3;
   function withOpening(hours, now) {
-    const two = (n) => String(n).padStart(2, '0'), out = [];
+    // Israel's clock, as the rules' own times, wherever the phone is set.
+    const il = (d, l, o) => d.toLocaleString(l, Object.assign({ timeZone: 'Asia/Jerusalem' }, o)), out = [];
     hours.forEach((h, i) => {
       let j = i;
       while (j < hours.length && hours[j].state === 'closed') j++;
       if (j === i || h.opens || !hours[j] || hours[j].state !== 'open') { out.push(h); return; }
-      const t = hours[j].t, d = new Date(t), clock = two(d.getHours()) + ':' + two(d.getMinutes()), dayBefore = t - DAY_MS;
+      const t = hours[j].t, d = new Date(t), clock = il(d, 'en-GB', { hour: '2-digit', minute: '2-digit' }), dayBefore = t - DAY_MS;
       const end = hours[i + 1].t, from = Math.max(h.t, now);
-      if (from < dayBefore) out.push(Object.assign({}, h, { opens: d.toLocaleDateString(lang() === 'he' ? 'he-IL' : 'en-GB', { weekday: 'short' }) + ' ' + clock }));
+      if (from < dayBefore) out.push(Object.assign({}, h, { opens: il(d, lang() === 'he' ? 'he-IL' : 'en-GB', { weekday: 'short' }) + ' ' + clock }));
       if (end > dayBefore) out.push(Object.assign({}, h, { t: from < dayBefore ? dayBefore : h.t, opens: clock }));
     });
     return out;
@@ -314,18 +315,24 @@
 
   // A tap on the widget's NOTAM line (asked: "how can I tell which it is?"): the list of that airfield, or
   // of them all from the route's line, with the new ones first. The feed is read again before: the widget
-  // reads it by itself, and may know of one the app does not yet.
+  // reads it by itself, and may know of one the app does not yet. A slow one fills the open list when it
+  // comes; with nothing held yet there is no list to open before it ("No active NOTAMs" would be untrue).
   const LINK = /^navaid:\/\/notams\/([a-z]{4}|route)$/i, LINK_KEY = 'navaid.widgetLink', FEED_WAIT_MS = 4000;
-  let linkAt = 0;
-  async function openLink(url) {
+  let linkAt = 0, opening = null;
+  function openLink(url) {
     const m = LINK.exec(String(url || ''));
-    if (!m || typeof showNotamModal !== 'function' || Date.now() - linkAt < 3000) return false;   // told twice when it starts the app
+    if (!m || typeof showNotamModal !== 'function') return Promise.resolve(false);
+    if (opening && Date.now() - linkAt < 3000) return opening;      // told twice when it starts the app
     linkAt = Date.now();
-    try { sessionStorage.setItem(LINK_KEY, url); } catch (e) { /* no storage */ }
-    const fresh = Promise.resolve(typeof loadNotam === 'function' ? loadNotam(true) : null).then(() => ensureNotams());
-    try { await Promise.race([fresh, new Promise(r => setTimeout(r, FEED_WAIT_MS))]); } catch (e) { /* what there is */ }
-    showNotamModal(null, { filterIcao: m[1].toLowerCase() === 'route' ? '' : m[1], newFirst: true });
-    return true;
+    opening = (async () => {
+      let late = true;
+      const fresh = (async () => { try { await loadNotam(true); await ensureNotams(); } catch (e) { /* what there is */ } late = false; })();
+      await Promise.race([fresh, new Promise(r => setTimeout(r, FEED_WAIT_MS))]);
+      if (notams === null) await fresh;
+      showNotamModal(null, { filterIcao: m[1].toLowerCase() === 'route' ? '' : m[1], newFirst: true, fresh: late ? fresh : null });
+      return true;
+    })();
+    return opening;
   }
   (async () => {
     const C = window.Capacitor, A = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && C.Plugins && C.Plugins.App;
@@ -335,9 +342,10 @@
       if (l && l.catch) l.catch(() => {});
     } catch (e) { /* plugin gone */ }
     try {
+      // The link that started the app, still told after the page reloads (an update): followed until its
+      // list was shown, and not again.
       const u = A.getLaunchUrl && await A.getLaunchUrl();
-      // The page can reload (an update) in an app the widget started: not opened again then.
-      if (u && u.url && sessionStorage.getItem(LINK_KEY) !== u.url) openLink(u.url);
+      if (u && u.url && sessionStorage.getItem(LINK_KEY) !== u.url && await openLink(u.url)) sessionStorage.setItem(LINK_KEY, u.url);
     } catch (e) { /* no launch url */ }
   })();
 

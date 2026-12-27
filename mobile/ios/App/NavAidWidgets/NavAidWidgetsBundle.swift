@@ -118,7 +118,7 @@ struct HomeWidgetView: View {
                 }
                 if let a = t.away { Text(a).font(.caption2).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Color(red: 0.61, green: 0.78, blue: 1)) }
                 if let s = t.status {
-                    Text(s).font(.subheadline.bold()).lineLimit(1)
+                    Text(s).font(.subheadline.bold()).lineLimit(family == .systemSmall ? 2 : 1).minimumScaleFactor(0.7)
                         .foregroundStyle(t.isOpen == true ? Color.green : t.isOpen == false ? Color.red : Color.gray)
                 }
                 if let w = t.weather { Text(w).font(.caption).lineLimit(picture ? 1 : 2).minimumScaleFactor(0.7).foregroundStyle(.white.opacity(0.9)) }

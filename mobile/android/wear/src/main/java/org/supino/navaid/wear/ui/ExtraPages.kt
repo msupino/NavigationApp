@@ -71,6 +71,7 @@ internal fun CdiPage(view: View) = LiveOnly(view, R.string.with_route_cdi) { liv
         if (cdi == null) {
             Text(stringResource(if (nav.offRoute) R.string.off_route else R.string.no_route),
                 color = if (nav.offRoute) Warn else Dim, fontSize = 18.sp)
+            if (!nav.offRoute && nav.dest == null) SetRoute()
             AirspaceLine(nav)
             return@Column
         }

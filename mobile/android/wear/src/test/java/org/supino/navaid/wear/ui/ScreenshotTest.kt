@@ -79,6 +79,8 @@ class ScreenshotTest {
     @Test fun cardFree() = shoot(false) { NavCard(liveView(free)) }
     @Test fun cardFreeAmbientHe() = shoot(true) { AmbientCard(liveView(free)) }
     @Test fun cardNoRoute() = shoot(false) { NavCard(liveView(live.copy(next = null, dest = null))) }
+    @Test fun cardNoRouteLiveHe() = shoot(true) { NavCard(liveView(live.copy(next = null, dest = null))) }
+    @Test fun cdiNoRouteLiveHe() = shoot(true) { CdiPage(liveView(live.copy(next = null, dest = null, cdi = null))) }
     @Test fun cardWaiting() = shoot(false) { NavCard(View.Waiting) }
     @Test fun cardWaitingHe() = shoot(true) { NavCard(View.Waiting) }
     @Test fun cardLocating() = shoot(false) { NavCard(View.Locating(true)) }

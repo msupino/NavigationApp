@@ -108,6 +108,7 @@ public struct CardView: View {
                 freeFigures(nav)
             } else {
                 Text(l.noRoute).font(.system(size: 18)).foregroundColor(WatchColors.dim)
+                if nav.dest == nil { Text(l.setRoute).font(.system(size: 13)).foregroundColor(WatchColors.dim).multilineTextAlignment(.center) }
                 figures(nav, now: now)
             }
         }

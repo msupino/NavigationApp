@@ -485,7 +485,7 @@ test('the widget gets other airfields to choose from, the watch does not', async
 test('after the last closing of the day the widget still says when the field opens', async ({ page }) => {
   await boot(page, { native: true, home: 'LLHZ' });
   const r = await page.evaluate(() => {
-    const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime(), c = (t, opens = null) => ({ t, state: 'closed', until: null, opens });
+    const at = (d, h, m = 0) => Date.UTC(2027, 0, d, h - 2, m), c = (t, opens = null) => ({ t, state: 'closed', until: null, opens });
     const open = (t) => ({ t, state: 'open', until: '14:00', opens: null }), f = NavAid.homeWidget._withOpening;
     return {
       evening: f([c(0), c(at(5, 0), '07:00'), open(at(5, 7))], at(4, 21)),
@@ -519,8 +519,67 @@ test('a tap on the widget NOTAM count opens that airfield, the new one first, fr
   expect(await shownIds(page)).toEqual(['A2/26', 'A1/26']);
   await expect(page.locator('.notam-item').first()).toHaveClass(/notam-item-new/);
   // The app is told twice when the tap starts it: one list.
-  expect(await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/LLHZ'))).toBe(false);
+  await page.evaluate(() => { window.__first = document.querySelector('.notam-modal'); return NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  expect(await page.evaluate(() => window.__first.isConnected)).toBe(true);
   await expect(page.locator('.modal-back[data-chart-modal="notam-list"]')).toHaveCount(1);
+  // Only what was displayed is read: LLBG's new one was never on the screen.
+  await page.locator('.notam-modal .modal-close-x').click();
+  expect(await page.evaluate(() => Object.keys(notamSeenRead()).sort())).toEqual(['A1/26', 'A2/26', 'A4/26']);
+});
+test('tapped again with the list still open, the new one is still marked', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/LLHZ'));
+  await page.evaluate(() => { const t = Date.now(); Date.now = () => t + 5000; return NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  await expect(page.locator('.modal-back[data-chart-modal="notam-list"]')).toHaveCount(1);
+  await expect(page.locator('.notam-item').first()).toHaveClass(/notam-item-new/);
+  expect((await shownIds(page))[0]).toBe('A2/26');
+});
+test('a slow feed fills the open list when it comes; with nothing held, no list says there are none', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
+    notams = [feed[0]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(notams); }; });
+    window.__open = NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  await expect.poll(() => shownIds(page)).toEqual(['A1/26']);
+  await page.evaluate(() => window.__feed());
+  await expect.poll(() => shownIds(page)).toEqual(['A2/26', 'A1/26']);
+  await page.locator('.notam-modal .modal-close-x').click();
+  await page.evaluate(() => { const t = Date.now(); Date.now = () => t + 5000; notams = null; NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  await page.waitForTimeout(400);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  await page.evaluate(() => window.__feed());
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+});
+test('the count and the list are about now, wherever the time slider is', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const soon = Object.assign({}, feed[1], { end: new Date(Date.now() + 3 * 3600e3).toISOString() });
+    window.loadNotam = async () => { notams = [feed[0], soon]; return notams; };
+    window.notamViewNow = notamViewNow = () => Date.now() + 12 * 3600e3;
+    return NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  expect(await shownIds(page)).toEqual(['A2/26', 'A1/26']);
+  expect(await page.evaluate(() => NavAid.homeWidget.snapshot().home.notams)).toBe(1);
+});
+test('the link that started the app is followed until its list was shown, then not after a reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('navaid.notamSeen', JSON.stringify({ x: Date.now() }));
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { App: { addListener: async () => ({}), getLaunchUrl: async () => ({ url: 'navaid://notams/LLHZ' }) } } };
+  });
+  let slow = true;
+  await page.route(/notam-data\/notam\.json/, async (r) => { if (slow) await new Promise((f) => setTimeout(f, 2500)); await r.fulfill({ json: { notams: LINK_FEED } }).catch(() => {}); });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.homeWidget);
+  expect(await page.evaluate(() => sessionStorage.getItem('navaid.widgetLink'))).toBe(null);
+  slow = false;
+  await page.reload();                                   // an update installed at start-up, before the list
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+  await page.evaluate(() => NavAid.homeWidget.openLink('navaid://notams/route'));
+  await page.reload();
+  await page.waitForFunction(() => window.NavAid && NavAid.homeWidget);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
 });
 test('the route line opens them all, new first; other links are left alone', async ({ page }) => {
   await linkBoot(page);

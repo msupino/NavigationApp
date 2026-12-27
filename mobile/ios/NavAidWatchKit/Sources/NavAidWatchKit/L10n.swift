@@ -21,11 +21,12 @@ public struct L10n {
     // The watch's own GPS has no position yet; the hint comes after a while.
     public var locating: String { he ? "מאתר מיקום…" : "Getting position…" }
     public var locatingHint: String { he ? "הקליטה טובה יותר בחוץ. או הפעילו מיקום ב-NavAid בטלפון" : "Better outdoors. Or turn on Location in NavAid on your iPhone" }
-    // Under "No route": what each page shows with one.
-    public var withRouteCard: String { he ? "עם מסלול: ציון הדרך הבא, המרחק אליו ושעת ההגעה" : "With a route: the next waypoint, its distance and arrival time" }
-    public var withRouteCdi: String { he ? "עם מסלול: מחט הנתיב והסטייה ממנו" : "With a route: the course needle and how far you are off it" }
-    public var withRouteInfo: String { he ? "עם מסלול: תדר, מזג אוויר ביעד וזמני הטיסה" : "With a route: frequency, weather at the destination and flight times" }
-    public var withRouteNearest: String { he ? "עם מסלול: השדות הקרובים והסטה לשדה" : "With a route: the nearest airfields, and Divert" }
+    // Under "No route": where to set one (asked), and what each page shows then. setRoute where there are figures too.
+    public var setRoute: String { he ? "הגדירו אותו ב-NavAid בטלפון" : "Set one in NavAid on your iPhone" }
+    public var withRouteCard: String { he ? "הגדירו מסלול ב-NavAid בטלפון כדי לראות: ציון הדרך הבא, המרחק אליו ושעת ההגעה" : "Set a route in NavAid on your iPhone to see the next waypoint, its distance and arrival time" }
+    public var withRouteCdi: String { he ? "הגדירו מסלול ב-NavAid בטלפון כדי לראות: מחט הנתיב והסטייה ממנו" : "Set a route in NavAid on your iPhone to see the course needle and how far you are off it" }
+    public var withRouteInfo: String { he ? "הגדירו מסלול ב-NavAid בטלפון כדי לראות: תדר, מזג אוויר ביעד וזמני הטיסה" : "Set a route in NavAid on your iPhone to see frequency, destination weather and flight times" }
+    public var withRouteNearest: String { he ? "הגדירו מסלול ב-NavAid בטלפון כדי לראות: השדות הקרובים והסטה לשדה" : "Set a route in NavAid on your iPhone to see the nearest airfields and Divert" }
     public var offRoute: String { he ? "מחוץ למסלול" : "Off route" }
     public var noRoute: String { he ? "אין מסלול" : "No route" }
     // FMS-style prefixes, like ETE and GS: the full word does not fit the line.

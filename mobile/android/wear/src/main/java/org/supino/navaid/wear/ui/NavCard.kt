@@ -61,6 +61,11 @@ internal fun OwnGpsMessage(view: View, noRoute: Int = R.string.with_route_card) 
     else Message(stringResource(R.string.locating), hint = if ((view as? View.Locating)?.long == true) stringResource(R.string.locating_hint) else null)
 }
 
+// Under "No route" on a page with other things to show: where to set one (asked).
+@Composable
+internal fun SetRoute() =
+    Text(stringResource(R.string.set_route), color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+
 @Composable
 internal fun Message(text: String, color: Color = Dim, hint: String? = null) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -117,6 +122,7 @@ private fun LiveCardBody(nav: NavState, now: Long, magnetic: Boolean, onToggleMa
         }
         if (next == null) {
             Text(stringResource(R.string.no_route), color = Dim, fontSize = 18.sp)
+            if (nav.dest == null) SetRoute()
             Spacer(Modifier.height(8.dp))
             Figures(nav, now)
             return@Column
