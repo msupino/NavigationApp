@@ -328,3 +328,21 @@ test('the right-click menu marks the stations out of range, or that publish no r
   await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', 'BGN');
   await expect(page.locator('#inspector .vor-crs-here-range')).toHaveText(/^Out of range: BGN covers 40 NM/);
 });
+
+// Asked: the text was in the middle of the line, "for long legs, i need to move map to see it , move it to the
+// beginning of the line". It stands by the spot, whichever way the line runs, and is on the screen.
+test('the course is written beside the spot, on the screen, however far the station is', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const size = { x: 1000, y: 700 }, w = 130, gap = 10, out = {};
+    const ends = (o) => { const x0 = o.align === 'left' ? 0 : o.align === 'right' ? -w : -w / 2; return [x0, x0 + w].map((d) => [Math.round(o.x + Math.cos(o.ang) * d), Math.round(o.y + Math.sin(o.ang) * d)]); };
+    for (const [k, p, q] of [['east', [500, 350], [5000, 350]], ['west', [500, 350], [-5000, 350]], ['north', [500, 350], [500, -4000]], ['south-west', [500, 350], [-3000, 4000]],
+      ['by the edge', [960, 350], [5000, 350]], ['short', [500, 350], [560, 350]]]) {
+      const o = vorCourseLabelAt({ x: p[0], y: p[1] }, { x: q[0], y: q[1] }, w, gap, size), e = ends(o);
+      out[k] = { near: Math.round(Math.min(...e.map((z) => Math.hypot(z[0] - p[0], z[1] - p[1])))), on: e.every((z) => z[0] >= 0 && z[1] >= 0 && z[0] <= size.x && z[1] <= size.y), upright: Math.cos(o.ang) >= -1e-9, align: o.align };
+    }
+    return out;
+  });
+  for (const k of ['east', 'west', 'north', 'south-west', 'by the edge']) expect(r[k], k).toMatchObject({ near: 10, on: true, upright: true });
+  expect(r.short.align).toBe('center');
+});
