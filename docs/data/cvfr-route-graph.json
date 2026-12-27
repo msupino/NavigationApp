@@ -5660,11 +5660,11 @@
       },
       {
         "to": "ESTOL",
-        "inboundAltitude": 1200,
+        "inboundAltitude": 2200,
         "outboundAltitude": 2200,
         "distanceNm": 3.77,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency",
         "onAtcApproval": true
       },
@@ -7348,10 +7348,10 @@
       {
         "to": "LTRUN",
         "inboundAltitude": 2200,
-        "outboundAltitude": 1200,
+        "outboundAltitude": 2200,
         "distanceNm": 3.77,
         "chartDistanceNm": 3.8,
-        "status": "candidate",
+        "status": "reviewed",
         "source": "cvfr-map airway adjacency",
         "onAtcApproval": true
       },

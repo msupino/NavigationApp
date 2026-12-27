@@ -461,7 +461,7 @@ test('a one-way leg is flyable in the direction that carries its altitude', () =
 
 // Read off chart 2/25 and confirmed by the maintainer, 2026-12-27: Nitzan-Tzidfa was the wrong way round
 // (oncoming traffic's altitude), and Fureidis-Sdot Yam carried its neighbour's 3000.
-test('the coast north of Nitzan is 1200 northbound and 800 southbound; Fureidis to Sdot Yam is 2000', () => {
+test('the coast north of Nitzan is 1200 northbound and 800 southbound; Fureidis to Sdot Yam is 2000; Latrun-Eshtaol 2200', () => {
   const g = layerGraph('cvfr'), e = (a, b) => { const x = g.edges[a].find(z => z.to === b); return [x.inboundAltitude, x.outboundAltitude]; };
   for (const [a, b] of [['ASKLN', 'NITZA'], ['NITZA', 'ZDAFA'], ['ZDAFA', 'NMASD']]) {
     expect(e(a, b), a + '-' + b).toEqual([1200, 800]);
@@ -469,4 +469,8 @@ test('the coast north of Nitzan is 1200 northbound and 800 southbound; Fureidis 
   }
   expect(e('FRDIS', 'SDTYM')).toEqual([2000, null]);
   expect(e('SDTYM', 'FRDIS')).toEqual([null, 2000]);
+  // By ATC approval only, one altitude both ways: the 1200 we had to Eshtaol is not printed there.
+  expect(e('LTRUN', 'ESTOL')).toEqual([2200, 2200]);
+  expect(e('ESTOL', 'LTRUN')).toEqual([2200, 2200]);
+  expect(g.edges.LTRUN.find(z => z.to === 'ESTOL').onAtcApproval).toBe(true);
 });
