@@ -322,22 +322,28 @@
   // reads it by itself, and may know of one the app does not yet. A slow one fills the open list when it
   // comes; with nothing held yet there is no list to open before it ("No active NOTAMs" would be untrue).
   const LINK = /^navaid:\/\/notams\/([a-z]{4}|route)$/i, LINK_KEY = 'navaid.widgetLink', FEED_WAIT_MS = 4000;
-  let linkAt = 0, linkUrl = '', opening = null;
+  let linkAt = 0, linkUrl = '', opening = null, waiting = 0;
+  // The safety notice covers a list opened under it, and Back would close that list unread.
+  const noticeGone = () => new Promise((r) => { if (NavAid.disclaimerDone) r(); else window.addEventListener('navaid-disclaimer-done', () => r(), { once: true }); });
   function openLink(url) {
     const m = LINK.exec(String(url || ''));
     if (!m || typeof showNotamModal !== 'function') return Promise.resolve(false);
     if (opening && url === linkUrl && Date.now() - linkAt < 3000) return opening;      // told twice when it starts the app
     linkAt = Date.now(); linkUrl = url;
+    waiting++;
     opening = (async () => {
       let late = true;
-      const fresh = (async () => { try { await loadNotam(true); await ensureNotams(); } catch (e) { /* what there is */ } late = false; })();
+      const fresh = (async () => { try { await loadNotam(true); await ensureNotams(); draw(); } catch (e) { /* what there is */ } late = false; })();
       await Promise.race([fresh, new Promise(r => setTimeout(r, FEED_WAIT_MS))]);
       if (notams === null) await fresh;
+      await noticeGone();
       if (linkUrl !== url) return false;                             // another line was tapped meanwhile
+      // Offline with nothing held: that is not "no active NOTAMs".
+      if (!notams.length && !(notamMeta && notamMeta.generatedAt)) { showToast(S.notamUnavailable); return false; }
       showNotamModal(null, { filterIcao: m[1].toLowerCase() === 'route' ? '' : m[1], newFirst: true, fresh: late ? fresh : null });
       try { sessionStorage.setItem(LINK_KEY, JSON.stringify([...new Set([...followed(), url])])); } catch (e) { /* no storage */ }
       return true;
-    })();
+    })().finally(() => { waiting--; });
     return opening;
   }
   // file-open.js hears of every link to the app and passes ours on. `launch`: the one the app says it was
@@ -354,5 +360,5 @@
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot, openLink, follow, _withOpening: withOpening, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
+  window.NavAid.homeWidget = { sync, snapshot, openLink, follow, opening: () => waiting > 0, _withOpening: withOpening, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
 })();

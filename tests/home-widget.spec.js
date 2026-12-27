@@ -512,6 +512,7 @@ async function linkBoot(page) {
   await boot(page, { native: true, home: 'LLHZ' });
   await page.evaluate((feed) => {
     localStorage.setItem('navaid.notamSeen', JSON.stringify({ 'A1/26': Date.now(), 'A4/26': Date.now() }));
+    notamMeta = { generatedAt: '2026-12-27T00:00:00Z' };
     notams = []; window.loadNotam = async () => { notams = feed; return notams; };     // the app's copy is older than the widget's
   }, LINK_FEED);
 }
@@ -565,6 +566,50 @@ test('a held feed with nothing at the airfield still opens that airfield, not th
   await page.evaluate(() => window.__feed());
   await expect.poll(() => shownIds(page)).toEqual(['A2/26', 'A1/26']);
 });
+test('a late feed also brings its counts, and draws the map', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
+    notams = [feed[2]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(notams); }; });
+    NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  await expect(page.locator('.notam-modal')).toHaveCount(1);
+  await page.evaluate(() => { window.__draws = 0; const d = draw; window.draw = draw = (...a) => { window.__draws++; return d(...a); }; window.__feed(); });
+  await expect.poll(() => shownIds(page)).toEqual(['A2/26', 'A1/26']);
+  await expect(page.locator('.notam-item').first()).toHaveClass(/notam-item-new/);
+  expect(await page.evaluate(() => [...document.querySelectorAll('.notam-modal option')].filter((o) => o.value === 'LLHZ' || o.value === 'LLLL').map((o) => o.textContent.match(/\((\d+)\)$/)[1]))).toEqual(['1', '2']);
+  expect(await page.evaluate(() => window.__draws)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => Object.keys(notamSeenRead()).length)).toBe(2);      // nothing marked read by that
+});
+test('offline with nothing held, it says the NOTAMs are not available', async ({ page }) => {
+  await linkBoot(page);
+  expect(await page.evaluate(() => { window.__said = []; window.showToast = showToast = (m) => { window.__said.push(m); };
+    window.loadNotam = async () => { notams = []; notamMeta = { generatedAt: null }; return notams; };
+    return NavAid.homeWidget.openLink('navaid://notams/LLHZ'); })).toBe(false);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__said)).toEqual(['NOTAMs unavailable.']);
+});
+test('the list waits for the safety notice, and an update waits for the list', async ({ page }) => {
+  await linkBoot(page);
+  await page.waitForFunction(() => NavAid.disclaimerDone);
+  await page.evaluate(() => { NavAid.disclaimerDone = false; window.__p = NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
+  await page.waitForTimeout(400);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  expect(await page.evaluate(() => NavAid.homeWidget.opening())).toBe(true);
+  expect(await page.evaluate(() => { NavAid.disclaimerDone = true; window.dispatchEvent(new Event('navaid-disclaimer-done')); return window.__p; })).toBe(true);
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+  expect(await page.evaluate(() => NavAid.homeWidget.opening())).toBe(false);
+});
+test('a card is a way to the map only when this chart draws it', async ({ page }) => {
+  await linkBoot(page);
+  const n = await page.evaluate(async (feed) => {
+    window.notamMappable = notamMappable = () => true;
+    const real = activeNotams; window.activeNotams = activeNotams = (o) => real(o).filter((x) => (o && o.allCharts) || x.id !== 'A2/26');
+    await NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+    return [...document.querySelectorAll('.notam-item')].map((e) => e.classList.contains('notam-item-clickable'));
+  }, LINK_FEED);
+  expect(n).toEqual([false, true]);
+});
 test('another line tapped at once is the one that opens', async ({ page }) => {
   await linkBoot(page);
   await page.evaluate(() => { NavAid.homeWidget.openLink('navaid://notams/LLHZ'); return NavAid.homeWidget.openLink('navaid://notams/route'); });
@@ -579,7 +624,7 @@ test('one listener takes the links: ours to the list, a file to the importer', a
       App: { addListener: async (e, f) => { if (e === 'appUrlOpen') window.__on.push(f); return {}; }, getLaunchUrl: async () => ({ url: sessionStorage.getItem('last') || '' }) },
       Filesystem: { readFile: async (o) => { window.__read.push(o.path); throw new Error('test'); } } } };
   });
-  await page.route(/notam-data\/notam\.json/, (r) => r.fulfill({ json: { notams: LINK_FEED } }));
+  await page.route(/notam-data\/notam\.json/, (r) => r.fulfill({ json: { generatedAt: '2026-12-27T00:00:00Z', notams: LINK_FEED } }));
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => window.NavAid && NavAid.fileOpen && NavAid.homeWidget);
   await page.evaluate(() => window.__on.forEach((f) => f({ url: 'content://files/1' })));

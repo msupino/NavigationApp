@@ -490,6 +490,7 @@
   function busyWith() {
     if (inFlight()) return 'position live';
     if (window.NavAid.exporting) return 'exporting';
+    if (window.NavAid.homeWidget && NavAid.homeWidget.opening()) return 'opening a list';     // tapped on the phone widget
     if (document.body.classList.contains('follow-me-viewing')) return 'following an aircraft';
     if (window.fpOpen || document.body.classList.contains('disclaimer-open')
       || document.querySelector('.modal-back, .sim-overlay:not(.hidden)')) return 'a window is open';

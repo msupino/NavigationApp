@@ -10074,7 +10074,7 @@ function showNotamModal(only, opts) {
       it.appendChild(id); it.appendChild(tx);
       // Clicking a NOTAM that has a map presence closes the modal, turns the
       // overlay on if needed, and blinks it on the map.
-      if (typeof notamMappable === 'function' && notamMappable(n)) {
+      if (typeof notamMappable === 'function' && notamMappable(n) && (!newFirst || activeNotams().includes(n))) {   // drawn on this chart
         it.classList.add('notam-item-clickable');
         it.title = S.notamShowOnMap || 'Show on map';
         it.onclick = () => {
@@ -10204,7 +10204,12 @@ function showNotamModal(only, opts) {
   };
   renderList();
   // The feed came after the list was opened (the phone widget's tap on a slow link).
-  if (opts && opts.fresh) opts.fresh.then(() => { if (list.isConnected) { shown = feedFor(timeFrame); renderList(); } });
+  // Opened anew: the counts and the update time are the feed's too. Nothing is marked read by that.
+  if (opts && opts.fresh) opts.fresh.then(() => {
+    if (!list.isConnected) return;
+    displayed.clear();
+    showNotamModal(null, { filterIcao, newFirst: true });
+  });
   box.appendChild(list);
   back.appendChild(box);
   document.body.appendChild(back);
