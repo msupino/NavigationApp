@@ -18,8 +18,8 @@ public final class HomeWidgetLines {
   static final int PLAIN = 0xFFE3E7EC, WARN = 0xFFFFB300, AWAY = 0xFF9DC7FF;
   static int stateColor(HomeWidgetData d) { return "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4; }
 
-  // Too low for the refresh row besides the lines (dp; 0: not known): its time is the last line instead.
-  static boolean low(int heightDp) { return heightDp > 0 && heightDp < 150; }
+  // One row high: no room for the refresh row besides the lines (dp; 0: not known). Its time is the last line instead.
+  static boolean low(int heightDp) { return heightDp > 0 && heightDp < 120; }
 
   public static List<HomeWidgetLines> of(HomeWidgetData d, TimeZone tz, boolean low, long now) {
     List<HomeWidgetLines> out = new ArrayList<>();

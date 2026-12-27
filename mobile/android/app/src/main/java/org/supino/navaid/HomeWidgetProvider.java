@@ -51,6 +51,8 @@ public class HomeWidgetProvider extends AppWidgetProvider {
     }
     v.setRemoteAdapter(R.id.hw_list, rows.build());
     v.setPendingIntentTemplate(R.id.hw_list, PendingIntent.getActivity(ctx, 4, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
+    // Back to the top: open or closed, and "Below minima", must not stay scrolled out of sight for another airfield.
+    v.setScrollPosition(R.id.hw_list, 0);
     v.setViewVisibility(R.id.hw_list_box, View.VISIBLE);
     v.setViewVisibility(R.id.hw_refresh, low ? View.GONE : View.VISIBLE);
     v.setViewVisibility(R.id.hw_lines, View.GONE);

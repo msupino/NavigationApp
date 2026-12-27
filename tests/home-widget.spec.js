@@ -438,6 +438,7 @@ test('the refresh button fetches at once on both phones, and an offline tap ends
   const r = (/** @type {string} */ f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const prov = r('mobile/android/app/src/main/java/org/supino/navaid/HomeWidgetProvider.java');
   expect(prov).toContain('setOnClickPendingIntent(R.id.hw_refresh,');
+  expect(prov).toContain('setScrollPosition(R.id.hw_list, 0)');     // a redraw starts at the top line
   // Whatever happens, the widget is drawn again and the broadcast let go.
   expect(prov).toMatch(/finally \{\s+redraw\(ctx\);[^\n]*\n\s+pending\.finish\(\);/);
   const ios = r('mobile/ios/App/NavAidWidgets/NavAidWidgetsBundle.swift');

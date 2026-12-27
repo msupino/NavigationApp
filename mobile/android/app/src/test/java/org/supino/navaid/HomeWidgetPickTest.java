@@ -65,7 +65,7 @@ public class HomeWidgetPickTest {
     l = HomeWidgetLines.of(d, TimeZone.getTimeZone("UTC"), true, NOW);
     assertEquals(HomeWidgetText.updated(d, TimeZone.getTimeZone("UTC"), NOW), l.get(7).text);
     assertEquals(true, HomeWidgetLines.low(110));
-    assertEquals(false, HomeWidgetLines.low(165));
+    assertEquals(false, HomeWidgetLines.low(140));     // two short rows keep the button
     assertEquals(false, HomeWidgetLines.low(0));
   }
 
