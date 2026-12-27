@@ -3643,7 +3643,7 @@ function canonicalNavWaypointName(name) {
 // An own `hotspot` boolean always wins, including false.
 const DEFAULT_HOTSPOT_WAYPOINTS = new Set(('AAKKO AFULA ALMOG ALUMT AMIOZ AMNON ARAVA ARRAD ' +
   'ASKLN AYLON BKAMA BMNUH BOKER BOREN BRORA BSEMS DESHE DIMON DUMIM EITAN ' +
-  'ENGDI ESTOL EVLYM FAZEL FRDIS GALIM GILAM GVARM HADRA HASID HAZVA HOTRM HOVAV HTZUK ' +
+  'ENGDI ESTOL EVLYM FAZEL FRDIS GALIM GILAM GVARM HADRA HASID HAZVA HOVAV HTZUK ' +
   'HULAT KOYAR KRYON LIAAD LTRUN MMORR MOVIL MYTAR NASIH NCITY NITZA NMASD NOAAM ' +
   'NSHRM NTAIM NTVOT OMMER OSNAT PARDS PELEG RIDNG RUHOT SAMAR SFAIM ' +
   'SHAHR SHALM SHARO SIZFN SOKET SORES SOVAL TAVOR TIRAT TLLIM TYONA YAHEL YASFA YATED ' +
@@ -3750,6 +3750,11 @@ function referenceOverlayLabel(ref, kind) {
 function waypointDisplayLabel(wp, idx) {
   const n = navName((wp && wp.name || '').trim());
   if (n) return n;
+  if (isBend(wp)) {
+    let k = 1;
+    while (idx - k >= 0 && isBend(state.waypoints[idx - k])) k++;
+    return S.bendPoint + k;
+  }
   // A closed route stores its return visit as a second waypoint at exactly the
   // same coordinates. If both visits are unnamed, reuse the first visit's
   // sequence number instead of inventing a phantom WP4 for a return to WP1.
@@ -3767,7 +3772,7 @@ function waypointDisplayLabel(wp, idx) {
     let ordinal = 1;
     for (let i = 0; i < idx; i++) {
       const earlier = state.waypoints[i];
-      let firstVisit = true;
+      let firstVisit = !isBend(earlier);
       for (let j = 0; j < i; j++) {
         const prior = state.waypoints[j];
         if (earlier && prior && earlier.lat === prior.lat && earlier.lng === prior.lng) {
@@ -6037,11 +6042,44 @@ function closedLegIndexes(whenMs) {
   if (!closed.size) return [];
   const out = [];
   for (let i = 0; i < wps.length - 1; i++) {
-    const a = wps[i] && wps[i].name, b = wps[i + 1] && wps[i + 1].name;
+    const [a, b] = legPublishedEnds(i).map(w => w && w.name);
     if (a && b && closed.has([String(a).toUpperCase(), String(b).toUpperCase()].sort().join('|'))) out.push(i);
   }
   return out;
 }
+// A CVFR leg whose published route bends while NavAid's line is straight (the graph's `bend`): the
+// chart's distance, and the closed areas the route goes round and the line enters. Null when straight,
+// off the CVFR data, or before the graph is in (which then redraws).
+let _bendGraphAsked = false;
+function legBend(i) {
+  const a = state.waypoints[i], b = state.waypoints[i + 1];
+  if (!a || !b || layerDataPrefix() !== 'cvfr') return null;
+  const g = routeGraphDataSync('cvfr');
+  if (!g) {
+    if (!_bendGraphAsked) { _bendGraphAsked = true; routeGraphData('cvfr').then(() => scheduleDraw()).catch(() => { _bendGraphAsked = false; }); }
+    return null;
+  }
+  if (!a.name || !b.name) return null;
+  const e = (g.edges[canonicalNavWaypointName(a.name)] || []).find(x => x.to === canonicalNavWaypointName(b.name));
+  return (e && e.bend) || null;
+}
+window.legBend = legBend;
+// Puts the leg on its published route: its turning points go in as route points, so each straight
+// part has its own arrow, heading and time. Returns how many.
+function insertLegBend(i) {
+  const via = (legBend(i) || {}).via || [];
+  if (!via.length || !state.legs[i]) return 0;
+  const rp = typeof captureReportPointGeo === 'function' ? captureReportPointGeo() : [];
+  const src = state.legs[i];
+  state.waypoints.splice(i + 1, 0, ...via.map(p => ({ lat: r5(p[0]), lng: r5(p[1]), name: '', _bend: 1 })));
+  state.legs.splice(i, 1, ...Array.from({ length: via.length + 1 }, () => splitLegCopy(src)));
+  if (typeof reanchorReportPoints === 'function') reanchorReportPoints(rp);
+  syncLegs();
+  return via.length;
+}
+window.insertLegBend = insertLegBend;
+// ...into a prohibited area: painted like a closed leg, as nobody should fly the line as drawn.
+const legBendClosed = (i) => { const b = legBend(i); return !!(b && (b.clears || []).some(id => /^LLP/.test(id))); };
 function drawClosedLegs() {
   if (typeof tune === 'function' && tune('featureClosedLegs') === false) { window.closedLegs = []; return; }
   const when = (typeof notamViewNow === 'function') ? notamViewNow() : Date.now();
@@ -6055,14 +6093,15 @@ function drawClosedLegs() {
     window.__routeClosable = closable;
     if (window.NavAid && typeof NavAid.refreshMapClock === 'function') NavAid.refreshMapClock();
   }
-  if (!idx.length) return;
+  const paint = [...new Set([...idx, ...state.legs.map((_, i) => i).filter(legBendClosed)])];
+  if (!paint.length) return;
   octx.save();
   octx.strokeStyle = tune('closedLegColor');
   octx.lineWidth = tune('closedLegWidthPx');
   octx.globalAlpha = tune('closedLegAlpha');
   octx.setLineDash([tune('closedLegDashOnPx'), tune('closedLegDashOffPx')]);
   octx.lineCap = 'round';
-  for (const i of idx) {
+  for (const i of paint) {
     const ends = (typeof legScreenEnds === 'function') ? legScreenEnds(i) : null;
     const a = ends ? ends.a : proj(state.waypoints[i]);
     const b = ends ? ends.b : proj(state.waypoints[i + 1]);
@@ -6087,7 +6126,7 @@ function routeHasClosableLeg() {
   const closable = fplNotamClosedPairs(null);   // null `when` -> every closure, in force or not
   if (!closable.size) return false;
   for (let i = 0; i < wps.length - 1; i++) {
-    const a = wps[i] && wps[i].name, b = wps[i + 1] && wps[i + 1].name;
+    const [a, b] = legPublishedEnds(i).map(w => w && w.name);
     if (a && b && closable.has([String(a).toUpperCase(), String(b).toUpperCase()].sort().join('|'))) return true;
   }
   return false;
@@ -6253,7 +6292,9 @@ function drawLegs() {
     // Declared out here because the RETURN cum kite mirrors it, and that is drawn in the
     // return block below -- inside the inbound block it was out of scope there.
     const cumDef = cumDefaultLabelOffset();       // perp/along px, shared with the hit test
-    if (showCumTime && !offClock) {
+    // Not at a turning point: the running total is read at a published point, and round a bend the
+    // flags landed on one another.
+    if (showCumTime && !offClock && !isBend(state.waypoints[i + 1])) {
       const cumP = leg.cumLabel || defCum;
       const cumPerp  = cumP._default ? cumDef.perp : (cumP.p || 0) * zoomScale;
       const cumAlong = cumP._default ? cumDef.along : (cumP.a || 0) * zoomScale;
@@ -6277,7 +6318,7 @@ function drawLegs() {
       // Inside a CTR the way back is off its clock too (cumOutArr '---'), and draws no
       // cumulative kite there, as the way out does not. Only the CTR: a leg before the
       // start-timer point is off the way OUT's clock but still on the way home's.
-      if (showCumTime && cumOutArr[i] !== '---') {
+      if (showCumTime && cumOutArr[i] !== '---' && !isBend(state.waypoints[i])) {
         // Cumulative return time kite at A waypoint (return destination).
         // Own offset (cumLabelRet), anchored at A with the same +dx/+nx frame
         // as the inbound kite so its drag math is identical; default sits on
@@ -7053,7 +7094,8 @@ function drawDistanceBadge(cx, cy, dist, ang) {
 function waypointGeom(i) {
   const wp = state.waypoints[i];
   // Match wpLabel() / inspector placeholder ("WP N"), not a bare digit.
-  const label = showWpNames ? waypointDisplayLabel(wp, i) : '';
+  const bend = isBend(wp);              // a small bare disc: nothing to report there
+  const label = showWpNames && !bend ? waypointDisplayLabel(wp, i) : '';
   const ppm = printPxPerMm();
   const scale = ppm
     ? (tune('waypointPrintDiaMm') / 2) * ppm * wpSize / tune('waypointBaseRadiusPx')
@@ -7061,7 +7103,7 @@ function waypointGeom(i) {
   // Every waypoint circle is the SAME size (radius depends only on the wpSize
   // slider × scale, never on the label). The text shrinks to fit instead of the
   // circle growing — so a 5-letter code and a single digit share one disc.
-  const r = tune('waypointBaseRadiusPx') * scale;
+  const r = tune('waypointBaseRadiusPx') * scale * (bend ? tune('bendPointScale') : 1);
   let fontPx = Math.max(4, Math.round(tune('waypointFontPx') * scale));
   if (label) {
     octx.font = `bold ${fontPx}px sans-serif`;
@@ -8132,10 +8174,10 @@ function routeInkRects() {
     // return kites painted outside the fitted page: not grown for, and no clipping warning.
     if (cum && typeof showCumTime !== 'undefined' && showCumTime) {
       const offClockHere = typeof legOffCumClock === 'function' ? legOffCumClock(i) : preClock;
-      if (!offClockHere && typeof cumLabelCenter === 'function') {
+      if (!offClockHere && !isBend(state.waypoints[i + 1]) && typeof cumLabelCenter === 'function') {
         pushRotated(cumLabelCenter(i), kB.x, kB.y, cum.halfL, cum.halfW);
       }
-      if (inkReturnOn && !(typeof legInsideCtr === 'function' && legInsideCtr(i)) && typeof cumLabelRetCenter === 'function') {
+      if (inkReturnOn && !isBend(state.waypoints[i]) && !(typeof legInsideCtr === 'function' && legInsideCtr(i)) && typeof cumLabelRetCenter === 'function') {
         pushRotated(cumLabelRetCenter(i), kA.x, kA.y, cum.halfL, cum.halfW);
       }
     }

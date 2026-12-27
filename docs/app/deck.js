@@ -125,6 +125,7 @@
     const measure = () => {
       const r = strip.getBoundingClientRect();
       document.documentElement.style.setProperty('--navaid-deck-strip-h', Math.round(r.height) + 'px');
+      if (typeof placeEditColumn === 'function') placeEditColumn();
       document.documentElement.style.setProperty('--navaid-deck-strip-bottom', Math.round(r.bottom) + 'px');
     };
     if (typeof ResizeObserver === 'function') {
@@ -731,6 +732,7 @@
       const pad = parseFloat(getComputedStyle(deck).paddingBottom) || 0;
       document.documentElement.style.setProperty('--navaid-deck-bar-h',
         Math.round(deck.getBoundingClientRect().height - pad) + 'px');
+      if (typeof placeEditColumn === 'function') placeEditColumn();
     };
     if (typeof ResizeObserver === 'function') {
       const roBar = new ResizeObserver(measureBar);
