@@ -25,8 +25,8 @@
 //              wxMaxAgeMin, runways ("10/28"), calmKt and startMin (for the runway the wind favours, drawn on
 //              the phone widget, and shown closed until startMin before the field opens), qnhUnit ('inHg' or 'hPa', the pilot's), near (the other stations, nearest first), seen (NOTAM ids there already
 //              read; null: count none) } },
-//     others: [home, ...] the same for up to eight other airfields -- the route's ends, then the nearest
-//             -- one of which the phone widget can show for a while instead (asked: "select airfield ?
+//     others: [home, ...] the same for the other airfields of WIDGET_FIELDS, nearest to home first,
+//             one of which the phone widget can show for a while instead (asked: "select airfield ?
 //             and restore to home after a while"). Not sent to the watch,
 //     route: the loaded route, or null -- { title, etd ('HH:MM' or null), notams } }
 //
@@ -192,15 +192,13 @@
   }
 
   const homeIcao = () => (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
-  // The airfields the widget can show instead: the loaded route's ends, then the nearest to home.
-  const OTHERS = 8;
+  // The airfields the widget can show instead of the home base, the nearest to it first. A list the user gave:
+  // the rest of the file is military fields and strips nobody would look up there.
+  const WIDGET_FIELDS = ['LLHZ', 'LLHA', 'LLIB', 'LLBS', 'LLBG', 'LLMZ', 'LLMG', 'LLER'];
   function otherIcaos() {
     const home = homeIcao(), af = fieldOf(home);
     if (!af || typeof geo !== 'function') return [];
-    const wps = (typeof state !== 'undefined' && Array.isArray(state.waypoints)) ? state.waypoints : [];
-    const ends = wps.length > 1 ? [wps[wps.length - 1], wps[0]].map(w => String((w && w.name) || '').toUpperCase()).filter(fieldOf) : [];
-    const near = fields().filter(f => f && /^LL[A-Z]{2}$/.test(f.name)).map(f => ({ k: f.name, d: geo(af, f).dist })).sort((a, b) => a.d - b.d).map(x => x.k);
-    return [...new Set([...ends, ...near])].filter(k => k !== home).slice(0, OTHERS);
+    return WIDGET_FIELDS.filter(k => k !== home && fieldOf(k)).map(k => ({ k, d: geo(af, fieldOf(k)).dist })).sort((a, b) => a.d - b.d).map(x => x.k);
   }
   function homePart(now, icao = homeIcao()) {
     if (!icao) return null;

@@ -8,7 +8,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -26,6 +30,32 @@ public class HomeWidgetProvider extends AppWidgetProvider {
   private static void line(RemoteViews v, int id, String text) {
     v.setTextViewText(id, text == null ? "" : text);
     v.setViewVisibility(id, text == null ? View.GONE : View.VISIBLE);
+  }
+
+  // The lines as a list that scrolls, given to the widget whole (Android 12 on). A tap on one opens the app, as
+  // on the rest of the card: a list's rows need an intent of their own, filled in, hence mutable.
+  @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+  static void scrolling(Context ctx, RemoteViews v, HomeWidgetData d, Intent open, boolean low, long now) {
+    RemoteViews.RemoteCollectionItems.Builder rows = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);
+    int n = 0;
+    for (HomeWidgetLines l : HomeWidgetLines.of(d, TimeZone.getDefault(), low, now)) {
+      RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.home_widget_line);
+      SpannableString s = new SpannableString(l.text);
+      if (l.bold) s.setSpan(new StyleSpan(Typeface.BOLD), 0, s.length(), 0);
+      row.setTextViewText(R.id.hw_line, s);
+      row.setTextColor(R.id.hw_line, l.color);
+      row.setTextViewTextSize(R.id.hw_line, TypedValue.COMPLEX_UNIT_SP, l.sp);
+      row.setInt(R.id.hw_line, "setLayoutDirection", "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+      row.setOnClickFillInIntent(R.id.hw_line, new Intent());
+      rows.addItem(n++, row);
+    }
+    v.setRemoteAdapter(R.id.hw_list, rows.build());
+    v.setPendingIntentTemplate(R.id.hw_list, PendingIntent.getActivity(ctx, 4, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
+    // Back to the top: open or closed, and "Below minima", must not stay scrolled out of sight for another airfield.
+    v.setScrollPosition(R.id.hw_list, 0);
+    v.setViewVisibility(R.id.hw_list_box, View.VISIBLE);
+    v.setViewVisibility(R.id.hw_refresh, low ? View.GONE : View.VISIBLE);
+    v.setViewVisibility(R.id.hw_lines, View.GONE);
   }
 
   // Our own redraws (a new snapshot, a finished fetch, the alarm) carry this: only Android's own
@@ -94,13 +124,13 @@ public class HomeWidgetProvider extends AppWidgetProvider {
       // The app's language decides the reading direction, not the phone's.
       v.setInt(R.id.hw_root, "setLayoutDirection",
           "he".equals(d.lang) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-      int col = "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4;
-      v.setTextColor(R.id.hw_status, col);
+      v.setTextColor(R.id.hw_status, HomeWidgetLines.stateColor(d));
       Bundle size = mgr.getAppWidgetOptions(id);
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) scrolling(ctx, v, d, open, HomeWidgetLines.low(size == null ? 0 : size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)), now);
       int wide = size == null ? 0 : HomeWidgetRunwayPicture.widthDp(
           size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT));
       String painted = wide > 0 ? HomeWidgetRunway.painted(d) : null;
-      // The lines wrap more beside it: one for the route where there is little height, so the refresh
+      // Where they do not scroll: the lines wrap more beside it: one for the route where there is little height, so the refresh
       // row stays.
       boolean tight = wide < HomeWidgetRunwayPicture.WIDE || size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) < 180;
       v.setInt(R.id.hw_route, "setMaxLines", painted != null && tight ? 1 : 2);
