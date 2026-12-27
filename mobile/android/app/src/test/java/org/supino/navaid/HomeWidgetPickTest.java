@@ -48,6 +48,21 @@ public class HomeWidgetPickTest {
     assertEquals("LLHZ · Herzliya (home base)", HomeWidgetText.choice(new HomeWidgetData(), "LLHZ", "Herzliya", true));
   }
 
+  // Every line is in the list that scrolls, none left out for room, "back to" first.
+  @Test
+  public void theScrollingLinesAreAllThere() throws Exception {
+    HomeWidgetData d = shown("LLHA", NOW);
+    d.state = "closed"; d.windKt = 12; d.windDir = 290; d.qnh = 1013.0; d.below = true; d.homeNotams = 2;
+    d.hasRoute = true; d.routeTitle = "LLHZ - LLHA"; d.wxOld = false;
+    java.util.List<HomeWidgetLines> l = HomeWidgetLines.of(d, TimeZone.getTimeZone("UTC"));
+    assertEquals(7, l.size());
+    assertEquals(HomeWidgetText.away(d, TimeZone.getTimeZone("UTC")), l.get(0).text);
+    assertEquals(HomeWidgetText.status(d), l.get(1).text);
+    assertEquals(0xFFFF8A80, l.get(1).color);
+    assertEquals(HomeWidgetText.warning(d), l.get(2).text);
+    assertEquals(HomeWidgetText.route(d), l.get(6).text);
+  }
+
   @Test
   public void freshWeatherReachesTheOthersToo() throws Exception {
     JSONObject metar = new JSONObject().put("wdir", 275).put("wspd", 12).put("visib", "10+").put("clouds", new JSONArray()).put("obsTime", NOW / 1000);

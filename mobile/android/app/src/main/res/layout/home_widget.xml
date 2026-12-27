@@ -21,6 +21,12 @@
         <ImageView android:id="@+id/hw_pick" android:layout_width="18dp" android:layout_height="18dp"
             android:layout_marginStart="2dp" android:src="@drawable/ic_widget_pick" android:contentDescription="@null" android:visibility="gone" />
     </LinearLayout>
+    <!-- The lines, where they can scroll (Android 12 on: HomeWidgetProvider fills it from HomeWidgetLines);
+         hw_lines, cut to the room there is, on older phones. The title and the refresh row stay put. -->
+    <ListView android:id="@+id/hw_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent"
+        android:scrollbars="none" android:requiresFadingEdge="vertical" android:fadingEdgeLength="14dp" android:visibility="gone" />
+    <LinearLayout android:id="@+id/hw_lines" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
     <TextView android:id="@+id/hw_away" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#FF9DC7FF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"
         android:textAlignment="viewStart" android:visibility="gone" />
@@ -41,6 +47,7 @@
     <TextView android:id="@+id/hw_route" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="6dp" android:textColor="#FFE3E7EC" android:textSize="13sp" android:maxLines="2"
         android:ellipsize="end" android:textAlignment="viewStart" />
+    </LinearLayout>
     <!-- When it was refreshed; a tap refreshes it now (HomeWidgetProvider ACTION_REFRESH). -->
     <LinearLayout android:id="@+id/hw_refresh" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:minHeight="32dp" android:minWidth="48dp" android:gravity="center_vertical" android:orientation="horizontal">

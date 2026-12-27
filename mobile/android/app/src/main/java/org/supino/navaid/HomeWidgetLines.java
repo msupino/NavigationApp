@@ -1,0 +1,36 @@
+package org.supino.navaid;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TimeZone;
+
+// The widget's lines under the airfield's name, in order, as they are shown where the widget scrolls (asked:
+// "if info doesn't fit in widget, can be scrolled?"). Colours and sizes are home_widget.xml's. Pure, for tests.
+public final class HomeWidgetLines {
+  public final String text;
+  public final int color, sp;
+  public final boolean bold;
+
+  private HomeWidgetLines(String text, int color, int sp, boolean bold) {
+    this.text = text; this.color = color; this.sp = sp; this.bold = bold;
+  }
+
+  static final int PLAIN = 0xFFE3E7EC, WARN = 0xFFFFB300, AWAY = 0xFF9DC7FF;
+  static int stateColor(HomeWidgetData d) { return "closed".equals(d.state) ? 0xFFFF8A80 : "open".equals(d.state) ? 0xFF8BD88F : 0xFFB0B8C4; }
+
+  public static List<HomeWidgetLines> of(HomeWidgetData d, TimeZone tz) {
+    List<HomeWidgetLines> out = new ArrayList<>();
+    add(out, HomeWidgetText.away(d, tz), AWAY, 12, false);
+    add(out, HomeWidgetText.status(d), stateColor(d), 14, true);
+    // Before the weather: it must not start out of sight.
+    add(out, HomeWidgetText.warning(d), WARN, 13, true);
+    add(out, HomeWidgetText.weather(d), PLAIN, 13, false);
+    add(out, HomeWidgetText.air(d), PLAIN, 13, false);
+    add(out, HomeWidgetText.homeNotams(d), WARN, 13, false);
+    add(out, HomeWidgetText.route(d), PLAIN, 13, false);
+    return out;
+  }
+  private static void add(List<HomeWidgetLines> out, String text, int color, int sp, boolean bold) {
+    if (text != null) out.add(new HomeWidgetLines(text, color, sp, bold));
+  }
+}

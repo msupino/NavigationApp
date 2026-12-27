@@ -1,0 +1,44 @@
+From 3583f20c5bc57811a5278163ddeb446fb66438e6 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 27 Dec 2026 18:19:08 +0000
+Subject: [PATCH] Phone widget: the airfields to choose from, and scrolling to
+ the lines that do not fit
+
+---
+ Phone-Layout-he.md | 4 +++-
+ Phone-Layout.md    | 4 +++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index a099433..5327a50 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -176,7 +176,9 @@
+ - את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
+ - **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום. **כפתור הרענון** שלידו מביא מיד את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (ב-iPhone החל מ-iOS 17).
+ 
+-**שדה אחר לזמן מה:** הקישו על שם השדה. ב-Android נפתחת רשימה: שדה הבית, קצות המסלול הטעון והשדות הקרובים, תשעה בסך הכול. ב-iPhone (החל מ-iOS 17) כל הקשה מציגה את השדה הבא. הווידג'ט מציג מתי הוא חוזר (*חזרה ל-<span dir="ltr">LLHZ 09:30</span>*): אחרי שעתיים שדה הבית חוזר מעצמו.
++**שדה אחר לזמן מה:** הקישו על שם השדה. אפשר לבחור בשדה הבית, הרצליה, חיפה, ראש פינה, באר שבע (תימן), בן גוריון, מצדה ומגידו. ב-Android נפתחת רשימה. ב-iPhone (החל מ-iOS 17) כל הקשה מציגה את השדה הבא. הווידג'ט מציג מתי הוא חוזר (*חזרה ל-<span dir="ltr">LLHZ 09:30</span>*): אחרי שעתיים שדה הבית חוזר מעצמו.
++
++**כשלא הכול נכנס:** ב-Android 12 ומעלה גוללים בתוך הווידג'ט כדי לראות את שאר השורות; שם השדה וכפתור הרענון נשארים במקומם. ב-iPhone וידג'ט לא יכול להיגלל: בחרו גודל גדול יותר.
+ 
+ האפליקציה מרעננת אותו בכל פעם שהיא פועלת: מיד כשמשהו משתנה, ולפחות כל 15 דקות. כשהאפליקציה סגורה הווידג'ט מתעדכן בעצמו:
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 168296b..6ec889d 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -192,7 +192,9 @@ The wind picks the runway shown, not the tower: always use the one you are given
+ - the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
+ - **Updated HH:MM**: when it was last refreshed, with the day if that was not today. The **refresh button** beside it fetches the home base's weather and NOTAMs at once (on iPhone, from iOS 17).
+ 
+-**Another airfield for a while:** tap the airfield's name. On Android a list opens: the home base, the loaded route's ends and the nearest airfields, nine in all. On iPhone (from iOS 17) each tap shows the next of them. The widget says when it goes back (*Back to LLHZ 09:30*): after two hours the home base returns by itself.
++**Another airfield for a while:** tap the airfield's name. The choices are the home base and Herzliya, Haifa, Rosh Pina, Beer Sheva (Teyman), Ben Gurion, Masada and Megiddo. On Android a list opens. On iPhone (from iOS 17) each tap shows the next of them. The widget says when it goes back (*Back to LLHZ 09:30*): after two hours the home base returns by itself.
++
++**More than fits:** on Android 12 and later, swipe up inside the widget to see the rest of its lines; the airfield's name and the refresh button stay in place. An iPhone widget cannot scroll: choose a larger size.
+ 
+ The app refreshes it whenever it runs: at once when something changes, and at least every 15 minutes. With the app closed, the widget keeps itself current:
+ 
+-- 
+2.43.0
+
