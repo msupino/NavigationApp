@@ -4715,15 +4715,6 @@
         "source": "cvfr-map airway adjacency"
       },
       {
-        "to": "RIDNG",
-        "inboundAltitude": 800,
-        "outboundAltitude": 1600,
-        "distanceNm": 6.44,
-        "chartDistanceNm": 6.4,
-        "status": "candidate",
-        "source": "route template correction"
-      },
-      {
         "to": "VINGT",
         "inboundAltitude": 1600,
         "outboundAltitude": 800,
@@ -5660,13 +5651,15 @@
       },
       {
         "to": "ESTOL",
-        "inboundAltitude": 2200,
+        "inboundAltitude": null,
         "outboundAltitude": 2200,
         "distanceNm": 3.77,
         "chartDistanceNm": 3.8,
         "status": "reviewed",
         "source": "cvfr-map airway adjacency",
-        "onAtcApproval": true
+        "onAtcApproval": true,
+        "oneWay": true,
+        "blocked": true
       },
       {
         "to": "SHARG",
@@ -7317,13 +7310,15 @@
       },
       {
         "to": "NCSHN",
-        "inboundAltitude": 3500,
+        "inboundAltitude": null,
         "outboundAltitude": 4000,
         "distanceNm": 4.92,
         "chartDistanceNm": 4.9,
-        "status": "candidate",
+        "status": "reviewed",
         "onAtcApproval": true,
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "oneWay": true,
+        "blocked": true
       },
       {
         "to": "ZHRYA",
@@ -7348,12 +7343,13 @@
       {
         "to": "LTRUN",
         "inboundAltitude": 2200,
-        "outboundAltitude": 2200,
+        "outboundAltitude": null,
         "distanceNm": 3.77,
         "chartDistanceNm": 3.8,
         "status": "reviewed",
         "source": "cvfr-map airway adjacency",
-        "onAtcApproval": true
+        "onAtcApproval": true,
+        "oneWay": true
       },
       {
         "to": "SORES",
@@ -7369,12 +7365,13 @@
       {
         "to": "BSEMS",
         "inboundAltitude": 4000,
-        "outboundAltitude": 3500,
+        "outboundAltitude": null,
         "distanceNm": 4.92,
         "chartDistanceNm": 4.9,
-        "status": "candidate",
+        "status": "reviewed",
         "onAtcApproval": true,
-        "source": "cvfr-map airway adjacency"
+        "source": "cvfr-map airway adjacency",
+        "oneWay": true
       },
       {
         "to": "NSHRM",
@@ -7480,15 +7477,6 @@
         "chartDistanceNm": 2.1,
         "status": "candidate",
         "source": "cvfr-map airway adjacency"
-      },
-      {
-        "to": "SFAIM",
-        "inboundAltitude": 1600,
-        "outboundAltitude": 800,
-        "distanceNm": 6.44,
-        "chartDistanceNm": 6.4,
-        "status": "candidate",
-        "source": "route template correction"
       }
     ],
     "TYONA": [

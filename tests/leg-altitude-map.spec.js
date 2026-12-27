@@ -502,8 +502,6 @@ test('map-added known green-route leg uses leg altitudes', async ({ page }) => {
     for (const [from, to, inboundAltitude, outboundAltitude] of [
       ['SFAIM', 'HTZUK', 800, 1600],
       ['HTZUK', 'SFAIM', 1600, 800],
-      ['SFAIM', 'RIDNG', 800, 1600],
-      ['RIDNG', 'SFAIM', 1600, 800],
       ['TYONA', 'NTAIM', 800, 1200],
       ['NTAIM', 'TYONA', 1200, 800],
       ['NTAIM', 'BOVED', 800, 1200],
@@ -628,32 +626,17 @@ test('map-added known green-route leg uses leg altitudes', async ({ page }) => {
     await expect(firstForwardAlt).toHaveAttribute('placeholder', 'Unknown');
   });
 
-  test('promoted SFAIM to RIDNG shortcut uses the shared altitude row', async ({ page }) => {
+  // Northbound it is 1200 as far as Hatzuk and 1600 from there: no one altitude is right for the whole
+  // way, so there is no such leg (maintainer, 2026-12-27). It is flown through Hatzuk.
+  test('Riding to Shefayim is no leg of its own: the altitude changes at Hatzuk', async ({ page }) => {
     await boot(page);
-
-    const result = await setNamedRoute(page, 'SFAIM', 'RIDNG');
-
-    expect(result.names).toEqual(['SFAIM', 'RIDNG']);
-    expect(result.leg).toMatchObject({
-      inboundAltitude: 800,
-      outboundAltitude: 1600,
-      auto: true,
-    });
+    const result = await setNamedRoute(page, 'RIDNG', 'SFAIM');
     expect(await page.evaluate(() =>
       Boolean(legAltitudeMap['SFAIM-RIDNG'] || legAltitudeMap['RIDNG-SFAIM'])
-    )).toBe(true);
-  });
-
-  test('reverse promoted SFAIM to RIDNG shortcut swaps the shared altitude row', async ({ page }) => {
-    await boot(page);
-
-    const result = await setNamedRoute(page, 'RIDNG', 'SFAIM');
-
-    expect(result.names).toEqual(['RIDNG', 'SFAIM']);
-    expect(result.leg).toMatchObject({
-      inboundAltitude: 1600,
-      outboundAltitude: 800,
-      auto: true,
-    });
+    )).toBe(false);
+    expect(Number.isFinite(result.leg.inboundAltitude)).toBe(false);   // nor guessed by way of Herzliya, 1200 throughout
+    for (const [from, to, alt] of [['RIDNG', 'HTZUK', 1200], ['HTZUK', 'SFAIM', 1600]]) {
+      expect((await setNamedRoute(page, from, to)).leg.inboundAltitude, from + '-' + to).toBe(alt);
+    }
   });
 });

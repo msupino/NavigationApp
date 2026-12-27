@@ -2246,11 +2246,12 @@
       "from": "ESTOL",
       "to": "LTRUN",
       "inboundAltitude": 2200,
-      "outboundAltitude": 2200,
+      "outboundAltitude": null,
       "status": "reviewed",
       "distanceNm": 3.8,
       "crop": "/tmp/navaid-altitude-extract/ESTOL_LTRUN.png",
-      "evidence": "Chart 2/25 prints one tag on this leg, 2200. Maintainer, 2026-12-27: ATC approval only, 2200 both ways. The 1200 seeded for LTRUN->ESTOL is printed on AYLON-LTRUN, not here."
+      "evidence": "Chart 2/25 prints one arrow on this leg, 2200 toward Latrun. Maintainer-confirmed 2026-12-27: ATC approval only, one way ESTOL->LTRUN; LTRUN->ESTOL is not allowed.",
+      "oneWay": true
     },
     {
       "segment": "BSEMS-LTRUN",
@@ -2278,12 +2279,13 @@
       "segment": "BSEMS-NCSHN",
       "from": "BSEMS",
       "to": "NCSHN",
-      "inboundAltitude": 3500,
+      "inboundAltitude": null,
       "outboundAltitude": 4000,
-      "status": "candidate",
+      "status": "reviewed",
       "distanceNm": 4.9,
       "crop": "/tmp/navaid-altitude-extract/BSEMS_NCSHN.png",
-      "evidence": "Seeded from the cvfr-map airway adjacency table so sibling CVFR legs appear in the editable altitude-pair chart. Verify against the official CVFR chart before promoting this row."
+      "evidence": "Chart 2/25 prints one arrow on this leg, 4000 toward Beit Shemesh. Maintainer-confirmed 2026-12-27: one way NCSHN->BSEMS; the 3500 seeded for BSEMS->NCSHN is not on the chart.",
+      "oneWay": true
     },
     {
       "segment": "NCSHN-NSHRM",
@@ -2886,9 +2888,9 @@
       "to": "RIDNG",
       "inboundAltitude": 800,
       "outboundAltitude": 1600,
-      "status": "candidate",
+      "status": "removed",
       "distanceNm": 6.4,
-      "evidence": "Promoted from maintainer route-template altitude payloads before stripping embedded template legs. Current route direction values are authoritative; return-side values fill only directions that were not already known in the shared altitude table."
+      "evidence": "Removed 2026-12-27 (maintainer): northbound the altitude changes at HTZUK, 1200 before it and 1600 after, so it is not one leg."
     },
     {
       "segment": "SFAIM-HTZUK",

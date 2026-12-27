@@ -350,17 +350,18 @@ test.describe('route templates', () => {
     {
       id: 'llhz-llmz-dead-sea',
       name: 'Herzliya to Masada',
-      waypoints: ['LLHZ', 'SFAIM', 'RIDNG', 'CLORE', 'TYONA', 'NTAIM', 'SIRNI',
+      waypoints: ['LLHZ', 'SFAIM', 'APOLN', 'ARENA', 'HTZUK', 'RIDNG', 'CLORE', 'TYONA', 'NTAIM', 'SIRNI',
         'NSHRM', 'AYLON', 'LTRUN', 'SHARG', 'SORES', 'HAREL', 'HNINA', 'ANATA',
         'DUMIM', 'YRIHO', 'ALMOG', 'ZUKIM', 'SHALM', 'ENGDI', 'LLMZ'],
       alts: {
         0: [1200, 'NaN'],
         1: [800, 1600],
         4: [800, 1200],
-        14: [4500, 5000],
-        15: [3500, 4000],
-        16: [3500, 4000],
-        20: [3500, 4000],
+        7: [800, 1200],
+        17: [4500, 5000],
+        18: [3500, 4000],
+        19: [3500, 4000],
+        23: [3500, 4000],
       },
       notes: [
         { cc: 'SFAIM', freqName: 'PLUTO_WEST', freq: '118.40' },
