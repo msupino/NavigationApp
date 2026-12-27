@@ -91,12 +91,14 @@
   // word of when it opens (reported). From the hours ahead: the clock time within a day of it, the day of
   // the week with it before that. Nothing past hours that are not known.
   const DAY_MS = 24 * 3600e3;
-  function withOpening(hours, now) {
+  // shutAt(t): every runway closed by NOTAM then -- no opening is promised.
+  function withOpening(hours, now, shutAt) {
     // Israel's clock, as the rules' own times, wherever the phone is set.
     const il = (d, l, o) => d.toLocaleString(l, Object.assign({ timeZone: 'Asia/Jerusalem' }, o)), out = [];
     hours.forEach((h, i) => {
       let j = i;
       while (j < hours.length && hours[j].state === 'closed') j++;
+      if (j > i && hours[j] && shutAt && shutAt(hours[j].t)) { out.push(Object.assign({}, h, { opens: null })); return; }
       if (j === i || h.opens || !hours[j] || hours[j].state !== 'open') { out.push(h); return; }
       const t = hours[j].t, d = new Date(t), clock = il(d, 'en-GB', { hour: '2-digit', minute: '2-digit' }), dayBefore = t - DAY_MS;
       const end = hours[i + 1].t, from = Math.max(h.t, now);
@@ -105,7 +107,7 @@
     });
     return out;
   }
-  function hoursAhead(icao, af, now) {
+  function hoursAhead(icao, af, now, shut, ends) {
     const AH = window.NavAid && NavAid.airfieldHours;
     if (!AH || !af) return { hours: [], hoursTo: null };
     const entry = typeof AH.entryFor === 'function' ? AH.entryFor(icao) : null;   // null until the file is in
@@ -115,10 +117,12 @@
       const known = st && (st.state === 'open' || st.state === 'closed');
       return { state: known ? st.state : null, until: (known && st.until) || null, opens: (known && st.opens) || null };
     };
+    const shutKey = JSON.stringify(shut);
+    const shutAt = (t) => ends.length > 0 && ends.every(e => shut.some(c => c.ends.includes(e) && (!c.from || c.from <= t) && (!c.to || c.to >= t)));
     const same = (a, b) => a.state === b.state && a.until === b.until && a.opens === b.opens;
     try {
       const first = at(now), ahead = aheadOf.get(icao);
-      if (ahead && ahead.entry === entry && ahead.to === to && ahead.lang === lang() && same(first, ahead.pick(now))) return ahead.out;
+      if (ahead && ahead.entry === entry && ahead.to === to && ahead.lang === lang() && ahead.shutKey === shutKey && same(first, ahead.pick(now))) return ahead.out;
       const hours = [Object.assign({ t: 0 }, first)];
       let prev = first, t0 = now;
       for (let t = Math.floor(now / STEP) * STEP + STEP; t <= to; t += STEP) {
@@ -133,8 +137,8 @@
         t0 = t;
       }
       const pick = (n) => { let h = hours[0]; for (const x of hours) if (x.t <= n) h = x; return h; };
-      const out = { hours: withOpening(hours, now), hoursTo: to };
-      aheadOf.set(icao, { entry, to, lang: lang(), pick, out });
+      const out = { hours: withOpening(hours, now, shutAt), hoursTo: to };
+      aheadOf.set(icao, { entry, to, lang: lang(), shutKey, pick, out });
       return out;
     } catch (e) { return { hours: [], hoursTo: null }; }
   }
@@ -236,7 +240,7 @@
         }
       } catch (e) { /* rules could not decide */ }
     }
-    Object.assign(out, hoursAhead(icao, af, now));
+    Object.assign(out, hoursAhead(icao, af, now, out.rwyClosed || [], out.check.runways.flatMap(p => p.split('/'))));
     if (out.state === 'closed' && !out.opens && out.hours.length && out.hours[0].state === 'closed') out.opens = out.hours[0].opens;
     const m = wx && wx.stations && wx.stations[icao] && wx.stations[icao].metar;
     const we = window.NavAid && NavAid.watchExtras;
@@ -318,41 +322,37 @@
   // reads it by itself, and may know of one the app does not yet. A slow one fills the open list when it
   // comes; with nothing held yet there is no list to open before it ("No active NOTAMs" would be untrue).
   const LINK = /^navaid:\/\/notams\/([a-z]{4}|route)$/i, LINK_KEY = 'navaid.widgetLink', FEED_WAIT_MS = 4000;
-  let linkAt = 0, opening = null;
+  let linkAt = 0, linkUrl = '', opening = null;
   function openLink(url) {
     const m = LINK.exec(String(url || ''));
     if (!m || typeof showNotamModal !== 'function') return Promise.resolve(false);
-    if (opening && Date.now() - linkAt < 3000) return opening;      // told twice when it starts the app
-    linkAt = Date.now();
+    if (opening && url === linkUrl && Date.now() - linkAt < 3000) return opening;      // told twice when it starts the app
+    linkAt = Date.now(); linkUrl = url;
     opening = (async () => {
       let late = true;
       const fresh = (async () => { try { await loadNotam(true); await ensureNotams(); } catch (e) { /* what there is */ } late = false; })();
       await Promise.race([fresh, new Promise(r => setTimeout(r, FEED_WAIT_MS))]);
       if (notams === null) await fresh;
+      if (linkUrl !== url) return false;                             // another line was tapped meanwhile
       showNotamModal(null, { filterIcao: m[1].toLowerCase() === 'route' ? '' : m[1], newFirst: true, fresh: late ? fresh : null });
+      try { sessionStorage.setItem(LINK_KEY, JSON.stringify([...new Set([...followed(), url])])); } catch (e) { /* no storage */ }
       return true;
     })();
     return opening;
   }
-  (async () => {
-    const C = window.Capacitor, A = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && C.Plugins && C.Plugins.App;
-    if (!A) return;
-    try {
-      const l = A.addListener && A.addListener('appUrlOpen', (e) => { openLink(e && e.url); });
-      if (l && l.catch) l.catch(() => {});
-    } catch (e) { /* plugin gone */ }
-    try {
-      // The link that started the app, still told after the page reloads (an update): followed until its
-      // list was shown, and not again.
-      const u = A.getLaunchUrl && await A.getLaunchUrl();
-      if (u && u.url && sessionStorage.getItem(LINK_KEY) !== u.url && await openLink(u.url)) sessionStorage.setItem(LINK_KEY, u.url);
-    } catch (e) { /* no launch url */ }
-  })();
+  // file-open.js hears of every link to the app and passes ours on. `launch`: the one the app says it was
+  // started by, told again after the page reloads (an update): followed until its list was shown, not again.
+  const followed = () => { try { return JSON.parse(sessionStorage.getItem(LINK_KEY)) || []; } catch (e) { return []; } };
+  function follow(url, launch) {
+    if (!LINK.test(String(url || ''))) return false;
+    if (!launch || !followed().includes(url)) openLink(url);
+    return true;
+  }
 
   setInterval(() => { sync(); }, REFRESH_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot, openLink, _withOpening: withOpening, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
+  window.NavAid.homeWidget = { sync, snapshot, openLink, follow, _withOpening: withOpening, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
 })();

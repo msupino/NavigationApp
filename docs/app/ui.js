@@ -9994,8 +9994,8 @@ function showNotamModal(only, opts) {
   // selectable while the active view is empty; fixed map-click subsets still
   // expose only codes that were actually clicked.
   const codeFeed = clicked ? shown : (Array.isArray(notams) ? notams : shown);
-  const codes = Array.from(new Set(
-    codeFeed.map(n => String(n.icao || '').toUpperCase()).filter(Boolean)));
+  const codes = Array.from(new Set((newFirst ? [initialFilterIcao] : []).concat(   // the feed may have none there yet
+    codeFeed.map(n => String(n.icao || '').toUpperCase())).filter(Boolean)));
   const list = document.createElement('div');
   list.className = 'notam-list';
   // "Is there more?" has to be answerable without scrolling to find out. A card cut mid-way

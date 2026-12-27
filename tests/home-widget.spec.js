@@ -493,11 +493,13 @@ test('after the last closing of the day the widget still says when the field ope
       weekend: f([c(0), open(at(3, 7))], at(1, 14)), split: at(2, 7),
       unknown: f([c(0), { t: at(5, 7), state: null, until: null, opens: null }], at(4, 21)),
       never: f([c(0)], at(4, 21)),
+      shut: f([c(0), c(at(5, 0), '07:00'), open(at(5, 7))], at(4, 21), (t) => t === at(5, 7)),
     };
   });
   expect(r.evening.map((h) => [h.state, h.opens])).toEqual([['closed', '07:00'], ['closed', '07:00'], ['open', null]]);
   expect(r.weekend.map((h) => [h.t, h.opens]).slice(0, 2)).toEqual([[0, 'Sun 07:00'], [r.split, '07:00']]);
   expect(r.unknown[0].opens).toBe(null);
+  expect(r.shut.map((h) => h.opens)).toEqual([null, null, null]);     // every runway closed by NOTAM then
   expect(r.never).toEqual([{ t: 0, state: 'closed', until: null, opens: null }]);
 });
 
@@ -550,6 +552,46 @@ test('a slow feed fills the open list when it comes; with nothing held, no list 
   await expect(page.locator('.notam-modal')).toHaveCount(0);
   await page.evaluate(() => window.__feed());
   await expect(page.locator('.notam-item')).toHaveCount(2);
+});
+test('a held feed with nothing at the airfield still opens that airfield, not them all', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate((feed) => {
+    const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
+    notams = [feed[2], feed[3]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(notams); }; });
+    NavAid.homeWidget.openLink('navaid://notams/LLHZ');
+  }, LINK_FEED);
+  await expect(page.locator('.notam-modal')).toHaveCount(1);
+  expect(await shownIds(page)).toEqual([]);
+  await page.evaluate(() => window.__feed());
+  await expect.poll(() => shownIds(page)).toEqual(['A2/26', 'A1/26']);
+});
+test('another line tapped at once is the one that opens', async ({ page }) => {
+  await linkBoot(page);
+  await page.evaluate(() => { NavAid.homeWidget.openLink('navaid://notams/LLHZ'); return NavAid.homeWidget.openLink('navaid://notams/route'); });
+  expect((await shownIds(page)).length).toBe(4);
+  await expect(page.locator('.notam-modal')).toHaveCount(1);
+});
+test('one listener takes the links: ours to the list, a file to the importer', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__on = []; window.__read = [];
+    localStorage.setItem('navaid.notamSeen', JSON.stringify({ x: 1 }));
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {
+      App: { addListener: async (e, f) => { if (e === 'appUrlOpen') window.__on.push(f); return {}; }, getLaunchUrl: async () => ({ url: sessionStorage.getItem('last') || '' }) },
+      Filesystem: { readFile: async (o) => { window.__read.push(o.path); throw new Error('test'); } } } };
+  });
+  await page.route(/notam-data\/notam\.json/, (r) => r.fulfill({ json: { notams: LINK_FEED } }));
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.fileOpen && NavAid.homeWidget);
+  await page.evaluate(() => window.__on.forEach((f) => f({ url: 'content://files/1' })));
+  expect(await page.evaluate(() => window.__read)).toEqual(['content://files/1']);
+  await page.evaluate(() => { window.__on.forEach((f) => f({ url: 'navaid://notams/LLHZ' })); sessionStorage.setItem('last', 'navaid://notams/LLHZ'); });
+  await expect(page.locator('.notam-item')).toHaveCount(2);
+  expect(await page.evaluate(() => window.__read.length)).toBe(1);
+  // iPhone: the last link opened is told as the launch link after a reload; its list was shown.
+  await page.reload();
+  await page.waitForFunction(() => window.NavAid && NavAid.fileOpen);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
 });
 test('the count and the list are about now, wherever the time slider is', async ({ page }) => {
   await linkBoot(page);
