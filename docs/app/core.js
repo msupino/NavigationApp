@@ -3187,6 +3187,8 @@ window.S = Object.assign({
   legArrow: '→',                       // direction arrow in leg inspector title (LTR)
   speedKt: 'Speed (kt)',
   speedResetDefault: 'Reset to default speed',
+  legBend: 'The route bends',
+  legBendText: function (nm, areas) { return 'On the chart this leg is ' + nm + ' NM and is not straight' + (areas ? '; the line here enters ' + areas + ', which the route goes round' : '') + '. Fly the chart\'s route.'; },
   legDirection: 'Magnetic track',
   legTrueTrack: 'True track',
   legDistance: 'Leg length',

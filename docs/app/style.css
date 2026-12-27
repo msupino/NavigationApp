@@ -1433,6 +1433,22 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   margin-top: calc(var(--navaid-deck-strip-h, 46px) - env(safe-area-inset-top, 0px) + 10px) !important;
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + env(safe-area-inset-left, 0px)) !important;
 }
+/* A window too short for the column (placeEditColumn): it scrolls above the Legend button, faded where
+   there is more. The instructor station's button, beside Quick layers, would be cut off by
+   a scroller as wide as the buttons, so with it this one is wider, and lets the map have everything but them. */
+.leaflet-control.edit-col-ctrl.edit-col-scroll {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 4px;
+  margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) - 2px) !important;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--more, 0px)), transparent);
+  mask-image: linear-gradient(#000 calc(100% - var(--more, 0px)), transparent);
+}
+.leaflet-control.edit-col-ctrl.edit-col-scroll:has(> #sim-ctl-map) { padding-right: 56px; }
+.leaflet-control.edit-col-ctrl.edit-col-scroll::-webkit-scrollbar { display: none; }
+.leaflet-control.edit-col-ctrl.edit-col-scroll > * { pointer-events: auto; flex: none; }
 .leaflet-control.edit-col-ctrl button {
   width: 44px;
   height: 44px;
@@ -11094,6 +11110,10 @@ body.deck-on .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: min(9.5em
 .ac-callsign-box { display: inline-flex; align-items: center; gap: 2px; }
 .ac-callsign-prefix { opacity: .8; font-variant-numeric: tabular-nums; }
 #ac-callsign, #ac-icao { width: 56px; text-transform: uppercase; }
+/* A sentence rather than a figure: under its label, over the whole width. */
+.row.insp-row-stack { display: block; }
+.row.insp-row-stack .val { display: block; text-align: start; margin-top: 2px; }
+.row .val > .insp-line { display: block; white-space: nowrap; unicode-bidi: plaintext; }
 .ac-custom-grid > .ac-register { flex: 1 0 100%; margin: -2px 0 2px; }
 .ac-own-row.is-dim > :not(span:first-child) { opacity: .55; }
 .ac-actions { display: flex; flex-wrap: wrap; gap: 8px; }

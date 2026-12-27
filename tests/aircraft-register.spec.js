@@ -73,15 +73,33 @@ test('live traffic says what the aircraft is, by registration or call sign', asy
   const rows = async (ac) => page.evaluate(async (a) => {
     window.trafficAircraft = [a]; state.selected = { type: 'traffic', hex: a.hex }; showInspector();
     await NavAid.aircraftRegister.load(); await new Promise((r) => setTimeout(r, 50));
-    return document.getElementById('inspector').textContent;
+    return document.getElementById('inspector').innerText;
   }, ac);
   const base = { hex: '738aaa', lat: 32.1, lon: 34.9, alt: 1400, gs: 97, track: 180, type: '', reg: '' };
-  expect(plain(await rows({ ...base, flight: '4XCDE' }))).toContain('CESSNA 172P · 1981 · 1,157 ק״ג');
-  expect(await rows({ ...base, flight: 'ELY315' })).not.toContain('מרשם כלי הטיס');
+  expect(plain(await rows({ ...base, flight: '4XCDE' }))).toMatch(/CESSNA 172P\s*\n\s*1981 · 1,157 ק״ג/);
+  expect(await rows({ ...base, flight: 'ELY315' })).not.toContain('מרשם');
 });
 
 test('no network: the forms work as before', async ({ page }) => {
   await page.route('**/data/aircraft-register.json**', (r) => r.abort());
   await boot(page);
   expect(await page.evaluate(async () => [await NavAid.aircraftRegister.find('CDE'), createAircraftProfile('CDE', 'C152').type])).toEqual([null, 'C152']);
+});
+
+// Reported with a picture: on a narrow panel the line broke in the middle, "· REIMS CESSNA F.172P" over
+// "1981 · 1,089 kg". Two lines of their own, each whole.
+test('the register reads in two whole lines on a narrow panel', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, 'he');
+  const r = await page.evaluate(async () => {
+    await NavAid.aircraftRegister.load();
+    window.trafficAircraft = [{ hex: '738bbb', flight: '4XDBR', lat: 32.1, lon: 34.9, alt: 5850, gs: 100, track: 131, type: 'C172', reg: '' }];
+    state.selected = { type: 'traffic', hex: '738bbb' }; showInspector();
+    const p = document.getElementById('inspector'); p.style.width = '275px';
+    const l = [...p.querySelectorAll('.insp-line')].map((e) => ({ t: e.textContent, h: e.getClientRects().length, left: e.getBoundingClientRect().left }));
+    return { l, inside: l.every((x) => x.left >= p.getBoundingClientRect().left) };
+  });
+  expect(r.l.map((x) => plain(x.t))).toEqual(['REIMS CESSNA F.172P', '1981 · 1,089 ק״ג']);
+  expect(r.l.every((x) => x.h === 1)).toBe(true);
+  expect(r.inside).toBe(true);
 });

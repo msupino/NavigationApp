@@ -6042,6 +6042,24 @@ function closedLegIndexes(whenMs) {
   }
   return out;
 }
+// A CVFR leg whose published route bends while NavAid's line is straight (the graph's `bend`): the
+// chart's distance, and the closed areas the route goes round and the line enters. Null when straight,
+// off the CVFR data, or before the graph is in (which then redraws).
+let _bendGraphAsked = false;
+function legBend(i) {
+  const a = state.waypoints[i], b = state.waypoints[i + 1];
+  if (!a || !b || !a.name || !b.name || layerDataPrefix() !== 'cvfr') return null;
+  const g = routeGraphDataSync('cvfr');
+  if (!g) {
+    if (!_bendGraphAsked) { _bendGraphAsked = true; routeGraphData('cvfr').then(() => scheduleDraw()).catch(() => { _bendGraphAsked = false; }); }
+    return null;
+  }
+  const e = (g.edges[canonicalNavWaypointName(a.name)] || []).find(x => x.to === canonicalNavWaypointName(b.name));
+  return (e && e.bend) || null;
+}
+window.legBend = legBend;
+// ...into a prohibited area: painted like a closed leg, as nobody should fly the line as drawn.
+const legBendClosed = (i) => { const b = legBend(i); return !!(b && (b.clears || []).some(id => /^LLP/.test(id))); };
 function drawClosedLegs() {
   if (typeof tune === 'function' && tune('featureClosedLegs') === false) { window.closedLegs = []; return; }
   const when = (typeof notamViewNow === 'function') ? notamViewNow() : Date.now();
@@ -6055,14 +6073,15 @@ function drawClosedLegs() {
     window.__routeClosable = closable;
     if (window.NavAid && typeof NavAid.refreshMapClock === 'function') NavAid.refreshMapClock();
   }
-  if (!idx.length) return;
+  const paint = [...new Set([...idx, ...state.legs.map((_, i) => i).filter(legBendClosed)])];
+  if (!paint.length) return;
   octx.save();
   octx.strokeStyle = tune('closedLegColor');
   octx.lineWidth = tune('closedLegWidthPx');
   octx.globalAlpha = tune('closedLegAlpha');
   octx.setLineDash([tune('closedLegDashOnPx'), tune('closedLegDashOffPx')]);
   octx.lineCap = 'round';
-  for (const i of idx) {
+  for (const i of paint) {
     const ends = (typeof legScreenEnds === 'function') ? legScreenEnds(i) : null;
     const a = ends ? ends.a : proj(state.waypoints[i]);
     const b = ends ? ends.b : proj(state.waypoints[i + 1]);

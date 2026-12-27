@@ -259,7 +259,8 @@ test('the data census matches what the maintainer last signed off', () => {
     // +1 segment: SHARO <-> PELEG, 2000 westbound (SHARO -> PELEG) / 1500 eastbound (PELEG -> SHARO).
     // unknown 6 -> 4: LLER <-> SAMAR (3000 toward SAMAR, 2500 back) and LLMZ <-> ZOHAR (3500
     // south, 4000 north, through MMORR) read off the South sheet 2/25.
-    cvfr: { layerNodes: 172, activeNodes: 170, segments: 273, commChange: 51, unknown: 4 },
+    // -1 segment: HOTRM <-> LLBO, a straight line through LLP05 (Atlit) that the chart does not have.
+    cvfr: { layerNodes: 172, activeNodes: 170, segments: 272, commChange: 51, unknown: 4 },
     heli: { layerNodes: 209, activeNodes: 209, segments: 85, commChange: 0, unknown: 38 },
     // +9 nodes / +12 segments / +12 unknowns: GORAL, TAALL, MACHR and the six airstrips
     // from the second capture (#1485) -- the first census update under the new mechanism.

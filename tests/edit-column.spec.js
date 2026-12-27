@@ -219,3 +219,40 @@ test('Hebrew desktop: top left like English, and the inspector opens beside it, 
     expect(out).toEqual({ left: true, column: true, onInspector: false, onSearch: false });
   }
 });
+
+// Reported with a picture: on a short desktop window the last buttons lay under the Legend button and
+// off the screen. The column moves up into the room there is, then scrolls.
+for (const [lang, height] of /** @type {Array<[string, number]>} */ ([['he', 640], ['he', 480], ['en', 640], ['en', 480]])) {
+  test(`a ${height} px desktop window, ${lang}: every button can be reached, none under the legend`, async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height });
+    await page.goto(`?lang=${lang}&nogist`);
+    await page.waitForFunction(() => document.querySelector('.edit-col-ctrl') && typeof placeEditColumn === 'function');
+    await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); placeEditColumn(); });
+    await page.waitForTimeout(200);
+    const ids = await page.locator('.edit-col-ctrl > button').evaluateAll((l) => l.map((b) => b.id).filter((i) => i !== 'sim-ctl-map'));
+    expect(ids.length).toBeGreaterThan(8);
+    for (const id of ids) {
+      const hit = await page.evaluate((i) => {
+        const b = document.getElementById(i); b.scrollIntoView({ block: 'nearest' });
+        const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const e = document.elementFromPoint(x, y);
+        return { on: !!e && (e === b || b.contains(e)), w: Math.round(r.width) };
+      }, id);
+      expect(hit, id).toEqual({ on: true, w: 44 });
+    }
+    // Beside the buttons the map keeps its clicks, also where the scroller reaches over it.
+    const c = await page.locator('.edit-col-ctrl').boundingBox();
+    expect(await page.evaluate(([x, y]) => !document.elementFromPoint(x, y).closest('.edit-col-ctrl'), [(c ? c.x : 0) + 120, (c ? c.y : 0) + 30])).toBe(true);
+  });
+}
+test('scrolled, the line button still opens its tools beside it', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 480 });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => document.querySelector('.edit-col-ctrl.edit-col-scroll'));
+  await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); document.getElementById('edit-col-line').scrollIntoView({ block: 'center' }); });
+  await page.locator('#edit-col-line').click();
+  await page.waitForTimeout(200);
+  const t = await page.evaluate(() => { const l = document.getElementById('edit-col-line').getBoundingClientRect();
+    const e = document.elementFromPoint(l.right + 8 + 22, l.top + 22); return e && e.closest('button') ? e.closest('button').id || e.closest('button').className : ''; });
+  expect(t).not.toBe('');
+});

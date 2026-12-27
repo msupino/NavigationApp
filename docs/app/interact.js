@@ -4697,6 +4697,12 @@ function showInspector() {
     if (_dirA && _dirB) {
       const _g = geo(_dirA, _dirB);
       // Magnetic, what the compass flies, and true, what the chart's protractor reads: a line each.
+      const _bend = legBend(idx);
+      if (_bend) {
+        const row = textRow(S.legBend, S.legBendText(_bend.nm, (_bend.clears || []).join(', ')));
+        row.classList.add('insp-row-closed', 'insp-row-stack');
+        body.appendChild(row);
+      }
       body.appendChild(textRow(S.legDirection || 'Magnetic track', pad3(toMagnetic(_g.brg)) + '°M'));
       body.appendChild(textRow(S.legTrueTrack || 'True track', pad3(((Math.round(_g.brg) % 360) + 360) % 360) + '°T'));
       body.appendChild(textRow(S.legDistance || 'Leg length', _g.dist.toFixed(1) + ' NM'));
@@ -5273,7 +5279,18 @@ function showInspector() {
     const typeText = [ac.type, heli ? (S.trafficHelicopter || 'Helicopter') : ''].filter(Boolean).join(' · ');
     if (typeText) body.appendChild(textRow(S.trafficType || 'Type', typeText));
     const onRegister = NavAid.aircraftRegister && NavAid.aircraftRegister.ofTraffic(ac);
-    if (onRegister) body.appendChild(textRow(S.acRegister, NavAid.aircraftRegister.text(onRegister)));
+    if (onRegister) {
+      // The model on one line, year and weight on the next: in one run they broke in the middle on a
+      // narrow panel, and the Hebrew order fell apart (reported).
+      const row = textRow(S.acRegister, '');
+      for (const part of NavAid.aircraftRegister.lines(onRegister)) {
+        const line = document.createElement('span');
+        line.className = 'insp-line';
+        line.textContent = part;
+        row.querySelector('.val').appendChild(line);
+      }
+      body.appendChild(row);
+    }
     // The registration, unless it is the name already shown (a callsign is often the
     // registration without its hyphen: 4XCGM for 4X-CGM).
     const bare = s => String(s || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
