@@ -4,7 +4,7 @@
 // Tap it to listen; tap it again while it listens to stop.
 // "lima lima hotel zulu bazra deror" -> LLHZ BAZRA DEROR; "one two two decimal eight" -> 122.8.
 // What was heard goes into the search box, where the pilot sees it and presses Enter (or fixes
-// it) -- nothing is applied unseen.
+// it) -- nothing is applied unseen. A question ("next waypoint") is answered instead: voice-questions.js.
 //
 // The installed app: the phone's own recogniser (@capacitor-community/speech-recognition; on
 // iOS it asks for the microphone and speech recognition the first time). A browser: the Web
@@ -107,8 +107,9 @@
     cancel = null;
     if (c) c();
   }
-  async function listen() {
-    if (busy) { stop(); return null; }
+  // One listen: the words, null when nothing was heard, undefined when it was stopped by hand.
+  async function hear() {
+    if (busy) { stop(); return undefined; }
     const btn = document.getElementById('search-mic');
     const P = nativeRec(), R = WebRec();
     if (!P && !R) return null;
@@ -126,7 +127,14 @@
       if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('listening'); }
       sync();
     }
-    if (cancelled) return null;
+    return cancelled ? undefined : heard;
+  }
+  async function listen() {
+    const heard = await hear();
+    if (heard === undefined) return null;
+    // A question ("nearest airfield") is answered (voice-questions.js); anything else is a route to type.
+    const V = window.NavAid && NavAid.voice, ask = V && heard ? V.parse(heard) : null;
+    if (ask && (typeof tune !== 'function' || tune('featureVoiceQuestions') !== false)) { V.ask(ask.kind, ask.place); return heard; }
     const q = heard ? spokenToQuery(heard) : '';
     const input = document.getElementById('wp-search');
     if (q && input) {
@@ -160,5 +168,5 @@
   sync();
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.speechInput = { spokenToQuery, listen, stop, sync };
+  window.NavAid.speechInput = { spokenToQuery, listen, hear, stop, sync, available: () => !!(nativeRec() || WebRec()) };
 })();

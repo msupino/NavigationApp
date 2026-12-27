@@ -1,0 +1,10 @@
+/* The titles of the questions in Shortcuts (VoiceIntents.swift). */
+"Nearest airfield" = "Nearest airfield";
+"Next waypoint" = "Next waypoint";
+"Time to destination" = "Time to destination";
+"Airfield frequency" = "Airfield frequency";
+"Airfield" = "Airfield";
+"The nearest airfield from your position: distance, heading and time." = "The nearest airfield from your position: distance, heading and time.";
+"The next waypoint on your route: distance, heading and time." = "The next waypoint on your route: distance, heading and time.";
+"The time and distance left to the end of your route." = "The time and distance left to the end of your route.";
+"The primary frequency of an airfield." = "The primary frequency of an airfield.";
