@@ -1,0 +1,10 @@
+/* What Siri listens for (VoiceIntents.swift, NavAidShortcuts). */
+"Nearest airfield in ${applicationName}" = "Nearest airfield in ${applicationName}";
+"${applicationName} nearest airfield" = "${applicationName} nearest airfield";
+"Next waypoint in ${applicationName}" = "Next waypoint in ${applicationName}";
+"${applicationName} next waypoint" = "${applicationName} next waypoint";
+"Time to destination in ${applicationName}" = "Time to destination in ${applicationName}";
+"${applicationName} time to destination" = "${applicationName} time to destination";
+"Frequency for ${airfield} in ${applicationName}" = "Frequency for ${airfield} in ${applicationName}";
+"${applicationName} frequency for ${airfield}" = "${applicationName} frequency for ${airfield}";
+"Airfield frequency in ${applicationName}" = "Airfield frequency in ${applicationName}";

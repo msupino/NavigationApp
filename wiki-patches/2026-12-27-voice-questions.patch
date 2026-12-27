@@ -1,0 +1,70 @@
+From 73bcc196de6916b2bba737c80dcfd88cb577ce33 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sun, 27 Dec 2026 09:07:35 +0000
+Subject: [PATCH] Asking out loud: questions by voice and a headset's button,
+ EN and HE
+
+---
+ GPS-Track-Recording-he.md | 17 +++++++++++++++++
+ GPS-Track-Recording.md    | 17 +++++++++++++++++
+ 2 files changed, 34 insertions(+)
+
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index f7ef6f7..74b11b7 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -218,6 +218,23 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ לעולם לא אומר התראה שהוחמצה. מגמות ותדרים נקראים ספרה-ספרה ("אפס אפס ארבע",
+ "אחת אחת שמונה נקודה ארבע"), כי מגמה שנשמעה כמספר היא מגמה שנטוסה לא נכון.
+ 
++### לשאול בקול
++
++ארבע שאלות, עם תשובה על המסך ובקול, גם כשההתראות הקוליות כבויות:
++
++| שאלה | תשובה |
++| --- | --- |
++| "שדה קרוב" | שמו, המרחק, הכיוון והזמן |
++| "הנקודה הבאה" | אותם נתונים לנקודה הבאה במסלול |
++| "זמן ליעד" | הזמן והמרחק שנותרו |
++| "תדר של חיפה" | התדר הראשי של השדה, כפי שהוא בחלון השדה |
++
++- **iPhone (iOS 16 ומעלה):** שואלים את Siri עם שם האפליקציה: <span dir="ltr">"Nearest airfield in NavAid"</span>. גם ב-Shortcuts ובכפתור הפעולה. NavAid צריכה לפעול עם מיקום דלוק.
++- **Android:** לחיצה ארוכה על סמל NavAid מציגה את **שאלה ל-NavAid** ואת שלוש השאלות הראשונות. העוזר של Google עדיין לא מעביר שאלות כאלה לאפליקציות.
++- **המיקרופון שליד חיפוש נקודות הציון**, בכל מכשיר: שאלה מקבלת תשובה, מסלול נכתב.
++
++**אוזניות Bluetooth.** לחיצה אחת על כפתור הקול (ב-Bose A30: כפתור ה-Bluetooth כשאין שיחה) מפעילה את Siri ב-iPhone. ב-Android הדליקו **הגדרות ← כפתור הקול באוזניות שואל את NavAid**: הלחיצה פותחת את NavAid כשהיא מקשיבה דרך המיקרופון של האוזניות. Android שואל פעם אחת באיזו אפליקציה להשתמש. זיהוי הדיבור עשוי לדרוש חיבור לרשת, לפי הטלפון והשפה.
++
+ ### הקריאה החיה
+ 
+ לצד כפתורי ה-GPS, בתחתית מוצגים מהירות קרקע, גובה ומגמה מגנטית מהפעימה הנוכחית —
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index f912f68..bbdcec2 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -245,6 +245,23 @@ Headings and frequencies are read digit by digit ("zero zero four", "one one
+ eight decimal four"), because a heading misheard as a number is a heading flown
+ wrong.
+ 
++### Asking out loud
++
++Four questions, answered on the screen and by voice, with the voice alerts on or off:
++
++| Ask | Answer |
++| --- | --- |
++| "Nearest airfield" | Its name, distance, heading and time |
++| "Next waypoint" | The same for the next point on the route |
++| "Time to destination" | The time and distance left |
++| "Frequency for Haifa" | The field's primary frequency, as its panel shows it |
++
++- **iPhone (iOS 16 and later):** ask Siri, adding the app's name: "Nearest airfield in NavAid". Also in Shortcuts and on the Action button. NavAid has to be running with Location on.
++- **Android:** long-press the NavAid icon for **Ask NavAid** and the first three questions. Google's assistant does not pass on questions like these to apps yet.
++- **The mic beside the waypoint search**, on any device: a question is answered, a route is typed.
++
++**A Bluetooth headset.** One press of its voice button (on a Bose A30, the Bluetooth button with no call active) starts Siri on an iPhone. On Android, switch on **Settings → Headset voice button asks NavAid**: the press then opens NavAid listening on the headset's microphone. Android asks once which app to use. Recognising speech may need a connection, depending on the phone and the language.
++
+ ### The live readout
+ 
+ Beside the GPS buttons, the footer shows ground speed, altitude and magnetic
+-- 
+2.43.0
+

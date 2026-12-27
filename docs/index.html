@@ -1203,6 +1203,8 @@
         <label class="navtoggle">
           <input type="checkbox" id="push-alerts-cb"> <span data-i18n="tbPushAlerts"></span>
         </label>
+        <!-- The headset's voice button (app/voice-questions.js puts the row here). -->
+        <div id="voice-headset-slot" hidden></div>
         <div class="tb-group tb-group-phone" data-i18n="tbSetPanel"></div>
         <!-- What a tap does while the position shows: behaviour, not something the map draws. -->
         <label class="navtoggle" data-i18n-title="tbInspectorTrackingTitle">
@@ -1675,6 +1677,8 @@
         'app/landing-card.js' + v,
         'app/wear.js' + v,
         'app/speech-input.js' + v,
+        // Questions by voice: Siri, a headset's button, the mic (#3227).
+        'app/voice-questions.js' + v,
         'app/notam-badge.js' + v,
         // New NOTAMs on the route as a notification with the app closed (a background runner).
         'app/notam-alerts.js' + v,

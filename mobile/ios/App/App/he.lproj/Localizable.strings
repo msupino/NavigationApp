@@ -1,0 +1,10 @@
+/* The titles of the questions in Shortcuts (VoiceIntents.swift). */
+"Nearest airfield" = "שדה קרוב";
+"Next waypoint" = "הנקודה הבאה";
+"Time to destination" = "זמן ליעד";
+"Airfield frequency" = "תדר של שדה";
+"Airfield" = "שדה תעופה";
+"The nearest airfield from your position: distance, heading and time." = "השדה הקרוב למיקום שלך: מרחק, כיוון וזמן.";
+"The next waypoint on your route: distance, heading and time." = "הנקודה הבאה במסלול: מרחק, כיוון וזמן.";
+"The time and distance left to the end of your route." = "הזמן והמרחק שנותרו עד סוף המסלול.";
+"The primary frequency of an airfield." = "התדר הראשי של שדה תעופה.";

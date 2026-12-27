@@ -877,6 +877,11 @@ class NavAidBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NavAidWearPlugin())
         bridge?.registerPluginInstance(NavAidLiveActivityPlugin())
         bridge?.registerPluginInstance(NavAidHomeWidgetPlugin())
+        // Siri's questions are put to this page (VoiceIntents.swift).
+        if #available(iOS 16.0, *) {
+            VoiceQuestion.webView = webView
+            NavAidShortcuts.updateAppShortcutParameters()
+        }
     }
 }
 
