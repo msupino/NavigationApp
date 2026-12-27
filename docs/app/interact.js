@@ -1345,6 +1345,12 @@ function propagateAlt(i, key, newVal, oldVal) {
   if (altitudeKey) {
     markLegAltitudeManual(i);
     pairChanged = syncLegAltitudePairFromRouteLeg(i, key, newVal) || pairChanged;
+    // Not what the chart says: offer to send it in (corrections.js). The leg edited, not those after it.
+    if (NavAid.corrections) {
+      const ends = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
+      if (key === 'outboundAltitude') ends.reverse();
+      NavAid.corrections.altitude(ends[0], ends[1], newVal);
+    }
   }
   const dir = key === 'outboundAltitude' || key === 'outboundSpeed' ? -1 : 1;
   for (let j = i + dir; j >= 0 && j < state.legs.length; j += dir) {
