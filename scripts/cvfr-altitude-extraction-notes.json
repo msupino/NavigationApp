@@ -2887,10 +2887,11 @@
       "from": "SFAIM",
       "to": "RIDNG",
       "inboundAltitude": 800,
-      "outboundAltitude": 1600,
-      "status": "removed",
+      "outboundAltitude": null,
+      "status": "reviewed",
       "distanceNm": 6.4,
-      "evidence": "Removed 2026-12-27 (maintainer): northbound the altitude changes at HTZUK, 1200 before it and 1600 after, so it is not one leg."
+      "evidence": "Maintainer, 2026-12-27: southbound 800 all the way, so one leg. Northbound it is 1200 as far as HTZUK and 1600 after, so it is flown through HTZUK, not as this leg.",
+      "oneWay": true
     },
     {
       "segment": "SFAIM-HTZUK",

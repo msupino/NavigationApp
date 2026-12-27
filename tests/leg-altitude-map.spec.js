@@ -626,15 +626,14 @@ test('map-added known green-route leg uses leg altitudes', async ({ page }) => {
     await expect(firstForwardAlt).toHaveAttribute('placeholder', 'Unknown');
   });
 
-  // Northbound it is 1200 as far as Hatzuk and 1600 from there: no one altitude is right for the whole
-  // way, so there is no such leg (maintainer, 2026-12-27). It is flown through Hatzuk.
-  test('Riding to Shefayim is no leg of its own: the altitude changes at Hatzuk', async ({ page }) => {
+  // Southbound it is 800 all the way, one leg; northbound 1200 as far as Hatzuk and 1600 from there, so no
+  // one altitude is right for it and it is flown through Hatzuk (maintainer, 2026-12-27).
+  test('Shefayim to Riding is one leg southbound only: northbound the altitude changes at Hatzuk', async ({ page }) => {
     await boot(page);
-    const result = await setNamedRoute(page, 'RIDNG', 'SFAIM');
-    expect(await page.evaluate(() =>
-      Boolean(legAltitudeMap['SFAIM-RIDNG'] || legAltitudeMap['RIDNG-SFAIM'])
-    )).toBe(false);
-    expect(Number.isFinite(result.leg.inboundAltitude)).toBe(false);   // nor guessed by way of Herzliya, 1200 throughout
+    const south = await setNamedRoute(page, 'SFAIM', 'RIDNG');
+    expect(south.leg.inboundAltitude).toBe(800);
+    const north = await setNamedRoute(page, 'RIDNG', 'SFAIM');
+    expect(Number.isFinite(north.leg.inboundAltitude)).toBe(false);   // nor guessed by way of Herzliya, 1200 throughout
     for (const [from, to, alt] of [['RIDNG', 'HTZUK', 1200], ['HTZUK', 'SFAIM', 1600]]) {
       expect((await setNamedRoute(page, from, to)).leg.inboundAltitude, from + '-' + to).toBe(alt);
     }

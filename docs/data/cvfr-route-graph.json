@@ -4715,6 +4715,16 @@
         "source": "cvfr-map airway adjacency"
       },
       {
+        "to": "RIDNG",
+        "inboundAltitude": 800,
+        "outboundAltitude": null,
+        "distanceNm": 6.44,
+        "chartDistanceNm": 6.4,
+        "status": "reviewed",
+        "source": "route template correction",
+        "oneWay": true
+      },
+      {
         "to": "VINGT",
         "inboundAltitude": 1600,
         "outboundAltitude": 800,
@@ -7477,6 +7487,17 @@
         "chartDistanceNm": 2.1,
         "status": "candidate",
         "source": "cvfr-map airway adjacency"
+      },
+      {
+        "to": "SFAIM",
+        "inboundAltitude": null,
+        "outboundAltitude": 800,
+        "distanceNm": 6.44,
+        "chartDistanceNm": 6.4,
+        "status": "reviewed",
+        "source": "route template correction",
+        "oneWay": true,
+        "blocked": true
       }
     ],
     "TYONA": [
