@@ -23,9 +23,9 @@ How a tag is read:
          oval (about 1.8:1, against 3:1 for a tag) is not a route tag and is skipped.
   army   Army airways (armyAirway in the graph) are left out: the tags beside their blue
          lines are not their altitudes.
-  edge   A tag belongs to an edge when it sits within 22 pt of the straight line between the two
-         nodes and lies parallel to it (|cos| > 0.8). Curved routes and dense junctions can pick
-         up a neighbour's tag, which is why the report shows every value it found.
+  edge   A tag belongs to the nearest edge within 22 pt that it lies parallel to (|cos| > 0.88); a
+         bending edge is followed through its turning points (bend.via). A dense junction can still
+         give a tag to a neighbour, which is why the report shows every value it found.
 
 Needs pdftoppm/pdftotext (poppler) and numpy + Pillow (scripts/requirements-georef.txt).
 """
@@ -46,7 +46,7 @@ DPI = 300
 WORD = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>')
 TICK = re.compile(r"^(\d{2})°(\d{2})'(?:0\")?([NE])$")
 BAND_PT = 22          # how far off the node-to-node line a tag may sit
-PARALLEL = 0.8        # |cos| between tag axis and edge
+PARALLEL = 0.88       # |cos| between tag axis and edge
 
 
 def _np():
@@ -74,9 +74,13 @@ class Sheet:
     def __init__(self, bbox_html):
         np, _ = _np()
         mer, par = {}, {}
-        for t, x, y in words(bbox_html):
-            m = TICK.match(t)
-            if not m:
+        ticks = [(m, x, y) for t, x, y in words(bbox_html) for m in [TICK.match(t)] if m]
+        # The labels of the sheet's own frame are the outermost: parallels down its sides, meridians
+        # along its top and foot. The north sheet carries an inset with a graticule of its own, whose
+        # labels put every point some way off (25 disagreements that were not there).
+        ys, xs = [y for m, _, y in ticks if m.group(3) == 'E'], [x for m, x, _ in ticks if m.group(3) == 'N']
+        for m, x, y in ticks:
+            if min(abs(y - min(ys)), abs(y - max(ys))) > 12 if m.group(3) == 'E' else min(abs(x - min(xs)), abs(x - max(xs))) > 12:
                 continue
             v = int(m.group(1)) + int(m.group(2)) / 60
             (mer if m.group(3) == 'E' else par).setdefault(round(v, 4), []).append((x, y))
@@ -186,46 +190,56 @@ def tag_value(tag, digit_words):
 
 # ---------------------------------------------------------------- edges
 
-def edge_tags(tags, p0, p1):
-    """Values flown p0 -> p1 and p1 -> p0, from the tags along that straight line."""
-    (x0, y0), (x1, y1) = p0, p1
-    length = math.hypot(x1 - x0, y1 - y0)
-    ux, uy = (x1 - x0) / length, (y1 - y0) / length
-    fwd, back = set(), set()
+def nearest(tag, paths):
+    """The path (a list of points) the tag sits on: (how far off, its key, cos of the angle), or None."""
+    best = None
+    for key, pts in paths.items():
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            length = math.hypot(x1 - x0, y1 - y0)
+            if length < 1:
+                continue
+            ux, uy = (x1 - x0) / length, (y1 - y0) / length
+            along = ((tag['cx'] - x0) * ux + (tag['cy'] - y0) * uy) / length
+            off = abs((tag['cx'] - x0) * uy - (tag['cy'] - y0) * ux)
+            cos = tag['dx'] * ux + tag['dy'] * uy
+            if -0.03 < along < 1.03 and off < BAND_PT and abs(cos) > PARALLEL and (best is None or off < best[0]):
+                best = (off, key, cos)
+    return best
+
+
+def edge_tags(tags, paths):
+    """{key: (values flown along the path, values flown back)}, each tag given to one path."""
+    out = {k: (set(), set()) for k in paths}
     for tg in tags:
-        if tg['val'] is None or tg['oval']:
-            continue
-        along = ((tg['cx'] - x0) * ux + (tg['cy'] - y0) * uy) / length
-        off = abs((tg['cx'] - x0) * uy - (tg['cy'] - y0) * ux)
-        cos = tg['dx'] * ux + tg['dy'] * uy
-        if -0.05 < along < 1.05 and off < BAND_PT and abs(cos) > PARALLEL:
-            if tg['both']:
-                fwd.add(tg['val'])
-                back.add(tg['val'])
-            else:
-                (fwd if cos > 0 else back).add(tg['val'])
-    return sorted(fwd), sorted(back)
+        hit = None if tg['val'] is None or tg['oval'] else nearest(tg, paths)
+        if hit:
+            _, key, cos = hit
+            for way in ((0, 1) if tg['both'] else (0,) if cos > 0 else (1,)):
+                out[key][way].add(tg['val'])
+    return {k: (sorted(f), sorted(b)) for k, (f, b) in out.items()}
 
 
 def compare(graph, sheet, tags):
     """One row per graph edge whose both ends are on this sheet."""
-    pos = {k: sheet.xy(n['lat'], n['lng']) for k, n in graph['nodes'].items() if sheet.covers(n['lat'], n['lng'])}
-    rows, seen = [], set()
+    nodes, edges = graph['nodes'], {}
+    on = lambda k: k in nodes and sheet.covers(nodes[k]['lat'], nodes[k]['lng'])
     for a, lst in sorted(graph['edges'].items()):
         for e in lst:
-            b = e['to']
-            if a not in pos or b not in pos or (b, a) in seen:
-                continue
-            # An army airway's altitudes are not the civil yellow tags beside its blue line
-            # (LLHB-NASIH sits next to a 2000 tag it does not fly), so it is not compared.
-            if e.get('armyAirway'):
-                continue
-            seen.add((a, b))
-            fwd, back = edge_tags(tags, pos[a], pos[b])
-            gi, go = e.get('inboundAltitude'), e.get('outboundAltitude')
-            ok = (not fwd or gi in fwd) and (not back or go in back)
-            rows.append({'edge': f'{a}-{b}', 'graph': [gi, go], 'chart': [fwd, back], 'status': e.get('status'),
-                         'agrees': ok, 'unread': not fwd and not back})
+            if on(a) and on(e['to']) and (e['to'], a) not in edges:
+                edges[(a, e['to'])] = e
+    paths = {(a, b): [sheet.xy(nodes[a]['lat'], nodes[a]['lng']), *(sheet.xy(*p) for p in (e.get('bend') or {}).get('via', [])),
+                      sheet.xy(nodes[b]['lat'], nodes[b]['lng'])] for (a, b), e in edges.items()}
+    read, rows = edge_tags(tags, paths), []
+    for (a, b), e in edges.items():
+        # An army airway's altitudes are not the civil yellow tags beside its blue line
+        # (LLHB-NASIH sits next to a 2000 tag it does not fly), so it is not compared.
+        if e.get('armyAirway'):
+            continue
+        fwd, back = read[(a, b)]
+        gi, go = e.get('inboundAltitude'), e.get('outboundAltitude')
+        ok = (not fwd or gi in fwd) and (not back or go in back)
+        rows.append({'edge': f'{a}-{b}', 'graph': [gi, go], 'chart': [fwd, back], 'status': e.get('status'),
+                     'agrees': ok, 'unread': not fwd and not back})
     return rows
 
 
@@ -268,14 +282,17 @@ def selftest():
     ok = ok and arrow['dx'] > 0.9 and not arrow['both'] and both['both']
     if ovals:
         ovals[0]['val'] = 4000
-    ok = ok and edge_tags(ovals, (200, 45), (380, 45)) == ([], [])                       # oval: ignored
+    ok = ok and edge_tags(ovals, {1: [(200, 45), (380, 45)]})[1] == ([], [])                       # oval: ignored
     ok = ok and tag_value(arrow, [('30', 85, 60), ('00', 115, 60)]) == 3000
     ok = ok and tag_value(arrow, [('35', 85, 60), ('00', 115, 60), ('7', 300, 10)]) == 3500
     arrow['val'], both['val'] = 3000, 2000
-    ok = ok and edge_tags([arrow], (0, 60), (200, 60)) == ([3000], [])
-    ok = ok and edge_tags([arrow], (200, 60), (0, 60)) == ([], [3000])
-    ok = ok and edge_tags([both], (180, 140), (400, 140)) == ([2000], [2000])
-    ok = ok and edge_tags([arrow], (100, 0), (100, 200)) == ([], [])                   # crossing: ignored
+    ok = ok and edge_tags([arrow], {1: [(0, 60), (200, 60)]})[1] == ([3000], [])
+    ok = ok and edge_tags([arrow], {1: [(200, 60), (0, 60)]})[1] == ([], [3000])
+    ok = ok and edge_tags([both], {1: [(180, 140), (400, 140)]})[1] == ([2000], [2000])
+    ok = ok and edge_tags([arrow], {1: [(100, 0), (100, 200)]})[1] == ([], [])                   # crossing: ignored
+    two = edge_tags([arrow], {'near': [(0, 62), (200, 62)], 'far': [(0, 75), (200, 75)]})
+    ok = ok and two == {'near': ([3000], []), 'far': ([], [])}                       # one tag, one edge
+    ok = ok and edge_tags([arrow], {1: [(0, 0), (20, 60), (200, 60)]})[1] == ([3000], [])  # round a bend
     print('ok' if ok else 'FAIL')
     return 0 if ok else 1
 
