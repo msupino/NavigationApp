@@ -9933,7 +9933,7 @@ function showNotamModal(only, opts) {
   // A list opened while nothing is in force yet (the button is lit for NOTAMs later in the
   // look-ahead) opens on All, or it would show nothing at all.
   let timeFrame = (!clicked && opts && opts.timeFrame === 'all') ? 'all' : 'active';
-  let sortMode = 'relevance';
+  let sortMode = (opts && opts.sortMode) || 'relevance';
   // From the phone widget: every chart's, as it counts them, new ones first.
   const newFirst = !!(opts && opts.newFirst);
   const displayed = new Set();
@@ -9988,7 +9988,7 @@ function showNotamModal(only, opts) {
   // (global); anything else is aerodrome-specific. Build a dropdown of the
   // codes present so the list can be narrowed to one airfield (or globals).
   let filterIcao = initialFilterIcao;
-  let filterText = '';
+  let filterText = (opts && opts.filterText) || '';
   // A normal list can start filtered to an airfield that currently has only
   // future entries. Build its choices from the full feed so that ICAO remains
   // selectable while the active view is empty; fixed map-click subsets still
@@ -10131,6 +10131,7 @@ function showNotamModal(only, opts) {
     option.textContent = label;
     sortSel.appendChild(option);
   }
+  sortSel.value = sortMode;
   sortSel.onchange = () => {
     sortMode = sortSel.value;
     shown = feedFor(timeFrame);
@@ -10147,6 +10148,7 @@ function showNotamModal(only, opts) {
     find.className = 'notam-find'; find.dir = 'auto';
     find.placeholder = S.notamSearchPh || 'Search NOTAM text…';
     find.setAttribute('aria-label', find.placeholder);
+    find.value = filterText;
     find.addEventListener('input', () => { filterText = find.value; renderList(); });
     fw.appendChild(find);
     if (!clicked) {
@@ -10208,7 +10210,10 @@ function showNotamModal(only, opts) {
   if (opts && opts.fresh) opts.fresh.then(() => {
     if (!list.isConnected) return;
     displayed.clear();
-    showNotamModal(null, { filterIcao, newFirst: true });
+    const top = list.scrollTop;
+    showNotamModal(null, { filterIcao, newFirst: true, timeFrame, sortMode, filterText });
+    const now = document.querySelector('.notam-modal .notam-list');
+    if (now) now.scrollTop = top;
   });
   box.appendChild(list);
   back.appendChild(box);

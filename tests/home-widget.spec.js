@@ -574,9 +574,16 @@ test('a late feed also brings its counts, and draws the map', async ({ page }) =
     NavAid.homeWidget.openLink('navaid://notams/LLHZ');
   }, LINK_FEED);
   await expect(page.locator('.notam-modal')).toHaveCount(1);
+  // What the pilot chose meanwhile stays.
+  await page.locator('#notam-show-all').check();
+  await page.locator('.notam-modal .notam-find').fill('c');
+  await page.locator('.notam-modal select').first().selectOption('number');
   await page.evaluate(() => { window.__draws = 0; const d = draw; window.draw = draw = (...a) => { window.__draws++; return d(...a); }; window.__feed(); });
-  await expect.poll(() => shownIds(page)).toEqual(['A2/26', 'A1/26']);
-  await expect(page.locator('.notam-item').first()).toHaveClass(/notam-item-new/);
+  await expect.poll(() => shownIds(page)).toEqual(['A1/26', 'A2/26']);
+  await expect(page.locator('.notam-item').last()).toHaveClass(/notam-item-new/);
+  await expect(page.locator('#notam-show-all')).toBeChecked();
+  await expect(page.locator('.notam-modal .notam-find')).toHaveValue('c');
+  await expect(page.locator('.notam-modal select').first()).toHaveValue('number');
   expect(await page.evaluate(() => [...document.querySelectorAll('.notam-modal option')].filter((o) => o.value === 'LLHZ' || o.value === 'LLLL').map((o) => o.textContent.match(/\((\d+)\)$/)[1]))).toEqual(['1', '2']);
   expect(await page.evaluate(() => window.__draws)).toBeGreaterThan(0);
   expect(await page.evaluate(() => Object.keys(notamSeenRead()).length)).toBe(2);      // nothing marked read by that
@@ -590,8 +597,10 @@ test('offline with nothing held, it says the NOTAMs are not available', async ({
   expect(await page.evaluate(() => window.__said)).toEqual(['NOTAMs unavailable.']);
 });
 test('the list waits for the safety notice, and an update waits for the list', async ({ page }) => {
+  // Switched off in the tests, the notice says it is done at once and again when the opening screen goes.
+  await page.addInitScript(() => { window.__done = 0; window.addEventListener('navaid-disclaimer-done', () => { window.__done++; }); });
   await linkBoot(page);
-  await page.waitForFunction(() => NavAid.disclaimerDone);
+  await page.waitForFunction(() => window.__done >= 2, null, { timeout: 20000 });
   await page.evaluate(() => { NavAid.disclaimerDone = false; window.__p = NavAid.homeWidget.openLink('navaid://notams/LLHZ'); });
   await page.waitForTimeout(400);
   await expect(page.locator('.notam-modal')).toHaveCount(0);
