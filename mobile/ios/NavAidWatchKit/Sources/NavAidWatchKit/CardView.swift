@@ -40,7 +40,7 @@ public struct CardView: View {
             case .gone: message(l.noData, WatchColors.warn, hint: l.locationHint)
             case .noFix: message(l.noFix, WatchColors.warn, hint: l.locationHint)
             case let .locating(long): message(l.locating, WatchColors.dim, hint: long ? l.locatingHint : nil)
-            case .noRoute: message(l.noRoute, WatchColors.dim, hint: l.noRouteHint)
+            case .noRoute: message(l.noRoute, WatchColors.dim, hint: l.withRouteCard)
             case let .live(nav, age, now): live(nav, age: age, now: now)
             }
         }

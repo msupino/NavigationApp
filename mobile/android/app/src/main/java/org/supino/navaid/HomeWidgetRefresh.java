@@ -172,14 +172,26 @@ public final class HomeWidgetRefresh {
   // "updated" time moves only when both did. Null when there is nothing to refresh.
   public static String merge(String json, String wx, String notams, long now) {
     try {
-      JSONObject o = new JSONObject(json);
-      JSONObject home = o.optJSONObject("home");
+      JSONObject o = new JSONObject(json), feedWx = wx == null ? null : new JSONObject(wx), feedNotams = notams == null ? null : new JSONObject(notams);
+      Boolean both = field(o.optJSONObject("home"), feedWx, feedNotams, now);
+      if (both == null) return null;
+      JSONArray others = o.optJSONArray("others");
+      for (int i = 0; others != null && i < others.length(); i++) field(others.optJSONObject(i), feedWx, feedNotams, now);
+      if (both) o.put("at", now);
+      return o.toString();
+    } catch (JSONException e) {
+      return null;      // not a snapshot, or a broken feed: keep what is shown
+    }
+  }
+
+  // One airfield of the snapshot. Null: nothing came for it; true: both feeds did.
+  private static Boolean field(JSONObject home, JSONObject wx, JSONObject notams, long now) throws JSONException {
       JSONObject check = home == null ? null : home.optJSONObject("check");
       if (check == null) return null;
       String icao = home.optString("icao").toUpperCase(Locale.ROOT);
       boolean gotWx = false, gotNotams = false;
       if (wx != null) {
-        JSONObject stations = new JSONObject(wx).optJSONObject("stations");
+        JSONObject stations = wx.optJSONObject("stations");
         if (stations != null) {
           JSONObject st = stations.optJSONObject(icao);
           JSONObject metar = st == null ? null : st.optJSONObject("metar");
@@ -197,20 +209,15 @@ public final class HomeWidgetRefresh {
         }
       }
       if (notams != null) {
-        JSONArray list = new JSONObject(notams).optJSONArray("notams");
+        JSONArray list = notams.optJSONArray("notams");
         if (list != null) { home.put("notams", newNotams(list, icao, check.optJSONArray("seen"), now)); home.put("rwyClosed", closures(list, icao, check.optJSONArray("runways"))); gotNotams = true; }
       }
-      if (!gotWx && !gotNotams) return null;
-      if (gotWx && gotNotams) o.put("at", now);
-      return o.toString();
-    } catch (JSONException e) {
-      return null;      // not a snapshot, or a broken feed: keep what is shown
-    }
+      return !gotWx && !gotNotams ? null : Boolean.valueOf(gotWx && gotNotams);
   }
 
   // When the picture next changes by itself: the field opens or closes, or the weather gets too old.
   public static long nextChange(HomeWidgetData d, long now) {
-    long next = Long.MAX_VALUE;
+    long next = d.awayUntil > now ? d.awayUntil : Long.MAX_VALUE;
     for (long t : d.changes) if (t > now && t < next) next = t;
     return next == Long.MAX_VALUE ? 0 : next;
   }

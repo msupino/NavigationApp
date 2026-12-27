@@ -225,4 +225,28 @@ final class HomeWidgetRefreshTests: XCTestCase {
             XCTAssertEqual(try read(json, at + 2000).s.home?.state, "open")
         }
     }
+
+    // Another airfield for a while, then the home base; the button goes round them all.
+    func testAnotherAirfieldForAWhile() throws {
+        let at = 1_798_174_800_000.0, check: [String: Any] = ["wxMaxAgeMin": 90, "magVar": -5]
+        func field(_ i: String) -> [String: Any] { ["icao": i, "check": check] }
+        let o: [String: Any] = ["lang": "en", "at": at, "home": field("LLHZ"), "others": [field("LLHA"), field("LLIB")]]
+        let json = String(data: try JSONSerialization.data(withJSONObject: o), encoding: .utf8)!
+        let snap = try JSONDecoder().decode(HomeWidgetSnapshot.self, from: json.data(using: .utf8)!)
+        let now = Date(timeIntervalSince1970: at / 1000), until = now.addingTimeInterval(HomeWidgetStore.stays)
+        XCTAssertEqual(snap.showing("LLHA", until: until, at: now).home?.icao, "LLHA")
+        XCTAssertTrue(HomeWidgetText(s: snap.showing("LLHA", until: until, at: now)).away?.hasPrefix("Back to LLHZ ") ?? false)
+        XCTAssertEqual(snap.showing("LLHA", until: until, at: until).home?.icao, "LLHZ")
+        XCTAssertNil(HomeWidgetText(s: snap.showing("LLHA", until: until, at: until)).away)
+        XCTAssertEqual(snap.showing("LLET", until: until, at: now).home?.icao, "LLHZ")
+        XCTAssertEqual(snap.next(after: nil), "LLHA")
+        XCTAssertEqual(snap.next(after: "LLHA"), "LLIB")
+        XCTAssertNil(snap.next(after: "LLIB"))
+        // Fresh weather reaches the others too.
+        let wx = try JSONSerialization.data(withJSONObject: ["stations": ["LLHA": ["metar": ["wdir": 275, "wspd": 12, "clouds": [Any](), "obsTime": at / 1000] as [String: Any]]]])
+        let merged = try XCTUnwrap(HomeWidgetRefresh.merge(json, wx: wx, notams: nil, now: at + 1000))
+        let fresh = try JSONDecoder().decode(HomeWidgetSnapshot.self, from: merged.data(using: .utf8)!)
+        XCTAssertEqual(fresh.others?.first?.wind?.kt, 12)
+        XCTAssertEqual(fresh.at, at)
+    }
 }

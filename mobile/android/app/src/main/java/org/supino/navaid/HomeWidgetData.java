@@ -12,6 +12,9 @@ public class HomeWidgetData {
   public String lang = "en";
   public long at = 0;                 // when the app made it (ms); 0 = never
   public boolean hasHome = false;
+  public long awayUntil = 0;          // another airfield is shown until then (HomeWidgetPick); 0 = the home base
+  public String base = "";            // the home base's code, while another is shown
+  public boolean choices = false;     // there are others to pick
   public String icao = "";
   public String name = "";
   public String state = null;         // "open" | "closed" | null (not known)
@@ -110,6 +113,9 @@ public class HomeWidgetData {
       JSONObject o = new JSONObject(json);
       d.lang = "he".equals(o.optString("lang")) ? "he" : "en";
       d.at = o.optLong("at", 0);
+      d.awayUntil = o.optLong("awayUntil", 0);
+      d.base = o.optString("base", "");
+      d.choices = o.optJSONArray("others") != null && o.optJSONArray("others").length() > 0;
       JSONObject h = o.optJSONObject("home");
       if (h != null) {
         d.hasHome = true;

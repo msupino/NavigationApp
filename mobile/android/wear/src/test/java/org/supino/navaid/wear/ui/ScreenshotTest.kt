@@ -84,6 +84,10 @@ class ScreenshotTest {
     @Test fun cardLocating() = shoot(false) { NavCard(View.Locating(true)) }
     @Test fun cardLocatingHe() = shoot(true) { NavCard(View.Locating(true)) }
     @Test fun cardNoRouteHe() = shoot(true) { NavCard(View.NoRoute) }
+    @Test fun cdiNoRouteHe() = shoot(true) { CdiPage(View.NoRoute) }
+    @Test fun infoNoRouteHe() = shoot(true) { InfoPage(View.NoRoute) }
+    @Test fun nearestNoRouteHe() = shoot(true) { NearestPage(View.NoRoute) }
+    @Test fun infoNoRoute() = shoot(false) { InfoPage(View.NoRoute) }
     @Test fun cardGone() = shoot(false) { NavCard(View.Gone) }
     @Test fun cardGoneHe() = shoot(true) { NavCard(View.Gone) }
     // 20..60 s without a message: the last picture, dimmed, under its age.
