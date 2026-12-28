@@ -3910,7 +3910,7 @@ window.S = Object.assign({
   tbShowCommChange: 'Show/add freq changes',
   tbShowCommChangeTitle: 'Mark CVFR reporting points where pilots must change ATC frequency',
   tbAipRadio: 'Departure and arrival ATC unit (AIP)',
-  tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout at the next waypoint (on the first leg where that waypoint has its own freq change), or at the field where the call is made before takeoff. Shown with the freq changes.',
+  tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout midway on the first leg (near the field on a long one), or at the field where the call is made before takeoff. Shown with the freq changes.',
   aipRadioBefore: 'before takeoff',
   aipRadioDescent: 'descent',
   aipRadioRowLabel: 'AIP frequency',
@@ -6798,19 +6798,24 @@ function routeFreqSources() {
   // sort below let the destination (pushed second) win it. A local hop then printed the
   // ARRIVAL field's frequency from the moment of departure, which is the one leg where the
   // pilot is certainly still on the departure field's.
-  if (legCount > 1) {
+  // Nor where the AIP's unit from the departure is still the one in use there: it stays, and the
+  // destination's comes after it (legFreqText).
+  const aip = typeof aipRadioCallouts === 'function' ? aipRadioCallouts() : [];
+  const noteAt = n => (n && n.cc && !n.ret && typeof commCalloutWaypointIndex === 'function' ? commCalloutWaypointIndex(n) : -1);
+  const unitStays = aip.some(c => c.kind === 'dep') && !(state.notes || []).some(n => { const w = noteAt(n); return w > 0 && w < legCount; });
+  if (legCount > 1 && !unitStays) {
     const af = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wps[wps.length - 1]) : null;
     const f = af && typeof airfieldPrimaryText === 'function' ? freqClean(airfieldPrimaryText(af)) : '';
     if (f) out.push({ wpi: legCount - 1, freq: f });
   }
   // The AIP's unit at a field without a tower (draw.js aipRadioCallouts): the descent's is
-  // pushed before the stored callouts, so a point's own change on the last leg still wins it;
-  // the departure's after them, so it is the frequency from where it marks on.
-  const aip = typeof aipRadioCallouts === 'function' ? aipRadioCallouts() : [];
+  // pushed before the stored callouts, so a point's own change on the last leg still wins it --
+  // and, as the destination's above, not on a single leg, where it would be the frequency from
+  // takeoff on; the departure's after them, so it is the frequency the first leg goes on with.
   const pushAip = kind => {
     for (const c of aip) if (c.kind === kind && c.freq) out.push({ wpi: c.wpi, freq: freqClean(c.freq) });
   };
-  pushAip('arr');
+  if (legCount > 1) pushAip('arr');
   for (const n of (state.notes || [])) {
     if (!n || !n.cc || n.ret) continue;   // the way back's callouts are not this route's
     const wpi = typeof commCalloutWaypointIndex === 'function' ? commCalloutWaypointIndex(n) : -1;
@@ -6829,6 +6834,27 @@ function legActiveFreq(i, sources) {
   let f = '';
   for (const c of src) { if (c.wpi <= i) f = c.freq; else break; }
   return f;
+}
+
+// Leg i's frequencies in the order they are used, "122.50 \u2192 134.70": one, except where the AIP
+// names an ATC unit at a field without a tower (aipRadioCallouts) -- that field's own frequency and
+// the unit's are both needed on its leg.
+function legFreqText(i, sources) {
+  const seq = [];
+  const add = f => { f = freqClean(f); if (f && seq[seq.length - 1] !== f) seq.push(f); };
+  const wps = state.waypoints || [], last = (state.legs || []).length - 1;
+  const aip = typeof aipRadioCallouts === 'function' ? aipRadioCallouts() : [];
+  const field = wp => {
+    const af = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wp) : null;
+    return af && typeof airfieldPrimaryText === 'function' ? airfieldPrimaryText(af) : '';
+  };
+  const dep = aip.find(c => c.kind === 'dep'), now = freqClean(legActiveFreq(i, sources));
+  if (i === 0 && dep) add(field(wps[0]));
+  add(now);
+  const arr = i === last && aip.find(c => c.kind === 'arr');
+  if (arr) add(arr.freq);
+  if (arr || (dep && i === last && i > 0 && now === freqClean(dep.freq))) add(field(wps[last + 1]));
+  return seq.join(' \u2192 ');
 }
 
 // --- editable airfield clearance / ATIS frequencies -------------------

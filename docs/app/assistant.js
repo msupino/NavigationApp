@@ -246,7 +246,7 @@
           const v = (legs[i].vorRef && typeof vorByIdent === 'function' ? vorByIdent(legs[i].vorRef) : null) || gRef;
           let radial = null, dmeNm = null;
           if (v && typeof vorRadialDme === 'function') { const rd = vorRadialDme(v, B.lat, B.lng); if (rd) { radial = 'R-' + rd.radial + (v.ident ? ' ' + v.ident : ''); dmeNm = Number(rd.dme); } }
-          const freq = (typeof legActiveFreq === 'function') ? legActiveFreq(i, freqSrc) : '';
+          const freq = (typeof legFreqText === 'function') ? legFreqText(i, freqSrc) : '';
           rows.push({
             leg: i + 1, from: A.name || '(unnamed)', to: B.name || '(unnamed)',
             distNm: r1(dist), headingMag: hdg, altitudeFt: Number.isFinite(alt) ? alt : null,

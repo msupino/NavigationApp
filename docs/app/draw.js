@@ -6052,13 +6052,14 @@ window.seedCommChangeNotes = seedCommChangeNotes;
 // mid leg when going out of these non towered fields"). Teyman's climb-out is with "Kedem",
 // Masada's with "Hagav South", Kiryat Shmona's with "Pluto East"... none of them a CVFR
 // reporting point, so the comm-change callouts never said so. A route that STARTS at one of
-// them gets the same lightning-bolt callout on the middle of its first leg -- or, where the AIP
+// them gets the same lightning-bolt callout on its first leg -- or, where the AIP
 // wants the call BEFORE takeoff, pointing at the field and saying so; one that ENDS at a field
 // whose AIP names the unit for the descent (Teyman) gets it on the middle of its last leg.
 // Data: the CVFR graph's `aipRadio` (commAipRadio), read from each field's AIP chart.
 // Drawn, not stored: it follows the route as it is edited, and the Map menu switch (with the
 // freq changes shown) or the gist's featureAipRadio turns it off. Way-back legs are not covered.
 const AIP_RADIO_KEY = 'navaid.aipRadio';
+const AIP_RADIO_AFTER_NM = 3;        // a call right after takeoff: mid first leg, but no further out than this
 const AIP_RADIO_MATCH_KM = 1.5;      // a waypoint this close to the field is the field
 function aipRadioOn() {
   if (typeof tune === 'function' && tune('featureAipRadio') === false) return false;
@@ -6118,27 +6119,20 @@ function aipRadioCallouts() {
         const t = commCalloutDefaultTail(wps[0], 0, wps);
         tail = { lat: 2 * target.lat - t.lat, lng: 2 * target.lng - t.lng };
       } else {
-        // A call made after takeoff marks the next waypoint, not the field (whose own frequency
-        // may already have a callout there) -- unless that waypoint has its own frequency change,
-        // in which case it stays on the first leg: never two callouts on one point. Nor when the
-        // next point is the destination: a direct LLBS -> LLHZ put Kedem on Herzliya, where
-        // nobody calls Kedem (reported). Then it is the leg's.
-        const nextHasOwn = Array.isArray(state.notes) && typeof commCalloutWaypointIndex === 'function'
-          && state.notes.some(n => n && n.cc && commCalloutWaypointIndex(n) === 1);
-        if (nextHasOwn || wps.length < 3) {
-          target = mid(wps[0], wps[1]);
-          tail = commCalloutDefaultTail(target, 1, [wps[0], target]);
-        } else {
-          target = { lat: wps[1].lat, lng: wps[1].lng };
-          atWp = 1;
-          tail = commCalloutDefaultTail(wps[1], 1, wps);
-        }
+        // A call made right after takeoff: midway on the first leg (asked: "arrow can also be in
+        // midway"), and near the field on a long one, so never on the field's own callout nor on
+        // the next waypoint, where it is read too late. On the other side of the leg from the field's.
+        const nm = geo(wps[0], wps[1]).dist;
+        const f = nm > 0 ? Math.min(0.5, AIP_RADIO_AFTER_NM / nm) : 0;
+        target = { lat: wps[0].lat + (wps[1].lat - wps[0].lat) * f, lng: wps[0].lng + (wps[1].lng - wps[0].lng) * f };
+        const t = commCalloutDefaultTail(wps[0], 0, wps);
+        tail = { lat: target.lat + wps[0].lat - t.lat, lng: target.lng + wps[0].lng - t.lng };
       }
       const own = sanitizeAipTail(state.legs && state.legs[0] && state.legs[0].aipTailDep);
       if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
       // atWp: the waypoint it marks (-1: the middle of its leg). wpi: from which waypoint on it is
       // the frequency, for the legs' frequency (routeFreqSources): a mid-leg change is its leg's.
-      out.push({ aip: true, field: first, kind: 'dep', leg: 0, atWp, wpi: atWp > 0 ? atWp : 0, when: before ? 'before' : 'after', target, lat: tail.lat, lng: tail.lng, ...st });
+      out.push({ aip: true, field: first, kind: 'dep', leg: 0, atWp, wpi: 0, when: before ? 'before' : 'after', target, lat: tail.lat, lng: tail.lng, ...st });
     }
   }
   const last = aipRadioField(wps[wps.length - 1]);
@@ -8565,7 +8559,8 @@ function drawFlightPlanTable(ctx, x, y, w, h, align) {
   // flight-plan modal so the printed table aligns with it).
   const freqSources = typeof routeFreqSources === 'function' ? routeFreqSources() : [];
   for (let r = 0; r < rows.length; r++) {
-    rows[r].freq = typeof legActiveFreq === 'function' ? legActiveFreq(rows[r].legIndex, freqSources) : '';
+    const fq = typeof legFreqText === 'function' ? legFreqText(rows[r].legIndex, freqSources) : '';
+    rows[r].freq = fq.includes(' ') ? '\u2066' + fq + '\u2069' : fq;   // "122.50 → 134.70", in that order in Hebrew too
   }
   const freqActive = rows.some(r => r.freq);
   // Fixed kneeboard column set: Destination, Direction, Altitude, Speed,

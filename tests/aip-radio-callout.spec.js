@@ -52,35 +52,31 @@ test('the data: every field names a call sign the dictionary has, and says when'
   expect(t.LLMZ.departure).toMatchObject({ callSign: 'HAGAV_SOUTH', when: 'before' });
 });
 
-// Asked: "we shouldnt have two freq on the same point, check AIP ... if its on ground, keep it,
-// if its on departure move it to the next wp". Teyman's AIP (15 ד(3)) has every climb after
-// takeoff with Kedem: a departure call, so it marks the next waypoint, not the field -- where
-// TEYMAN 122.50, the field's own frequency, already has its callout.
-test('leaving Teyman: Kedem 134.70 at the next waypoint', async ({ page }) => {
+// Teyman's AIP (15 ד(3)) has every climb after takeoff with Kedem. Marked at the next waypoint
+// (Dec 17) it was read miles after the call was due (reviewed Dec 28): it is now midway
+// on the first leg (asked: "arrow can also be in midway") -- still never two callouts on one point.
+test('leaving Teyman: Kedem 134.70 midway on the first leg, near the field on a long one', async ({ page }) => {
   await boot(page);
-  const c = await route(page, [LLBS, NASIH, LLHZ]);
-  expect(c).toHaveLength(1);
-  expect(c[0]).toMatchObject({ field: 'LLBS', kind: 'dep', freq: '134.70' });
-  expect(c[0].freqName.toUpperCase()).toContain('KEDEM');
-  expect(c[0].target.lat).toBeCloseTo(NASIH.lat, 5);
-  expect(c[0].target.lng).toBeCloseTo(NASIH.lng, 5);
-});
-
-// Still one callout per point: where the next waypoint is a reporting point with its own
-// frequency change, Kedem stays on the first leg instead of stacking a second callout on it.
-test('a next waypoint with its own freq change keeps Kedem on the first leg', async ({ page }) => {
-  await boot(page);
-  const SOVAL = { name: 'SOVAL', lat: 31.41139, lng: 34.74639 };
-  const r = await page.evaluate(({ a, b, c }) => {
-    state.waypoints = [{ ...a }, { ...b }, { ...c }]; state.notes = []; syncLegs();
-    seedCommChangeNotes();
-    const own = state.notes.filter(n => n && n.cc && commCalloutWaypointIndex(n) === 1).length;
-    return { own, aip: aipRadioCallouts() };
-  }, { a: LLBS, b: SOVAL, c: LLHZ });
-  expect(r.own).toBe(1);
-  expect(r.aip).toHaveLength(1);
-  expect(r.aip[0].target.lat).toBeCloseTo((LLBS.lat + SOVAL.lat) / 2, 5);
-  expect(r.aip[0].target.lng).toBeCloseTo((LLBS.lng + SOVAL.lng) / 2, 5);
+  const SOVAL = { name: 'SOVAL', lat: 31.41139, lng: 34.74639 };   // has a frequency change of its own
+  for (const next of [NASIH, SOVAL]) {
+    const c = await route(page, [LLBS, next, LLHZ]);
+    expect(c).toHaveLength(1);
+    expect(c[0]).toMatchObject({ field: 'LLBS', kind: 'dep', freq: '134.70', atWp: -1, leg: 0 });
+    expect(c[0].freqName.toUpperCase()).toContain('KEDEM');
+    const nm = await page.evaluate(([a, b, c]) => [geo(a, b).dist, geo(a, c).dist], [LLBS, c[0].target, next]);
+    expect(nm[0]).toBeCloseTo(Math.min(3, nm[1] / 2), 1);
+    // On the other side of the leg from the field's own callout.
+    const side = await page.evaluate(([a, b, c0]) => {
+      const t = commCalloutDefaultTail(state.waypoints[0], 0, state.waypoints);
+      const x = (p, o) => Math.sign((b.lng - a.lng) * (p.lat - o.lat) - (b.lat - a.lat) * (p.lng - o.lng));
+      return [x(t, a), x(c0, c0.target)];
+    }, [LLBS, next, c[0]]);
+    expect(side[0] * side[1]).toBe(-1);
+  }
+  // A short first leg: its middle.
+  const near = { name: 'X', lat: LLBS.lat + 0.02, lng: LLBS.lng };
+  const s = await route(page, [LLBS, near, LLHZ]);
+  expect(s[0].target.lat).toBeCloseTo(LLBS.lat + 0.01, 5);
 });
 
 test('arriving at Teyman: Kedem on the middle of the last leg, for the descent', async ({ page }) => {
@@ -209,7 +205,8 @@ test('direct Teyman -> Herzliya: Kedem on the leg, not on the destination', asyn
   const dep = c.find(x => x.kind === 'dep');
   expect(dep.freq).toBe('134.70');
   expect(dep.atWp).toBe(-1);
-  expect(Math.abs(dep.target.lat - (LLBS.lat + LLHZ.lat) / 2)).toBeLessThan(1e-6);
+  // 3 NM out, not 27: the call is right after takeoff.
+  expect(dep.target.lat - LLBS.lat).toBeCloseTo(0.05, 2);
 });
 
 test('the AIP unit is the leg frequency and is in the flight plan list', async ({ page }) => {
@@ -219,22 +216,45 @@ test('the AIP unit is the leg frequency and is in the flight plan list', async (
     const src = routeFreqSources();
     return { leg0: legActiveFreq(0, src), leg1: legActiveFreq(1, src), list: aipRadioRouteFreqs() };
   }, [LLBS, NASIH, LLHZ]);
-  // Kedem from NASIH (the next waypoint) on.
+  expect(r.leg0).toBe('134.70');
   expect(r.leg1).toBe('134.70');
-  expect(r.list.map(x => x.freq)).toContain('134.70');
-  expect(r.list.find(x => x.freq === '134.70').where).toBe('NASIH');
+  expect(r.list.find(x => x.freq === '134.70').where).toBe('LLBS → NASIH');
+});
+
+// Reviewed Dec 28: a direct Haifa -> Teyman had Kedem, the descent's unit, in place of Haifa's own
+// frequency from takeoff on; and the unit hid the field's own frequency on its leg.
+test('the flight plan shows the field\'s frequency and the unit\'s, in the order they are used', async ({ page }) => {
+  await boot(page);
+  const LLHA = { name: 'LLHA', icao: 'LLHA', lat: 32.8094, lng: 35.0431 };
+  const legs = (wps, on = true) => page.evaluate(([w, o]) => {
+    localStorage.setItem('navaid.aipRadio', o ? '1' : '0');
+    state.notes = []; state.waypoints = w.map(p => ({ ...p })); syncLegs();
+    const src = routeFreqSources();
+    return state.legs.map((l, i) => [legActiveFreq(i, src), legFreqText(i, src)]);
+  }, [wps, on]);
+  const f = w => ({ icao: w.name, ...w });
+  await page.waitForFunction(() => typeof airfieldAtWaypoint === 'function' && !!airfieldAtWaypoint({ name: 'LLBS', icao: 'LLBS', lat: 31.28694, lng: 34.72278 }));
+  const haifa = (await legs([LLHA, f(LLBS)], false))[0][0];
+  expect(haifa).toBeTruthy();
+  expect(await legs([LLHA, f(LLBS)])).toEqual([[haifa, haifa + ' → 134.70 → 122.50']]);
+  expect(await legs([f(LLBS), NASIH, f(LLHZ)])).toEqual([['134.70', '122.50 → 134.70'], ['134.70', '134.70 → 122.20']]);
+  expect((await legs([f(LLHZ), NASIH, f(LLBS)]))[1]).toEqual(['134.70', '134.70 → 122.50']);
+  expect((await legs([f(LLMZ), NASIH]))[0]).toEqual(['121.15', '122.55 → 121.15']);
+  // Elsewhere, or switched off: one frequency, as before.
+  expect((await legs([f(LLHZ), NASIH]))[0][1]).not.toContain('→');
+  expect((await legs([f(LLBS), NASIH], false))[0][1]).toBe('122.50');
 });
 
 test('the waypoint panel shows the AIP frequency it marks', async ({ page }) => {
   await boot(page);
   const text = await page.evaluate(([a, b, c]) => {
     state.waypoints = [{ ...a }, { ...b }, { ...c }]; syncLegs();
-    state.selected = { type: 'wp', index: 1 }; showInspector();
+    state.selected = { type: 'wp', index: 0 }; showInspector();
     const row = document.querySelector('#insp-body .aip-radio-row');
     return row ? row.textContent : '';
-  }, [LLBS, NASIH, LLHZ]);
-  expect(text).toContain('Kedem');
-  expect(text).toContain('134.70');
+  }, [LLMZ, NASIH, LLHZ]);
+  expect(text).toContain('Hagav South');
+  expect(text).toContain('121.15');
 });
 
 test('a mid-leg AIP frequency shows in that leg\'s panel', async ({ page }) => {

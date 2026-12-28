@@ -4824,7 +4824,8 @@ function showFlightPlan() {
   const freqActive = freqSources.length > 0 || depIsAirfield;
   const freqCells = [];        // forward leg index -> freq cell
   const rFreqCells = [];       // return rows -> { cell, ri }
-  const legFreqText = i => (typeof legActiveFreq === 'function' ? legActiveFreq(i, freqSources) : '');
+  const legFreqs = i => (typeof legFreqText === 'function' ? legFreqText(i, freqSources) : '');
+  const retLegFreq = i => (typeof legActiveFreq === 'function' ? legActiveFreq(i, freqSources) : '');
 
   // Flight-plan columns are tagged once so the selector, CSV export, print
   // view, and nav-log clone all read the same visibility state.
@@ -5259,7 +5260,8 @@ function showFlightPlan() {
     tr.appendChild(fpCell('radial2', v2c.r));
     tr.appendChild(fpCell('dme2', v2c.d));
     if (freqActive) {
-      const freqCell = planCell(legFreqText(i));
+      const freqCell = planCell(legFreqs(i));
+      freqCell.style.unicodeBidi = 'plaintext';   // "122.50 → 134.70", in that order in Hebrew too
       freqCell.classList.add('fp-freq-col');
       freqCells[i] = freqCell;
       tr.appendChild(fpCell('freq', freqCell));
@@ -5764,7 +5766,7 @@ function showFlightPlan() {
     if (freqActive) {
       freqSources = typeof routeFreqSources === 'function' ? routeFreqSources() : freqSources;
       for (let i = 0; i < freqCells.length; i++) {
-        if (freqCells[i]) freqCells[i].textContent = legFreqText(i);
+        if (freqCells[i]) freqCells[i].textContent = legFreqs(i);
       }
     }
   }
@@ -5885,7 +5887,7 @@ function showFlightPlan() {
       tr.appendChild(fpCell('radial2', rv2.r));
       tr.appendChild(fpCell('dme2', rv2.d));
       if (freqActive) {
-        const freqCell = planCell(legFreqText(ri));
+        const freqCell = planCell(retLegFreq(ri));
         freqCell.classList.add('fp-freq-col');
         rFreqCells.push({ cell: freqCell, ri });
         tr.appendChild(fpCell('freq', freqCell));
@@ -5979,7 +5981,7 @@ function showFlightPlan() {
       rTotFuelCell.textContent = aircraft ? tf.toFixed(1) : '--';
       rTotCumTimeCell.textContent = rTotTimeCell.textContent;
       rTotCumFuelCell.textContent = rTotFuelCell.textContent;
-      for (const rc of rFreqCells) if (rc.cell) rc.cell.textContent = legFreqText(rc.ri);
+      for (const rc of rFreqCells) if (rc.cell) rc.cell.textContent = retLegFreq(rc.ri);
     };
     retRefresh();
     scrollArea.appendChild(rtable);
