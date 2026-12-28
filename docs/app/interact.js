@@ -5439,14 +5439,15 @@ function showInspector() {
     // it falls, what is around it -- and then put on the route, instead of being a place the map
     // merely flew to and left no handle on.
     // A spot held on the chart lands here too, so it reads like a known point: position,
-    // nearest field, terrain, satellite view, VOR radial, and the route buttons.
+    // nearest field, terrain, satellite view, VOR course, and the route buttons.
     const pt = { lat: state.selected.lat, lng: state.selected.lng };
     title.value = state.selected.held ? (S.deckHereTitle || 'What\'s here') : (S.coordPointTitle || 'Coordinate');
     title.placeholder = ''; title.readOnly = true; title.oninput = null;
     appendPointCoordinateRows(body, pt);
     appendPlaceRows(body, pt);
     appendSatelliteSnippet(body, pt, title.value);
-    appendVorRadialRow(body, pt.lat, pt.lng); appendVorRadialRow2(body, pt.lat, pt.lng); appendSurfaceWxRow(body, pt.lat, pt.lng);
+    appendSurfaceWxRow(body, pt.lat, pt.lng);
+    // The spot's one VOR choice: VOR 1 / VOR 2 stood above it, empty, while a course was shown.
     // Always, however the panel was opened (asked: "we should have consistent inspectors"): the
     // right-click menu's VOR course only opens it with the course chosen.
     appendVorCourseHereRow(body, state.selected);

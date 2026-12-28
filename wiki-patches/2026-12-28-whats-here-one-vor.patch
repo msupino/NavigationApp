@@ -1,0 +1,43 @@
+From fc2fcbec1fe80b61e00a426d78c82b2aebbb76cc Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 28 Dec 2026 06:31:04 +0000
+Subject: [PATCH] Phone layout: What's here has one VOR choice, the VOR course
+
+---
+ Phone-Layout-he.md | 4 +++-
+ Phone-Layout.md    | 4 +++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index b5ddedd..ae8a400 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -130,7 +130,9 @@
+ - המיקום, בפורמט הקואורדינטות של החיווי;
+ - השדה המפורסם הקרוב ביותר, עם מרחק וכיוון מגנטי;
+ - התבליט הגבוה ביותר בריבוע הזה;
+-- תצוגת הלוויין והרדיאל מה-VOR, כמו לכל נקודה.
++- תצוגת הלוויין, כמו לכל נקודה;
++- **כיוון VOR**: תחנה אחת, **TO** או **FROM**, עם הכיוון והמרחק, והקו מצויר על המפה. זו בחירת ה-VOR
++  היחידה של הנקודה; <span dir="ltr"><b>VOR 1</b></span> ו-<span dir="ltr"><b>VOR 2</b></span> נמצאים בחלוניות של ציוני דרך ונקודות מפה.
+ 
+ ושתי פעולות איתה:
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 1a5c7b9..07279ab 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -144,7 +144,9 @@ gets, titled *What's here*:
+ - the position, in the coordinate format the readout uses;
+ - the nearest published field, with distance and magnetic bearing;
+ - the highest terrain in that square;
+-- the satellite view and the VOR radial, as for any point.
++- the satellite view, as for any point;
++- **VOR course**: one station, **TO** or **FROM**, with the course and distance, drawn on the map. It is the spot's
++  only VOR choice; **VOR 1** and **VOR 2** are in the panels of waypoints and chart points.
+ 
+ And two things to do with it:
+ 
+-- 
+2.43.0
+
