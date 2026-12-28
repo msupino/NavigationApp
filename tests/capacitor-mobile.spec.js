@@ -95,6 +95,8 @@ test.describe('Capacitor mobile wrapper', () => {
       '@capacitor/inappbrowser',
       // NOTAM alerts with the app closed (notam-alerts.js, shell/runners/notam-alerts.js).
       '@capacitor/background-runner',
+      // Instant alerts from the push worker (push-alerts.js, relay/push).
+      '@capacitor/push-notifications',
     ]);
     // Its Swift package pins Capacitor 7: iOS has its own plugin of the same name instead.
     expect(config.ios.includePlugins).not.toContain('@capacitor-community/background-geolocation');

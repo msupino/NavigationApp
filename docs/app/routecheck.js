@@ -209,6 +209,15 @@
     const input = await gather(onStep);
     const result = routeCheckFindings(input);
     result.weatherReports = input.weatherReports;
+    // Legs whose published route bends while the line here is straight (draw.js legBend).
+    if (typeof window.legBend === 'function' && typeof routeGraphData === 'function') {
+      await routeGraphData('cvfr').catch(() => null);
+      input.legIndexes.forEach((leg, k) => {
+        const b = window.legBend(leg);
+        if (b) result.findings.push({ kind: 'bend', leg: k, nm: b.nm, clears: b.clears || [],
+          severity: (b.clears || []).some(id => /^LLP/.test(id)) ? 'stop' : 'warn' });
+      });
+    }
     // The pilot's own documents and ratings (app/pilot.js): no feed to ask, so not one of the
     // five sources -- read from this device for the same window.
     if (typeof window.pilotRouteFindings === 'function') {
@@ -257,6 +266,7 @@
         : ((S2.routeCheckCrossedAt || 'crossed at') + ' ' + ft(f.altFt));
       return { head, detail: detail + ' · ' + band(f.lowerFt, f.upperFt), where, when: span(f.from, f.to) };
     }
+    if (f.kind === 'bend') return { head: S2.legBend, detail: S2.legBendText(f.nm, f.clears.join(', ')), where, when: '' };
     if (f.kind === 'pilot') return { head: f.head || '', detail: f.detail || '', where: '', when: '' };
     if (f.kind === 'notam') {
       const head = (f.onField ? (f.icao || '') + ' · ' : '') + (f.id || 'NOTAM');

@@ -9,6 +9,7 @@
 //   nav   -- position, track, GS, altitude (and the planned one), the next waypoint (name, n of m,
 //            bearing, distance, ETE, ETA), the destination, when the current leg began, or "off
 //            route" when the app cannot tell which leg the aircraft is on.
+//            Plus the watch's extra pages and alerts (watch-extras.js extend).
 //   route -- the route's points and the chart layer shown, only when they change (the watch map).
 //            Sent whether or not Location is on (reported: with the phone's Location off the
 //            watch map had no route): at start-up, the moment the route is created, changed or
@@ -109,9 +110,12 @@
     }
     return out;
   }
+  // Plus what the watch needs to navigate on its own GPS (watch-extras.js routeExtras).
   function routeMessage(wps) {
-    return { v: 1, layer: chartShown(), style: routeStyle(),
-      pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) };
+    const X = window.NavAid && NavAid.watchExtras;
+    return Object.assign({ v: 1, layer: chartShown(), style: routeStyle(),
+      pts: wps.map((w, i) => [Math.round(w.lat * 1e5) / 1e5, Math.round(w.lng * 1e5) / 1e5, label(w, i)]) },
+    X && typeof X.routeExtras === 'function' ? X.routeExtras(wps) : {});
   }
 
   function navMessage(wps, now) {
@@ -134,7 +138,7 @@
     // pointing at one that may be behind.
     if (wps.length >= 2 && typeof gpsRouteUnknown !== 'undefined' && gpsRouteUnknown) {
       msg.offRoute = true;
-      return msg;
+      return extras(msg, wps, -1, now);
     }
     const i = (typeof gpsAlertLegIndex !== 'undefined' && Number.isInteger(gpsAlertLegIndex)) ? gpsAlertLegIndex : 0;
     if (i !== legIdx) { legIdx = i; legStartAt = now; }
@@ -158,7 +162,13 @@
           etaUtc: dEte == null ? null : msg.t + dEte * 1000 };
       }
     }
-    return msg;
+    return extras(msg, wps, i, now);
+  }
+  // The watch's extra pages and alerts (watch-extras.js): course needle, frequencies, weather,
+  // nearest fields, flight times, fuel, airspace ahead.
+  function extras(msg, wps, i, now) {
+    const X = window.NavAid && NavAid.watchExtras;
+    return X ? X.extend(msg, wps, i, now) : msg;
   }
 
   // What the watch would show differently: the figures, not the fix time (ETA to the minute).
@@ -188,7 +198,8 @@
     try {
       const wps = (typeof state !== 'undefined' && state.waypoints) || [];
       const route = routeMessage(wps);
-      const rKey = route.layer + JSON.stringify(route.style) + JSON.stringify(route.pts);
+      // All of it: a new METAR, a leg's altitude or frequency also go to the watch.
+      const rKey = JSON.stringify(route);
       if (rKey === lastRouteKey) return;
       if (!(await watchConnected(P, Date.now()))) return;
       if (rKey === lastRouteKey) return;            // sent while the check was out
@@ -206,6 +217,19 @@
   // next one (syncRoute returns at once when the route was already sent).
   window.addEventListener('load', () => {
     routeChanged();
+    // Commands from the watch (its Nearest page's "go direct"): the native plugin hands them on.
+    const P = plugin();
+    if (P && typeof P.addListener === 'function') {
+      try {
+        P.addListener('command', (e) => {
+          if (!on()) return;
+          let cmd = null;
+          try { cmd = JSON.parse((e && e.json) || 'null'); } catch (err) { cmd = null; }
+          const X = window.NavAid && NavAid.watchExtras;
+          if (X && X.handle(cmd)) publish(true);
+        });
+      } catch (err) { /* an APK without the listener: no commands */ }
+    }
     if (plugin()) setInterval(routeChanged, NODES_EVERY_MS);
     try { if (typeof map !== 'undefined' && map) map.on('layeradd layerremove', routeChanged); } catch (e) { /* no map */ }
   });
@@ -215,6 +239,8 @@
   async function publish(force, now) {
     // The iPhone's lock screen hears every fix too, watch or no watch (live-activity.js).
     if (window.NavAid.liveActivity) window.NavAid.liveActivity.tick(force, now);
+    // The landing card, in any browser too. An error in it never stops the watch feed.
+    try { if (window.NavAid.landingCard) window.NavAid.landingCard.tick(now); } catch (e) { /* the next fix */ }
     if (!on()) return;
     const P = plugin();
     if (!P || typeof P.publishNav !== 'function') return;
@@ -239,5 +265,5 @@
   }
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.wear = { publish, routeChanged, _navMessage: navMessage, _live: live };
+  window.NavAid.wear = { publish, routeChanged, _navMessage: navMessage, _routeMessage: routeMessage, _live: live };
 })();

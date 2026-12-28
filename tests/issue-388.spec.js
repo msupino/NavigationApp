@@ -149,10 +149,11 @@ test.describe('issue #388 — review cleanup', () => {
       await expect(btn).not.toHaveClass(/active/);
     });
 
-  test('L5 — #tool-add and #tool-note aria-pressed reflect setMode()',
+  test('L5 — map tool aria-pressed states reflect setMode()',
     async ({ page }) => {
       const addBtn = page.locator('#tool-add');
       const noteBtn = page.locator('#tool-note');
+      const lineBtn = page.locator('#tool-line');
       // A fresh session PRIMES the map -- a click drops the first waypoint -- and Add is lit
       // to say so (see route-priming-escape.spec.js). Put the priming away first; from there
       // this is about what setMode() does. Done in-page rather than with Escape, which would
@@ -160,6 +161,7 @@ test.describe('issue #388 — review cleanup', () => {
       await page.evaluate(() => { if (typeof dismissRoutePriming === 'function') dismissRoutePriming(); });
       await expect(addBtn).toHaveAttribute('aria-pressed', 'false');
       await expect(noteBtn).toHaveAttribute('aria-pressed', 'false');
+      await expect(lineBtn).toHaveAttribute('aria-pressed', 'false');
 
       await addBtn.click();
       await expect(addBtn).toHaveAttribute('aria-pressed', 'true');
@@ -170,11 +172,16 @@ test.describe('issue #388 — review cleanup', () => {
       await expect(addBtn).toHaveAttribute('aria-pressed', 'false');
       await expect(noteBtn).toHaveAttribute('aria-pressed', 'true');
 
-      // Click the active mode again to return to inspect (null) mode.
-      // Both buttons go back to false.
-      await noteBtn.click();
+      await lineBtn.click();
       await expect(addBtn).toHaveAttribute('aria-pressed', 'false');
       await expect(noteBtn).toHaveAttribute('aria-pressed', 'false');
+      await expect(lineBtn).toHaveAttribute('aria-pressed', 'true');
+
+      // Click the active mode again to return to inspect (null) mode.
+      await lineBtn.click();
+      await expect(addBtn).toHaveAttribute('aria-pressed', 'false');
+      await expect(noteBtn).toHaveAttribute('aria-pressed', 'false');
+      await expect(lineBtn).toHaveAttribute('aria-pressed', 'false');
     });
 
   // H1 — overlay capture must be a `<canvas>` populated via drawImage

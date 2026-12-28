@@ -4,7 +4,7 @@
 //   - a loop's shared point is several visits, and a drag of it treats them all alike on
 //     cancel (touch) and on a drop onto a route neighbour (the delete gesture);
 //   - the cumulative kite on an out-and-back leg does not jump sideways when dragged;
-//   - a phone long-press on a waypoint is a grab, so the chart's Point details stays shut;
+//   - a phone long-press on a waypoint is a grab, so the chart's What's here stays shut;
 //   - the hidden editor: a double-click closes a ring without doubling its last corner, and
 //     Download does not throw.
 const { test, expect } = require('./_setup');
@@ -164,7 +164,7 @@ test.describe('touch', () => {
     expect(got[3]).toEqual([32.1, 34.8, 'ALPHA']);
   });
 
-  test('a long press on a waypoint is a grab: Point details does not open', async ({ page }) => {
+  test('a long press on a waypoint is a grab: What\'s here does not open', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await boot(page);
     await page.waitForFunction(() => window.NavAid && typeof NavAid.refreshMobileDeck === 'function');

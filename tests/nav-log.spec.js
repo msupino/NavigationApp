@@ -91,7 +91,7 @@ test('Herzliya to Beer Sheva nav log does not include the reverse Country Club f
     await Promise.all([loadNavWaypoints(), loadAirfields(), loadCommChange(), loadRouteTemplates()]);
     const template = routeTemplates.find(t => t.id === 'llhz-llbs-south');
     if (!template) throw new Error('missing llhz-llbs-south template');
-    await applyRouteTemplate(template, template.defaultSpeed, null);
+    await applyRouteTemplate(template, 90, null);
     showFlightPlan();
   });
 

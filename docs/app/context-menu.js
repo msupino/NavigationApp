@@ -80,6 +80,18 @@
         menu.appendChild(sep);
       }
       lastDanger = !!it.danger;
+      if (it.control) {                       // a dropdown that acts by itself: its name and it, no button
+        const row = document.createElement(Array.isArray(it.control) ? 'div' : 'label');
+        row.className = 'ctx-choice';
+        const ico = document.createElement('span');
+        ico.className = 'mi-icon';
+        ico.innerHTML = typeof navIconSvg === 'function' ? navIconSvg(it.icon, 16) : '';
+        const text = document.createElement('span');
+        text.textContent = it.label;
+        row.append(ico, text, ...[].concat(it.control));
+        menu.appendChild(row);
+        continue;
+      }
       menu.appendChild(itemButton(it));
     }
     document.body.appendChild(menu);
@@ -102,6 +114,8 @@
   function onKey(e) {
     const list = menu ? [...menu.querySelectorAll('.ctx-item')] : [];
     const at = list.indexOf(document.activeElement);
+    // In an item's dropdown the arrows and Home/End choose in it.
+    if (e.target && e.target.tagName === 'SELECT' && e.key !== 'Escape') return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); (list[(at + 1) % list.length] || list[0]).focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); (list[(at - 1 + list.length) % list.length] || list[0]).focus(); }
@@ -137,6 +151,7 @@
       ? t('editLockBlockedToast', 'The route is locked') : null;
   }
   function focusInspectorField(selector) {
+    if (typeof setInspFolded === 'function') setInspFolded(false);   // a hidden field takes no focus
     const el = document.querySelector('#insp-body ' + selector);
     if (el) { el.focus(); if (typeof el.select === 'function') el.select(); }
   }
@@ -182,6 +197,8 @@
       const pt = { lat: latlng.lat, lng: latlng.lng };
       if (typeof appendAddToRouteButton === 'function') appendAddToRouteButton(tmp, pt);
       if (typeof appendDirectToButton === 'function') appendDirectToButton(tmp, pt);
+      // Instructor station: only while a simulator is connected (simcontrol.js).
+      if (typeof window.appendSimPlaceButton === 'function') window.appendSimPlaceButton(tmp, pt);
       const items = [...tmp.querySelectorAll('button')].map(b => mirror(b));
       items.push({
         label: t('ctxAddNoteHere', 'Add note here'), icon: 'addNote', why: lockWhy(),
@@ -193,9 +210,33 @@
         },
       });
       items.push({
-        label: t('deckHereTitle', 'Point details'), icon: 'location',
+        label: t('deckHereTitle', 'What\'s here'), icon: 'location',
         run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true }),
       });
+      // A VOR course from here: choosing the station opens the spot's What's here with the course (and its
+      // range warning), and its arrow on the map. TO or FROM stands before it, to set first when it is not TO.
+      if (typeof vors !== 'undefined' && vors === null && typeof loadVors === 'function') loadVors();
+      const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(latlng.lat, latlng.lng) : [];
+      const pick = near.length && typeof vorCourseHereSelects === 'function'
+        ? vorCourseHereSelects(latlng.lat, latlng.lng, { vor: '', dir: 'to' }, 'ctx-', true) : null;
+      if (pick) {
+        pick.vor.options[0].textContent = S.routeDestPick;
+        // Said in the list, before the choice (asked: "Show the out of range on the right click menu").
+        for (const o of [...pick.vor.options].slice(1)) {
+          const v = near.find(x => x.v.ident === o.value);
+          if (!(v.v.coverageNm > 0)) o.textContent += ' \u00b7 ' + S.vorNoRangeShort;
+          else if (Number(v.dme) > v.v.coverageNm) o.textContent += ' \u00b7 ' + S.vorFarShort;
+        }
+        if (typeof browseThenChoose === 'function') browseThenChoose(pick.vor);
+        pick.vor.addEventListener('change', () => {
+          const vorCrs = { vor: pick.vor.value, dir: pick.dir.value };
+          closeMenu();
+          if (vorCrs.vor) select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true, vorCrs });
+        });
+      }
+      items.push(pick
+        ? { label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass', control: [pick.dir, pick.vor] }
+        : { label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass', why: t('whyVorCourseNone', 'No VOR in reach of this spot') });
       const live = typeof measureLiveFrom === 'function' && measureLiveFrom();
       items.push({
         label: t('ctxDistanceHere', 'Distance from the aircraft'), icon: 'ruler',
@@ -231,11 +272,20 @@
       });
     } else if (target.type === 'note') {
       // Delete is the note inspector's own button, mirrored below.
-      extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit', run: () => focusInspectorField('textarea') });
+      const arrow = isFreqArrow(state.notes[target.index]);
+      extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit',
+        run: () => focusInspectorField(arrow ? '.freq-arrow-station-row select' : 'textarea') });
+    }
+    // The ready-made routes from this airfield: one dropdown, and choosing in it builds the route.
+    const field = target.type === 'airfield' && Array.isArray(airfields) ? airfields[target.index] : null;
+    const dest = field && typeof routeDestSelect === 'function' ? routeDestSelect(field.name) : null;
+    if (dest) {
+      dest.addEventListener('change', () => { const id = dest.value; closeMenu(); buildRouteTo(id); });
+      extra.push({ label: S.routeDest, icon: 'templates', control: dest });
     }
     const title = (document.getElementById('insp-title') || {}).value || '';
     // Insert / rename first, then the inspector's own actions in its order, Delete last.
-    const items = extra.filter(x => !x.danger).concat(own.filter(x => !x.danger),
+    const items = (field ? own.concat(extra) : extra.concat(own)).filter(x => !x.danger).concat(
       extra.filter(x => x.danger), own.filter(x => x.danger));
     return { title, items };
   }

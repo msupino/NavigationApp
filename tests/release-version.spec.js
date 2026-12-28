@@ -110,9 +110,73 @@ test('the version name follows the code unless typed in, for all three apps', ()
 test('a Play upload Play will not send for review is committed for the Console instead', () => {
   const wf = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
   for (const id of ['play_phone', 'play_wear']) {
-    const first = wf.match(new RegExp(`id: ${id}\\n[\\s\\S]*?status: \\$\\{\\{ inputs\\.status \\}\\}\\n`))[0];
+    const first = wf.match(new RegExp(`id: ${id}\\n[\\s\\S]*?status: [^\\n]*\\n`))[0];
     expect(first).toMatch(/continue-on-error: true/);
     expect(first).not.toMatch(/changesNotSentForReview/);
     expect(wf).toMatch(new RegExp(`steps\\.${id}\\.outcome == 'failure'[\\s\\S]*?changesNotSentForReview: true`));
   }
+});
+
+// Release 51259696730 (2026-12-23): Play answered "The service is currently unavailable" to the
+// phone upload, and the flagged retry then failed with "changesNotSentForReview must not be set".
+// A refusal is now first retried plainly, after a pause; the flag only once that fails too.
+test('a Play upload is retried plainly before it is retried with the flag', () => {
+  const wf = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
+  const steps = wf.split(/\n      - name: /).slice(1);
+  const byId = (id) => steps.find((st) => new RegExp(`\\n\\s+id: ${id}\\n`).test(st));
+  for (const [id, pkg] of [['play_phone', 'org.supino.navaid'], ['play_wear', 'org.supino.navaid'], ['play_face', 'org.supino.navaid.watchface']]) {
+    const retry = byId(`${id}_retry`);
+    expect(retry, `${id}_retry`).toBeTruthy();
+    expect(retry).toMatch(new RegExp(`if: \\$\\{\\{[^\\n]*steps\\.${id}\\.outcome == 'failure'`));
+    expect(retry).toMatch(/continue-on-error: true/);
+    expect(retry).toContain(`packageName: ${pkg}`);
+    expect(retry).not.toMatch(/changesNotSentForReview|status: draft/);
+    // A pause before it: a moment of Play being unavailable passes.
+    const i = steps.indexOf(retry);
+    expect(steps[i - 1]).toMatch(new RegExp(`steps\\.${id}\\.outcome == 'failure'[\\s\\S]*sleep \\d+`));
+    // The last resort runs only when both failed.
+    const last = steps[i + 1];
+    expect(last).toMatch(new RegExp(`steps\\.${id}\\.outcome == 'failure' && steps\\.${id}_retry\\.outcome == 'failure'`));
+  }
+});
+
+// By default ("auto") internal testing goes live to testers at once; any other track stays a draft.
+test('internal testing is published at once by default, other tracks are drafts', () => {
+  const path = require('path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', '.github/workflows', f), 'utf8');
+  const play = read('play-release.yml');
+  const rel = read('release.yml');
+  expect(rel).toMatch(/status:\n[^]*?options: \[auto, draft, completed\]\n\s*default: auto/);
+  expect(play).toMatch(/status: \{ type: string, default: auto \}/);
+  const ph = "${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}";
+  const wr = "${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}";
+  const fc = "${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}";
+  const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1);
+  // Phone x3, watch app x3, watch face x3 (try, same again, last resort; the face's last is
+  // always a draft: a draft Play app).
+  expect(uploads).toHaveLength(9);
+  uploads.forEach((u, i) => expect(u).toContain(`status: ${[ph, ph, ph, wr, wr, wr, fc, fc, 'draft'][i]}`));
+  // The expression as GitHub evaluates it (a && b || c, non-empty strings).
+  const ev = (status, track, internal) => (status !== 'auto' && status) || (track === internal ? 'completed' : 'draft');
+  expect(ev('auto', 'internal', 'internal')).toBe('completed');
+  expect(ev('auto', 'production', 'internal')).toBe('draft');
+  expect(ev('auto', 'wear:internal', 'wear:internal')).toBe('completed');
+  expect(ev('auto', 'wear:beta', 'wear:internal')).toBe('draft');
+  expect(ev('draft', 'internal', 'internal')).toBe('draft');
+  expect(ev('completed', 'production', 'internal')).toBe('completed');
+});
+
+// The upload action deprecated its single `track` input ("'track' is deprecated and will be
+// removed in a future release. Please migrate to 'tracks'", seen on the 1.48 run): every upload
+// names its track through `tracks`, so the release keeps working when the old input goes.
+test('every Play upload names its track with tracks, not the deprecated track', () => {
+  const play = fs.readFileSync(require('path').join(__dirname, '..', '.github/workflows/play-release.yml'), 'utf8');
+  const uploads = play.split('uses: r0adkll/upload-google-play@v1').slice(1).map(u => u.split('\n      - ')[0]);
+  expect(uploads).toHaveLength(9);
+  uploads.forEach((u, i) => {
+    expect(u).not.toMatch(/^\s+track:/m);
+    // The face is a watch-only app: its tracks are the Wear form factor's (wear:internal), or
+    // Play refuses it ("requires the Wear OS system feature ... remove this artifact", 1.51).
+    expect(u).toContain(i < 6 ? `tracks: \${{ inputs.${i < 3 ? 'track' : 'wear'} }}` : 'tracks: wear:${{ inputs.face }}');
+  });
 });

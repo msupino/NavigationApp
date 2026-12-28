@@ -24,6 +24,15 @@ function kiteDrawScale() {
     ? (tune('kitePrintHeightMm') * ppm / tune('legKiteHeightPx')) * sel
     : ((typeof legZoomScale === 'function') ? legZoomScale() : 1);
 }
+// The marks beside the kites (radial/DME arrows, frequency callouts, minute marks): their full size
+// where a kite has it, and from there out they shrink with the ground as the kites do (reported: "it
+// scales too much": one size on the screen, zoomed out they piled up over the route). Without the
+// "Leg arrow size" slider; a print is the screen's copy.
+function routeMarkScale() {
+  const sel = (typeof legArrowSize === 'number' && legArrowSize > 0) ? legArrowSize : 1;
+  return symbolZoomScale() * Math.min(1, kiteDrawScale() / sel);
+}
+window.routeMarkScale = routeMarkScale;
 function legDefaultLabelPerp(legLenPx) {
   // Nav (direction) kite sits just OUTSIDE the drift lines so it never hides
   // them. The drift line reaches `legLen * driftLengthFactor` at the drift
@@ -1622,6 +1631,8 @@ function draw() {
   if (typeof drawAirfieldWind === 'function') drawAirfieldWind();
   if (typeof drawAirfieldCeiling === 'function') drawAirfieldCeiling();
   drawVors();
+  drawVorCourseHere();   // a spot's course to / from a station (right-click menu), while its panel is open
+  drawVorCourses();   // the pilot's courses out of a station: shown whether or not the stations are
   if (window.showNotam && Array.isArray(notams) && notams.length) drawNotams();
   if (window.showAirmet && typeof activeAirmets === 'function' && activeAirmets().length) drawAirmets();
   if (window.showSigmet && typeof activeSigmets === 'function' && activeSigmets().length) drawSigmets();
@@ -1634,6 +1645,8 @@ function draw() {
     withWaypointDiscsClear(() => {
       drawLegs();
       drawClosedLegs();   // over the route line, under the waypoint discs
+      drawConnectorLines();
+      drawConnectorDraft();
     });
     drawWaypoints();
     drawVorFixLines();   // the CAAI radial/DME arrow at each waypoint, outside its disc
@@ -1646,6 +1659,8 @@ function draw() {
     if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
     drawNotes();
     drawAipRadioCallouts();
+    if (typeof refreshFreqArrowPanel === 'function') refreshFreqArrowPanel();
+    drawConnectorHandles();   // over the waypoint discs an end may sit on
   }
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
   if (window.showProfile) drawProfileMarkers();
@@ -2248,22 +2263,42 @@ function notamActive(n, now) {
 // (BHULA)") — those are the LSA chart's business and clutter a CVFR plan, which
 // is what "separate NOTAMs between CVFR and LSA" asked for.
 //
-// Deliberately ultralight-only. The helicopter signal in this feed is not
-// separable: most HEL mentions are general closures that merely name it ("AD CLSD
-// TO ALL FLT INCLUDING HEL"), so matching them would hide FIR-wide NOTAMs from
-// CVFR. Everything not explicitly ultralight stays on every chart.
-const NOTAM_ULTRALIGHT_RE = /ULTRALIGHT|POWERED PARA|PARAGLID|MICROLIGHT|HANG GLID/i;
-function notamChartTag(n) {
-  return NOTAM_ULTRALIGHT_RE.test((n && n.text) || '') ? 'lsa' : null;
+// A route closure belongs to the charts whose routes it names: "CVFR RTE CLSD" to CVFR,
+// "HEL RTE CLSD" to the helicopter chart, "CVFR AND HEL RTE CLSD" to both -- the same two
+// points can be a CVFR and a helicopter route, and closing one does not close the other
+// (asked: "why cvfr layer and route shows ultralight notams?", "and ultralight layer shows
+// ATC notams? why"). A bare HEL is not a signal: most HEL mentions are general closures that
+// merely name it ("AD CLSD TO ALL FLT, DUE DRILL. OPS OF HEL AVBL"), and those stay on every
+// chart, as does everything else not tagged. ULT?RA: the feed spells it "ULRALIGHT" too.
+const NOTAM_ULTRALIGHT_RE = /ULT?RA ?LIGHT|POWERED PARA|PARAGLID|MICROLIGHT|HANG GLID/i;
+const NOTAM_ROUTE_RE = /\b(?:RTE|ROUTE)S?\b/i;
+// Airways and instrument procedures (standard ICAO wording): the ATS chart's business, not a
+// VFR chart's (asked: "check ATC layer also, or ATS notams"). A navaid outage (VOR, DME,
+// NDB) is not on this list -- VFR pilots fly radials too, so it stays on every chart.
+const NOTAM_ATS_RE = /\bATS\s+(?:RTE|ROUTE)S?\b|\bAWY\b|\bAIRWAYS?\b|\bSID\b|\bSTAR\b|\bILS\b|\bLOC\b|\bGP\b|\bIAP\b|\b(?:INSTR|INSTRUMENT|RNP|RNAV)\s+APCH\b/i;
+// null = every chart; otherwise the data prefixes ('cvfr' / 'lsa' / 'heli' / 'ats') it is for.
+function notamCharts(n) {
+  const text = (n && n.text) || '';
+  // "CLSD TO ALL (DOM) FLT, EXC: ULTRALIGHT BUBBLE ..." closes it for everyone; naming the
+  // exception must not hide it from the other charts.
+  if (/\bALL\s+(?:DOM\s+)?FLT\b/i.test(text)) return null;
+  const out = [];
+  if (NOTAM_ATS_RE.test(text)) out.push('ats');
+  if (NOTAM_ULTRALIGHT_RE.test(text)) out.push('lsa');
+  if (NOTAM_ROUTE_RE.test(text)) {
+    if (/\bCVFR\b/i.test(text)) out.push('cvfr');
+    if (/\bHEL(?:ICOPTER)?\b/i.test(text)) out.push('heli');
+  }
+  return out.length ? out : null;
 }
 function notamOnChart(n, prefix) {
-  const tag = notamChartTag(n);
-  return tag === null || tag === prefix;
+  const charts = notamCharts(n);
+  return charts === null || charts.includes(prefix);
 }
 // opts.allCharts skips the chart filter, for callers that mean "the whole feed".
 function activeNotams(opts) {
   // The timeline slider scrubs a look-ahead time; null = live "now".
-  const now = notamViewNow();
+  const now = (opts && opts.now) || notamViewNow();
   if (!Array.isArray(notams)) return [];
   const everyChart = !!(opts && opts.allCharts);
   const prefix = (typeof layerDataPrefix === 'function') ? layerDataPrefix() : 'cvfr';
@@ -3081,9 +3116,9 @@ async function loadNavWaypoints() {
   }
 }
 
-// Airspace from the AIP: prohibited and restricted areas (ENR 5.1) and the Ben-Gurion TMA
-// sectors (ENR 2.1). Loaded once, lazily, on the first draw that wants it -- 46 rings is a
-// small file but nobody who never opens the layer should pay for it.
+// Prohibited, restricted and danger areas (domestic AIP A-17, with AIP ENR 5.1) and the Ben-Gurion
+// TMA sectors and CTRs (AIP). Loaded once, lazily, on the first draw that wants it: nobody who
+// never opens the layer should pay for it.
 var airspace = null;                 // null = not loaded
 // Said once per outage, not once per retry: the draw loop asks again every frame.
 var _airspaceWarned = false;
@@ -3098,10 +3133,11 @@ function loadAirspace() {
 async function _fetchAirspace() {
   try {
     // ?v= is hand-bumped when the dataset changes, like every other data file here.
-    const r = await fetch('data/airspace.json?v=3');
+    const r = await fetch('data/airspace.json?v=4');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     airspace = (d.areas || []).filter(a => a && Array.isArray(a.ring) && a.ring.length >= 3);
+    if (document.documentElement.lang === 'he') for (const a of airspace) { a.name = a.nameHe || a.name; a.notes = a.notesHe || a.notes; }
   } catch (e) {
     // Leave airspace === null so the next draw retries -- the same rule loadNavWaypoints
     // documents. Assigning [] would satisfy the guard above forever: one dropped request on
@@ -3137,6 +3173,7 @@ window.loadAirspace = loadAirspace;
 
 function airspaceColor(kind) {
   if (kind === 'prohibited') return tune('airspaceProhibitedColor');
+  if (kind === 'danger') return tune('airspaceDangerColor');
   if (kind === 'tma') return tune('airspaceTmaColor');
   // A CTR is controlled like a TMA but it is the one you have to talk through to land, so
   // it gets its own colour rather than dissolving into the TMA sectors above it.
@@ -3209,15 +3246,16 @@ function drawAirspace() {
     octx.stroke();
   }
   // Identifier and vertical limits at the centroid, from a zoom where they can be read.
-  // A country-wide view of 46 stacked labels is not information.
+  // A country-wide view of stacked labels is not information, nor is one bigger than its area.
   if (map.getZoom() >= tune('airspaceLabelMinZoom')) {
     const px = Math.round(mapTextPx('airspaceLabelFontPx'));
     octx.font = 'bold ' + px + 'px sans-serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
     for (const a of airspace) {
-      let x = 0, y = 0;
-      for (const p of a.ring) { const s2 = proj({ lat: p[0], lng: p[1] }); x += s2.x; y += s2.y; }
+      let x = 0, y = 0, x0 = Infinity, x1 = -Infinity;
+      for (const p of a.ring) { const s2 = proj({ lat: p[0], lng: p[1] }); x += s2.x; y += s2.y; x0 = Math.min(x0, s2.x); x1 = Math.max(x1, s2.x); }
+      if (x1 - x0 < tune('airspaceLabelMinPx')) continue;
       x /= a.ring.length; y /= a.ring.length;
       const col = airspaceColor(a.kind);
       const lines = [a.short || a.id, airspaceLimitText(a)];
@@ -3616,7 +3654,7 @@ function canonicalNavWaypointName(name) {
 // An own `hotspot` boolean always wins, including false.
 const DEFAULT_HOTSPOT_WAYPOINTS = new Set(('AAKKO AFULA ALMOG ALUMT AMIOZ AMNON ARAVA ARRAD ' +
   'ASKLN AYLON BKAMA BMNUH BOKER BOREN BRORA BSEMS DESHE DIMON DUMIM EITAN ' +
-  'ENGDI ESTOL EVLYM FAZEL FRDIS GALIM GILAM GVARM HADRA HASID HAZVA HOTRM HOVAV HTZUK ' +
+  'ENGDI EVLYM FAZEL FRDIS GALIM GILAM GVARM HADRA HASID HAZVA HOVAV HTZUK ' +
   'HULAT KOYAR KRYON LIAAD LTRUN MMORR MOVIL MYTAR NASIH NCITY NITZA NMASD NOAAM ' +
   'NSHRM NTAIM NTVOT OMMER OSNAT PARDS PELEG RIDNG RUHOT SAMAR SFAIM ' +
   'SHAHR SHALM SHARO SIZFN SOKET SORES SOVAL TAVOR TIRAT TLLIM TYONA YAHEL YASFA YATED ' +
@@ -3723,6 +3761,11 @@ function referenceOverlayLabel(ref, kind) {
 function waypointDisplayLabel(wp, idx) {
   const n = navName((wp && wp.name || '').trim());
   if (n) return n;
+  if (isBend(wp)) {
+    let k = 1;
+    while (idx - k >= 0 && isBend(state.waypoints[idx - k])) k++;
+    return S.bendPoint + k;
+  }
   // A closed route stores its return visit as a second waypoint at exactly the
   // same coordinates. If both visits are unnamed, reuse the first visit's
   // sequence number instead of inventing a phantom WP4 for a return to WP1.
@@ -3740,7 +3783,7 @@ function waypointDisplayLabel(wp, idx) {
     let ordinal = 1;
     for (let i = 0; i < idx; i++) {
       const earlier = state.waypoints[i];
-      let firstVisit = true;
+      let firstVisit = !isBend(earlier);
       for (let j = 0; j < i; j++) {
         const prior = state.waypoints[j];
         if (earlier && prior && earlier.lat === prior.lat && earlier.lng === prior.lng) {
@@ -4123,7 +4166,7 @@ function drawRunwayBars(ctx, geom, r, blue, halo, lw, chartWidths) {
   // size about their middle, in their own shape and direction (LLBG's crossing runways stay
   // crossed). Below airfieldRunwayMinZoom the symbol takes over, as before, for the
   // country-wide view.
-  const minPx = Number(tune('airfieldRunwayMinPx')) || 40;
+  const minPx = Number(tune('airfieldRunwayMinPx')) || 20;
   // Metres to pixels at the map's true scale, before any stretching: the width is drawn from
   // this, so only the length is held at the minimum. Scaling the width by the same factor made
   // a short, wide-barred field balloon as the map zoomed out (reported: "some airfields grow
@@ -4418,6 +4461,212 @@ function drawVors(force) {
   octx.restore();
   octx.lineWidth = 1;   // ctx reset
 }
+
+// Courses out of a VOR (asked: "For each VOR, add an option to add a course from it, that will
+// draw a line in that direction, until the vor distance circle"; "Length is the vor known
+// length"). Each is a magnetic radial from the station out to its published coverage, on the
+// same flat ring notamCirclePoints draws, so the line ends on the circle. A station with no
+// published coverage (Ramon: its AIP ENR 4.1 row gives none) is drawn to the
+// vorCourseUnpublishedNm default, and its inspector says so; asked "why ramon radial input is
+// dimed?". A DME-only station has no radial, so no line. state.vorCourses holds them; they are
+// part of the route.
+function vorCourseLenNm(v) {
+  if (!v || v.dmeOnly) return 0;
+  return v.coverageNm > 0 ? v.coverageNm : Number(tune('vorCourseUnpublishedNm')) || 0;
+}
+window.vorCourseLenNm = vorCourseLenNm;
+function vorCourseLines() {
+  const list = Array.isArray(state.vorCourses) ? state.vorCourses : [];
+  const out = [];
+  list.forEach((c, i) => {
+    const v = c && typeof vorByIdent === 'function' ? vorByIdent(c.vor) : null;
+    const len = vorCourseLenNm(v);
+    if (!(len > 0) || !Number.isFinite(c.crs)) return;
+    const a = fromMagnetic(c.crs) * Math.PI / 180;
+    const dLat = len / 60;
+    const dLng = len / 60 / Math.max(0.2, Math.cos(v.lat * Math.PI / 180));
+    out.push({ i, vor: v.ident, crs: c.crs, start: { lat: v.lat, lng: v.lng },
+      end: { lat: v.lat + dLat * Math.cos(a), lng: v.lng + dLng * Math.sin(a) },
+      label: v.ident + ' R-' + String(c.crs).padStart(3, '0') });
+  });
+  return out;
+}
+window.vorCourseLines = vorCourseLines;
+
+function drawVorCourses() {
+  const lines = vorCourseLines();
+  if (!lines.length) return;
+  const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  const col = tune('vorCourseColor');
+  octx.save();
+  octx.lineWidth = tune('vorCourseWidthPx') * sc;
+  octx.lineCap = 'round';
+  octx.font = `bold ${tune('vorCourseFontPx') * sc}px sans-serif`;
+  octx.textBaseline = 'middle';
+  for (const l of lines) {
+    const a = proj(l.start), b = proj(l.end);
+    octx.strokeStyle = col;
+    octx.beginPath(); octx.moveTo(a.x, a.y); octx.lineTo(b.x, b.y); octx.stroke();
+    // The label just past the outer end, along the line, so it reads where the course ends.
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    const gap = 6 * sc;
+    const lx = b.x + dx / len * gap, ly = b.y + dy / len * gap;
+    octx.textAlign = dx >= 0 ? 'left' : 'right';
+    octx.lineWidth = tune('overlayLabelHaloWidthPx');
+    octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('overlayLabelHaloAlpha'));
+    octx.strokeText(l.label, lx, ly);
+    octx.fillStyle = col;
+    octx.fillText(l.label, lx, ly);
+    octx.lineWidth = tune('vorCourseWidthPx') * sc;
+  }
+  octx.restore();
+}
+window.drawVorCourses = drawVorCourses;
+
+// A VOR course from a spot (asked: "add to the right click menu a 'Course to VOR from here', with
+// a dropdown to select a VOR", "with a TO/FROM dropdown", "TO does -180 to the radial"). FROM is
+// the radial the spot is on; TO is that radial -180, the course to fly to the station. Shown while
+// the spot's What's here panel carries it (state.selected.vorCrs), as an arrow: TO from the spot to the
+// station, FROM out of the station through the spot.
+// The stations a course can be read from, nearest the spot first: those with a radial (not
+// DME-only) within the readout range.
+function vorsNearPoint(lat, lng) {
+  const maxNm = Number(tune('vorReadoutMaxNm')) || 200;
+  const out = [];
+  for (const v of (Array.isArray(vors) ? vors : [])) {
+    if (v.dmeOnly) continue;
+    const rd = vorRadialDme(v, lat, lng);
+    if (rd && Number(rd.dme) <= maxNm) out.push({ v, dme: rd.dme });
+  }
+  return out.sort((a, b) => Number(a.dme) - Number(b.dme));
+}
+window.vorsNearPoint = vorsNearPoint;
+// { crs: '087', dir, ident, dme, label } -- the course as the row and the map label read it.
+function vorCourseHere(ident, dir, lat, lng) {
+  const v = typeof vorByIdent === 'function' ? vorByIdent(ident) : null;
+  const rd = v && !v.dmeOnly ? vorRadialDme(v, lat, lng) : null;
+  if (!rd) return null;
+  const r = Number(rd.radial);
+  const to = dir !== 'from';
+  // 1..360, as a course is said: 180 -180 is 360, not 000.
+  const crs = String((to ? (r + 180) % 360 : r) || 360).padStart(3, '0');
+  const label = S.vorCrsHereText ? S.vorCrsHereText(crs, to, v.ident, rd.dme)
+    : crs + '°M ' + (to ? 'TO' : 'FROM') + ' ' + v.ident + ' · ' + rd.dme + ' NM';
+  // Beyond the station's published coverage (AIP ENR 4.1): the course is still given, and the
+  // panel warns that the station may not be received there.
+  const cov = Number(v.coverageNm);
+  const outOfRange = cov > 0 && Number(rd.dme) > cov;
+  return { v, crs, dir: to ? 'to' : 'from', ident: v.ident, dme: rd.dme, label, coverageNm: cov > 0 ? cov : null, outOfRange };
+}
+window.vorCourseHere = vorCourseHere;
+// The arrow on the map for the selected spot's course, or null.
+function vorCourseHereLine() {
+  const s = state.selected;
+  if (!s || s.type !== 'coord' || !s.vorCrs || !Number.isFinite(s.lat) || !Number.isFinite(s.lng)) return null;
+  const c = vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng);
+  if (!c) return null;
+  const spot = { lat: s.lat, lng: s.lng }, st = { lat: c.v.lat, lng: c.v.lng };
+  return c.dir === 'to' ? { from: spot, to: st, label: c.label, spot: 'from' }
+    : { from: st, to: spot, label: c.label, spot: 'to' };
+}
+window.vorCourseHereLine = vorCourseHereLine;
+// Drawn as the VOR course lines are (their colour, width and label size), dashed so it reads as
+// a reading rather than something on the route, with an arrowhead the way it is flown and the
+// course along it, beside the spot.
+// The spot What's here is open on (a held / right-clicked / typed position), or null. Shown
+// as the filled dot whether or not a VOR course is chosen (asked: "show the dot if no VOR was
+// selected"), and it drags either way.
+function pointDetailsSpot() {
+  const s = state.selected;
+  return s && s.type === 'coord' && Number.isFinite(s.lat) && Number.isFinite(s.lng) ? { lat: s.lat, lng: s.lng } : null;
+}
+window.pointDetailsSpot = pointDetailsSpot;
+function vorCourseSpotRadius(sc) { return Math.max(4, 2.5 * tune('vorCourseWidthPx') * sc); }
+function drawSpotDot(p, r, w) {
+  octx.beginPath(); octx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  octx.fillStyle = tune('vorCourseColor'); octx.fill();
+  octx.lineWidth = Math.max(1, w * 0.75); octx.strokeStyle = tune('vorCourseSpotRingColor'); octx.stroke();
+}
+// Where the course's text goes: along the line from the spot's circle, on whichever end the spot is. Mid-line
+// it was off the screen on a long course (asked: "i need to move map to see it"). Where the line leaves the
+// screen too soon for it, on the other side of the spot; on a line shorter than the text, in its middle.
+// p: the spot, q: the station (screen px); w: the text's width. -> { x, y, ang, align }
+function vorCourseLabelAt(p, q, w, gap, size) {
+  const len = Math.hypot(q.x - p.x, q.y - p.y) || 1, ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
+  let ang = Math.atan2(uy, ux);
+  const turned = ang > Math.PI / 2 || ang <= -Math.PI / 2;      // never upside down
+  if (turned) ang += ang > 0 ? -Math.PI : Math.PI;
+  if (len < gap + w) return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, ang, align: 'center' };
+  const seen = (d) => { const x = p.x + ux * d, y = p.y + uy * d; return x >= 0 && y >= 0 && x <= size.x && y <= size.y; };
+  const side = !seen(gap + w) && seen(-gap - w) ? -1 : 1;
+  return { x: p.x + ux * gap * side, y: p.y + uy * gap * side, ang, align: (side > 0) === turned ? 'right' : 'left' };
+}
+window.vorCourseLabelAt = vorCourseLabelAt;
+function drawVorCourseHere() {
+  const l = vorCourseHereLine();
+  const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  if (!l) {
+    const sp = pointDetailsSpot();
+    if (!sp) return;
+    octx.save();
+    drawSpotDot(proj(sp), vorCourseSpotRadius(sc), tune('vorCourseWidthPx') * sc);
+    octx.restore();
+    return;
+  }
+  const a = proj(l.from), b = proj(l.to);
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  if (!(len > 1)) return;
+  const ux = dx / len, uy = dy / len;
+  const col = tune('vorCourseColor');
+  const w = tune('vorCourseWidthPx') * sc;
+  const ah = Math.max(8, 4 * w);
+  // A circle on the spot (asked: "add a circle in the end of the vor dotted line"): the line's
+  // start for TO, its end for FROM, where the arrowhead then stops at the circle's edge.
+  const cr = vorCourseSpotRadius(sc);
+  const spotAtEnd = l.spot === 'to';
+  const tip = spotAtEnd ? { x: b.x - ux * cr, y: b.y - uy * cr } : b;
+  const tail = spotAtEnd ? a : { x: a.x + ux * cr, y: a.y + uy * cr };
+  octx.save();
+  octx.strokeStyle = col; octx.fillStyle = col;
+  octx.lineWidth = w; octx.lineCap = 'round';
+  octx.setLineDash([tune('vorCourseDashPx') * sc, tune('vorCourseGapPx') * sc]);
+  octx.beginPath(); octx.moveTo(tail.x, tail.y); octx.lineTo(tip.x - ux * ah, tip.y - uy * ah); octx.stroke();
+  octx.setLineDash([]);
+  octx.beginPath();
+  octx.moveTo(tip.x, tip.y);
+  octx.lineTo(tip.x - ux * ah - uy * ah * 0.45, tip.y - uy * ah + ux * ah * 0.45);
+  octx.lineTo(tip.x - ux * ah + uy * ah * 0.45, tip.y - uy * ah - ux * ah * 0.45);
+  octx.closePath(); octx.fill();
+  const sp = spotAtEnd ? b : a;
+  // Filled, and it drags (interact.js 'vorcrs'): a white ring keeps it apart from the chart.
+  drawSpotDot(sp, cr, w);
+  // The label beside the spot, turned along the line, on a halo over the chart.
+  octx.font = `bold ${tune('vorCourseFontPx') * sc}px sans-serif`;
+  const at = vorCourseLabelAt(sp, spotAtEnd ? a : b, octx.measureText(l.label).width, cr + (spotAtEnd ? ah : 0) + 4 * sc, map.getSize());
+  octx.translate(at.x, at.y);
+  octx.rotate(at.ang);
+  octx.textAlign = at.align;
+  octx.textBaseline = 'bottom';
+  octx.direction = 'ltr';
+  const ly = -4 * sc;
+  octx.lineWidth = tune('overlayLabelHaloWidthPx');
+  octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('overlayLabelHaloAlpha'));
+  octx.strokeText(l.label, 0, ly);
+  octx.fillText(l.label, 0, ly);
+  octx.restore();
+}
+window.drawVorCourseHere = drawVorCourseHere;
+// The spot's circle under a screen point (a little larger than drawn, to grab with a mouse;
+// `reach` px more for a finger).
+function hitVorCourseSpot(x, y, reach) {
+  const spot = pointDetailsSpot();
+  if (!spot) return false;
+  const sp = proj(spot);
+  const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
+  const r = vorCourseSpotRadius(sc) + 5 + (reach || 0);
+  return Math.hypot(sp.x - x, sp.y - y) <= r;
+}
+window.hitVorCourseSpot = hitVorCourseSpot;
 
 // --- reporting-type overlay -------------------------------------------
 // The CVFR chart's סוג דיווח class lives inline on each nav-waypoint as
@@ -4818,6 +5067,8 @@ function commSetCallSignFreqOverride(id, freq) {
   if (!formatted || (template && formatted === template)) delete overrides[key];
   else overrides[key] = formatted;
   commWriteFreqOverrides(overrides);
+  if (NavAid.corrections) NavAid.corrections.frequency(key, commCallSignLabel(key, commCatalogCallSignRow(key)),
+    commCallSignPublishedFreq(key), formatted, () => commCallSignOverrideFreq(key));      // the published one, not a NOTAM's
   return formatted || template || '';
 }
 function commApplyCallSignFreqOverride(id, freq) {
@@ -4875,6 +5126,9 @@ function commStaticCalloutDefaults(name) {
   const key = canonicalNavWaypointName(name);
   const cc = commChangeMap && key ? commChangeMap[key] : null;
   const fallback = (typeof S !== 'undefined' && S.commChangeNoteText) || 'Freq change';
+  // A point the pilot placed has no station of its own: the callout says Freq change until
+  // the pilot names one (never the internal id).
+  if (isOwnCcKey(key)) return { freqName: fallback, freq: '' };
   const opt = commCallSignOptions(key)[0];
   // In Hebrew, the station's Hebrew name (commCallSignLabel already resolves it): the catalog
   // carries one for every call sign, and the callout was showing the English catalog id in a
@@ -5300,8 +5554,50 @@ function legKiteTimeH(i, prof) {
   if (p && p.legs[i]) return p.legs[i].timeH;
   return leg.flightSpeed > 0 ? geo(A, B).dist / leg.flightSpeed : 0;
 }
+// A frequency arrow the pilot put on the chart (`fa: 1`): the frequency-change callout's own
+// arrow, with no waypoint behind it. Its point is the note's lat/lng; `rot` turns it clockwise
+// on the chart from pointing left (it turns with the chart, as the callout does), `flen` is its
+// length on the ground (degrees of latitude, so it grows with the chart as the callout does). It is
+// drawn exactly as a callout is. The station name is always Hebrew, whatever the app's language.
+// Two kinds, told apart by `fs` and never by comparing values:
+//   a known station -- `fs` is its catalog id; name and frequency are looked up on every draw (the
+//     pilot's change in the frequency table, then a NOTAM in force, then the published catalog);
+//   custom -- no `fs`; `freqName` and `freq` are the pilot's own and nothing else changes them.
+// Stored as a 'rect' note whose `text` says the same, so an app too old to know `fa` still opens
+// the route and shows an ordinary note. That text is also what a station the catalog does not have
+// (dropped from it, or not loaded yet) falls back to.
+const FREQ_ARROW_NO_NAME = 'שם תחנה', FREQ_ARROW_NO_FREQ = '---.--';
+function isFreqArrow(n) { return !!(n && n.fa); }
+function freqArrowHebrew(row) { return (row && typeof row.he === 'string' && row.he.trim()) || ''; }
+function freqArrowValues(n) {
+  if (!n.fs) return { name: n.freqName || '', freq: n.freq || '', known: false };
+  const row = commCatalogCallSignRow(n.fs), he = freqArrowHebrew(row);
+  if (he) {
+    const v = { name: he, freq: commCallSignEffectiveFreq(n.fs, row), known: true };
+    n.text = v.name + '\n' + v.freq;
+    return v;
+  }
+  const last = String(n.text || '').split('\n');
+  return { name: last[0] || '', freq: last[1] || '', known: false };
+}
+// The note's text for a saved route: the same values, as an ordinary note shows them.
+function freqArrowText(n) {
+  const v = freqArrowValues(n);
+  return n.fs ? v.name + '\n' + v.freq : [v.name, v.freq].filter(Boolean).join('\n');
+}
+// The station catalog otherwise loads with the frequency-change layer, which may be off.
+let freqArrowCatalogAsked = -1;
+function ensureFreqArrowCatalog() {
+  if (commChangeMap !== null || freqArrowCatalogAsked === _layerGen) return;
+  freqArrowCatalogAsked = _layerGen;                    // once a chart: a failure is not asked again on every draw
+  Promise.resolve(loadCommChange()).then(() => draw());
+}
 function noteLines(n) {
   if (n && n.aip) return [String(n.freqName || '').toUpperCase(), n.freq || ''].filter(Boolean);
+  if (isFreqArrow(n)) {
+    const v = freqArrowValues(n);
+    return [v.name || FREQ_ARROW_NO_NAME, v.freq || FREQ_ARROW_NO_FREQ];
+  }
   if (n && n.cc) {
     const name = commNoteName(n);
     const freq = commNoteFreq(n);
@@ -5319,6 +5615,7 @@ function commCalloutTarget(n) {
   if (!n || !n.cc) return null;
   const key = canonicalNavWaypointName(n.cc);
   if (!key) return null;
+  if (isOwnCcKey(key)) return ownCcWaypoint(key);
   const routeWp = state.waypoints.find(w => w &&
     canonicalNavWaypointName(w.name) === key);
   if (routeWp) return routeWp;
@@ -5379,9 +5676,33 @@ function commCalloutDefaultTail(wp, idx, wpsOverride) {
     lng: r5(wp.lng + D * Math.sin(th) / cosLat),
   };
 }
+// A frequency change at a point with no chart name (a point the pilot placed: WP 2 / נק׳ 2, which
+// renumbers as the route changes) links to an id saved on the point, `ccId` ('@' + up to 12
+// lowercase letters and digits), instead of to its name. Made when the pilot adds the change.
+const OWN_CC_ID_RE = /^@[a-z0-9]{1,12}$/;
+function isOwnCcKey(key) { return typeof key === 'string' && OWN_CC_ID_RE.test(key); }
+function ownCcWaypoint(key) {
+  return isOwnCcKey(key) && Array.isArray(state.waypoints)
+    ? state.waypoints.find(w => w && w.ccId === key) || null : null;
+}
+function ensureWaypointCcId(wp) {
+  if (!wp) return '';
+  if (isOwnCcKey(wp.ccId)) return wp.ccId;
+  const taken = new Set((state.waypoints || []).map(w => w && w.ccId));
+  let id;
+  do { id = '@' + Math.random().toString(36).slice(2, 9); } while (taken.has(id) || !isOwnCcKey(id));
+  wp.ccId = id;
+  return id;
+}
+window.isOwnCcKey = isOwnCcKey;
+window.ensureWaypointCcId = ensureWaypointCcId;
 function commChangeReferencePoint(name) {
   const key = canonicalNavWaypointName(name);
   if (!key) return null;
+  if (isOwnCcKey(key)) {
+    const own = ownCcWaypoint(key);
+    return own ? { name: key, lat: own.lat, lng: own.lng } : null;
+  }
   const row = commChangeMap && commChangeMap[key];
   if (row && Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
     return { name: key, lat: row.lat, lng: row.lng };
@@ -5410,6 +5731,8 @@ function commChangeWaypointInRange(wp, name) {
   if (!wp || typeof map === 'undefined' || !map) return false;
   const key = canonicalNavWaypointName(name);
   if (!key) return false;
+  // A point's own id is the point itself, wherever it has moved.
+  if (isOwnCcKey(key)) return wp.ccId === key;
   const wpKey = canonicalNavWaypointName(wp.name);
   if (wpKey && wpKey !== key && knownRoutePointKey(wpKey)) return false;
   const ref = commChangeReferencePoint(key);
@@ -5903,11 +6226,44 @@ function closedLegIndexes(whenMs) {
   if (!closed.size) return [];
   const out = [];
   for (let i = 0; i < wps.length - 1; i++) {
-    const a = wps[i] && wps[i].name, b = wps[i + 1] && wps[i + 1].name;
+    const [a, b] = legPublishedEnds(i).map(w => w && w.name);
     if (a && b && closed.has([String(a).toUpperCase(), String(b).toUpperCase()].sort().join('|'))) out.push(i);
   }
   return out;
 }
+// A CVFR leg whose published route bends while NavAid's line is straight (the graph's `bend`): the
+// chart's distance, and the closed areas the route goes round and the line enters. Null when straight,
+// off the CVFR data, or before the graph is in (which then redraws).
+let _bendGraphAsked = false;
+function legBend(i) {
+  const a = state.waypoints[i], b = state.waypoints[i + 1];
+  if (!a || !b || layerDataPrefix() !== 'cvfr') return null;
+  const g = routeGraphDataSync('cvfr');
+  if (!g) {
+    if (!_bendGraphAsked) { _bendGraphAsked = true; routeGraphData('cvfr').then(() => scheduleDraw()).catch(() => { _bendGraphAsked = false; }); }
+    return null;
+  }
+  if (!a.name || !b.name) return null;
+  const e = (g.edges[canonicalNavWaypointName(a.name)] || []).find(x => x.to === canonicalNavWaypointName(b.name));
+  return (e && e.bend) || null;
+}
+window.legBend = legBend;
+// Puts the leg on its published route: its turning points go in as route points, so each straight
+// part has its own arrow, heading and time. Returns how many.
+function insertLegBend(i) {
+  const via = (legBend(i) || {}).via || [];
+  if (!via.length || !state.legs[i]) return 0;
+  const rp = typeof captureReportPointGeo === 'function' ? captureReportPointGeo() : [];
+  const src = state.legs[i];
+  state.waypoints.splice(i + 1, 0, ...via.map(p => ({ lat: r5(p[0]), lng: r5(p[1]), name: '', _bend: 1 })));
+  state.legs.splice(i, 1, ...Array.from({ length: via.length + 1 }, () => splitLegCopy(src)));
+  if (typeof reanchorReportPoints === 'function') reanchorReportPoints(rp);
+  syncLegs();
+  return via.length;
+}
+window.insertLegBend = insertLegBend;
+// ...into a prohibited area: painted like a closed leg, as nobody should fly the line as drawn.
+const legBendClosed = (i) => { const b = legBend(i); return !!(b && (b.clears || []).some(id => /^LLP/.test(id))); };
 function drawClosedLegs() {
   if (typeof tune === 'function' && tune('featureClosedLegs') === false) { window.closedLegs = []; return; }
   const when = (typeof notamViewNow === 'function') ? notamViewNow() : Date.now();
@@ -5921,14 +6277,15 @@ function drawClosedLegs() {
     window.__routeClosable = closable;
     if (window.NavAid && typeof NavAid.refreshMapClock === 'function') NavAid.refreshMapClock();
   }
-  if (!idx.length) return;
+  const paint = [...new Set([...idx, ...state.legs.map((_, i) => i).filter(legBendClosed)])];
+  if (!paint.length) return;
   octx.save();
   octx.strokeStyle = tune('closedLegColor');
   octx.lineWidth = tune('closedLegWidthPx');
   octx.globalAlpha = tune('closedLegAlpha');
   octx.setLineDash([tune('closedLegDashOnPx'), tune('closedLegDashOffPx')]);
   octx.lineCap = 'round';
-  for (const i of idx) {
+  for (const i of paint) {
     const ends = (typeof legScreenEnds === 'function') ? legScreenEnds(i) : null;
     const a = ends ? ends.a : proj(state.waypoints[i]);
     const b = ends ? ends.b : proj(state.waypoints[i + 1]);
@@ -5953,7 +6310,7 @@ function routeHasClosableLeg() {
   const closable = fplNotamClosedPairs(null);   // null `when` -> every closure, in force or not
   if (!closable.size) return false;
   for (let i = 0; i < wps.length - 1; i++) {
-    const a = wps[i] && wps[i].name, b = wps[i + 1] && wps[i + 1].name;
+    const [a, b] = legPublishedEnds(i).map(w => w && w.name);
     if (a && b && closable.has([String(a).toUpperCase(), String(b).toUpperCase()].sort().join('|'))) return true;
   }
   return false;
@@ -6119,7 +6476,9 @@ function drawLegs() {
     // Declared out here because the RETURN cum kite mirrors it, and that is drawn in the
     // return block below -- inside the inbound block it was out of scope there.
     const cumDef = cumDefaultLabelOffset();       // perp/along px, shared with the hit test
-    if (showCumTime && !offClock) {
+    // Not at a turning point: the running total is read at a published point, and round a bend the
+    // flags landed on one another.
+    if (showCumTime && !offClock && !isBend(state.waypoints[i + 1])) {
       const cumP = leg.cumLabel || defCum;
       const cumPerp  = cumP._default ? cumDef.perp : (cumP.p || 0) * zoomScale;
       const cumAlong = cumP._default ? cumDef.along : (cumP.a || 0) * zoomScale;
@@ -6143,7 +6502,7 @@ function drawLegs() {
       // Inside a CTR the way back is off its clock too (cumOutArr '---'), and draws no
       // cumulative kite there, as the way out does not. Only the CTR: a leg before the
       // start-timer point is off the way OUT's clock but still on the way home's.
-      if (showCumTime && cumOutArr[i] !== '---') {
+      if (showCumTime && cumOutArr[i] !== '---' && !isBend(state.waypoints[i])) {
         // Cumulative return time kite at A waypoint (return destination).
         // Own offset (cumLabelRet), anchored at A with the same +dx/+nx frame
         // as the inbound kite so its drag math is identical; default sits on
@@ -6301,7 +6660,9 @@ function vorFixAnchor(l) {
 }
 // The direction of travel at the arrow's owner (deg true), as the frequency callout takes it: the
 // leg in, else the leg out; an identification point takes its own leg. null with no leg.
-function vorFixTrack(l) {
+// The leg an arrow belongs to, as flown: into its waypoint (else out of it, for the first);
+// an identification point's own leg.
+function vorFixLeg(l) {
   const wps = state.waypoints || [];
   let a = null, b = null;
   if (Number.isInteger(l.ni)) {
@@ -6310,6 +6671,11 @@ function vorFixTrack(l) {
     if (Number.isInteger(k)) { a = wps[k]; b = wps[k + 1]; }
   } else if (wps[l.i - 1]) { a = wps[l.i - 1]; b = wps[l.i]; }
   else { a = wps[l.i]; b = wps[l.i + 1]; }
+  return a && b ? [a, b] : null;
+}
+function vorFixTrack(l) {
+  const leg = vorFixLeg(l);
+  const a = leg && leg[0], b = leg && leg[1];
   if (!a || !b || typeof geo !== 'function') return null;
   const t = geo(a, b).brg;
   return Number.isFinite(t) ? t : null;
@@ -6368,7 +6734,7 @@ window.vorFixLines = vorFixLines;
 // The three labels laid end to end (IDENT/FREQ, radial, D-) with their gaps, plus the arrowhead.
 function vorFixFontPx(sc) {
   const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
-  return Math.max(6, tune('vorFixFontPx') * sc * k);
+  return Math.max(1, tune('vorFixFontPx') * sc * k);
 }
 // The labels' columns, ONE fixed size for every arrow ("a static size ... something to match all"),
 // measured from the widest labels there can be -- a three-letter ident over a 888.88 frequency, a
@@ -6391,8 +6757,7 @@ function vorFixSlot(fontPx) {
 // longer drag widens the two gaps, evenly, and nothing else.
 // D-88.8 is the widest there is ("no VOR is more than two digits and one ."), so every label fits.
 function vorFixArrowLen(slot, sc) {
-  const k = Math.max(1, sc);
-  return slot.dme + 2 * Math.max(0, tune('vorFixArrowPadPx')) * k + tune('vorFixArrowPx') * k;
+  return slot.dme + 2 * Math.max(0, tune('vorFixArrowPadPx')) * sc + tune('vorFixArrowPx') * sc;
 }
 function vorFixTextRun(_l, sc) {
   const slot = vorFixSlot(vorFixFontPx(sc));
@@ -6401,8 +6766,8 @@ function vorFixTextRun(_l, sc) {
 // How far from the owner's centre the arrowhead stops, along (ux, uy): past the waypoint's disc,
 // or past the identification point's oval -- an ellipse turned with the oval.
 function vorFixStopPx(l, ux, uy) {
-  const gap = Math.max(0, tune('vorFixTipGapPx'));
-  if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + tune('waypointStrokeWidthPx') / 2 + gap;
+  const gap = Math.max(0, tune('vorFixTipGapPx')) * routeMarkScale();
+  if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + waypointStrokePx() / 2 + gap;
   const n = state.notes[l.ni];
   const at = vorFixAnchor(l);
   if (at) { n.lat = at.lat; n.lng = at.lng; }
@@ -6410,13 +6775,13 @@ function vorFixStopPx(l, ux, uy) {
   const a = Math.max(1, r.w / 2), b = Math.max(1, r.h / 2);
   const phi = Math.atan2(uy, ux) - (noteDrawAngle(n) || 0);
   const re = 1 / Math.sqrt((Math.cos(phi) / a) ** 2 + (Math.sin(phi) / b) ** 2);
-  return re + tune('noteStrokeWidthPx') / 2 + gap;
+  return re + reportStrokePx() / 2 + gap;
 }
 function vorFixGeom(l) {
   const wp = vorFixAnchor(l);
   if (!wp) return null;
   const c = proj(wp);
-  const sc = typeof symbolZoomScale === 'function' ? symbolZoomScale() : 1;
+  const sc = routeMarkScale();
   let tail;
   if (l.tail) {
     tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
@@ -6455,10 +6820,16 @@ function vorFixGeom(l) {
   const r = vorFixStopPx(l, ux, uy);
   if (len < r + 8) return null;
   const tip = { x: c.x + ux * r, y: c.y + uy * r };
-  // Text runs tail -> tip when that reads left to right, else tip -> tail.
+  // Text runs tail -> tip when that reads left to right, else tip -> tail. With "Turn names with
+  // the kites", the way round nearer the kite of the arrow's leg instead, as a frequency callout's
+  // (asked: "VOR text should rotate like freq arrow") -- upright for the chart turned to fly it.
   let ang = Math.atan2(-uy, -ux);
-  const flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
-  if (flip) ang += Math.PI;
+  const leg = legMarksWithKites() ? vorFixLeg(l) : null;
+  if (leg) {
+    const pa = proj(leg[0]), pb = proj(leg[1]);
+    ang = nearerWayRound(ang, Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2);
+  } else if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+  const flip = Math.cos(ang) < 0;
   return { tip, tail, ux, uy, ang, flip, len: len - r, fontPx: vorFixFontPx(sc), sc };
 }
 window.vorFixGeom = vorFixGeom;
@@ -6467,7 +6838,8 @@ function drawVorFixLines() {
   if (!lines.length) return;
   const dragging = (typeof drag !== 'undefined' && drag && drag.kind === 'vorfix') ? drag
     : (typeof touchDrag !== 'undefined' && touchDrag && touchDrag.kind === 'vorfix') ? touchDrag : null;
-  const ink = tune('inkColor');
+  // Its own colour, from Display (asked: "Add color selector in display for vor arrow").
+  const ink = tune('vorFixColor');
   for (const l of lines) {
     const g = vorFixGeom(l);
     if (!g) continue;
@@ -6479,9 +6851,13 @@ function drawVorFixLines() {
       : (s.type === 'wp' && s.index === l.i));
     const sel = ownerSel || (!!dragging && dragging.i === l.i && (dragging.ni ?? null) === (l.ni ?? null));
     octx.save();
-    octx.strokeStyle = sel ? tune('selectedColor') : ink;
-    octx.fillStyle = sel ? tune('selectedColor') : ink;
-    octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
+    // Selected, it keeps its colour and gets the frequency arrow's glow under it -- the same
+    // colour, opacity and extra width (commChangeSelected*) -- instead of turning the highlight
+    // yellow, which vanished on the yellow chart (asked: "dont change the color, like picking the
+    // freq arrow").
+    octx.strokeStyle = ink;
+    octx.fillStyle = ink;
+    octx.lineWidth = tune('vorFixLineWidthPx') * g.sc;
     octx.lineCap = 'round';
     // The CAAI drawing ("Distance should be above a line, the extended line of the right is not
     // like the standard"): the only long line is the arrow, from past the radial to the disc.
@@ -6489,20 +6865,32 @@ function drawVorFixLines() {
     const slot = vorFixSlot(g.fontPx);
     const s0 = Math.max(0, g.len - vorFixArrowLen(slot, g.sc));
     const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
-    octx.beginPath();
     const a1 = pt(Math.min(s0, g.len));
-    octx.moveTo(a1.x, a1.y);
-    octx.lineTo(g.tip.x, g.tip.y);
-    octx.stroke();
-    // Arrowhead at the disc, pointing in.
-    const ah = tune('vorFixArrowPx') * Math.max(1, g.sc);
+    const ah = tune('vorFixArrowPx') * g.sc;
     const bx = -g.ux, by = -g.uy, nx = -by, ny = bx;
-    octx.beginPath();
-    octx.moveTo(g.tip.x, g.tip.y);
-    octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
-    octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
-    octx.closePath();
-    octx.fill();
+    const shaft = () => { octx.beginPath(); octx.moveTo(a1.x, a1.y); octx.lineTo(g.tip.x, g.tip.y); };
+    // Arrowhead at the disc, pointing in.
+    const head = () => {
+      octx.beginPath();
+      octx.moveTo(g.tip.x, g.tip.y);
+      octx.lineTo(g.tip.x - bx * ah + nx * ah * 0.45, g.tip.y - by * ah + ny * ah * 0.45);
+      octx.lineTo(g.tip.x - bx * ah - nx * ah * 0.45, g.tip.y - by * ah - ny * ah * 0.45);
+      octx.closePath();
+    };
+    if (sel) {
+      const add = tune('commChangeSelectedWidthAddPx') * g.sc;
+      octx.save();
+      octx.globalAlpha = tune('commChangeSelectedAlpha');
+      octx.strokeStyle = tune('commChangeSelectedColor');
+      octx.lineJoin = 'round';
+      octx.lineWidth = tune('vorFixLineWidthPx') * g.sc + add;
+      shaft(); octx.stroke();
+      octx.lineWidth = add;
+      head(); octx.stroke();
+      octx.restore();
+    }
+    shaft(); octx.stroke();
+    head(); octx.fill();
     // Labels from the far end: IDENT over FREQ with their own short bar, the radial on its own,
     // then D- above the arrow's middle. `s` is px from the far end.
     const at = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
@@ -6517,12 +6905,12 @@ function drawVorFixLines() {
     const put = (txt, s, where) => {
       if (!txt) return;
       const p = at(s);
-      const dy = where === 'above' ? -2 : where === 'below' ? 2 : 0;
+      const dy = (where === 'above' ? -2 : where === 'below' ? 2 : 0) * g.sc;
       octx.save();
       octx.translate(p.x, p.y);
       octx.rotate(g.ang);
       octx.textBaseline = where === 'above' ? 'bottom' : where === 'below' ? 'top' : 'middle';
-      octx.lineWidth = Math.max(2, g.fontPx / 4);
+      octx.lineWidth = g.fontPx / 4;
       octx.strokeStyle = tune('vorFixHaloColor');
       octx.strokeText(txt, 0, dy);
       octx.fillText(txt, 0, dy);
@@ -6598,7 +6986,7 @@ function drawMinuteMarkers(sa, sb, durH, color, flip) {
   const len = Math.hypot(dx, dy) || 1;
   dx /= len; dy /= len;
   const nx = -dy, ny = dx;
-  const k = (typeof minuteMarkerSize === 'number' && minuteMarkerSize > 0) ? minuteMarkerSize : 1;
+  const k = ((typeof minuteMarkerSize === 'number' && minuteMarkerSize > 0) ? minuteMarkerSize : 1) * routeMarkScale();
   const ink = color || tune('inkColor');
   const fontPx = tune('minuteMarkerFontPx') * k;
   octx.font = `bold ${fontPx}px sans-serif`;
@@ -6889,7 +7277,8 @@ function drawDistanceBadge(cx, cy, dist, ang) {
 function waypointGeom(i) {
   const wp = state.waypoints[i];
   // Match wpLabel() / inspector placeholder ("WP N"), not a bare digit.
-  const label = showWpNames ? waypointDisplayLabel(wp, i) : '';
+  const bend = isBend(wp);              // a small bare disc: nothing to report there
+  const label = showWpNames && !bend ? waypointDisplayLabel(wp, i) : '';
   const ppm = printPxPerMm();
   const scale = ppm
     ? (tune('waypointPrintDiaMm') / 2) * ppm * wpSize / tune('waypointBaseRadiusPx')
@@ -6897,7 +7286,7 @@ function waypointGeom(i) {
   // Every waypoint circle is the SAME size (radius depends only on the wpSize
   // slider × scale, never on the label). The text shrinks to fit instead of the
   // circle growing — so a 5-letter code and a single digit share one disc.
-  const r = tune('waypointBaseRadiusPx') * scale;
+  const r = tune('waypointBaseRadiusPx') * scale * (bend ? tune('bendPointScale') : 1);
   let fontPx = Math.max(4, Math.round(tune('waypointFontPx') * scale));
   if (label) {
     octx.font = `bold ${fontPx}px sans-serif`;
@@ -6942,6 +7331,9 @@ function nearerWayRound(ang, want) {
   const off = (a) => Math.abs(Math.atan2(Math.sin(a - want), Math.cos(a - want)));
   return off(ang + Math.PI) < off(ang) ? ang + Math.PI : ang;
 }
+// The outlines' widths, with the Display menu's sliders over the tuned ones.
+function waypointStrokePx() { return tune('waypointStrokeWidthPx') * wpLineWidth; }
+function reportStrokePx() { return tune('noteStrokeWidthPx') * rpLineWidth; }
 function drawWaypoints() {
   window.__hotspotWaypointIndexes = [];
   for (let i = 0; i < state.waypoints.length; i++) {
@@ -6959,7 +7351,7 @@ function drawWaypoints() {
     if (hotspot) {
       window.__hotspotWaypointIndexes.push(i);
       octx.beginPath();
-      octx.arc(s.x, s.y, radius + tune('waypointHotspotRingGapPx'), 0, Math.PI * 2);
+      octx.arc(s.x, s.y, radius + tune('waypointHotspotRingGapPx') + Math.max(0, waypointStrokePx() - tune('waypointStrokeWidthPx')) / 2, 0, Math.PI * 2);
       octx.lineWidth = tune('waypointHotspotRingWidthPx');
       octx.strokeStyle = tune('waypointHotspotRingColor');
       octx.stroke();
@@ -6970,7 +7362,7 @@ function drawWaypoints() {
     octx.fillStyle = selected ? tune('selectedColor')
       : tintFill(tune(hotspot ? 'waypointHotspotFillColor' : 'waypointFillColor'));
     octx.fill();
-    octx.lineWidth = tune('waypointStrokeWidthPx');
+    octx.lineWidth = waypointStrokePx();
     octx.strokeStyle = tune('inkColor');
     octx.stroke();
 
@@ -7046,7 +7438,8 @@ function noteDrawAngle(n) {
 
 function noteRect(i) {
   const n = state.notes[i];
-  if (n && n.cc) return commCalloutRect(n);
+  if (n && n.shape === 'line') return null;
+  if (n && (n.cc || n.fa)) return commCalloutRect(n);
   const s = proj(n);
   const sc = noteScale(n);
   const lines = noteLines(n);
@@ -7088,9 +7481,9 @@ function noteRect(i) {
 function commCalloutTextMetrics(lines) {
   const name = lines[0] || '';
   const freq = lines[1] || '';
-  const sc = symbolZoomScale();
-  const namePx = Math.max(6, Math.round(tune('commChangeNameFontPx') * sc));
-  const freqPx = Math.max(6, Math.round(tune('commChangeFreqFontPx') * sc));
+  const sc = routeMarkScale();
+  const namePx = Math.max(1, tune('commChangeNameFontPx') * sc);
+  const freqPx = Math.max(1, tune('commChangeFreqFontPx') * sc);
   const oldFont = octx.font;
   octx.font = `bold ${namePx}px sans-serif`;
   const nameW = octx.measureText(name || ' ').width;
@@ -7111,36 +7504,120 @@ function colorWithAlpha(color, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
 
+// Which way the tail lies from a frequency arrow's point, on the screen: east of it at rot 0,
+// taken from the projection so it follows a turned chart. proj() rounds to whole pixels, so this
+// and the scale below are measured over half a degree.
+function freqArrowScreenAngle(n) {
+  const a = proj({ lat: n.lat, lng: n.lng - 0.25 }), b = proj({ lat: n.lat, lng: n.lng + 0.25 });
+  return Math.atan2(b.y - a.y, b.x - a.x);
+}
+function freqArrowGeom(n) {
+  const sc = routeMarkScale();
+  const lines = noteLines(n);
+  const ang = freqArrowScreenAngle(n) + (Number.isFinite(n.rot) ? n.rot : 0) * Math.PI / 180;
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  const len = (n.flen > 0 ? n.flen : freqArrowStdLength()) * freqArrowPxPerDeg(n);
+  const tp = proj(n);
+  const g = commArrowShape(tp, { x: tp.x + ux * len, y: tp.y + uy * len }, ux, uy, sc);
+  // Which way round the text reads, as the callout: with "Turn names with the kites", the way nearer
+  // the kite figures of the leg it is closest to (asked: "rotated to route direction"), so a page
+  // turned to fly that leg reads right all over; otherwise, or with no route, upright.
+  const leg = legMarksWithKites() ? nearestLegOnScreen(tp) : null;
+  const textAngle = leg ? nearerWayRound(g.textAngle, Math.atan2(leg[1].y - leg[0].y, leg[1].x - leg[0].x) + Math.PI / 2)
+    : (Math.cos(g.textAngle) < -1e-6 ? g.textAngle + Math.PI : g.textAngle);
+  return { ...g, targetCenter: tp, targetRadius: 0, startGap: 0, hebrew: true, textAngle,
+    text: commCalloutTextMetrics(lines), lines };
+}
+// The route's leg nearest to a point of the screen, as its two ends there; the first of two as near
+// (out and back over the same ground). Null with no route.
+function nearestLegOnScreen(p) {
+  let best = null, d = Infinity;
+  const at = state.waypoints.map(w => proj(w));
+  for (let i = 0; i + 1 < at.length; i++) {
+    const a = at[i], b = at[i + 1];
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1) continue;      // no direction to read
+    const di = notamDistToSeg(p, a, b);
+    if (di < d - 0.5) { d = di; best = [a, b]; }
+  }
+  return best;
+}
+// Screen px in a degree of latitude at the arrow's point.
+function freqArrowPxPerDeg(n) {
+  const a = proj({ lat: n.lat - 0.25, lng: n.lng }), b = proj({ lat: n.lat + 0.25, lng: n.lng });
+  return Math.hypot(b.x - a.x, b.y - a.y) * 2;
+}
+// As long as a new callout, in degrees of latitude: a callout's offset from its waypoint, less the circle and gap it starts clear of (about 15% of it).
+function freqArrowStdLength() { return Math.abs(tune('commChangeNoteLngOffset')) * 0.85; }
+// Where a new arrow's tail goes: a callout's length, on the side of the map with more room, since
+// the name and frequency sit at the tail. Far out that length is a stub and close in it runs off
+// the screen, so it is kept between freqArrowMinLengthPx and 80% of the map's shorter side.
+function freqArrowNewTail(at) {
+  const perDeg = freqArrowPxPerDeg(at), size = map.getSize();
+  const px = Math.min(0.8 * Math.min(size.x, size.y),
+    Math.max(tune('freqArrowMinLengthPx'), freqArrowStdLength() * perDeg));
+  const east = Math.cos(freqArrowScreenAngle(at)) >= 0 ? 1 : -1;   // the way rot 0 lays the tail
+  return { flen: r5(px / perDeg), rot: (size.x / 2 - proj(at).x) * east >= 0 ? 0 : 180 };
+}
+// Turn and stretch a frequency arrow so its tail lies at `at`: the drag of its end handle. As
+// when a callout is dragged, the line gets longer or shorter and the text keeps its size.
+function setFreqArrowTail(n, at) {
+  const p = proj(n), s = proj(at);
+  const len = Math.hypot(s.x - p.x, s.y - p.y);
+  if (len < tune('touchDragPx')) return;                 // on its own point: no direction to read
+  const deg = (Math.atan2(s.y - p.y, s.x - p.x) - freqArrowScreenAngle(n)) * 180 / Math.PI;
+  n.rot = ((Math.round(deg) % 360) + 360) % 360;
+  n.flen = Math.max(1e-5, r5(len / freqArrowPxPerDeg(n)));
+}
+
 function commCalloutGeom(n) {
+  if (isFreqArrow(n)) return freqArrowGeom(n);
   const target = commCalloutTarget(n);
   if (!target) return null;
   const lines = noteLines(n);
   const text = commCalloutTextMetrics(lines);
   const targetCenter = proj(target);
   const fp = proj(n);
-  let dx = fp.x - targetCenter.x;
-  let dy = fp.y - targetCenter.y;
+  const dx = fp.x - targetCenter.x;
+  const dy = fp.y - targetCenter.y;
   const len = Math.hypot(dx, dy);
   if (len < 4) return null;
   const ux = dx / len;
   const uy = dy / len;
-  const nx = -uy;
-  const ny = ux;
   const key = canonicalNavWaypointName(n.cc);
   const routeIdx = state.waypoints.findIndex(w => w &&
-    canonicalNavWaypointName(w.name) === key);
+    (canonicalNavWaypointName(w.name) === key || (isOwnCcKey(key) && w.ccId === key)));
   const targetRadius = routeIdx >= 0
-    ? waypointGeom(routeIdx).r + tune('waypointStrokeWidthPx') / 2
+    ? waypointGeom(routeIdx).r + waypointStrokePx() / 2
     : tune('commChangeRingRadiusPx') * symbolZoomScale() + tune('commChangeRingWidthPx') / 2;
-  const startGap = Math.max(0, tune('commChangeArrowStartGapPx'));
-  const sc = symbolZoomScale();
+  const sc = routeMarkScale();
+  const startGap = Math.max(0, tune('commChangeArrowStartGapPx')) * sc;
   const startClear = Math.min(Math.max(0, len - 4), targetRadius + startGap);
   const tp = {
     x: targetCenter.x + ux * startClear,
     y: targetCenter.y + uy * startClear,
   };
-  dx = fp.x - tp.x;
-  dy = fp.y - tp.y;
+  const shape = commArrowShape(tp, fp, ux, uy, sc);
+  let textAngle = shape.textAngle;
+  // With "Turn names with the kites", the way round nearer the kite of the leg flown INTO its
+  // waypoint (the way back: its leg back into it); otherwise upright to read -- for a way-back
+  // callout, upright on the chart turned round to fly home.
+  const wps = state.waypoints;
+  const legIn = routeIdx < 0 ? null : (n && n.ret
+    ? (wps[routeIdx + 1] ? [wps[routeIdx + 1], wps[routeIdx]] : (wps[routeIdx - 1] ? [wps[routeIdx], wps[routeIdx - 1]] : null))
+    : (wps[routeIdx - 1] ? [wps[routeIdx - 1], wps[routeIdx]] : (wps[routeIdx + 1] ? [wps[routeIdx], wps[routeIdx + 1]] : null)));
+  if (legMarksWithKites() && legIn) {
+    const pa = proj(legIn[0]), pb = proj(legIn[1]);
+    textAngle = nearerWayRound(textAngle, Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2);
+  } else if (n && n.ret ? Math.cos(textAngle) > 0 : Math.cos(textAngle) < 0) textAngle += Math.PI;
+  return { ...shape, textAngle, targetCenter, targetRadius, startGap, text, lines };
+}
+// The lightning arrow itself, point at `tp` and tail at `fp` ((ux, uy) runs from one to the
+// other): its folds, head, and where its text sits. Shared by the callouts and the pilot's own
+// frequency arrows; which way round the text reads is the caller's.
+function commArrowShape(tp, fp, ux, uy, sc) {
+  const nx = -uy, ny = ux;
+  const dx = fp.x - tp.x;
+  const dy = fp.y - tp.y;
   const pathLen = Math.hypot(dx, dy) || 1;
   const width = tune('commChangeArrowWidthPx') * sc;
   const halo = tune('commChangeArrowHaloPx') * sc;
@@ -7177,20 +7654,9 @@ function commCalloutGeom(n) {
   const textT = textSeg ? Math.max(0, Math.min(1, want / textSeg.len)) : 0;
   const tx = textSeg ? textSeg.a.x + (textSeg.b.x - textSeg.a.x) * textT : fp.x;
   const ty = textSeg ? textSeg.a.y + (textSeg.b.y - textSeg.a.y) * textT : fp.y;
-  let textAngle = textSeg ? Math.atan2(textSeg.b.y - textSeg.a.y, textSeg.b.x - textSeg.a.x)
+  const textAngle = textSeg ? Math.atan2(textSeg.b.y - textSeg.a.y, textSeg.b.x - textSeg.a.x)
                           : Math.atan2(uy, ux);
-  // With "Turn names with the kites", the way round nearer the kite of the leg flown INTO its
-  // waypoint (the way back: its leg back into it); otherwise upright to read -- for a way-back
-  // callout, upright on the chart turned round to fly home.
-  const wps = state.waypoints;
-  const legIn = routeIdx < 0 ? null : (n && n.ret
-    ? (wps[routeIdx + 1] ? [wps[routeIdx + 1], wps[routeIdx]] : (wps[routeIdx - 1] ? [wps[routeIdx], wps[routeIdx - 1]] : null))
-    : (wps[routeIdx - 1] ? [wps[routeIdx - 1], wps[routeIdx]] : (wps[routeIdx + 1] ? [wps[routeIdx], wps[routeIdx + 1]] : null)));
-  if (legMarksWithKites() && legIn) {
-    const pa = proj(legIn[0]), pb = proj(legIn[1]);
-    textAngle = nearerWayRound(textAngle, Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2);
-  } else if (n && n.ret ? Math.cos(textAngle) > 0 : Math.cos(textAngle) < 0) textAngle += Math.PI;
-  const textGap = tune('commChangeTextGapPx');
+  const textGap = tune('commChangeTextGapPx') * sc;
   // "add a pointy arrow": a filled head at the circle end, aimed along the first stretch of line
   // (target <- bend1); the line starts at its base so the cap cannot blunt the point.
   let head = null;
@@ -7204,9 +7670,9 @@ function commCalloutGeom(n) {
     }
   }
   return {
-    target: tp, head, targetCenter, targetRadius, startGap, tail: fp, bends, bend1, bend2,
+    target: tp, head, tail: fp, bends, bend1, bend2,
     ux, uy, nx, ny, len: pathLen, width, halo, textGap,
-    textX: tx, textY: ty, textAngle, text, lines,
+    textX: tx, textY: ty, textAngle, sc,
   };
 }
 
@@ -7274,20 +7740,22 @@ function drawCommCalloutText(g) {
   const halo = colorWithAlpha(tune('commChangeTextHaloColor'), tune('commChangeTextHaloAlpha'));
   const textColor = tune('commChangeTextColor');
   if (name) {
+    if (g.hebrew) octx.direction = 'rtl';   // the pilot's arrow: Hebrew order in any app language
     octx.font = `bold ${g.text.namePx}px sans-serif`;
     octx.textBaseline = 'bottom';
     const y = -g.width / 2 - g.textGap;
-    octx.lineWidth = tune('commChangeNameHaloWidthPx');
+    octx.lineWidth = tune('commChangeNameHaloWidthPx') * g.sc;
     octx.strokeStyle = halo;
     octx.strokeText(name, 0, y);
     octx.fillStyle = textColor;
     octx.fillText(name, 0, y);
   }
   if (freq) {
+    if (g.hebrew) octx.direction = 'ltr';
     octx.font = `bold ${g.text.freqPx}px sans-serif`;
     octx.textBaseline = 'top';
     const y = g.width / 2 + g.textGap;
-    octx.lineWidth = tune('commChangeFreqHaloWidthPx');
+    octx.lineWidth = tune('commChangeFreqHaloWidthPx') * g.sc;
     octx.strokeStyle = halo;
     octx.strokeText(freq, 0, y);
     octx.fillStyle = textColor;
@@ -7301,7 +7769,7 @@ function drawCommCallout(n, selected, arrowColor) {
   if (!g) return;
   octx.save();
   if (selected) {
-    strokeCommCalloutShape(g, g.width + tune('commChangeSelectedWidthAddPx'),
+    strokeCommCalloutShape(g, g.width + tune('commChangeSelectedWidthAddPx') * g.sc,
       tune('commChangeSelectedColor'), tune('commChangeSelectedAlpha'));
   }
   if (g.halo > 0) {
@@ -7388,7 +7856,7 @@ function commCalloutDragging(noteIndex) {
   const startName = typeof active.origName === 'string' ? active.origName : wp.name;
   const owner = typeof canonicalNavWaypointName === 'function'
     ? canonicalNavWaypointName(startName) : (startName || '');
-  return !!owner && owner === note.cc;
+  return (!!owner && owner === note.cc) || (isOwnCcKey(note.cc) && wp.ccId === note.cc);
 }
 
 // The underlined time beside an identification point's oval: its start x and size in the oval's
@@ -7449,6 +7917,7 @@ function drawNotes() {
     const n = state.notes[i];
     if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) continue;
     if (n && n.cc && (!showCommChange || !layerShownAtZoom('commChangeMinZoom'))) continue;
+    if (n && n.shape === 'line') continue;
     if (n && n.rp) {
       // Keep the anchored oval on its leg: recompute lat/lng from the anchor
       // every frame (the leg may have moved). Skip if the leg is gone.
@@ -7467,6 +7936,11 @@ function drawNotes() {
     const color = n.rp
       ? (tune('rpNoteFillColor') || NOTE_DEFAULT_COLOR)
       : ((NavAid.printOverride ? null : n.color) || tune('noteDefaultFillColor') || NOTE_DEFAULT_COLOR);
+    if (n.fa) {
+      if (n.fs) ensureFreqArrowCatalog();
+      drawCommCallout(n, selected);
+      continue;
+    }
     if (n.cc) {
       if (!commCalloutDragging(i)) drawCommCallout(n, selected, n.ret ? tune('commChangeReturnArrowColor') : undefined);
       continue;
@@ -7480,7 +7954,7 @@ function drawNotes() {
     // note stays selected while its panel is open, so a selection outline hid the change until
     // the panel closed (asked: "frame checkbox has no affect until inspector is closed").
     const framed = !n.noFrame;
-    octx.lineWidth = selected ? tune('noteSelectedStrokeWidthPx') : tune('noteStrokeWidthPx');
+    octx.lineWidth = (selected ? tune('noteSelectedStrokeWidthPx') : tune('noteStrokeWidthPx')) * (n.rp ? rpLineWidth : 1);
     octx.strokeStyle = selected ? tune('selectedColor') : tune('inkColor');
 
     let lineH = tune('noteLineHeightPx') * noteScale(n);
@@ -7560,7 +8034,7 @@ function drawNotes() {
     if (rpTime) {
       octx.font = `bold ${rpTimePx}px sans-serif`;
       octx.textAlign = 'left';
-      const tx = r.w / 2 + rpTimePx * 0.4;
+      const tx = r.w / 2 + rpTimePx * 0.4 + Math.max(0, reportStrokePx() - tune('noteStrokeWidthPx')) / 2;
       octx.fillText(rpTime, tx, 0);
       const tw = octx.measureText(rpTime).width;
       const uy = rpTimePx * 0.6;
@@ -7574,6 +8048,75 @@ function drawNotes() {
     octx.restore();
     octx.textAlign = 'left';
   }
+}
+
+function drawConnectorLines() {
+  for (let i = 0; i < state.notes.length; i++) {
+    const n = state.notes[i];
+    if (!n || n.shape !== 'line' ||
+        (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) ||
+        !Number.isFinite(n.endLat) || !Number.isFinite(n.endLng)) continue;
+    const a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng });
+    const selected = selectionVisible() && state.selected &&
+      state.selected.type === 'note' && state.selected.index === i;
+    octx.save();
+    octx.beginPath();
+    octx.moveTo(a.x, a.y);
+    octx.lineTo(b.x, b.y);
+    // Its own gist width, scaled by the pilot's leg-width slider like the legs (drawLegs).
+    const lw = (typeof legLineWidth === 'number' && legLineWidth > 0) ? legLineWidth : 1;
+    const width = tune('connectorLineWidthPx') * lw;
+    octx.lineCap = 'round';
+    if (selected) {
+      // Selected as a frequency-change callout is: a glow under the line, which keeps its own
+      // colour -- painted over, the colour being picked in the inspector was not on the chart.
+      octx.globalAlpha = tune('commChangeSelectedAlpha');
+      octx.strokeStyle = tune('commChangeSelectedColor');
+      octx.lineWidth = width + tune('commChangeSelectedWidthAddPx');
+      octx.stroke();
+      octx.globalAlpha = 1;
+    }
+    octx.strokeStyle = n.color || tune('connectorColor');
+    octx.lineWidth = width;
+    octx.stroke();
+    octx.restore();
+  }
+}
+
+// The selected connector's end handles: drag one to turn the line or change its length.
+function drawConnectorHandles() {
+  const n = selectionVisible() ? editableConnector() : null;
+  const arrow = !n && selectionVisible() ? editableFreqArrow() : null;
+  if (!n && !arrow) return;
+  octx.save();
+  octx.fillStyle = tune('overlayLabelHaloColor');
+  octx.strokeStyle = tune('selectedColor');
+  octx.lineWidth = tune('noteSelectedStrokeWidthPx');
+  const ends = arrow ? [freqArrowGeom(arrow).tail]
+    : [proj(n), proj({ lat: n.endLat, lng: n.endLng })];
+  for (const s of ends) {
+    octx.beginPath();
+    octx.arc(s.x, s.y, tune('connectorHandleRadiusPx'), 0, Math.PI * 2);
+    octx.fill();
+    octx.stroke();
+  }
+  octx.restore();
+}
+
+function drawConnectorDraft() {
+  if (!connectorDraft || !connectorDraft.start || !connectorDraft.end) return;
+  const a = proj(connectorDraft.start);
+  const b = proj(connectorDraft.end);
+  octx.save();
+  octx.beginPath();
+  octx.moveTo(a.x, a.y);
+  octx.lineTo(b.x, b.y);
+  octx.strokeStyle = tune('selectedColor');
+  octx.lineWidth = tune('noteSelectedStrokeWidthPx');
+  octx.lineCap = 'round';
+  octx.setLineDash([tune('noteStrokeWidthPx') * 2, tune('noteStrokeWidthPx') * 2]);
+  octx.stroke();
+  octx.restore();
 }
 
 function drawInfo() {
@@ -7639,28 +8182,12 @@ function drawInfo() {
 // Route totals, always on screen while a route exists. They lived only inside the
 // mobile hamburger (and nowhere at all on desktop), so the headline numbers a pilot
 // checks constantly -- distance, ETE, fuel -- meant opening a menu or the whole plan.
-// Widest summary this browser has shown, in px. The legend card is hand-placed and
-// draggable, so it must not resize under the cursor when a route appears, changes or
-// is cleared -- and the reserved width has to survive a reload, when there is no
-// route to measure. Monotone: it only ever grows.
-const LEGEND_PILL_W_KEY = 'navaid.legendPillW';
-let _legendPillW = (() => {
-  try { return Math.max(0, parseFloat(localStorage.getItem(LEGEND_PILL_W_KEY)) || 0); }
-  catch (e) { return 0; }
-})();
-function reserveSummaryWidth(pill) {
-  // Measured only when the text changed: scrollWidth right after a write forces a layout, and
-  // draw() runs on every frame of a pan -- this was the largest single cost of panning (profile).
-  if (pill._measuredText === pill.textContent && pill._measuredLang === document.documentElement.lang) return;
-  pill._measuredText = pill.textContent;
-  pill._measuredLang = document.documentElement.lang;
-  const w = Math.ceil(pill.scrollWidth);
-  if (w > _legendPillW + 0.5) {
-    _legendPillW = w;
-    try { localStorage.setItem(LEGEND_PILL_W_KEY, String(w)); } catch (e) { /* storage */ }
-  }
-  if (_legendPillW > 0) pill.style.minWidth = _legendPillW + 'px';
-}
+// The pill is as wide as its text. It used to keep the widest it had ever been (saved in
+// navaid.legendPillW) so the old draggable legend card would not resize under the cursor;
+// the card became the legend dock, and on desktop one oversized measurement then stretched
+// the pill into a band across the map for good (reported 2026-12-22). The saved width is
+// cleared so it cannot come back.
+try { localStorage.removeItem('navaid.legendPillW'); } catch (e) { /* storage */ }
 
 // The same text written again is still a DOM change, and a style recalculation, on every frame.
 function setPillText(pill, t) { if (pill.textContent !== t) pill.textContent = t; }
@@ -7668,16 +8195,13 @@ function setPillText(pill, t) { if (pill.textContent !== t) pill.textContent = t
 function drawSummaryPill(prof, totalDist, totalH, totalFuel, legIndexes) {
   const pill = document.getElementById('route-summary');
   if (!pill) return;
-  // No route: keep the row's BOX but hide its ink. Removing it from layout made the
-  // legend card resize the instant a route appeared or was cleared -- the card is
-  // draggable and hand-placed, so it must not change size under the cursor. A
-  // placeholder of the same shape as a real summary reserves a realistic width.
+  // No route: keep the row's BOX but hide its ink, the shape of a real summary, so the map
+  // clock beside the dock does not jump when a route appears or is cleared.
   if (!state.legs.length || totalDist <= 0) {
     pill.style.display = '';
     pill.style.visibility = 'hidden';
     setPillText(pill, (typeof S.fpMobileSummary === 'function')
       ? S.fpMobileSummary(0, '0.0', '0:00', '0.0') : '0 NM');
-    reserveSummaryWidth(pill);
     return;
   }
   pill.style.visibility = '';
@@ -7698,7 +8222,6 @@ function drawSummaryPill(prof, totalDist, totalH, totalFuel, legIndexes) {
     ? S.fpMobileSummary(legCount, totalDist.toFixed(1),
       totalH > 0 ? toHMS(totalH) : '--', gal.toFixed(1))
     : `${totalDist.toFixed(1)} NM`);
-  reserveSummaryWidth(pill);
 }
 
 // --- print page frame -----------------------------------------------
@@ -7741,6 +8264,21 @@ function pageFrameRect() {
   return { x: (vw() - w) / 2 + (locked ? 0 : pageOffset.x),
            y: (vh() - h) / 2 + (locked ? 0 : pageOffset.y), w, h };
 }
+
+// With a page on, a zoom is about the page's centre, not the cursor or the fingers: the page is
+// held on screen, so zooming anywhere else slid the chart under it and it framed other ground.
+// Every zoom at a point goes through setZoomAround (wheel, double tap, trackpad) except the pinch,
+// which reads its own option when it starts.
+(function zoomAboutThePage() {
+  const zoomAround = map.setZoomAround;
+  map.setZoomAround = function (at, zoom, options) {
+    const r = pageFrameRect();
+    return zoomAround.call(this, r ? L.point(r.x + r.w / 2, r.y + r.h / 2) : at, zoom, options);
+  };
+  map.getContainer().addEventListener('touchstart', () => {
+    map.options.touchZoom = pageSize ? 'center' : true;
+  }, { capture: true, passive: true });
+})();
 
 // Every piece of INK the export will draw, as screen-space rectangles: waypoint discs,
 // leg kites, cumulative kites (both directions), notes, comm callouts, report points
@@ -7834,10 +8372,10 @@ function routeInkRects() {
     // return kites painted outside the fitted page: not grown for, and no clipping warning.
     if (cum && typeof showCumTime !== 'undefined' && showCumTime) {
       const offClockHere = typeof legOffCumClock === 'function' ? legOffCumClock(i) : preClock;
-      if (!offClockHere && typeof cumLabelCenter === 'function') {
+      if (!offClockHere && !isBend(state.waypoints[i + 1]) && typeof cumLabelCenter === 'function') {
         pushRotated(cumLabelCenter(i), kB.x, kB.y, cum.halfL, cum.halfW);
       }
-      if (inkReturnOn && !(typeof legInsideCtr === 'function' && legInsideCtr(i)) && typeof cumLabelRetCenter === 'function') {
+      if (inkReturnOn && !isBend(state.waypoints[i]) && !(typeof legInsideCtr === 'function' && legInsideCtr(i)) && typeof cumLabelRetCenter === 'function') {
         pushRotated(cumLabelRetCenter(i), kA.x, kA.y, cum.halfL, cum.halfW);
       }
     }

@@ -1,0 +1,62 @@
+From 0e0444221e863f6e5319a8419aac17b09c89a646 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 23 Dec 2026 07:58:47 +0000
+Subject: [PATCH] Inspector: Ben Gurion's sun comes from the AIP table (GEN
+ 2.7), last landing exact
+
+---
+ Inspector-he.md |  8 +++++---
+ Inspector.md    | 11 +++++++----
+ 2 files changed, 12 insertions(+), 7 deletions(-)
+
+diff --git a/Inspector-he.md b/Inspector-he.md
+index b59c51d..1bcca24 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -138,12 +138,14 @@ DA  = PA + 120 × (T − ISA)
+ בלבד: מזג אוויר, ביטחון, NOTAM או מפעיל השדה עדיין עלולים לסגור אותו.*
+ 
+ - **שעון ישראל**, כולל שעון קיץ (שבתות ראש פינה תלויות בו).
+-- **השמש** — זריחה, שקיעה ודמדומים אזרחיים מחושבים לשדה (בדיוק של כשתי דקות), כך שה"10 דקות לפני גמר
+-  דמדומי הערב או 19:30, לפי המוקדם" של הרצליה מוכרע — לפי הדמדומים של בן גוריון, כפי שהפמ"ת קובע.
++- **השמש** — בבן גוריון היא נקראת מטבלת הזריחה והשקיעה של הפמ"ת עצמו (<span dir="ltr">GEN 2.7</span>, א-16), כך
++  שה"10 דקות לפני גמר דמדומי הערב או 19:30, לפי המוקדם" של הרצליה הוא בדיוק המספר של הפמ"ת, מטבלת בן גוריון
++  שהכללים שלו מציינים: ב-22 בדצמבר, *נחיתה אחרונה 16:58*, בלי *בערך*. חיפה ואילת לוקחות זריחה ושקיעה מאותה
++  טבלה עם התיקון החודשי שלה. בכל מקום אחר השמש מחושבת לשדה (בדיוק של כשתי דקות) והשעה מופיעה עם *בערך*.
+ - **חגים** נלקחים מהלוח העברי של המכשיר: ראש השנה, יום כיפור, סוכות, שמיני עצרת, פסח (ראשון ושביעי)
+   ושבועות, כל אחד עם הערב שלו — כך שחיפה, הרצליה וראש פינה נסגרים מוקדם בערב החג ונשארים סגורים ביום כיפור.
+ - **אין הכרעה** היכן שהכללים לא מכריעים: דמדומים בשדה של שעות היום בלבד, שלוש דקות משני צדי גבול שתלוי
+-  בשמש, שבוע יום העצמאות (ב'–ו' אייר) ופורים, והערב שאחרי יום כיפור. הטקסט נשאר; רק ההכרעה לא מוצגת.
++  בשמש מחושבת, שבוע יום העצמאות (ב'–ו' אייר) ופורים, והערב שאחרי יום כיפור. הטקסט נשאר; רק ההכרעה לא מוצגת.
+ 
+ השעות נמצאות ב-<span dir="ltr"><code>docs/data/airfield-hours.json</code></span>, שנקראו ביד מדף הפמ"ת של כל שדה, עם העדכון וה-hash
+ של אותו דף; <span dir="ltr"><code>scripts/aip-drift.py</code></span> מדווח על דף שרשות התעופה האזרחית עדכנה מאז.
+diff --git a/Inspector.md b/Inspector.md
+index ea917e5..05a4043 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -145,14 +145,17 @@ ahead it answers for that hour — *At 15:00 local · Outside published hours ·
+ security, NOTAMs or the operator may still close the field.*
+ 
+ - **Israel local time**, including summer time (Rosh Pina's Saturdays depend on it).
+-- **The sun** — sunrise, sunset and civil twilight are computed for the field (to within about two
+-  minutes), so Herzliya's *10 minutes before the end of evening civil twilight or 19:30, whichever
+-  is earlier* is decided — read from Ben Gurion's twilight, as the AIP says.
++- **The sun** — at Ben Gurion it is read from the AIP's own sunrise/sunset table (GEN 2.7), so
++  Herzliya's *10 minutes before the end of evening civil twilight or 19:30, whichever is earlier* is
++  the AIP's number exactly, from the Ben Gurion table its rules name: on 22 December, *last landing
++  16:58*, with no **~**. Haifa and Eilat take sunrise and sunset from the same table with its monthly
++  correction. Anywhere else the sun is computed for the field (to within about two minutes) and the
++  time carries **~**.
+ - **Holidays** come from the device's Hebrew calendar: Rosh Hashana, Yom Kippur, Sukkot, Shemini
+   Atzeret, Pesach (first and seventh days) and Shavuot, each with its eve — so Haifa, Herzliya and
+   Rosh Pina close early on the eve and stay closed on Yom Kippur.
+ - **No verdict** where the rules do not decide it: civil twilight at a daytime-only field, three
+-  minutes either side of a sun-based edge, Yom HaAtzmaut's week (2–6 Iyar) and Purim, and the
++  minutes either side of a computed sun edge, Yom HaAtzmaut's week (2–6 Iyar) and Purim, and the
+   evening after Yom Kippur. The text is still there; only the verdict is withheld.
+ 
+ The hours live in `docs/data/airfield-hours.json`, read by hand from each field's AIP page, with
+-- 
+2.43.0
+

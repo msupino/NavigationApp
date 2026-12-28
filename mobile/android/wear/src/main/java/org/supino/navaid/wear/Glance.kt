@@ -24,3 +24,8 @@ fun glanceOf(nav: NavState?, receivedAt: Long, now: Long): Glance? {
     val n = nav.next ?: return null
     return Glance(false, n.name, n.distNm, n.brgMag, Fmt.eteNow(n.etaUtc, now) ?: n.eteSec, n.etaUtc, nav.gs, nav.alt, age)
 }
+
+// The long complication in flight -- the same line as the Apple Watch's inline complication:
+// waypoint · ETE · ETA, or "Off route". No distance: the Apple Watch cannot redraw it live.
+fun complicationLong(g: Glance, offRoute: String): String =
+    if (g.offRoute) offRoute else Fmt.name(g.name.orEmpty()) + " · " + Fmt.ete(g.eteSec) + " · " + Fmt.zulu(g.etaUtc)

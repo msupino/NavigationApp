@@ -79,6 +79,32 @@
           "@type": "Person",
           "name": "Marco Supino"
         }
+      },
+      {
+        "@type": "MobileApplication",
+        "@id": "https://navaid.supino.org/#android",
+        "isPartOf": { "@id": "https://navaid.supino.org/#website" },
+        "name": "NavAid Israel",
+        "operatingSystem": "Android, Wear OS",
+        "applicationCategory": "TravelApplication",
+        "url": "https://play.google.com/store/apps/details?id=org.supino.navaid",
+        "downloadUrl": "https://play.google.com/store/apps/details?id=org.supino.navaid",
+        "inLanguage": ["he", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "MobileApplication",
+        "@id": "https://navaid.supino.org/#ios",
+        "isPartOf": { "@id": "https://navaid.supino.org/#website" },
+        "name": "NavAid Israel",
+        "operatingSystem": "iOS, iPadOS",
+        "applicationCategory": "TravelApplication",
+        "url": "https://apps.apple.com/app/id6824476911",
+        "downloadUrl": "https://apps.apple.com/app/id6824476911",
+        "inLanguage": ["he", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     ]
   }
@@ -417,6 +443,8 @@
   <div class="tb-section-body">
     <button id="tool-add" class="tool" data-i18n="tbAddWp" data-i18n-title="tbAddWpTitle"></button>
     <button id="tool-note" class="tool" data-i18n="tbAddNote" data-i18n-title="tbAddNoteTitle"></button>
+    <button id="tool-line" class="tool" data-i18n="tbAddLine" data-i18n-title="tbAddLineTitle"></button>
+    <button id="tool-freq" class="tool" data-i18n="tbAddFreqArrow" data-i18n-title="tbAddFreqArrowTitle"></button>
     <button id="search-trigger" type="button" data-i18n="tbSearchOpen" data-i18n-title="tbSearchOpenTitle"></button>
     <!-- Edit is grouped by kind, a separator between groups: putting points on the map; the
          route's direction; taking edits back; tidying the layout; how adding a point behaves. -->
@@ -560,6 +588,11 @@
           <input type="range" id="wp-size" value="1">
           <span class="slider-val" id="wp-size-val"></span>
         </label>
+        <label class="navtoggle navtoggle-2line" data-i18n-title="tbWpLineWidthTitle">
+          <span data-i18n="tbWpLineWidth"></span>
+          <input type="range" id="wp-line-width" value="1">
+          <span class="slider-val" id="wp-line-width-val"></span>
+        </label>
         <label class="navtoggle" data-i18n-title="tbTransparencyTitle">
           <span data-i18n="tbTransparency"></span>
           <input type="range" id="yellow-alpha" value="50">
@@ -589,7 +622,12 @@
           <span data-i18n="tbReturnArrowColor"></span>
           <input type="color" id="return-arrow-color">
         </label>
-        <!-- Identification points (a leg's oval) have their own opacity, apart from the leg arrows'. -->
+        <!-- Identification points (a leg's oval) have their own line and opacity, apart from the leg arrows'. -->
+        <label class="navtoggle navtoggle-2line" data-i18n-title="tbRpLineWidthTitle">
+          <span data-i18n="tbRpLineWidth"></span>
+          <input type="range" id="rp-line-width" value="1">
+          <span class="slider-val" id="rp-line-width-val"></span>
+        </label>
         <label class="navtoggle navtoggle-2line" data-i18n-title="tbRpAlphaTitle">
           <span data-i18n="tbRpAlpha"></span>
           <input type="range" id="rp-alpha" value="50">
@@ -598,6 +636,11 @@
         <label class="navtoggle navtoggle-2line" data-i18n-title="tbRpColorTitle">
           <span data-i18n="tbRpColor"></span>
           <input type="color" id="rp-color">
+        </label>
+        <!-- The radial/DME arrow at each waypoint (View: Radial/DME at waypoints); dimmed while that is off. -->
+        <label class="navtoggle navtoggle-2line" data-i18n-title="tbVorFixColorTitle">
+          <span data-i18n="tbVorFixColor"></span>
+          <input type="color" id="vor-fix-color">
         </label>
         <!-- Minute markers: the ticks and numbers along each leg, sized and coloured per direction. -->
         <div class="tb-group-separator" aria-hidden="true"></div>
@@ -1033,6 +1076,8 @@
     <div class="tb-section" data-sec="settings">
       <div class="tb-section-head" tabindex="0" role="button" data-i18n-aria="tbSecSettings"><span class="tb-sec-icon" aria-hidden="true" data-nav-icon="settings"></span><span class="tb-sec-text"><span class="tb-section-title" data-i18n="tbSecSettings"></span><span class="tb-sec-hint" aria-hidden="true" data-i18n="tbSecSettingsHint"></span></span></div>
       <div class="tb-section-body">
+        <!-- The phone shows these rows as a list in named groups; .tb-group-phone captions are only there. -->
+        <div class="tb-group tb-group-phone" data-i18n="tbSetGeneral"></div>
         <label id="lang-toggle" class="navtoggle" data-i18n-title="tbLanguageTitle">
           <span data-i18n="tbLanguage"></span>
           <select id="lang-select">
@@ -1103,6 +1148,7 @@
             });
           }());
         </script>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetFlying"></div>
         <!-- Seed speed for a leg with nothing to inherit from. Drives the
              defaultLegSpeedKt tune key, so the gist default still applies until
              the pilot sets their own aircraft's cruise here. -->
@@ -1145,6 +1191,7 @@
             <option value="baro" data-i18n="tbAltSourceBaro"></option>
           </select>
         </label>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetAlerts"></div>
         <!-- How the app records, not what the map draws: showing location records the flight
              too; a recording too short to be one is dropped. -->
         <label class="navtoggle" data-i18n-title="tbAutoRecordTitle">
@@ -1155,6 +1202,16 @@
         <label class="navtoggle">
           <input type="checkbox" id="notam-alerts-cb"> <span data-i18n="tbNotamAlerts"></span>
         </label>
+        <!-- The same alerts within minutes, sent by the NavAid push server (relay/push) instead of
+             the phone's own check (app/push-alerts.js). Opt-in, needs the switch above; dimmed with
+             the reason in a browser or while the server is not set up. -->
+        <label class="navtoggle">
+          <input type="checkbox" id="push-alerts-cb"> <span data-i18n="tbPushAlerts"></span>
+        </label>
+        <!-- The headset's voice button (app/voice-questions.js puts the row here). -->
+        <div id="voice-headset-slot" hidden></div>
+        <div id="corrections-slot" hidden></div>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetPanel"></div>
         <!-- What a tap does while the position shows: behaviour, not something the map draws. -->
         <label class="navtoggle" data-i18n-title="tbInspectorTrackingTitle">
           <input type="checkbox" id="insp-tracking-cb"> <span data-i18n="tbInspectorTracking"></span>
@@ -1166,7 +1223,7 @@
         <!-- The route's own settings, set without a route: the pilot's aircraft (call sign, type,
              fuel and climb figures), which otherwise shows only in an open flight plan (asked).
              The button opens the flight plan's aircraft panel in a window of its own (ui.js). -->
-        <div class="tb-group" data-i18n="tbSecRoute"></div>
+        <div class="tb-group" data-i18n="tbSetPilot"></div>
         <button id="aircraft-settings" type="button" data-i18n="tbAircraftSettings" data-i18n-title="tbAircraftSettingsTitle"></button>
         <!-- The pilot's own documents: licence, ratings, medical, English level, each with the
              date it is valid until (app/pilot.js). Flagged on opening, in the nav log, at filing. -->
@@ -1174,8 +1231,10 @@
         <!-- Reference tables a pilot sets up once and consults: the frequency table and the
              altitude pairs, moved here from Charts. -->
         <div class="tb-group-separator" aria-hidden="true"></div>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetTables"></div>
         <button id="freq-table" data-i18n="tbFreqTable" data-i18n-title="tbFreqTableTitle"></button>
         <button id="alt-pairs" data-i18n="tbAltPairs" data-i18n-title="tbAltPairsTitle"></button>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetApp"></div>
         <button id="tour-replay" type="button" data-i18n="tbTourReplay"></button>
         <!-- Storage: how much of the browser's per-site room this device's saved data uses, and a
              one-tap clear of the caches it can rebuild -- never the pilot's routes, recordings,
@@ -1188,6 +1247,7 @@
         <!-- The phone's own hardware (device-extras.js, ble-gps.js): screen brightness for the
              cockpit, and an external Bluetooth GPS. Each is dimmed where it cannot work. -->
         <div class="tb-group-separator" aria-hidden="true"></div>
+        <div class="tb-group tb-group-phone" data-i18n="tbSetScreen"></div>
         <!-- The phone's own brightness is a switch, and the slider is dimmed while it is on: a
              slider at 100% beside a "System" button read as the app holding the screen at full. -->
         <label class="navtoggle" id="brightness-system-row" data-i18n-title="tbBrightnessSystemTitle">
@@ -1442,6 +1502,7 @@
         <button id="insp-zoom-out" type="button" data-i18n-title="zoomOut" data-i18n-aria="zoomOut">&minus;</button>
         <button id="insp-zoom-in" type="button" data-i18n-title="zoomIn" data-i18n-aria="zoomIn">+</button>
       </div>
+      <button id="insp-fold" type="button" aria-expanded="true" aria-controls="insp-body" data-i18n-title="inspFold" data-i18n-aria="inspFold"></button>
       <button id="insp-close" data-i18n-title="inspCloseTitle" data-i18n-aria="inspCloseLabel">×</button>
     </div>
     <!-- The same clock again, at the top of the panel. On a phone the inspector is a bottom
@@ -1588,6 +1649,8 @@
       var LATER_MAX_MS = 4000;
       var later = [
         'app/traffic.js' + v,
+        // The instructor station: changes the connected simulator (needs Connect to simulator).
+        'app/simcontrol.js' + v,
         'app/followme.js' + v,
         'app/density-altitude.js' + v,
         'app/airfield-wind.js' + v,
@@ -1612,11 +1675,25 @@
         'app/compass.js' + v,
         'app/gdl90.js' + v,
         'app/ble-gps.js' + v,
+        // Closed runways and the end the wind favours: the watch, the widgets and the landing card.
+        'app/runway-rules.js' + v,
+        'app/watch-extras.js' + v,
+        // What a 4X- call sign is (the aircraft form, live traffic).
+        'app/aircraft-register.js' + v,
+        // In flight, near the destination: the landing runway.
+        'app/landing-card.js' + v,
         'app/wear.js' + v,
         'app/speech-input.js' + v,
+        // Questions by voice: Siri, a headset's button, the mic (#3227).
+        'app/voice-questions.js' + v,
+        // A published altitude or frequency changed: offer to send it in.
+        'app/corrections.js' + v,
         'app/notam-badge.js' + v,
         // New NOTAMs on the route as a notification with the app closed (a background runner).
         'app/notam-alerts.js' + v,
+        'app/push-alerts.js' + v,
+        // The home-screen widgets' snapshot (home base, route), handed to the native widget.
+        'app/home-widget.js' + v,
         'app/geo-import.js' + v,
         'app/file-open.js' + v,
         'app/clipboard.js' + v,
@@ -1825,6 +1902,7 @@
             <span data-i18n="acCallSign"></span>
             <span class="ac-callsign-box" dir="ltr"><span class="ac-callsign-prefix">4X-</span><input type="text" id="ac-callsign" maxlength="4" autocapitalize="characters" spellcheck="false" dir="ltr"></span>
           </label>
+          <div class="settings-hint ac-register" id="ac-register" hidden></div>
           <label class="ac-own-row" id="ac-model-row" data-i18n-title="acIcaoTypeTitle">
             <span data-i18n="tbAircraftType"></span>
             <select id="ac-model"></select>

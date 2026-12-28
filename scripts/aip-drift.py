@@ -88,8 +88,13 @@ def hours_sources():
         raw = json.loads(HOURS_MAP.read_text(encoding='utf-8'))
     except Exception:
         return {}
-    return {k: v.get('source', {}) for k, v in (raw.get('fields') or {}).items()
-            if isinstance(v, dict)}
+    out = {k: v.get('source', {}) for k, v in (raw.get('fields') or {}).items()
+           if isinstance(v, dict)}
+    # The AIP sun table (GEN 2.7) that dusk-based rules read, listed under its own name.
+    sun = raw.get('sunTable')
+    if isinstance(sun, dict) and isinstance(sun.get('source'), dict):
+        out['GEN 2.7'] = sun['source']
+    return out
 
 
 def fetch_index():
@@ -180,6 +185,11 @@ def selftest():
         ok = got == want
         bad += 0 if ok else 1
         print('%-4s %-32s -> %s' % ('ok' if ok else 'FAIL', label, got))
+    # The sun table (GEN 2.7) is hand-read like the hours, and Herzliya's last landing rests on it.
+    gen = hours_sources().get('GEN 2.7') or {}
+    ok = bool(gen.get('hash')) and 'GEN 2.7' in gen.get('title', '')
+    bad += 0 if ok else 1
+    print('%-4s %-32s -> %s' % ('ok' if ok else 'FAIL', 'sun table watched', gen.get('amdt')))
     return 1 if bad else 0
 
 
@@ -252,8 +262,10 @@ def main():
     hours_amended = sorted(k for k, src in hours.items() if src.get('hash') not in current)
     print('hours:     %d current, %d amended' % (len(hours) - len(hours_amended), len(hours_amended)))
     for k in hours_amended:
-        print('  %-6s %s (read at amendment %s) -- re-read section 6 / AD 2.3 into airfield-hours.json'
-              % (k, hours[k].get('title', '')[:50], hours[k].get('amdt', '?')))
+        what = ('re-read the rows into sunTable' if k == 'GEN 2.7'
+                else 're-read section 6 / AD 2.3')
+        print('  %-6s %s (read at amendment %s) -- %s in airfield-hours.json'
+              % (k, hours[k].get('title', '')[:50], hours[k].get('amdt', '?'), what))
 
     if '--json' in sys.argv:
         out = Path(sys.argv[sys.argv.index('--json') + 1])

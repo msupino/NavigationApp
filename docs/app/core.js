@@ -84,7 +84,12 @@ NavAid.tuningDefaults = {
   // to have enough of it to tune, listen through a full cycle and copy the numbers before the
   // arrival gets busy, and that is a duration regardless of groundspeed.
   atisLeadSec: { value: 600, min: 60, max: 1800, step: 30, label: 'ATIS reminder lead (s)' },
-  lastLightMarginMin: { value: 15, min: 0, max: 60, step: 5, label: 'Last-light alert: warn when the planned arrival is this close to it, or after (min)' },
+  // The destination's last landing (its published hours): the flight plan marks an arrival this
+  // close to it, and the in-flight alert says it this early.
+  lastLandingMarginMin: { value: 15, min: 0, max: 60, step: 5, label: 'Last landing: warn when the planned arrival is this close to it, or after (min)' },
+  // The last landing is said only for an arrival this close to sunset or later: at midday it
+  // is not relevant.
+  lastLandingSunsetWindowMin: { value: 60, min: 0, max: 240, step: 15, label: 'Last landing: show it for arrivals from this long before sunset (min)' },
   atisMarkerColor: { value: '#1f6fd0', type: 'color', label: 'ATIS reminder marker colour' },
   atisMarkerFillAlpha: { value: 0.25, min: 0, max: 1, step: 0.05, label: 'ATIS marker fill opacity' },
   atisMarkerWidthPx: { value: 2, min: 0.5, max: 6, step: 0.5, label: 'ATIS marker line width (px)' },
@@ -194,6 +199,14 @@ NavAid.tuningDefaults = {
   vorRangeRingColor2: { value: '#8e44ad', type: 'color', label: 'VOR 2 range ring color' },
   vorRangeRingAlpha: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'VOR range ring opacity (0-1)' },
   vorRangeRingWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.5, label: 'VOR range ring width (px)' },
+  // A course out of a station (its inspector's Courses), from the station to its range ring.
+  vorCourseColor: { value: '#1d6fe0', type: 'color', label: 'VOR course line colour' },
+  vorCourseWidthPx: { value: 2, min: 0.5, max: 6, step: 0.5, label: 'VOR course line width (px)' },
+  vorCourseFontPx: { value: 12, min: 8, max: 24, step: 1, label: 'VOR course label size (px)' },
+  vorCourseSpotRingColor: { value: '#ffffff', type: 'color', label: 'VOR course spot dot ring colour' },
+  vorCourseDashPx: { value: 8, min: 1, max: 30, step: 1, label: 'VOR course from here: dash length (px)' },
+  vorCourseGapPx: { value: 6, min: 1, max: 30, step: 1, label: 'VOR course from here: gap length (px)' },
+  vorCourseUnpublishedNm: { value: 40, min: 5, max: 200, step: 5, label: 'VOR course length for a station with no published range (NM)' },
   vorRangeRingDashPx: { value: 7, min: 0, max: 30, step: 1, label: 'VOR range ring dash length (px)' },
   vorRangeRingGapPx: { value: 6, min: 0, max: 30, step: 1, label: 'VOR range ring dash gap (px)' },
   vorRangeRingLabel: { value: 1, min: 0, max: 1, step: 1, label: 'VOR range ring label (0/1)' },
@@ -258,6 +271,11 @@ NavAid.tuningDefaults = {
   a4x2MarkGuideGapMm: { value: 2.5, min: 0, max: 20, step: 0.5, label: 'A4×2 seam guide dash gap (mm)' },
   simStatusOkColor: { value: '#2ecc71', type: 'color', label: 'Simulator status OK color' },
   simStatusErrColor: { value: '#e67e22', type: 'color', label: 'Simulator status error color' },
+  simPlaceFlyingKt: { value: 40, min: 0, max: 120, step: 5, label: 'Put the sim aircraft here: at or above this speed it counts as flying and keeps its altitude and speed (kt)' },
+  simPlaceGroundAltFt: { value: 3000, min: 500, max: 15000, step: 100, label: 'Put the sim aircraft here: altitude for an aircraft that was on the ground (ft)' },
+  simPlaceGroundKt: { value: 90, min: 40, max: 200, step: 5, label: 'Put the sim aircraft here: speed for an aircraft that was on the ground (kt)' },
+  simArmRadiusNm: { value: 1, min: 0.1, max: 5, step: 0.1, label: 'Instructor station: an armed change fires within this distance of its waypoint (NM)' },
+  simCtlStatusEveryS: { value: 4, min: 1, max: 30, step: 1, label: 'Instructor station: read the bridge\u2019s control state every (s)' },
   overlayLabelHaloWidthPx: { value: 2.5, min: 0, max: 10, step: 0.5, label: 'Overlay label halo width (px)' },
   airspaceLabelHaloColor: { value: '#ffffff', type: 'color', label: 'Airspace label halo colour' },
   airspaceLabelHaloAlpha: { value: 0.9, min: 0, max: 1, step: 0.05, label: 'Airspace label halo opacity' },
@@ -298,6 +316,12 @@ NavAid.tuningDefaults = {
   closedLegDashOnPx: { value: 14, min: 0, max: 60, step: 1, label: 'Closed leg dash (px)' },
   closedLegDashOffPx: { value: 8, min: 0, max: 60, step: 1, label: 'Closed leg gap (px)' },
   routeLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Route line width (px)' },
+  // Connect spots: a chart connector's own width (scaled by the leg-width slider, like the legs)
+  // and its colour when the pilot has not picked one in its inspector.
+  connectorLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Connector line width (px)' },
+  connectorColor: { value: '#161412', type: 'color', label: 'Connector line color' },
+  connectorHandleRadiusPx: { value: 7, min: 2, max: 20, step: 0.5, label: 'Selected connector: end handle radius (px)' },
+  connectorHandleHitPx: { value: 22, min: 6, max: 40, step: 1, label: 'Selected connector: end handle grab radius (px)' },
   routeSelectedLineWidthPx: { value: 5, min: 0.5, max: 16, step: 0.1, label: 'Selected route line width (px)' },
   splitRetracedLegs: { value: true, type: 'bool',
     label: 'Draw an out-and-back leg as two lines' },
@@ -394,6 +418,7 @@ NavAid.tuningDefaults = {
   // this only overrides the disc size while exporting a page frame.
   waypointPrintDiaMm: { value: 7, min: 1, max: 40, step: 0.5, label: 'Waypoint circle print diameter (mm)' },
   waypointFontPx: { value: 13, min: 4, max: 40, step: 1, label: 'Waypoint text size (px)' },
+  bendPointScale: { value: 0.4, min: 0.1, max: 1, step: 0.05, label: 'Turning-point size on a bending CVFR leg (of a waypoint)' },
   waypointTextFitFactor: { value: 0.85, min: 0.3, max: 1, step: 0.05, label: 'Waypoint text fit (fraction of diameter)' },
   waypointMinZoomScale: { value: 0.35, min: 0.1, max: 2, step: 0.05, label: 'Waypoint min zoom scale' },
   waypointSelectedRadiusAddPx: { value: 2, min: 0, max: 20, step: 0.5, label: 'Selected waypoint radius add (px)' },
@@ -437,7 +462,7 @@ NavAid.tuningDefaults = {
   activityDropZoneDotPx: { value: 1.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring dot (px)' },
   activityDropZoneGapPx: { value: 2.5, min: 0, max: 10, step: 0.5, label: 'Drop zone ring gap (px)' },
   airfieldRunwayWidthM: { value: 30, min: 10, max: 80, step: 5, label: 'Airfield runway width when drawn to scale (m)' },
-  airfieldRunwayMinPx: { value: 40, min: 20, max: 120, step: 2, label: 'Airfield runways: smallest drawn length (px) before the symbol' },
+  airfieldRunwayMinPx: { value: 20, min: 10, max: 120, step: 2, label: 'Airfield runways: smallest drawn length (px) before the symbol' },
   airfieldRunwayMinZoom: { value: 10, min: 5, max: 14, step: 1, label: 'Airfield runways: below this zoom, the symbol instead' },
   airfieldStrokeWidthPx: { value: 1.5, min: 0.25, max: 8, step: 0.25, label: 'Airfield runway and ARP line width (px)' },
   airfieldLabelFontPx: { value: 11, min: 4, max: 30, step: 1, label: 'Airfield label text size (px)' },
@@ -463,6 +488,7 @@ NavAid.tuningDefaults = {
   commChangeArrowStartGapPx: { value: 10, min: 0, max: 50, step: 0.5, label: 'Comm-change arrow start gap (px)' },
   commChangeArrowHeadLenPx: { value: 12, min: 0, max: 40, step: 0.5, label: 'Comm-change arrowhead length (px; 0 = no head)' },
   commChangeArrowHeadWidthPx: { value: 10, min: 2, max: 40, step: 0.5, label: 'Comm-change arrowhead width (px)' },
+  freqArrowMinLengthPx: { value: 90, min: 40, max: 300, step: 5, label: 'Placed frequency arrow: shortest when placed (px)' },
   commChangeArrowWidthPx: { value: 4, min: 1, max: 28, step: 0.5, label: 'Comm-change arrow width (px)' },
   commChangeArrowColor: { value: '#000000', type: 'color', label: 'Comm-change arrow color' },
   commChangeReturnArrowColor: { value: '#000000', type: 'color', label: 'Frequency-change callout colour on the way back (Show return path)' },
@@ -472,7 +498,7 @@ NavAid.tuningDefaults = {
   commChangeArrowHaloPx: { value: 0, min: 0, max: 24, step: 0.5, label: 'Comm-change arrow light halo (px)' },
   commChangeArrowHaloColor: { value: '#fff9d6', type: 'color', label: 'Comm-change arrow halo color' },
   commChangeArrowHaloAlpha: { value: 0.92, min: 0, max: 1, step: 0.05, label: 'Freq-change arrow halo opacity (0-1)' },
-  commChangeSelectedColor: { value: '#ffcc33', type: 'color', label: 'Comm-change selected color' },
+  commChangeSelectedColor: { value: '#1e90ff', type: 'color', label: 'Comm-change selected color' },
   commChangeSelectedAlpha: { value: 0.35, min: 0, max: 1, step: 0.05, label: 'Selected freq-change callout opacity (0-1)' },
   commChangeSelectedWidthAddPx: { value: 5, min: 0, max: 40, step: 0.5, label: 'Comm-change selected width add (px)' },
   commChangeArrowBoltPx: { value: 15, min: 0, max: 80, step: 1, label: 'Comm-change lightning amplitude (px)' },
@@ -501,8 +527,8 @@ NavAid.tuningDefaults = {
   notePrintWidthMm: { value: 21, min: 2, max: 120, step: 0.5, label: 'Note default print width (mm)' },
   notePrintHeightMm: { value: 14, min: 2, max: 120, step: 0.5, label: 'Note default print height (mm)' },
   noteStrokeWidthPx: { value: 1.5, min: 0.25, max: 8, step: 0.25, label: 'Note stroke width (px)' },
-  noteSelectionGapPx: { value: 4, min: 0, max: 20, step: 1, label: 'Selected frameless note: ring gap outside the note (px)' },
-  noteSelectionDashPx: { value: 5, min: 1, max: 20, step: 1, label: 'Selected frameless note: ring dash length (px)' },
+  noteSelectionGapPx: { value: 4, min: 0, max: 20, step: 1, label: 'Selected note without a frame: ring gap outside the note (px)' },
+  noteSelectionDashPx: { value: 5, min: 1, max: 20, step: 1, label: 'Selected note without a frame: ring dash length (px)' },
   noteSelectedStrokeWidthPx: { value: 2.5, min: 0.25, max: 10, step: 0.25, label: 'Selected note stroke width (px)' },
   noteDefaultFillColor: { value: '#fff6aa', type: 'color', label: 'Default note fill color' },
   // Every identification point's oval, from the Display menu (asked: "move the color from the
@@ -598,7 +624,8 @@ NavAid.tuningDefaults = {
   hitCumLabelMinPx: { value: 18, min: 1, max: 80, step: 1, label: 'Cumulative-time label touch target, smallest side (px)' },
 
   inkColor: { value: '#161412', type: 'color', label: 'Ink color (lines, kites, text strokes)' },
-  selectedColor: { value: '#ffcc33', type: 'color', label: 'Selected highlight color' },
+  // Blue, not yellow: most of the chart is yellow, and a yellow selection sank into it (reported).
+  selectedColor: { value: '#1e90ff', type: 'color', label: 'Selected highlight color' },
   labelFillColor: { value: '#fff6aa', type: 'color', label: 'Default label fill color' },
   kiteTextColor: { value: '#000000', type: 'color', label: 'Leg label box text color' },
   legKiteHaloColor: { value: '#8e44ad', type: 'color', label: 'Leg label box halo color' },
@@ -1181,9 +1208,13 @@ NavAid.tuningDefaults = {
   featureBrightness: { value: true, type: 'bool', label: 'Feature: Settings > Screen brightness' },
   featureBarometer: { value: true, type: 'bool', label: 'Feature: phone barometer (pressure altitude, vertical speed)' },
   featureBatteryWarn: { value: false, type: 'bool', label: 'Feature: low-battery warning in flight' },
+  featureCorrections: { value: true, type: 'bool', label: 'Feature: offer to email a changed published altitude or frequency to NavAid' },
+  featureVoiceQuestions: { value: true, type: 'bool', label: 'Feature: questions by voice (nearest airfield, next waypoint, time to destination, a frequency)' },
   featureSpeechInput: { value: true, type: 'bool', label: 'Feature: the mic beside the waypoint search (speak the route)' },
   featureNotamBadge: { value: true, type: 'bool', label: 'Feature: the app icon counts unread NOTAMs on the loaded route (app)' },
   featureNotamAlerts: { value: true, type: 'bool', label: 'Feature: Settings offers a notification for new NOTAMs on the loaded route, with the app closed (app)' },
+  featureNotamAlertsOffer: { value: true, type: 'bool', label: 'Feature: offer the NOTAM alerts once, when a route or home base is set (app)' },
+  pushWorkerUrl: { value: '', type: 'text', label: 'Instant alerts: push worker URL (relay/push); empty = off' },
   featureOrientationLock: { value: true, type: 'bool', label: 'Feature: the Screen orientation lock in Settings (app; dimmed in a browser)' },
   featureKeyboardScroll: { value: true, type: 'bool', label: 'Feature: the field being typed in scrolls above the keyboard; a map tap closes the keyboard (app)' },
   featureLiveActivity: { value: true, type: 'bool', label: 'Feature: the lock screen and Dynamic Island show the next waypoint and a route sketch in flight (iPhone app)' },
@@ -1204,6 +1235,25 @@ NavAid.tuningDefaults = {
   watchNextRingColor: { value: '#00ff00', type: 'color', label: 'Watch: next waypoint ring colour' },
   watchOwnshipColor: { value: '#0b62d6', type: 'color', label: 'Watch: aircraft colour' },
   watchChartDim: { value: 0.25, min: 0, max: 0.9, step: 0.05, label: 'Watch: chart dimming under the route (0 = none)' },
+  // The watch's alerts and extra pages (watch-extras.js), worked out on the phone and sent with
+  // each fix: a change here reaches the watch with no store build. 0 switches an alert off.
+  watchAlertWpAheadSec: { value: 60, min: 0, max: 300, step: 5, label: 'Watch: buzz this long before each waypoint (s, 0 = off)' },
+  watchAlertAltDevFt: { value: 200, min: 0, max: 1000, step: 50, label: 'Watch: buzz this far off the planned altitude (ft, 0 = off)' },
+  watchAlertAltDevSec: { value: 15, min: 0, max: 120, step: 5, label: 'Watch: ...for this long first (s)' },
+  watchFuelReminderMin: { value: 30, min: 0, max: 120, step: 5, label: 'Watch: fuel / tank check every (min in the air, 0 = off)' },
+  watchAirspaceLookaheadSec: { value: 120, min: 0, max: 600, step: 10, label: 'Watch: warn of a prohibited or restricted area this far ahead (s, 0 = only inside)' },
+  watchMinCeilingFt: { value: 1500, min: 0, max: 10000, step: 100, label: 'Watch: destination weather turns orange below this ceiling (ft)' },
+  watchMinVisKm: { value: 5, min: 0, max: 10, step: 0.5, label: 'Watch: ...or below this visibility (km)' },
+  watchMaxCrosswindKt: { value: 15, min: 0, max: 40, step: 1, label: 'Watch: ...or above this crosswind (kt)' },
+  // The landing card (landing-card.js): the runway for landing, near the destination.
+  featureLandingCard: { value: true, type: 'bool', label: 'Feature: near the destination in flight, a line and card with the landing runway' },
+  landingCardNm: { value: 10, min: 1, max: 30, step: 1, label: 'Landing card: shows this close to the destination, along the route (NM)' },
+  landingCardMin: { value: 5, min: 0, max: 30, step: 1, label: 'Landing card: ...or this long before it (min)' },
+  landingApproachNm: { value: 5, min: 1, max: 15, step: 1, label: 'Landing card: with no route, a field this close while descending to it (NM)' },
+  watchTakeoffKt: { value: 40, min: 20, max: 120, step: 5, label: 'Watch: the flight timer starts above this GS (kt)' },
+  watchLandingKt: { value: 30, min: 5, max: 80, step: 5, label: 'Watch: ...and stops below this GS (kt)' },
+  watchLandingSec: { value: 30, min: 5, max: 300, step: 5, label: 'Watch: ...held this long (s)' },
+  watchLogFieldNm: { value: 3, min: 0.5, max: 10, step: 0.5, label: 'Watch: a takeoff or landing this close to an airfield is logged at it (NM)' },
   featureWear: { value: true, type: 'bool', label: 'Feature: Wear OS watch companion feed (next waypoint, distance, ETE to the NavAid watch app, Android app)' },
   // The inspector stays shut while a real fix is driving the map (recording or showing
   // location). Set true to have a tap open it in flight, the way it used to.
@@ -1215,6 +1265,9 @@ NavAid.tuningDefaults = {
   featureAssistant: { value: false, type: 'bool', label: 'Feature: AI assistant button' },
   featureDisclaimer: { value: true, type: 'bool', label: 'Safety notice on first run' },
   featureOtaUpdates: { value: true, type: 'bool', label: 'Embedded build fetches web updates' },
+  featureOtaQuietReload: { value: true, type: 'bool', label: 'A downloaded web update goes in, without a question, on coming back to the app (off: asks)' },
+  otaQuietReloadMinutes: { value: 10, min: 1, max: 240, step: 1, label: 'Minutes away before a downloaded web update goes in on return' },
+  featureDataRefresh: { value: true, type: 'bool', label: 'iPhone app: take newer data files (airspace, airfields, routes) between releases' },
   featurePlayInAppUpdate: { value: true, type: 'bool', label: 'Play install offers the next build in-app (Google Play flexible update)' },
   featureMenubarDrag: { value: false, type: 'bool', label: 'Feature: the desktop top menu can be dragged (off pins it in place)' },
   featureSearchDrag: { value: false, type: 'bool', label: 'Feature: the desktop search card can be dragged (off pins it under the menu)' },
@@ -1306,6 +1359,8 @@ NavAid.tuningDefaults = {
   vorFixFontPx: { value: 12, min: 6, max: 30, step: 1, label: 'Radial/DME arrow text size (px)' },
   vorFixLineWidthPx: { value: 1.5, min: 0.5, max: 6, step: 0.5, label: 'Radial/DME arrow line width (px)' },
   vorFixHaloColor: { value: 'rgba(255,255,255,0.85)', type: 'text', label: 'Radial/DME arrow label halo colour' },
+  // The arrow and its labels; the route's ink by default. The pilot picks it in Display.
+  vorFixColor: { value: '#161412', type: 'color', label: 'Radial/DME arrow colour (Display menu)' },
   vorFixTipGapPx: { value: 12, min: 0, max: 40, step: 1, label: 'Radial/DME arrowhead: gap before the waypoint circle (px)' },
   vorFixDefaultHeadingDeg: { value: 230, min: -1, max: 359, step: 1, label: 'Radial/DME arrow: default direction of its far end, clockwise from the direction of travel, before it is dragged (°; -1 = from the VOR)' },
   vorFixArrowPadPx: { value: 3, min: 0, max: 30, step: 0.5, label: 'Radial/DME arrow: extra length past the D- label, each side (px)' },
@@ -1355,11 +1410,13 @@ NavAid.tuningDefaults = {
   defaultShowAirspace: { value: false, type: 'bool', label: 'Default: show airspace areas' },
   airspaceProhibitedColor: { value: '#c0392b', type: 'color', label: 'Prohibited area outline color' },
   airspaceRestrictedColor: { value: '#b06a00', type: 'color', label: 'Restricted area outline color' },
+  airspaceDangerColor: { value: '#8a3fb0', type: 'color', label: 'Danger area outline color' },
   airspaceTmaColor: { value: '#2a63b5', type: 'color', label: 'TMA sector outline color' },
   airspaceCtrColor: { value: '#1c7c74', type: 'color', label: 'CTR outline color' },
   airspaceFillAlpha: { value: 0.08, min: 0, max: 0.5, step: 0.01, label: 'Airspace fill opacity' },
   airspaceLineWidthPx: { value: 1.6, min: 0.5, max: 6, step: 0.1, label: 'Airspace outline width (px)' },
   airspaceLabelMinZoom: { value: 9, min: 5, max: 14, step: 1, label: 'Airspace labels appear at zoom' },
+  airspaceLabelMinPx: { value: 26, min: 0, max: 200, step: 2, label: 'Airspace labels need the area to be this wide on screen (px)' },
   airspaceLabelFontPx: { value: 12, min: 7, max: 24, step: 1, label: 'Airspace label size (px)' },
   defaultShowAirways: { value: false, type: 'bool', label: 'Default: show airways (IFR)' },
   airwayColor: { value: '#3a6fd8', type: 'color', label: 'Airway line color' },
@@ -1440,12 +1497,12 @@ NavAid.tuningDefaults = {
 // interaction (hit testing), tools (alt pairs, export), and finally the
 // global colour palette.
 NavAid.tuningGroups = [
-  { name: 'Navigation', keys: ['magVarAuto', 'magneticVariationDeg', 'msaBufferFt', 'altimetryCorrection', 'geoidUndulationFt', 'followResumeMs', 'followZoomFloor', 'followZoomCeiling', 'followZoomCtrFloor', 'followZoomCtrCeiling', 'gpsReadoutFontPx', 'gpsReadoutRefitPx', 'routeSummaryFontPx', 'alertNotifyTtlSec', 'alertIconColor', 'altToleranceFt', 'altMaxAlertsPerLeg', 'legEtaLeadSec', 'legClockMapGround', 'topChecklist', 'atisLeadSec', 'lastLightMarginMin', 'atisMarkerColor', 'atisMarkerRadiusPx', 'atisMarkerFontPx', 'liveHeadingEndLabel', 'legCaptureNm', 'driftTrackErrorDeg', 'driftCheckSec', 'coneUnknownSec', 'gpsMaxAccuracyM', 'gpsMinMoveM', 'gpsGlide', 'gpsGlideMinKt', 'gpsGlideMaxHz', 'vorReadoutMaxNm', 'measureLineColor', 'measureDotFill', 'measureLabelBg', 'measureLabelText', 'gpsStaleSec', 'qnhMaxAgeMin', 'qnhMoveNm', 'compassMaxKt', 'compassFallback', 'headingUpMinDeltaDeg', 'crosshairSizePx', 'crosshairWidthPx', 'crosshairColor', 'crosshairHaloColor', 'crosshairAlpha', 'atisMarkerFillAlpha', 'atisMarkerWidthPx'] },
+  { name: 'Navigation', keys: ['magVarAuto', 'magneticVariationDeg', 'msaBufferFt', 'altimetryCorrection', 'geoidUndulationFt', 'followResumeMs', 'followZoomFloor', 'followZoomCeiling', 'followZoomCtrFloor', 'followZoomCtrCeiling', 'gpsReadoutFontPx', 'gpsReadoutRefitPx', 'routeSummaryFontPx', 'alertNotifyTtlSec', 'alertIconColor', 'altToleranceFt', 'altMaxAlertsPerLeg', 'legEtaLeadSec', 'legClockMapGround', 'topChecklist', 'atisLeadSec', 'lastLandingMarginMin', 'lastLandingSunsetWindowMin', 'atisMarkerColor', 'atisMarkerRadiusPx', 'atisMarkerFontPx', 'liveHeadingEndLabel', 'legCaptureNm', 'driftTrackErrorDeg', 'driftCheckSec', 'coneUnknownSec', 'gpsMaxAccuracyM', 'gpsMinMoveM', 'gpsGlide', 'gpsGlideMinKt', 'gpsGlideMaxHz', 'vorReadoutMaxNm', 'measureLineColor', 'measureDotFill', 'measureLabelBg', 'measureLabelText', 'gpsStaleSec', 'qnhMaxAgeMin', 'qnhMoveNm', 'compassMaxKt', 'compassFallback', 'headingUpMinDeltaDeg', 'crosshairSizePx', 'crosshairWidthPx', 'crosshairColor', 'crosshairHaloColor', 'crosshairAlpha', 'atisMarkerFillAlpha', 'atisMarkerWidthPx'] },
   { name: 'Performance defaults', keys: ['profileClimbFpm', 'profileClimbKt', 'defaultGph', 'defaultTaxiGal', 'defaultReserveMin', 'divertListCount'] },
   { name: 'Altitude inference', keys: ['legAltInferMaxHops', 'legAltInferMaxDistRatio', 'legAltInferMaxExtraNm'] },
   { name: 'Plan card', keys: ['planCardBaseRowPx', 'planCardGripPx', 'planCardBgColor', 'planCardHeaderBgColor', 'planCardTotalBgColor', 'planCardStripeBgColor', 'planCardGridColor', 'planCardTextColor', 'planCardGripColor', 'planCardGripLineColor', 'planCardGripLineWidthPx'] },
-  { name: 'VOR range ring', keys: ['vorRangeRingColor', 'vorRangeRingColor2', 'vorRangeRingAlpha', 'vorRangeRingWidthPx', 'vorRangeRingDashPx', 'vorRangeRingGapPx', 'vorRangeRingLabel', 'vorRangeRingSteps', 'vorRangeRingLabelGapPx'] },
-  { name: 'Simulator status', keys: ['simStatusOkColor', 'simStatusErrColor'] },
+  { name: 'VOR range ring', keys: ['vorRangeRingColor', 'vorRangeRingColor2', 'vorRangeRingAlpha', 'vorRangeRingWidthPx', 'vorRangeRingDashPx', 'vorRangeRingGapPx', 'vorRangeRingLabel', 'vorRangeRingSteps', 'vorRangeRingLabelGapPx', 'vorCourseColor', 'vorCourseWidthPx', 'vorCourseFontPx', 'vorCourseSpotRingColor', 'vorCourseDashPx', 'vorCourseGapPx', 'vorCourseUnpublishedNm'] },
+  { name: 'Simulator status', keys: ['simStatusOkColor', 'simStatusErrColor', 'simArmRadiusNm', 'simCtlStatusEveryS', 'simPlaceFlyingKt', 'simPlaceGroundAltFt', 'simPlaceGroundKt'] },
   { name: 'Overlay labels + flash', keys: ['overlayLabelHaloWidthPx', 'liveHeadingTickHaloColor', 'liveHeadingTickHaloAlpha', 'liveHeadingTickHaloWidthPx', 'notamFlashColor', 'notamBadgeTextColor', 'notamBadgeFontPx'] },
   { name: 'Graph legs review (?graphlegs=1)', keys: ['graphLegArmyColor', 'graphLegAtcColor',
     'graphLegClosedColor', 'graphLegOneWayColor', 'graphLegPlainColor', 'graphLegWidthPx',
@@ -1458,8 +1515,8 @@ NavAid.tuningGroups = [
   { name: 'Density altitude', keys: ['featureDensityAltitude', 'daWarnAboveElevFt', 'daForecastHours',
     'daMetarMaxAgeMin'] },
   { name: 'Airspace', keys: ['defaultShowAirspace', 'airspaceProhibitedColor', 'airspaceRestrictedColor',
-    'airspaceTmaColor', 'airspaceCtrColor', 'airspaceFillAlpha', 'airspaceLineWidthPx', 'airspaceLabelMinZoom',
-    'airspaceLabelFontPx'] },
+    'airspaceDangerColor', 'airspaceTmaColor', 'airspaceCtrColor', 'airspaceFillAlpha', 'airspaceLineWidthPx', 'airspaceLabelMinZoom',
+    'airspaceLabelMinPx', 'airspaceLabelFontPx'] },
   { name: 'Airways', keys: ['defaultShowAirways', 'airwayColor', 'airwayLineWidthPx', 'airwayConditionalDashPx',
     'airwayConditionalGapPx', 'airwayArrowPx', 'airwayArrowLabelOffsetPx', 'airwayLabelMinZoom',
     'airwayLimitsMinZoom', 'airwayHitPx'] },
@@ -1481,6 +1538,7 @@ NavAid.tuningGroups = [
   { name: 'Magnifier', keys: ['magBaselineZoom', 'magMaxExp'] },
   { name: 'Behaviour', keys: ['undoLimit', 'rotDragPx', 'touchDragPx', 'shareMaxWaypoints', 'commChangeSnapPx', 'originResnapArmPx', 'bootLogoMinMs'] },
   { name: 'Route line', keys: ['routeLineWidthPx', 'routeSelectedLineWidthPx', 'splitRetracedLegs', 'retracedLegOffsetPx'] },
+  { name: 'Connector lines', keys: ['connectorLineWidthPx', 'connectorColor', 'connectorHandleRadiusPx', 'connectorHandleHitPx'] },
   { name: 'Closed legs', keys: ['featureClosedLegs', 'closedLegColor', 'closedLegWidthPx', 'closedLegAlpha', 'closedLegDashOnPx', 'closedLegDashOffPx'] },
   { name: 'Drift lines', keys: ['driftAngleDeg', 'driftLengthFactor', 'driftDashOnPx', 'driftDashOffPx', 'driftStrokeWidthPx', 'driftLineColor', 'driftLineAlpha'] },
   { name: 'GPS track', keys: ['gpsBreadcrumbColor', 'gpsBreadcrumbWidthPx'] },
@@ -1491,12 +1549,12 @@ NavAid.tuningGroups = [
   { name: 'Cumulative kites', keys: ['cumKiteAngleDeg', 'cumKiteAngleReturnDeg', 'cumKiteFillColor', 'returnCumKiteFillColor', 'cumKiteHeightPx', 'cumKiteCellWidthPx', 'cumKiteTriangleLenPx', 'cumKitePrintHeightMm', 'cumKiteBorderPx', 'cumKiteTextPx'] },
   { name: 'Minute markers', keys: ['minuteMarkerToColor', 'minuteMarkerFromColor', 'minuteMarkerFontPx', 'minuteTickEvenPx', 'minuteTickOddPx', 'minuteTickEvenWidthPx', 'minuteTickOddWidthPx', 'minuteLabelOffsetPx'] },
   { name: 'Distance badges', keys: ['distanceBadgeRadiusPx', 'distanceBadgeBorderPx', 'distanceBadgeFontPx', 'distanceBadgeFillColor'] },
-  { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
+  { name: 'Route waypoints', keys: ['waypointBaseRadiusPx', 'waypointPrintDiaMm', 'waypointFontPx', 'waypointTextFitFactor', 'bendPointScale', 'waypointMinZoomScale', 'waypointSelectedRadiusAddPx', 'waypointStrokeWidthPx', 'waypointFillColor', 'waypointHotspotFillColor', 'waypointHotspotRingColor', 'waypointHotspotRingWidthPx', 'waypointHotspotRingGapPx'] },
   { name: 'Chart symbols by zoom', keys: ['chartShrinkFromZoom', 'chartShrinkRate', 'chartShrinkSmallest', 'chartShrinkMinTextPx', 'symbolScaleSmallest', 'symbolScaleMinZoom', 'symbolScaleFullZoom', 'airfieldMinZoom', 'navWpMinZoom', 'vorMinZoom', 'commChangeMinZoom', 'activityMinZoom', 'activitySymbolPx', 'activityParachuteColor', 'activityParagliderColor', 'activityLineWidthPx', 'activityRiggingWidthPx', 'activityDropZoneDotPx', 'activityDropZoneGapPx'] },
   { name: 'Airfields', keys: ['airfieldMarkerRadiusPx', 'airfieldRunwayWidthM', 'airfieldRunwayMinPx', 'airfieldRunwayMinZoom', 'airfieldStrokeWidthPx', 'airfieldLabelFontPx', 'airfieldLabelOffsetPx', 'airfieldLabelHaloPx', 'airfieldFillColor', 'airfieldCenterColor', 'airfieldOutlineColor'] },
   { name: 'Nav waypoints', keys: ['reportingPointRadiusPx', 'navWaypointStrokeWidthPx', 'navWaypointLabelFontPx', 'navWaypointLabelOffsetPx', 'navWaypointLabelHaloPx', 'navWaypointDotColor'] },
   { name: 'Overlay labels', keys: ['overlayLabelHaloColor', 'overlayLabelHaloAlpha', 'metLabelFontPx', 'metLabelHaloWidthPx', 'metLabelHaloAlpha', 'airspaceLabelHaloColor', 'airspaceLabelHaloAlpha', 'airspaceLabelHaloWidthPx'] },
-  { name: 'Frequency changes', keys: ['commCalloutAngleDeg', 'commCalloutAngleReturnDeg', 'commChangeRings', 'commChangeRingRadiusPx', 'commChangeRingWidthPx', 'commChangeRingColor', 'commChangeDot', 'commChangeDotColor', 'commChangeNoteLatOffset', 'commChangeNoteLngOffset', 'commChangeArrowStartGapPx', 'commChangeArrowHeadLenPx', 'commChangeArrowHeadWidthPx', 'commChangeArrowWidthPx', 'commChangeArrowColor', 'commChangeReturnArrowColor', 'commChangeArrowLineCap', 'commChangeArrowLineJoin', 'commChangeArrowMiterLimit', 'commChangeArrowHaloPx', 'commChangeArrowHaloColor', 'commChangeArrowHaloAlpha', 'commChangeSelectedColor', 'commChangeSelectedAlpha', 'commChangeSelectedWidthAddPx', 'commChangeArrowBoltPx', 'commChangeArrowBoltAngleDeg', 'commChangeArrowBend1Along', 'commChangeArrowBend2Along', 'commChangeNameFontPx', 'commChangeFreqFontPx', 'commChangeTextColor', 'commChangeTextHaloColor', 'commChangeTextHaloAlpha', 'commChangeTextAlong', 'commChangeTextGapPx', 'commChangeNameHaloWidthPx', 'commChangeFreqHaloWidthPx'] },
+  { name: 'Frequency changes', keys: ['commCalloutAngleDeg', 'commCalloutAngleReturnDeg', 'commChangeRings', 'commChangeRingRadiusPx', 'commChangeRingWidthPx', 'commChangeRingColor', 'commChangeDot', 'commChangeDotColor', 'commChangeNoteLatOffset', 'commChangeNoteLngOffset', 'commChangeArrowStartGapPx', 'commChangeArrowHeadLenPx', 'commChangeArrowHeadWidthPx', 'freqArrowMinLengthPx', 'commChangeArrowWidthPx', 'commChangeArrowColor', 'commChangeReturnArrowColor', 'commChangeArrowLineCap', 'commChangeArrowLineJoin', 'commChangeArrowMiterLimit', 'commChangeArrowHaloPx', 'commChangeArrowHaloColor', 'commChangeArrowHaloAlpha', 'commChangeSelectedColor', 'commChangeSelectedAlpha', 'commChangeSelectedWidthAddPx', 'commChangeArrowBoltPx', 'commChangeArrowBoltAngleDeg', 'commChangeArrowBend1Along', 'commChangeArrowBend2Along', 'commChangeNameFontPx', 'commChangeFreqFontPx', 'commChangeTextColor', 'commChangeTextHaloColor', 'commChangeTextHaloAlpha', 'commChangeTextAlong', 'commChangeTextGapPx', 'commChangeNameHaloWidthPx', 'commChangeFreqHaloWidthPx'] },
   { name: 'Notes', keys: ['noteFontPx', 'reportTimeClearStepPx', 'reportTimeClearMaxPx', 'notePadXPx', 'notePadYPx', 'noteLineHeightPx', 'noteMinWidthPx', 'notePrintWidthMm', 'notePrintHeightMm', 'noteStrokeWidthPx', 'noteSelectedStrokeWidthPx', 'noteSelectionGapPx', 'noteSelectionDashPx', 'noteDefaultFillColor'] },
   { name: 'Page frame', keys: ['pageFrameLineWidthPx', 'pageFrameDashOnPx', 'pageFrameDashOffPx', 'pageFrameScrimColor', 'pageFrameScrimAlpha', 'pageFrameLocked', 'pageFrameHitPx', 'a4x2CutLineWidthPx', 'a4x2CutDashOnPx', 'a4x2CutDashOffPx', 'a4x2CutLineColor', 'a4x2CutLineAlpha', 'a4x2MarkLabelMm', 'a4x2MarkGuideMm', 'a4x2MarkLabelBgColor', 'a4x2MarkLabelInkColor', 'a4x2MarkGuideColor', 'a4x2MarkGuideAlpha', 'a4x2MarkGuideDashMm', 'a4x2MarkGuideGapMm'] },
   { name: 'Route defaults', keys: ['defaultLegSpeedKt', 'unknownProfileAltFt', 'legLabelMaxScale'] },
@@ -1505,6 +1563,7 @@ NavAid.tuningGroups = [
     'fplEveOpenMin', 'fplWindowBeforeMin', 'fplWindowAfterVfrMin', 'fplEetRoundMin',
     'fplSignatureInk', 'fplSignatureWidthPx'] },
   { name: 'Google Earth tour', keys: ['kmlTourSecPerFlightMin', 'kmlTourLegMinSec', 'kmlTourLegMaxSec', 'kmlTourMinSegSec', 'kmlUnsetLegAglFt'] },
+  { name: 'Landing card', keys: ['featureLandingCard', 'landingCardNm', 'landingCardMin', 'landingApproachNm'] },
   { name: 'Gestures', keys: ['touchRotateGesture'] },
   { name: 'Hit testing', keys: ['hitWaypointExtraPx', 'hitWaypointCorePx', 'hitLegPx', 'hitLegLabelMinPx', 'hitCumLabelMinPx'] },
   { name: 'Alt pairs', keys: ['altPairFocusColor', 'altPairFocusWidthPx', 'altPairFocusDashOnPx', 'altPairFocusDashOffPx', 'altPairFocusDotRadiusPx', 'altPairFocusDotColor', 'altPairFocusMs', 'altPairFocusLineAlpha', 'altPairFocusDotAlpha'] },
@@ -1543,7 +1602,7 @@ NavAid.tuningGroups = [
     'defaultViewZoom', 'defaultViewLat', 'defaultViewLng'] },
   { name: 'Export', keys: ['exportBgColor', 'fpTableBorderWidthPx', 'fpTableGridWidthPx'] },
   { name: 'Global palette', keys: ['inkColor', 'selectedColor', 'labelFillColor', 'kiteTextColor', 'legKiteHaloColor', 'kiteNoteAlpha', 'rpNoteAlpha', 'rpNoteFillColor'] },
-  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureAipRadio', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureSpeechInput', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'pilotNudgeMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
+  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureAipRadio', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureNotamAlertsOffer', 'pushWorkerUrl', 'featureSpeechInput', 'featureVoiceQuestions', 'featureCorrections', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'watchAlertWpAheadSec', 'watchAlertAltDevFt', 'watchAlertAltDevSec', 'watchFuelReminderMin', 'watchAirspaceLookaheadSec', 'watchMinCeilingFt', 'watchMinVisKm', 'watchMaxCrosswindKt', 'watchTakeoffKt', 'watchLandingKt', 'watchLandingSec', 'watchLogFieldNm', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featureOtaQuietReload', 'otaQuietReloadMinutes', 'featureDataRefresh', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'pilotNudgeMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
 ];
 // Padding pair + maxZoom for a fitBounds call, from the tuning registry. Every "frame the
 // map on X" call goes through this instead of carrying its own literals.
@@ -1583,7 +1642,8 @@ window.navaidEvent = navaidEvent;
 // opaque -- so on a mono printer the route is black on white instead of greys that sink into
 // the chart. Set and cleared around the export's overlay draw only: the screen never sees it.
 const PRINT_BW_TUNES = {
-  inkColor: '#000000', kiteTextColor: '#000000', selectedColor: '#000000',
+  inkColor: '#000000', kiteTextColor: '#000000', selectedColor: '#000000', vorFixColor: '#000000',
+  connectorColor: '#000000',
   // Minute marks in ink both ways: the two directions sit on opposite sides of the leg.
   minuteMarkerToColor: '#000000', minuteMarkerFromColor: '#000000',
   legKiteFillColor: '#ffffff', cumKiteFillColor: '#ffffff', legKiteHaloColor: '#000000',
@@ -1598,7 +1658,7 @@ const PRINT_BW_TUNES = {
   commChangeTextColor: '#000000', commChangeTextHaloColor: '#ffffff', commChangeTextHaloAlpha: 1,
   airfieldFillColor: '#000000', airfieldCenterColor: '#ffffff', airfieldOutlineColor: '#000000',
   navWaypointDotColor: '#ffffff', vorMarkerColor: '#000000', vorSelectedColor: '#000000',
-  vorRangeRingColor: '#000000', driftLineColor: '#000000', driftLineAlpha: 0.8,
+  vorRangeRingColor: '#000000', vorCourseColor: '#000000', driftLineColor: '#000000', driftLineAlpha: 0.8,
   overlayLabelHaloColor: '#ffffff', overlayLabelHaloAlpha: 1,
   windArrowColor: '#000000', windArrowHaloColor: '#ffffff', windTextHaloColor: '#ffffff',
   gpsTrackStartColor: '#000000', gpsTrackEndColor: '#000000', gpsBreadcrumbColor: '#000000',
@@ -1937,17 +1997,32 @@ window.S = Object.assign({
   summaryWaypoints: 'Waypoints',                    // stats panel total
   tbAddWp: '✏️ Add waypoint (A)',                    // toolbar Edit button
   tbAddWpTitle: 'Click map to drop a waypoint (click button again to stop)',
+  tbAddLine: 'Connect spots',
+  tbAddLineTitle: 'Drag between two chart points, or tap twice to connect them',
+  tbDrawTools: 'Line or frequency arrow',
+  tbDrawToolsTitle: 'Draw a line or place a frequency arrow',
+  tbAddFreqArrow: 'Frequency arrow',
+  tbAddFreqArrowTitle: 'Tap the chart to place a frequency arrow there',
+  freqArrowTitle: 'Frequency arrow',
+  freqArrowStation: 'Station',
+  freqArrowCustom: 'Custom',
+  freqArrowOwn: 'Your change in the frequency table',
+  freqArrowDragHint: 'Drag the round handle to turn and stretch the arrow.',
+  freqArrowName: 'Station name',
+  freqArrowHebrewOnly: 'Hebrew letters only',
+  deleteFreqArrow: '🗑 Delete frequency arrow',
   tbShowHotspots: 'Show hotspots',                  // Route hotspot visibility toggle
   tbShowHotspotsTitle: 'Show hotspot highlighting without changing waypoint hotspot settings',
   tbShowWpNames: 'Show waypoint names',             // Display toggle
   tbAutoWpNameAngle: 'Turn labels with the kites',
-  tbAutoWpNameAngleTitle: 'Waypoint names, cumulative times, minute marks, leg distances, identification points and frequency callouts read the way their leg\u2019s kite figures read: turn the printed chart to fly a leg and they all read with its kite. Off: upright on the screen',
+  tbAutoWpNameAngleTitle: 'Waypoint names, cumulative times, minute marks, leg distances, identification points, frequency callouts and radial/DME arrows read the way their leg\u2019s kite figures read: turn the printed chart to fly a leg and they all read with its kite. Off: upright on the screen',
   tbShowWpNamesTitle: 'Show waypoint names (off = empty circle)',
   sliderStandardSuffix: '(standard)',
   tbWpSize: 'Waypoint size',                        // Display slider label
   tbWpSizeTitle: 'Waypoint circle and name size',
   inspVorFix: 'Radial/DME arrow on the map',
   inspVorFixTitle: 'Show this point\'s radial/DME arrow (station, radial, D-). Saved with the route.',
+  inspVorFixNoVorTitle: 'No arrow without a station: choose VOR 1 above first.',
   inspVorFixOffTitle: 'Every radial/DME arrow is off: turn on Chart → Radial/DME at waypoints first.',
   tbVorTextSize: 'VOR text size',
   tbVorTextSizeTitle: 'Size of the station, radial and D- labels on the radial/DME arrows at the waypoints',
@@ -2082,11 +2157,12 @@ window.S = Object.assign({
   tbLoadRouteTitle: 'Open your saved routes to load one',
   routeFileSave: 'Save route',
   routeFileSaveShort: 'Save',
-  appUpdateVersion: function (v) { return 'App version ' + v; },
+  // v: the store's version, '' when not known; b: the web build in it.
+  appUpdateVersion: function (v, b) { return (v ? 'Version ' + v + ' · build ' : 'Build ') + b; },
   appUpdateCurrent: 'Up to date',
   appUpdateAvailable: function (size) { return 'Update available' + (size ? ' · ' + size : ''); },
-  appUpdatePending: 'Update ready: installs the next time NavAid starts',
-  appUpdatePendingFlight: 'Update ready: restart is offered when your position stops showing, or at the next start',
+  appUpdatePending: 'Update ready: installs the next time NavAid starts, or when you come back to it after a while',
+  appUpdatePendingFlight: 'Update ready: waits until your position stops showing',
   appUpdateWaitWifi: 'downloads by itself on Wi-Fi',
   appUpdateWaitCharts: 'after the charts finish copying',
   appUpdateRestart: 'Restart now',
@@ -2250,29 +2326,23 @@ window.S = Object.assign({
   fpEtdTimeUtc: 'Departure time (UTC)',
   fpLocalShort: function (t) { return t + ' local'; },
   qtimeMinute: 'Minutes',
-  fpLastLightShort: function (t) { return 'Last light ' + t; },
-  // The destination's published closing time at the arrival (airfield-hours.js): the last
-  // landing the AIP allows, beside last light -- they are different times (Herzliya: twilight
-  // end minus 10 minutes, or 19:30).
-  fpFieldClosesShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
-  // No departure time set, so no arrival to judge: the destination's last published landing on
-  // the plan's date instead (asked: "I don't see the last landing time; dest is LLHZ").
+  // The destination's last landing (airfield-hours.js): the last one its published hours allow
+  // that day (Herzliya: twilight end minus 10 minutes, or 19:30). Said for an arrival near
+  // sunset, or with no departure time for the plan's date (asked: "I don't see the last
+  // landing time; dest is LLHZ").
   // "~": worked out from the sun (twilight, sunset), good to a couple of minutes.
   fpFieldLastLandingShort: function (t, approx) { return 'Last landing ' + (approx ? '~' : '') + t; },
   fpFieldLastLanding: function (name, t, approx) {
     return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
   },
-  fpFieldCloses: function (name, t, approx) {
-    return 'Last landing at ' + name + ': ' + (approx ? '~' : '') + t + ' (published hours)';
-  },
-  fpEtdTitle: 'Planned take-off time. The ETA column and the last-light check count from it; the flight-plan filing dialog uses the same departure.',
+  fpEtdTitle: 'Planned take-off time. The ETA column and the last-landing check count from it; the flight-plan filing dialog uses the same departure.',
   fpEtdDate: 'Departure date',
   fpEtdTime: 'Departure time (local)',
   fpEtaZulu: 'Times in UTC',
-  fpEtaZuluTitle: 'Show the ETAs and last light in UTC (Z) instead of local time',
+  fpEtaZuluTitle: 'Show the ETAs and the last landing in UTC (Z) instead of local time',
   fpEta: 'ETA',
   fpEtaTitle: 'Clock time over the leg\u2019s To point: departure + cumulative time, at the planned speeds (no wind)',
-  fpEtaDarkTitle: function (lastLight) { return 'After last light (' + lastLight + ') \u2014 night'; },
+  fpEtaLateTitle: function (t) { return 'Close to the last landing (' + t + ')'; },
   fpEtaClosedTitle: function (name) { return name + ' is outside its published hours at this time'; },
   fpDepClosed: function (name, opens) {
     return name + ' is outside its published hours at the departure' + (opens ? ' (opens ' + opens + ')' : '');
@@ -2281,11 +2351,7 @@ window.S = Object.assign({
     return name + ' is outside its published hours at the arrival' + (opens ? ' (opens ' + opens + ')' : '');
   },
   fpArrival: function (eta) { return 'Arrival ' + eta; },
-  fpLastLight: function (name, sunset, lastLight) {
-    return 'Last light at ' + name + ': ' + lastLight + ' (sunset ' + sunset + ')';
-  },
-  fpLastLightLate: 'arrives after last light: a night landing',
-  fpNightFinding: 'Arrival after last light \u2014 a night landing',
+  fpLateFinding: function (name, t) { return 'Arrival close to the last landing at ' + name + ' (' + t + ')'; },
   startRouteHere: '➕ Start route here',
   addToRoute: '➕ Add to route',
   alreadyOnRoute: '✓ Already on the route',
@@ -2339,6 +2405,8 @@ window.S = Object.assign({
   routeTemplateSwapNone: 'No route template goes back the other way',
   routeTemplateApply: 'Build route',
   routeTemplateEmpty: 'No route templates available',
+  routeDest: 'Route to',
+  routeDestPick: 'Choose…',
   routeTemplateLoadError: 'Could not load route templates.',
   routeTemplateReplaceConfirm: 'Replace the current route with this template?',
   routeTemplateBadSpeed: 'Enter a valid speed in knots.',
@@ -2485,9 +2553,17 @@ window.S = Object.assign({
   vorUseRef: 'Use as reference VOR',
   vorRefActive: '✓ Reference VOR (tap to clear)',
   vorUse1: 'Use as VOR 1',
-  vorUse1Active: '✓ VOR 1 (tap to clear)',
+  vorUse1Active: '✓ VOR 1',
+  vorTapToClear: 'tap to clear',
   vorUse2: 'Use as VOR 2',
-  vorUse2Active: '✓ VOR 2 (tap to clear)',
+  vorCourse: 'Course (°M)',
+  vorCourseAdd: 'Add a course (°M)',
+  vorCourseOf: 'Course from',
+  vorCourseNew: 'e.g. 042',
+  vorCourseDel: 'Remove this course',
+  vorCourseNoRadial: 'A DME-only station gives no radial, so no course',
+  vorCourseDefaultLen: function(nm) { return 'Range not published: drawn to ' + nm + ' NM'; },
+  vorUse2Active: '✓ VOR 2',
   vorReplaces: function(id) { return ' — replaces ' + id; },
   vorSwapWith: function(id) { return ' — swaps with ' + id; },
   elevation: 'Elevation',
@@ -2745,6 +2821,7 @@ window.S = Object.assign({
   pilotInfoMedicalClass2: '2 (private)',
   // The filing form's field says what the address is for (fplReplyTo); here it is just the pilot's.
   pilotInfoEmail: 'Your email',
+  pilotNameHint: 'English letters only',
   pilotInfoMedicalUntil: 'Medical valid until',
   pilotInfoElpLevel: 'English level (ELP)',
   pilotInfoElpUntil: 'English level valid until',
@@ -2767,7 +2844,7 @@ window.S = Object.assign({
   warnFplPilotSoon: function (o) { return 'Pilot documents expiring soon: ' + (o && o.text || '') + '.'; },
   fplAckPilot: 'I know my documents above have expired, and I am filing anyway',
   pilotInfoNightHead: 'Night flight, no night rating',
-  pilotInfoNightDetail: function (land, ll) { return 'Lands at ' + land + ', after last light (' + ll + '). Your pilot details have no night rating.'; },
+  pilotInfoNightDetail: function (land, ll) { return 'Lands at ' + land + ', after the last landing (' + ll + '). Your pilot details have no night rating.'; },
   routeCheckSrcPilot: 'pilot documents',
   routeCheckVerdictPilot: 'Pilot',
   pilotInfoRecWarn: function (t) { return 'Recording — note: ' + t + '.'; },
@@ -2795,6 +2872,9 @@ window.S = Object.assign({
   acNewProfileTitle: 'New aircraft',
   acNewProfileName: 'Its call sign: the letters after 4X-, as the flight plan files it',
   acCreate: 'Create',
+  unitKg: 'kg',
+  acRegister: 'Register',
+  acRegisterTitle: function (d) { return 'The Israeli aircraft register, data.gov.il' + (d ? ', ' + d : ''); },
   acProfileSaved: function (n) { return n + ' saved: its figures are yours to change'; },
   acDelete: 'Delete',
   acDeleteConfirm: function (n) { return 'Delete ' + n + '? Its figures go with it.'; },
@@ -3114,6 +3194,10 @@ window.S = Object.assign({
   legArrow: '→',                       // direction arrow in leg inspector title (LTR)
   speedKt: 'Speed (kt)',
   speedResetDefault: 'Reset to default speed',
+  legBend: 'The route bends',
+  legBendFollow: 'Follow the chart\'s route',
+  bendPoint: 'Turn ',
+  legBendText: function (nm, areas) { return 'On the chart this leg is ' + nm + ' NM and is not straight' + (areas ? '; the line here enters ' + areas + ', which the route goes round' : '') + '. Fly the chart\'s route.'; },
   legDirection: 'Magnetic track',
   legTrueTrack: 'True track',
   legDistance: 'Leg length',
@@ -3242,7 +3326,7 @@ window.S = Object.assign({
   deckLabel: 'Primary',
   deckNoRoute: 'No route',
   deckSheetGrip: 'Drag to resize, tap to change height',
-  deckHereTitle: 'Point details',
+  deckHereTitle: 'What\'s here',
   exportBw: 'Optimized for a black-and-white printer',
   exportResolution: 'Image quality',
   exportProgressTiles: function (done, total, secs) { return 'Fetching the map: ' + done + ' / ' + total + ' tiles · ' + secs + ' s'; },
@@ -3255,6 +3339,18 @@ window.S = Object.assign({
   exportBwTitle: 'The chart in light grey and the route black on white, so it reads on a printer without colour',
   ctxMenuLabel: 'Quick actions',
   ctxAddNoteHere: 'Add note here',
+  ctxVorCourseHere: 'VOR course from here',
+  vorFarShort: 'out of range',
+  vorNoRangeShort: 'range not published',
+  whyVorCourseNone: 'No VOR in reach of this spot',
+  vorCrsHereLabel: 'VOR course',
+  vorCrsHereVor: 'VOR',
+  vorCrsHereDir: 'TO or FROM the station',
+  vorCrsTo: 'TO',
+  vorCrsFrom: 'FROM',
+  vorCrsHereText: function(crs, to, ident, dme) { return crs + '°M ' + (to ? 'TO' : 'FROM') + ' ' + ident + ' · ' + dme + ' NM'; },
+  vorCrsNoRange: function(ident) { return ident + ' publishes no range: reception here is not assured'; },
+  vorCrsOutOfRange: function(ident, cov, dme) { return 'Out of range: ' + ident + ' covers ' + cov + ' NM, this spot is ' + dme + ' NM away'; },
   ctxDistanceHere: 'Distance from the aircraft',
   ctxInsertAfter: 'Insert waypoint after',
   ctxInsertHere: 'Insert waypoint here',
@@ -3412,6 +3508,33 @@ window.S = Object.assign({
   whyBleGpsIos: 'Bluetooth GPS needs the latest version of the app',
   gpsStatusSearching: 'GPS: searching for satellites…',
   gpsStatusNoFix: function (s) { return 'GPS: no fix for ' + s + ' s'; },
+  // The landing card (landing-card.js).
+  landingTitle: 'Landing',
+  landingOn: function (end) { return 'Landing: ' + end; },
+  landingFavours: function (end) { return 'Landing: wind favours ' + end; },
+  landingClosed: 'Closed when you arrive',
+  landingRunwayClosed: 'Runway closed',
+  landingBanned: 'Landing prohibited',
+  landingPprOnly: 'Landing by prior permission only',
+  landingPprField: 'Prior approval required',
+  landingCalm: 'Calm wind',
+  landingVariable: 'Variable wind',
+  landingNoWind: 'No wind report',
+  landingCrosswind: function (v) { return 'crosswind ' + v; },
+  landingCrosswindFrom: function (v, right) { return 'Crosswind ' + v + ' from the ' + (right ? 'right' : 'left'); },
+  landingWind: function (v, forecast) { return 'Wind ' + v + (forecast ? ' (forecast)' : ''); },
+  landingRunwaySize: function (v) { return 'Runway ' + v; },
+  landingElevation: function (v) { return 'Elevation ' + v; },
+  landingTower: function (v) { return 'TWR ' + v; },
+  landingOpens: function (t) { return 'Opens ' + t; },
+  landingArrival: function (t) { return 'Arrival ' + t; },
+  landingIn: function (t) { return 'in ' + t; },
+  landingNotams: function (n) { return n + (n === 1 ? ' NOTAM' : ' NOTAMs'); },
+  landingGiven: 'Runway given:',
+  landingByWind: 'By wind',
+  landingShow: 'Show the landing card',
+  landingShrink: 'Shrink to a line',
+  landingHide: 'Hide for this landing',
   gpsStatusTitle: 'Position quality — tap for details',
   gpsStatusReceiver: 'ADS-B receiver',
   gpsStatusReceiverUnnamed: 'Receiver',
@@ -3504,6 +3627,8 @@ window.S = Object.assign({
   tbAbout: 'About',
   tbAddNote: '📝 Add note (N)',
   tbAddNoteTitle: 'Click map to drop a note (click button again to stop)',
+  lineInspTitle: 'Connector line',
+  deleteConnectorLine: '🗑 Delete connector line',
   tbLayerLabel: 'Layer',
   tbMagVarLabel: 'Magnetic variation',
   tbMagVarTitle: 'Automatic: the World Magnetic Model at the aircraft, else the route, else the map (works offline). Manual: your own number.',
@@ -3641,6 +3766,7 @@ window.S = Object.assign({
   followMeNoFix: 'Follow me needs a position: turn on Location or Record first.',
   tbShareTitle: 'Copy a shareable link to this route to the clipboard',
   shareCopied: 'Route link copied to clipboard',
+  shareNoFreqArrows: 'Your frequency arrows are not in the link. To send them, export the route as JSON.',
   errShareTooLong: 'Route is too long for a share link (max 64 waypoints). Export as JSON and send the file instead.',
   tbFit: '⌖ Fit to screen (F)',
   pageFrameOffForLocation: 'Page frame off while your position shows — pick A4 / A3 again to print',
@@ -3718,6 +3844,13 @@ window.S = Object.assign({
   tbNotamAlerts: 'Notify me of new NOTAMs on my route',
   tbNotamAlertsTitle: 'With the app closed, a notification when a new NOTAM touches the loaded route: crossing it, or at its departure or destination field. Checked about every 30 minutes, when the phone allows. Off by default. This device only.',
   tbNotamAlertsAppOnly: 'Only in the installed app (iPhone, Android): a browser cannot check with the app closed.',
+  notamAlertsOffer: 'Get a notification when a new NOTAM touches your route or home base, even with the app closed? This phone does the checking; your route is not sent anywhere.',
+  offerTurnOn: 'Turn on',
+  offerNotNow: 'Not now',
+  tbPushAlerts: 'Instant alerts (via NavAid server)',
+  tbPushAlertsTitle: 'Sends your home base, loaded route and departure time to the NavAid alert server, so a new NOTAM or SIGMET reaches you within minutes. Deleted 12 hours after departure, or after 30 days unused. Off by default. This device only.',
+  tbPushAlertsUnavailable: 'Not available yet: the alert server is not set up.',
+  tbPushAlertsNeedsAlerts: 'Turn on "Notify me of new NOTAMs on my route" first.',
   tbAutoRecord: 'Record automatically with location',
   tbAutoRecordTitle: 'Showing your location also records the flight. When location stops, a recording too short to be a flight is not kept.',
   gpsAutoRecShort: (min, nm) => 'Short recording not kept (under ' + min + ' min or ' + nm + ' nm)',
@@ -3892,9 +4025,10 @@ window.S = Object.assign({
   platePlaceOnMapTitle: 'Lay this sheet over the map, georeferenced, and go to it. The same layer you would switch on in Extra layers.',
   hideThisLayer: 'Hide this chart',
   tbShowAirspace: 'Controlled & restricted airspace',
-  tbShowAirspaceTitle: 'Three different things, from the AIP (ENR 5.1 and ENR 2.1): prohibited areas (LLP — closed), restricted areas (LLR — conditional, most have published hours or an activating NOTAM) and the Ben-Gurion TMA sectors (controlled — entered with a clearance). Each is drawn with its vertical limits, and those limits are the point: the boundaries are lateral, so a leg crossing one on the map may be well above or below it.',
+  tbShowAirspaceTitle: 'From the domestic AIP (chapter A-17) and the AIP: prohibited areas (LLP — closed), restricted areas (LLR — conditional, most have published hours or an activating NOTAM), danger areas (LLD — hazardous activity) and the Ben-Gurion TMA sectors (controlled — entered with a clearance). Each is drawn with its vertical limits, and those limits are the point: the boundaries are lateral, so a leg crossing one on the map may be well above or below it.',
   airspaceProhibited: 'Prohibited',
   airspaceRestricted: 'Restricted',
+  airspaceDanger: 'Danger',
   airspaceTma: 'TMA',
   airspaceCtr: 'CTR',
   airspaceKindCtr: 'Control zone — clearance required',
@@ -3905,6 +4039,7 @@ window.S = Object.assign({
   airspaceKind: 'Class',
   airspaceKindProhibited: 'Prohibited — closed',
   airspaceKindRestricted: 'Restricted — conditional',
+  airspaceKindDanger: 'Danger — hazardous activity',
   airspaceKindTma: 'Controlled — clearance required',
   airspaceVertical: 'Vertical limits',
   airspaceYourRoute: 'Your route',
@@ -3980,6 +4115,7 @@ window.S = Object.assign({
   trafficGroundSpeed: 'Ground speed',
   trafficSquawk: 'Squawk',
   trafficType: 'Type',
+  trafficReg: 'Registration',
   trafficHelicopter: 'Helicopter',
   trafficViewOn: 'Open on {site}',
   trafficTrack: 'Track',
@@ -4034,13 +4170,20 @@ window.S = Object.assign({
   tbTransparencyTitle: 'Opacity of the waypoint discs and their label backgrounds',
   tbLegArrowAlpha: 'Leg arrow opacity',
   tbLegArrowAlphaTitle: 'Fill opacity of the leg / cumulative arrows and notes — on screen and in print/export alike',
+  tbWpLineWidth: 'Waypoint line width',
+  tbWpLineWidthTitle: 'Thickness of the outline of the route\'s waypoint circles, on screen and in print/export',
+  tbRpLineWidth: 'Identification point line width',
+  tbRpLineWidthTitle: 'Thickness of the outline of the identification-point ovals on the legs, on screen and in print/export',
   tbRpAlpha: 'Identification point opacity',
   tbRpAlphaTitle: 'Fill opacity of the identification-point ovals on the legs — on screen and in print/export alike',
+  tbVorFixColor: 'Radial/DME arrow color',
+  tbVorFixColorTitle: 'Colour of the radial/DME arrow at each waypoint, with its station, radial and distance',
   tbRpColor: 'Identification point color',
   tbRpColorTitle: 'Fill colour of every identification-point oval on the legs',
   tbReturnArrowColor: 'Return arrow color',
   tbReturnArrowColorTitle: 'Fill color of the return path\u2019s leg arrows (Show return path)',
   whyReturnColorOff: 'Shown with Show return path (B)',
+  whyVorFixColorOff: 'Shown with Radial/DME at waypoints',
   tbMinuteMarkers: 'Minute markers',
   tbMinuteSize: 'Size',
   tbMinuteSizeTitle: 'Size of the minute ticks and numbers along each leg',
@@ -4120,14 +4263,14 @@ window.S = Object.assign({
   tbGpsLiveTitle: 'Show your live position on the map (device GPS); records the flight too while Record automatically with location is on',
   tbGpsLiveStop: 'Hide',
   // ATIS reminder: fires once, a set time out from the destination.
-  // Last light (#667): fires once per flight, when the planned arrival is after the end of
-  // civil twilight at the destination, or close to it. Clocks are local, HH:MM.
-  watchAlertLastLightTitle: 'Last light',
-  watchAlertLastLightBody: function (field, lastLight, eta) {
-    return field + ' last light ' + lastLight + ' \u00b7 ETA ' + eta;
+  // Last landing: fires once per flight, when the planned arrival is after the destination's
+  // last landing (its published hours), or close to it. Clocks are local, HH:MM.
+  watchAlertLastLandingTitle: 'Last landing',
+  watchAlertLastLandingBody: function (field, t, eta) {
+    return field + ' last landing ' + t + ' \u00b7 ETA ' + eta;
   },
-  speakAlertLastLight: function (field, lastLight, eta) {
-    return 'Last light at ' + field + ', ' + lastLight + '. Planned arrival ' + eta + '.';
+  speakAlertLastLanding: function (field, t, eta) {
+    return 'Last landing at ' + field + ', ' + t + '. Planned arrival ' + eta + '.';
   },
   watchAlertDestClosedTitle: 'Destination hours',
   watchAlertDestClosedBody: function (field, eta, opens) {
@@ -4284,6 +4427,8 @@ window.S = Object.assign({
   tbResetAllMarkersTitle: 'Put leg markers, frequency callouts and radial/DME arrows back in their default positions',
   inspCloseTitle: 'Close',
   inspCloseLabel: 'Close',
+  inspFold: 'Hide the details',
+  inspUnfold: 'Show the details',
   tbSecEdit: 'Edit',
   tbSecMap: 'Map',
   tbSecRoute: 'Route',
@@ -4300,6 +4445,9 @@ window.S = Object.assign({
   tbSecViewHint: 'Base chart, overlays, route info',
   tbSecSettings: 'Settings',
   tbSecSettingsHint: 'Speed, variation, language, tables',
+  // The phone's Settings groups.
+  tbSetGeneral: 'General', tbSetFlying: 'Flying', tbSetAlerts: 'Recording and alerts', tbSetPanel: 'Details panel',
+  tbSetPilot: 'Aircraft and pilot', tbSetTables: 'Tables', tbSetApp: 'App', tbSetScreen: 'Screen',
   tbLanguage: 'Language',
   tbLanguageTitle: 'Language of the app (reloads the page)',
   tbSecDisplayHint: 'Labels, kites, opacity',
@@ -4356,14 +4504,14 @@ window.S = Object.assign({
     return '\u21bb This route turns for home at ' + name + ' \u2014 the leg after it doubles back, so that is the turning point.';
   },
   inspTurnIsAuto: '\u21bb Turning point \u2014 the route doubles back here, so this is where it turns for home. It cannot be moved while it does.',
-  inspTimerStart: '\u23f1 Start the clock here',
+  inspTimerStart: '\u23f1 Start clock here',
   inspTimerClear: '\u23f1 Clear clock start',
   inspTimerStartTitle: 'Count the cumulative times from this point instead of from the departure field',
   inspTimerAtDeparture: 'The clock already starts at the departure',
   inspTimerResetAtEnds: 'Not on the departure or the destination: there is nothing to restart',
   inspTurnNotAirfield: 'Not available on an airfield',
   inspTurnFixedTitle: 'The route doubles back, so its turning point is fixed',
-  inspTimerReset: '\u23f1 Reset the clock here',
+  inspTimerReset: '\u23f1 Reset clock here',
   inspTimerResetTitle: 'Restart the cumulative time from zero here, e.g. after a landing on the way. On by default at a mid-route airfield.',
   inspTimerResetIsHere: '\u23f1 The cumulative time restarts from zero here. No ETA after it on the planning form.',
   inspTimerResetIsAuto: '\u23f1 Mid-route airfield: the cumulative time restarts here by default. Press to count through it.',
@@ -4379,6 +4527,76 @@ window.S = Object.assign({
   tbSimDisconnected: 'Simulator disconnected',
   tbSecSim: 'Simulator',   // footer button + sim modal title; the footer icon span draws the plane
   tbSimConnect: 'Connect to simulator',
+  // Instructor station (simcontrol.js): change the connected simulator.
+  simCtlOpen: 'Instructor station',
+  simCtlMapClose: 'Instructor station open — tap to close',
+  simCtlTitle: 'Instructor station',
+  simCtlNoAnswer: 'No answer from the bridge',
+  simCtlNotConnected: 'Connect to a simulator first: Simulator, at the foot of the page.',
+  simCtlChecking: 'Asking the bridge what it can change…',
+  simCtlOldBridge: 'This bridge cannot take changes. Update the X-Plane plugin to the latest navaid-sim-bridge (it used to be called cvfr-bridge).',
+  simCtlOffPython: 'Control is off. Start the Python bridge with:\n--allow-control',
+  simCtlOffPlugin: 'Control is off. In X-Plane, tick:\nPlugins > navaid-sim-bridge > Allow NavAid to control the sim',
+  simCtlNoWeather: 'This simulator cannot take weather from NavAid (needs X-Plane 12.3 or later, with the plugin).',
+  simCtlUnsupported: 'This simulator bridge cannot do this.',
+  simCtlRefused: 'The simulator did not take it',
+  simCtlArmFired: (wp, what) => 'At ' + wp + ': ' + what,
+  simCtlNow: 'Now',
+  simCtlWeather: 'Weather',
+  simCtlWind: 'Wind',
+  simCtlWindDir: 'Wind direction (°M)',
+  simCtlWindKt: 'Wind speed (kt)',
+  simCtlGust: 'Gusts',
+  simCtlVis: 'Visibility',
+  simCtlCloud: 'Cloud',
+  simCtlCloudNone: 'None',
+  simCtlCloudBase: 'Cloud base',
+  simCtlQnh: 'QNH',
+  simCtlTemp: 'Temperature',
+  simCtlApplyWx: 'Set this weather',
+  simCtlSentWx: 'Weather sent',
+  simCtlCalm: 'Calm, clear',
+  simCtlPlanned: 'Planned wind',
+  simCtlNoPlanned: 'The route has no wind set (Flight plan > Wind).',
+  simCtlMetar: (icao) => 'Live weather at ' + icao,
+  simCtlNoMetar: 'No current report for that field',
+  simCtlNoDep: 'The route does not start at an airfield.',
+  simCtlTime: 'Time',
+  simCtlTimeLocal: 'Local time',
+  simCtlApplyTime: 'Set the time',
+  simCtlSentTime: 'Time sent',
+  simCtlFailures: 'Failures',
+  simCtlFailEngine: 'Engine',
+  simCtlFailVacuum: 'Vacuum',
+  simCtlFailPitot: 'Pitot',
+  simCtlFailStatic: 'Static port',
+  simCtlFailGps: 'GPS',
+  simCtlFailRadios: 'Radios',
+  simCtlFailElectrical: 'Alternator',
+  simCtlFailedNow: 'Failed',
+  simCtlRestored: 'Working again',
+  simCtlPosition: 'Position',
+  simCtlWhere: 'Where',
+  simCtlMapCentre: 'Centre of the map',
+  simCtlAlt: 'Altitude',
+  simCtlHdg: 'Heading',
+  simCtlSpeed: 'Speed',
+  simCtlAltHdgSpd: 'Alt · heading · speed',
+  simCtlPlace: 'Put the aircraft here',
+  simCtlPlaceHere: 'Put the sim aircraft here',
+  simCtlSentPlace: 'Aircraft moved',
+  simCtlOnRunway: (icao) => 'On the runway at ' + icao,
+  simCtlNotAirfield: 'Pick a waypoint at an airfield.',
+  simCtlArm: 'When the aircraft reaches…',
+  simCtlArmAt: 'Waypoint',
+  simCtlArmWhat: 'Change',
+  simCtlArmWeather: 'the weather above',
+  simCtlArmFail: (what) => what + ' fails',
+  simCtlArmAdd: 'Arm',
+  simCtlDisarm: 'Cancel this change',
+  simCtlReset: 'Reset: clear failures and weather',
+  simCtlSentReset: 'Failures cleared; the simulator’s own weather is back',
+  simCtlNoRoute: 'Plan a route first.',
   tbSimDiscover: 'Find X-Plane',
   tbSimDiscoverTitle: 'Find X-Plane and its NavAid bridge on this local network',
   tbSimDiscovering: 'Searching the local network…',
@@ -4464,6 +4682,8 @@ window.S = Object.assign({
 // Always rendered with an explicit width and height: a sizeless inline SVG collapsed to
 // nothing in the APK once (see the sim button in index.html).
 const NAV_ICONS = {
+  storage: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  memory: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   view: '<path d="M12 4 3 9l9 5 9-5z"/><path d="m3 14 9 5 9-5"/>',
@@ -4489,6 +4709,8 @@ const NAV_ICONS = {
   plane: '<path d="M12 2.5c.9 0 1.4.9 1.4 2v4.6l7.1 4.2v2l-7.1-2.1v4.4l2.2 1.6v1.6L12 20l-3.6.8v-1.6l2.2-1.6v-4.4l-7.1 2.1v-2l7.1-4.2V4.5c0-1.1.5-2 1.4-2z"/>',
   addWp: '<path d="M12 21.5s-6.5-5.9-6.5-11a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11-6.5 11z"/><path d="M12 7.3v6.4M8.8 10.5h6.4"/>',
   addNote: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 8.5h7M8.5 12h4.5"/>',
+  freqArrow: '<path d="M20.5 5.5 11 10l3.5 4.5L6.5 18"/><path d="M9.6 14.2 3.5 19.5l8 .3z" fill="currentColor"/>',
+  connector: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
   magnifier: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3M11 8v6M8 11h6"/>',
   reverse: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
@@ -4520,6 +4742,8 @@ const NAV_ICONS = {
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18.5 6.5l1.5-1.5"/>',
   pilot: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/><path d="M8.5 5.5h7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  up: '<path d="m6 14.5 6-6 6 6"/>',
   // Straight to a point: a line from here to a target.
   direct: '<circle cx="17.5" cy="6.5" r="2.5"/><path d="M4 20 15.5 8.5M9.5 8h6.5v6.5"/>',
   // Not drawn (hide a kite / drift lines): an eye struck through.
@@ -4580,9 +4804,10 @@ applyI18n();
 const state = {
   waypoints: [],            // [{ lat, lng, name }]
   legs: [],                 // per-leg attributes (see newLeg)
-  notes: [],                // [{ lat, lng, text }] — free-text annotations
+  notes: [],                // free-text annotations and connector lines
   commChangeSuppressions: [], // canonical comm-change callouts the user deleted
-  mode: null,               // 'add' | 'note' | null (= inspect)
+  vorCourses: [],             // courses out of a VOR, [{ vor: 'NAT', crs: 42 }] (magnetic, 1..360)
+  mode: null,               // 'add' | 'note' | 'line' | 'freq' | null (= inspect)
   selected: null,           // { type:'wp'|'leg'|'note', index }
   wind: { dir: tune('windDir'), speed: tune('windSpeed') }, // route-wide wind: dir °true FROM, kt; 0 = calm; default is tunable
 };
@@ -4696,6 +4921,8 @@ var mapTextZoomOn = true;   // the chart labels also grow as the map zooms in (D
 var minuteMarkerSize = 1;   // minute marks (ticks and numbers) size scale, Display -> Minute markers
 var legLineWidth = 0.5;     // leg route line width scale (0.5 ≈ 1.75 px of the 3.5 px route width)
 var driftLineWidth = 1;     // drift reference line width scale (1 = default 1.5 px)
+var wpLineWidth = 1;        // route waypoint outline width scale (1 = waypointStrokeWidthPx)
+var rpLineWidth = 1;        // identification point outline width scale (1 = noteStrokeWidthPx)
 
 function legZoomScale() {   // zoom + legArrowSize → pixel multiplier for offsets/sizes
   // Capped as well as floored. The raw curve doubles every zoom level (8x at the
@@ -6777,6 +7004,7 @@ function navMemoryCounts() {
 function setAirfieldFreqOverride(key, val) {
   const o = airfieldFreqOverrides();
   if (val) o[key] = val; else delete o[key];
+  if (NavAid.corrections) NavAid.corrections.airfieldFrequency(key, val);
   return navSetItemCritical('navaid.airfieldFreqOverrides', JSON.stringify(o));
 }
 
@@ -6897,6 +7125,8 @@ function vorFreqOverrides() {
 function setVorFreqOverride(ident, val) {
   const o = vorFreqOverrides();
   if (val) o[ident] = val; else delete o[ident];
+  const vor = NavAid.corrections && (vors || []).find(v => v && v.ident === ident);
+  if (vor) NavAid.corrections.frequency(ident, 'VOR ' + ident, freqClean(vor.freq), val, () => vorFreqOverrides()[ident]);
   return navSetItemCritical('navaid.vorFreqOverrides', JSON.stringify(o));
 }
 // Effective (override-aware) frequency for a VOR object.
@@ -6916,7 +7146,7 @@ function toHMS(hours) {
   return m + ':' + String(s).padStart(2, '0');
 }
 
-// --- Departure time (ETD), clock-time ETAs and last light ---------------------------------
+// --- Departure time (ETD), clock-time ETAs and the last landing ------------------------------
 // One departure for the whole app: the flight-plan panel's ETD field and the filing dialog's
 // departure both read and write this, so the ETAs on the plan are the ones the filed plan
 // implies. Local date + local clock, the way a pilot types them (the filing dialog converts
@@ -7008,21 +7238,43 @@ function etaClock(when, zulu) {
   const m = z ? when.getUTCMinutes() : when.getMinutes();
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (z ? 'Z' : '');
 }
-// Sunset and last light (the end of evening civil twilight, sun 6 degrees below the horizon)
-// at a place, on a local calendar date, as instants. The same NOAA sunrise equation the
-// airfield opening hours use (airfield-hours.js), asked for UTC minutes so the result is
-// independent of any time zone. Null where the sun does not set (never at these latitudes).
-function lastLightAt(lat, lng, date) {
+// Sunset at a place, on a local calendar date, as an instant: when the destination's last
+// landing becomes worth saying. The same NOAA sunrise equation the airfield opening hours use
+// (airfield-hours.js), asked for UTC minutes so the result is independent of any time zone.
+// Null where the sun does not set (never at these latitudes).
+function sunsetAt(lat, lng, date) {
   const AH = window.NavAid && window.NavAid.airfieldHours;
   const sun = AH && AH._sunMinutes;
   if (typeof sun !== 'function' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const d = ETD_DATE_RE.test(String(date)) ? String(date).split('-').map(Number) : null;
   if (!d) return null;
   const set = sun(d[0], d[1], d[2], lat, lng, -0.833, true, 0);
-  const dusk = sun(d[0], d[1], d[2], lat, lng, -6, true, 0);
-  if (set === null || dusk === null) return null;
-  const base = Date.UTC(d[0], d[1] - 1, d[2]);
-  return { sunset: new Date(base + set * 60000), lastLight: new Date(base + dusk * 60000) };
+  if (set === null) return null;
+  return new Date(Date.UTC(d[0], d[1] - 1, d[2]) + set * 60000);
+}
+
+// The last landing the destination's published hours allow on the Israel day of `when`
+// (airfield-hours.js lastLanding): { at: Date, approx } or null -- no airfield there, no
+// published hours, or H24.
+function lastLandingAt(wp, when) {
+  const AH = window.NavAid && window.NavAid.airfieldHours;
+  if (!wp || !AH || typeof AH.lastLanding !== 'function' || !(when instanceof Date) || isNaN(when)) return null;
+  const af = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wp) : null;
+  if (!af) return null;
+  const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
+  const r = AH.lastLanding(af.name, af, when, lookup);
+  return r ? { at: r.at, approx: !!r.approx } : null;
+}
+
+// Is the destination's last landing worth saying for this arrival? Only near sunset or after
+// (lastLandingSunsetWindowMin): at midday it is noise.
+function lastLandingRelevant(wp, arrival) {
+  if (!wp || !(arrival instanceof Date) || isNaN(arrival)) return false;
+  const d = arrival.getFullYear() + '-' + String(arrival.getMonth() + 1).padStart(2, '0') + '-' + String(arrival.getDate()).padStart(2, '0');
+  const set = sunsetAt(wp.lat, wp.lng, d);
+  if (!set) return false;
+  const w = typeof tune === 'function' ? Number(tune('lastLandingSunsetWindowMin')) : 60;
+  return arrival.getTime() >= set.getTime() - (Number.isFinite(w) ? w : 60) * 60000;
 }
 
 // --- vertical profile: top-of-climb / top-of-descent --------------------
@@ -8258,6 +8510,28 @@ function legAltitudePointAtWaypoint(wp) {
   if (Array.isArray(airfields)) airfields.forEach(visit);
   return best ? best.name : '';
 }
+// A turning point of a bending CVFR leg (the graph's bend.via): on the route, but not a published
+// point -- no name, never filed. Known by its mark or, off a share link, by where it is.
+let _bendKeys = null, _bendGraph = null;
+function isBend(wp) {
+  if (!wp || wp.name) return false;
+  if (wp._bend) return true;
+  const g = typeof routeGraphDataSync === 'function' ? routeGraphDataSync('cvfr') : null;
+  if (!g) return false;
+  if (g !== _bendGraph) {
+    _bendGraph = g; _bendKeys = new Set();
+    for (const es of Object.values(g.edges)) for (const e of es) for (const p of (e.bend && e.bend.via) || []) _bendKeys.add(r5(p[0]) + ',' + r5(p[1]));
+  }
+  return _bendKeys.has(r5(wp.lat) + ',' + r5(wp.lng));
+}
+window.isBend = isBend;
+// The two published points leg i lies between: its own ends, past any turning points.
+function legPublishedEnds(i) {
+  const w = state.waypoints; let a = i, b = i + 1;
+  while (a > 0 && isBend(w[a])) a--;
+  while (b < w.length - 1 && isBend(w[b])) b++;
+  return [w[a], w[b]];
+}
 function legAltitudeDirectionalEdges() {
   const edges = {};
   const add = (from, to, altitude, distanceNm) => {
@@ -8308,6 +8582,8 @@ function inferConsistentLegAltitude(from, to, directDistanceNm) {
         foundAltitudes.add(altitude);
         continue;
       }
+      // To an airfield, never through one, as routes are: Riding to Shefayim is not flown by way of Herzliya.
+      if (Array.isArray(airfields) && airfields.some(a => a && a.name === edge.to)) continue;
       const key = edge.to + '|' + altitude;
       if (Number.isFinite(bestDistance[key]) && bestDistance[key] <= distanceNm) continue;
       bestDistance[key] = distanceNm;
@@ -8325,8 +8601,7 @@ function inferConsistentLegAltitude(from, to, directDistanceNm) {
 }
 function legAltitudeForLeg(i) {
   if (!legAltitudeMap || !state.waypoints[i] || !state.waypoints[i + 1]) return null;
-  const from = legAltitudePointAtWaypoint(state.waypoints[i]);
-  const to = legAltitudePointAtWaypoint(state.waypoints[i + 1]);
+  const [from, to] = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
   if (!from || !to || from === to) return null;
   const resolveSegment = (segment, reverse) => {
     const inboundAltitude = reverse ? segment.outboundAltitude : segment.inboundAltitude;
@@ -8368,8 +8643,7 @@ function legAltitudeForLeg(i) {
 }
 function legAltitudePairMatchForLeg(i) {
   if (!legAltitudeMap || !state.waypoints[i] || !state.waypoints[i + 1]) return null;
-  const from = legAltitudePointAtWaypoint(state.waypoints[i]);
-  const to = legAltitudePointAtWaypoint(state.waypoints[i + 1]);
+  const [from, to] = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
   if (!from || !to || from === to) return null;
   const key = legAltitudeKey(from, to);
   const segment = legAltitudeMap[key];
@@ -8761,6 +9035,18 @@ function routeCheckSamples(a, b, n) {
   }
   return out;
 }
+// The points of a leg to try against one area: close enough together that none steps over it. A
+// fixed 24 a leg let a 30 NM leg pass through a 1 km circle unseen (A-17 has dozens of those).
+// Nothing at all when the leg's box and the area's do not meet.
+function airspaceLegSamples(area, a, b) {
+  const ring = area && area.ring;
+  if (!Array.isArray(ring) || !(area.areaNm2 > 0)) return routeCheckSamples(a, b);
+  const box = area._box || (area._box = [0, 1].map(k => [Math.min(...ring.map(p => p[k])), Math.max(...ring.map(p => p[k]))]));
+  if (Math.max(a.lat, b.lat) < box[0][0] || Math.min(a.lat, b.lat) > box[0][1]
+    || Math.max(a.lng, b.lng) < box[1][0] || Math.min(a.lng, b.lng) > box[1][1]) return [];
+  const step = Math.max(0.02, Math.sqrt(area.areaNm2) / 8);
+  return routeCheckSamples(a, b, Math.min(1500, Math.max(ROUTE_CHECK_SAMPLES, Math.ceil(routeCheckNmBetween(a, b) / step))));
+}
 // Great-circle-ish distance in NM, good enough at Israeli scales for a radius test.
 function routeCheckNmBetween(p, q) {
   const dLat = (q.lat - p.lat) * 60;
@@ -8969,6 +9255,9 @@ function routeCheckFindings(input) {
       // something it crosses: the pilot is talking to that tower anyway (reported on LLHZ-LLHA:
       // "we supposed to land in llha, not pass ctr"). Another field's CTR on the way still is.
       if (a.kind === 'ctr' && ends.some(p => o.contains(a, p))) continue;
+      if (a.balloonsOnly) continue;                     // LLR31: closed to balloon flights, nobody else
+      // On a small circle 0.2 NM is most of it: never more than a quarter of the way in.
+      const edge = a.areaNm2 > 0 ? Math.min(edgeNm, Math.sqrt(a.areaNm2 / Math.PI) / 4) : edgeNm;
       for (let i = 0; i < legs.length; i++) {
         const w1 = wps[i], w2 = wps[i + 1];
         if (!w1 || !w2) continue;
@@ -8976,14 +9265,15 @@ function routeCheckFindings(input) {
         // area's boundary sits a few hundred feet either side of the drawn line, and flagging it
         // was wrong (reported: Habonim on LLHZ-LLHA, "we pass on its border, not inside" -- the
         // coastal route is ~0.08 NM in by the polygon).
-        const hit = routeCheckSamples(w1, w2).some(p => o.contains(a, p)
-          && !(Array.isArray(a.ring) && routeCheckNmToRing(p, a.ring) <= edgeNm));
+        const hit = airspaceLegSamples(a, w1, w2).some(p => o.contains(a, p)
+          && !(Array.isArray(a.ring) && routeCheckNmToRing(p, a.ring) <= edge));
         if (!hit) continue;
         const alt = altOf(i);
         const inBand = routeCheckAltInBand(alt, a.lowerFt, a.upperFt);
         if (inBand === false) continue;                 // over the top or under the base
         add({
-          kind: 'airspace', severity: inBand === null ? 'warn' : 'stop', leg: i,
+          // A danger area is a hazard to weigh, not a closure.
+          kind: 'airspace', severity: inBand === null || a.kind === 'danger' ? 'warn' : 'stop', leg: i,
           name: a.name || a.id || '', airspaceClass: a.class || '',
           lowerFt: a.lowerFt, upperFt: a.upperFt, altFt: alt,
           noAltitude: inBand === null,
@@ -9360,8 +9650,7 @@ function legAllowsReturn(i) {
 // altitude elsewhere doesn't redefine what "charted" means in the inspector.
 function legAltitudeOriginForLeg(i) {
   if (!legAltitudeOriginMap || !state.waypoints[i] || !state.waypoints[i + 1]) return null;
-  const from = legAltitudePointAtWaypoint(state.waypoints[i]);
-  const to = legAltitudePointAtWaypoint(state.waypoints[i + 1]);
+  const [from, to] = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
   if (!from || !to || from === to) return null;
   const resolve = (segment, reverse) => {
     const inboundAltitude = reverse ? segment.outboundAltitude : segment.inboundAltitude;

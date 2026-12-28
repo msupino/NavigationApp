@@ -12,7 +12,6 @@ notes, wind, and comm-change suppressions. A template intentionally does not.
 ## What a template KEEPS
 
 - `id`, `name`, `he`, `description`, `heDescription` — identity + localized text.
-- `defaultSpeed` — applied to every leg on build.
 - `waypoints` — an array of **canonical codes** (e.g. `"LLHZ"`, `"SFAIM"`), not
   coordinates and not localized labels. Coordinates are resolved from
   the active `<prefix>-route-graph.json` / `airfields.json` at build time.
@@ -27,10 +26,15 @@ notes, wind, and comm-change suppressions. A template intentionally does not.
 
 ## What a template DROPS (resolved at build time instead)
 
+- **Speed.** No `defaultSpeed`: the chooser's speed starts at the pilot's own
+  **Default speed** (Settings, `defaultLegSpeedKt`), and the pilot can change it
+  there. Reverse (without a leg speed) and the assistant use the same. An older
+  file's `defaultSpeed` is ignored by the loader.
+
 - **Per-leg altitudes.** Do **not** store a `legs` array for known CVFR
   segments — altitudes come from the matching edge in the active
-  `<prefix>-route-graph.json` (the single source of truth). `defaultSpeed`
-  sets the speed; altitudes are inferred. (`legs` is
+  `<prefix>-route-graph.json` (the single source of truth). Altitudes are
+  inferred. (`legs` is
   accepted by the loader for the rare custom-altitude template, but prefer
   leaving it out.)
 - **Coordinates** — neither waypoints nor notes store `lat`/`lng`; both are

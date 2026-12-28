@@ -19,10 +19,16 @@ public enum WatchColors {
 public struct CardView: View {
     let view: WatchView
     let l: L10n
+    // The bearing in magnetic (default) or true -- the same choice as the map's track; a tap on
+    // the distance and bearing switches.
+    let magnetic: Bool
+    var onToggleMagnetic: (() -> Void)?
 
-    public init(view: WatchView, l10n: L10n = .device) {
+    public init(view: WatchView, l10n: L10n = .device, magnetic: Bool = true, onToggleMagnetic: (() -> Void)? = nil) {
         self.view = view
         self.l = l10n
+        self.magnetic = magnetic
+        self.onToggleMagnetic = onToggleMagnetic
     }
 
     public var body: some View {
@@ -30,16 +36,24 @@ public struct CardView: View {
             Color.black.ignoresSafeArea()
             switch view {
             case .waiting: message(l.waiting, WatchColors.dim)
-            case .gone: message(l.noData, WatchColors.warn)
-            case .noFix: message(l.noFix, WatchColors.warn)
+            case .connecting: NavAidLogo().frame(width: 64, height: 64).accessibilityLabel("NavAid")
+            case .gone: message(l.noData, WatchColors.warn, hint: l.locationHint)
+            case .noFix: message(l.noFix, WatchColors.warn, hint: l.locationHint)
+            case let .locating(long): message(l.locating, WatchColors.dim, hint: long ? l.locatingHint : nil)
+            case .noRoute: message(l.noRoute, WatchColors.dim, hint: l.withRouteCard)
             case let .live(nav, age, now): live(nav, age: age, now: now)
             }
         }
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
     }
 
-    private func message(_ s: String, _ c: Color) -> some View {
-        Text(s).font(.system(size: 16)).foregroundColor(c).multilineTextAlignment(.center).padding(12)
+    // hint: what to do about it -- the pages fill once the phone sends a position.
+    private func message(_ s: String, _ c: Color, hint: String? = nil) -> some View {
+        VStack(spacing: 6) {
+            Text(s).font(.system(size: 16)).foregroundColor(c)
+            if let hint { Text(hint).font(.system(size: 13)).foregroundColor(WatchColors.dim) }
+        }
+        .multilineTextAlignment(.center).padding(12)
     }
 
     @ViewBuilder
@@ -70,22 +84,50 @@ public struct CardView: View {
                 // The name, then "waypoint n of m" -- isolated, so a Hebrew name does not swap them.
                 Text(Fmt.name(next.name) + ((next.idx != nil && nav.count != nil) ? "  " + Fmt.name("\(next.idx!)/\(nav.count!)") : ""))
                     .font(.system(size: 17, weight: .semibold)).foregroundColor(.white).lineLimit(1)
-                HStack(alignment: .lastTextBaseline, spacing: 4) {
+                // Asked: "And pressing the azimuth changes it to true and magnetic?"
+                let brg = Fmt.track(next.brgTrue, mag: next.brgMag, magVar: nav.magVar, magnetic: magnetic)
+                let row = HStack(alignment: .lastTextBaseline, spacing: 4) {
                     Text(Fmt.distNm(next.distNm)).font(.system(size: 30, weight: .bold)).foregroundColor(.white)
-                    Text(l.nm + "  " + Fmt.heading(next.brgMag) + "°").font(.system(size: 14)).foregroundColor(WatchColors.dim)
+                    Text(l.nm + "  " + (brg?.text ?? (Fmt.heading(nil) + "°"))).font(.system(size: 14)).foregroundColor(WatchColors.dim)
                 }
                 .environment(\.layoutDirection, .leftToRight)
+                if brg?.canSwitch == true, let flip = onToggleMagnetic {
+                    row.contentShape(Rectangle()).onTapGesture(perform: flip)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint(magnetic ? l.trackToTrue : l.trackToMagnetic)
+                        .accessibilityAddTraits(.isButton)
+                } else {
+                    row
+                }
                 // Counted down on the watch between messages, from the phone's ETA.
                 Text(l.ete + " " + Fmt.ete(Fmt.eteNow(etaUtc: next.etaUtc, now: now) ?? next.eteSec) + "   " + Fmt.zulu(next.etaUtc))
                     .font(.system(size: 15)).foregroundColor(.white)
                     .environment(\.layoutDirection, .leftToRight)
                 figures(nav, now: now)
+            } else if nav.dest == nil && nav.airborne {
+                freeFigures(nav)
             } else {
                 Text(l.noRoute).font(.system(size: 18)).foregroundColor(WatchColors.dim)
+                if nav.dest == nil { Text(l.setRoute).font(.system(size: 13)).foregroundColor(WatchColors.dim).multilineTextAlignment(.center) }
                 figures(nav, now: now)
             }
         }
         .minimumScaleFactor(0.8)
+    }
+
+    // In the air with no route: track, speed and altitude, large -- all there is to say, and what the
+    // dimmed screen shows.
+    @ViewBuilder
+    private func freeFigures(_ nav: NavState) -> some View {
+        let trk = Fmt.track(nav.trkTrue, mag: nav.trkMag, magVar: nav.magVar, magnetic: magnetic)?.text ?? (Fmt.heading(nil) + "°")
+        ForEach([[l.trk, trk, ""], [l.gs, nav.gs.map(String.init) ?? "--", l.kt], [l.alt, nav.alt.map(String.init) ?? "--", l.ft]], id: \.self) { r in
+            HStack(alignment: .lastTextBaseline, spacing: 5) {
+                Text(r[0]).font(.system(size: 14)).foregroundColor(WatchColors.dim)
+                Text(r[1]).font(.system(size: 30, weight: .bold)).foregroundColor(.white)
+                Text(r[2]).font(.system(size: 14)).foregroundColor(WatchColors.dim)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+        }
     }
 
     // GS and altitude (with the planned one), then the destination.

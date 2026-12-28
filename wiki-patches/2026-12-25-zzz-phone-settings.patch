@@ -1,0 +1,40 @@
+From 86eaf04a385b23c5a4fc4f7acc4cf4743ac2784f Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 25 Dec 2026 11:24:28 +0000
+Subject: [PATCH] Phone layout: the menu's sections are lists, Settings in
+ groups, EN and HE
+
+---
+ Phone-Layout-he.md | 2 ++
+ Phone-Layout.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index e9ad7a8..a98efb6 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -120,6 +120,8 @@
+ של הרצועה, כך שבאפליקציה, שבה שורת המצב יכולה לדחוף את הרצועה למטה, הכותרת וכפתור הסגירה של חלון
+ אף פעם אינם מתחתיה — וגם חלון שגוררים נשאר בין הרצועה לסרגל.
+ 
++כל חלק בתפריט הוא רשימה: בכל שורה השם בתחילתה, והערך, המתג או החץ בסופה. **הגדרות** מחולקות לקבוצות: כללי, טיסה, הקלטה והתראות, חלונית הפרטים, מטוס וטייס, טבלאות, האפליקציה, מסך.
++
+ ## לחיצה ארוכה על המפה
+ 
+ חצי שנייה על נקודה שאינה שדה תעופה או ציון דרך (לאלה יש חלונית משלהם) והאפליקציה עונה מה יש שם.
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 03b7648..f5aa49a 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -132,6 +132,8 @@ covering. They hang from the strip's actual **bottom edge**, so in the app, wher
+ can push the strip down, a panel's title and close button are never under it — and a panel you
+ drag stays between the strip and the deck as well.
+ 
++Every section of the menu is a list: each row has its name at the start and its value, switch or arrow at the end. **Settings** is in groups: General, Flying, Recording and alerts, Details panel, Aircraft and pilot, Tables, App, Screen.
++
+ ## Press and hold the chart
+ 
+ Half a second on a spot that is not an airfield or a waypoint (those open their own panel) and
+-- 
+2.43.0
+

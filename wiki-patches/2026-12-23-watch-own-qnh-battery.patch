@@ -1,0 +1,75 @@
+From bbe518be2e767ed2fb553be3c9755a07cc2b3345 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 23 Dec 2026 05:11:27 +0000
+Subject: [PATCH] Watch App: QNH fetched by the watch itself, battery level on
+ the NavAid face
+
+---
+ Watch-App-he.md | 11 ++++++++---
+ Watch-App.md    | 14 +++++++++-----
+ 2 files changed, 17 insertions(+), 8 deletions(-)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 0beaff5..252c2a0 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -94,8 +94,11 @@
+ 
+ **<span dir="ltr">QNH</span>** הוא סיבוך בפני עצמו בשני השעונים — **<span dir="ltr">NavAid: QNH</span> (ה-<span dir="ltr">METAR</span> הקרוב)** ב-<span dir="ltr">Wear OS</span>,
+ **<span dir="ltr">NavAid QNH</span>** ב-<span dir="ltr">Apple Watch</span> (עגול, פינה או בשורה): ה-<span dir="ltr">QNH</span> של השדה הקרוב עם <span dir="ltr">METAR</span> עדכני,
+-באינצ'ים עם קוד ה-<span dir="ltr">ICAO</span> שלו (**<span dir="ltr">LLHA 29.92</span>**). הקרוב לטלפון כשיש לו מיקום <span dir="ltr">GPS</span>, ולשדה הבית
+-אחרת. הוא מתרוקן כשהדיווח בן יותר מ-90 דקות.
++באינצ'ים עם קוד ה-<span dir="ltr">ICAO</span> שלו (**<span dir="ltr">LLHA 29.92</span>**). השעון מוריד אותו בעצמו בערך כל 15 דקות, דרך
++<span dir="ltr">Wi-Fi</span>, <span dir="ltr">LTE</span> או ה-<span dir="ltr">Bluetooth</span> של הטלפון, כך שיש ערך גם כשאפליקציית NavAid בטלפון סגורה; גם הטלפון
++שולח ערך, ומוצג הדיווח החדש מביניהם. הקרוב למקום האחרון של השעון: ה-<span dir="ltr">GPS</span> שלו או מיקום הטלפון (מ-6
++השעות האחרונות), אחרת השדה שממנו הטלפון לקח את ה-<span dir="ltr">QNH</span> לאחרונה, אחרת שדה הבית. הוא מתרוקן כשהדיווח
++בן יותר מ-90 דקות.
+ 
+ ### פני השעון של NavAid <span dir="ltr">(Wear OS)</span>
+ 
+@@ -103,7 +106,9 @@
+ דורש לפני שעון). מסלול מקווקו עובר לאורך השוליים ומטוס קטן טס עליו כמחוג השניות; החלק שנטס בדקה
+ הזו מצויר רציף. במרכז: הלוגו, התאריך, השעה המקומית בגדול ושעת **<span dir="ltr">Zulu</span>** <span dir="ltr">(UTC)</span> מתחתיה, בכחול
+ עם <span dir="ltr">Z</span>. שלושה מקומות לסיבוכים: שמאל ולמטה מתחילים בסיבוך של NavAid (שדה הבית או נקודת הציון
+-הבאה; התחתון בשורה אחת), ימין ב-**<span dir="ltr">QNH</span>** (בסוללה כשאין מה להציג). לחיצה ארוכה על פני השעון מחליפה כל אחד מהם. במצב תמיד-פועל
++הבאה; התחתון בשורה אחת), ימין ב-**<span dir="ltr">QNH</span>**. רמת הסוללה מוצגת תמיד מתחתיהם, סוללה מלאה לפי הרמה והמספר. לחיצה
++ארוכה על פני השעון מחליפה כל אחד מהסיבוכים. אם בימין מוצג משהו אחר (פני שעון שנבחרו לפני שה-<span dir="ltr">QNH</span> נוסף
++שומרים את הבחירה הישנה), בחרו פני שעון אחרים ואז שוב את NavAid, או קבעו את המקום ל-**<span dir="ltr">NavAid: QNH</span> (ה-<span dir="ltr">METAR</span> הקרוב)**. במצב תמיד-פועל
+ מצוירים רק קווי המתאר והשעה, בלי המטוס.
+ 
+ ## התראות
+diff --git a/Watch-App.md b/Watch-App.md
+index 1142e0c..af67663 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -102,8 +102,11 @@ rectangular ones; inline has room only for text), and the tile shows it on top.
+ 
+ **QNH** is a complication of its own on both watches — **NavAid: QNH (nearest METAR)** on Wear OS,
+ **NavAid QNH** on Apple Watch (round, corner or inline): the QNH of the nearest airfield with a
+-current METAR, in inches with its ICAO (**LLHA 29.92**). Nearest to the phone while it has a GPS
+-fix, to your home base otherwise. It goes blank once the report is 90 minutes old.
++current METAR, in inches with its ICAO (**LLHA 29.92**). The watch fetches it itself about every
++15 minutes, over Wi-Fi, LTE or the phone's Bluetooth, so it keeps a setting with the NavAid phone
++app closed; the phone sends one too, and the newer report is shown. Nearest to where the watch last
++was: its own GPS or the phone's position (within the last 6 hours), else the airfield the phone
++last took its QNH from, else your home base. It goes blank once the report is 90 minutes old.
+ 
+ ### The NavAid watch face (Wear OS)
+ 
+@@ -112,9 +115,10 @@ listing, as Google Play requires for watch faces). A dashed route runs round the
+ plane flies it as the seconds hand, the part flown this minute drawn solid. In the middle: the logo,
+ the date, the local time large and the **Zulu** (UTC) time under it, in blue with a *Z*.
+ Three complication slots: left and bottom start on NavAid's complication (home base or next
+-waypoint; the bottom one as a single line), right on the **QNH** (the battery when there is none
+-to show). Touch and hold the face to change
+-any of them. Always-on draws only the outlines and the time, without the plane.
++waypoint; the bottom one as a single line), right on the **QNH**. The battery level is always shown under them, a
++battery filled to the level and the number. Touch and hold the face to change any of the slots. If
++the right slot shows something else (a face chosen before the QNH existed keeps its old choice),
++pick another face and NavAid again, or set the slot to **NavAid: QNH (nearest METAR)**. Always-on draws only the outlines and the time, without the plane.
+ 
+ ## Alerts
+ 
+-- 
+2.43.0
+

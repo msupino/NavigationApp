@@ -72,6 +72,8 @@ dependencies {
     // Wear OS Data Layer: WearBridgePlugin hands the live nav picture to the watch app (:wear).
     implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
     testImplementation "junit:junit:$junitVersion"
+    // org.json in unit tests: Android's stub throws "not mocked" (as in :wear).
+    testImplementation 'org.json:json:20240303'
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

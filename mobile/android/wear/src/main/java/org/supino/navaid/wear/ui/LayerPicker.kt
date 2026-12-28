@@ -43,12 +43,12 @@ internal fun LayerPicker(choice: String?, scroll: androidx.compose.foundation.Sc
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(stringResource(R.string.layers), color = Dim, fontSize = 13.sp)
+            Text(stringResource(R.string.layers), color = Dim, fontSize = 13.sp, modifier = Modifier.fitRound())
             rows.forEach { (value, label) ->
                 run {
                     val on = value == choice
                     Box(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).fitRound()
                             .background(if (on) SelectedBlue else Color(0xFF222222), RoundedCornerShape(24.dp))
                             .clickable { onPick(value) }
                             .semantics { selected = on }
@@ -57,7 +57,7 @@ internal fun LayerPicker(choice: String?, scroll: androidx.compose.foundation.Sc
                     ) {
                         // One line: a long name ("OpenStreetMap") a size smaller, not broken mid-word.
                         Text(label, color = Color.White, fontSize = if (label.length > 11) 13.sp else 15.sp,
-                            maxLines = 1, softWrap = false,
+                            maxLines = 1, softWrap = false, modifier = Modifier.fitWidth(),
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                     }
                 }

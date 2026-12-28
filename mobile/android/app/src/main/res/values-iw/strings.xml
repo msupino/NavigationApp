@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="home_widget_desc">שעות, רוח ו-NOTAM בשדה הבית, והמסלול הטעון</string>
+    <string name="ask_listen">שאלה ל-NavAid</string>
+    <string name="ask_nearest">שדה קרוב</string>
+    <string name="ask_next">הנקודה הבאה</string>
+    <string name="ask_destination">זמן ליעד</string>
+</resources>

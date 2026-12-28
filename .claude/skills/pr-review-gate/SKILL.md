@@ -20,6 +20,24 @@ Right after the PR is opened, and again after every push to it -- **not** when t
 `gh pr ready` and the watch. (The user, Nov 8: "run UI review and code review after opening pr, not
 when asked to go to main".) Findings are fixed in the same PR before reporting it to the user.
 
+## "To main" = out of draft + auto-merge, every time
+
+When the user says "to main" (or "take X to main"), do both **at once**, then check both:
+
+```bash
+gh pr ready $N                                   # out of draft
+gh pr view $N --json isDraft,autoMergeRequest \
+  -q '"draft=\(.isDraft) auto=\(.autoMergeRequest != null)"'
+# auto=false (draft-auto-merge.yml didn't arm it): arm it yourself
+gh pr merge $N --auto --squash
+```
+
+Expect `draft=false auto=true`. If CI is red, push the fix, post the markers for the new head,
+then ready + auto-merge in the same step -- never leave the PR in draft waiting for a later
+"to main". Then watch it into dev, and the "Dev to main" PR to main (approving its held runs).
+If either step is refused, tell the user straight away. (The user, Dec 21: "when i say to main,
+ALWAYS move to auto merge, and out of draft".)
+
 ## 1. Review the whole PR, at its head
 
 ```bash
@@ -37,7 +55,7 @@ Read the full diff, not only the last commit. For each change, check:
 - **Project rules** (see the memory index): dim, never hide; EN + HE strings in parity
   (`docs/app/core.js` `S` and `docs/i18n/he/strings.js`, using the app's own labels); no
   hard-coded draw values (tunables); `navaid.*` keys synced or declared device-local; tests
-  never load third parties; selected state in the toolbar's blue; no competitor names in any repo
+  never load third parties; selected state in the toolbar's blue; no yellow for map selection/highlight/flash colours (the chart is yellow; check the gist too); no competitor names in any repo
   artifact.
 - **Security:** HTML built from data (use `textContent`), URLs built from gist or feed text,
   unanchored URL regexes (CodeQL flags them).

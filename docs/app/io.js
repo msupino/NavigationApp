@@ -505,7 +505,7 @@ function _vKind(value) {
 }
 // Push an error onto `errs` if `obj[key]` is missing or wrong-typed.
 // `type` is one of: 'number' | 'string' | 'object' | 'array' | 'shape'.
-// 'number' rejects NaN/Infinity; 'shape' allows 'rect' | 'oval' | 'arrow'.
+// 'number' rejects NaN/Infinity; 'shape' includes connector lines.
 function _v(obj, key, type, path, errs) {
   if (!obj || typeof obj !== 'object' || !(key in obj)) {
     errs.push(path + '.' + key + ': missing');
@@ -534,8 +534,8 @@ function _v(obj, key, type, path, errs) {
       return false;
     }
   } else if (type === 'shape') {
-    if (v !== 'rect' && v !== 'oval' && v !== 'arrow') {
-      errs.push(path + '.' + key + ': expected "rect", "oval" or "arrow", got ' +
+    if (v !== 'rect' && v !== 'oval' && v !== 'arrow' && v !== 'line') {
+      errs.push(path + '.' + key + ': expected "rect", "oval", "arrow" or "line", got ' +
                 JSON.stringify(v));
       return false;
     }
@@ -579,6 +579,19 @@ function validateRoute(d) {
       }
     }
   }
+  // Courses out of a VOR -- optional [{ vor: ident, crs: 0..360 }].
+  if (Object.prototype.hasOwnProperty.call(d, 'vorCourses')) {
+    if (!Array.isArray(d.vorCourses)) {
+      errs.push('root.vorCourses: expected array, got ' + _vKind(d.vorCourses));
+    } else {
+      d.vorCourses.forEach((c, i) => {
+        const p = 'root.vorCourses[' + i + ']';
+        if (_vKind(c) !== 'object') { errs.push(p + ': expected object, got ' + _vKind(c)); return; }
+        if (typeof c.vor !== 'string' || !c.vor || c.vor.length > 8) errs.push(p + '.vor: expected an ident of at most 8 characters');
+        if (typeof c.crs !== 'number' || !(c.crs >= 0 && c.crs <= 360)) errs.push(p + '.crs: expected a course 0..360');
+      });
+    }
+  }
   // Route-wide wind — optional { dir (°true, FROM), speed (kt) }.
   if (Object.prototype.hasOwnProperty.call(d, 'wind')) {
     if (_vKind(d.wind) !== 'object') {
@@ -615,6 +628,11 @@ function validateRoute(d) {
       _v(w, 'name', 'string', p, errs);
       if (Object.prototype.hasOwnProperty.call(w, 'hotspot') && typeof w.hotspot !== 'boolean') {
         errs.push(p + '.hotspot: expected boolean, got ' + _vKind(w.hotspot));
+      }
+      // The point's own frequency-change id (draw.js ensureWaypointCcId).
+      if (Object.prototype.hasOwnProperty.call(w, 'ccId') &&
+          (typeof w.ccId !== 'string' || !/^@[a-z0-9]{1,12}$/.test(w.ccId))) {
+        errs.push(p + '.ccId: expected "@" and up to 12 letters or digits, got ' + _vKind(w.ccId));
       }
       // The radial/DME arrow: where its end was dragged, and the waypoint's own station.
       if (Object.prototype.hasOwnProperty.call(w, 'vorTail')) {
@@ -732,7 +750,17 @@ function validateRoute(d) {
       _v(n, 'text',  'string', p, errs);
       _v(n, 'color', 'string', p, errs);
       _v(n, 'shape', 'shape',  p, errs);
-      for (const k of ['cc', 'freqName', 'freq']) {
+      if (n.shape === 'line') {
+        _v(n, 'endLat', 'number', p, errs);
+        _v(n, 'endLng', 'number', p, errs);
+        if (typeof n.endLat === 'number' && Math.abs(n.endLat) > 90) {
+          errs.push(p + '.endLat: out of range (' + n.endLat + ')');
+        }
+        if (typeof n.endLng === 'number' && Math.abs(n.endLng) > 180) {
+          errs.push(p + '.endLng: out of range (' + n.endLng + ')');
+        }
+      }
+      for (const k of ['cc', 'fs', 'freqName', 'freq']) {
         if (Object.prototype.hasOwnProperty.call(n, k) && typeof n[k] !== 'string') {
           errs.push(p + '.' + k + ': expected string, got ' + _vKind(n[k]));
         }
@@ -755,6 +783,12 @@ function validateRoute(d) {
         if (!t || typeof t !== 'object' || !Number.isFinite(t.dLat) || !Number.isFinite(t.dLng)) {
           errs.push(p + '.vorTail: expected {dLat, dLng} numbers');
         }
+      }
+      if (Object.prototype.hasOwnProperty.call(n, 'fa') && n.fa !== 1) {
+        errs.push(p + '.fa: expected 1, got ' + JSON.stringify(n.fa));
+      }
+      if (Object.prototype.hasOwnProperty.call(n, 'flen') && !(Number.isFinite(n.flen) && n.flen > 0)) {
+        errs.push(p + '.flen: expected a positive number');
       }
       if (Object.prototype.hasOwnProperty.call(n, 'noFrame') && n.noFrame !== 1) {
         errs.push(p + '.noFrame: expected 1, got ' + JSON.stringify(n.noFrame));
@@ -1205,6 +1239,7 @@ function routeSnapshotForStorage() {
     }),
     notes: state.notes,
     commChangeSuppressions: routeCommChangeSuppressions(),
+    ...(routeVorCourses().length ? { vorCourses: routeVorCourses() } : {}),
     ...(wind && wind.speed > 0 ? { wind } : {}),
     // The route's altitude-layer pin travels with undo/session snapshots so
     // an undone or reloaded route keeps deriving from its original layer
@@ -1226,6 +1261,22 @@ function sanitizeVorRef(v) {
   return t && t.length <= 8 ? t : null;
 }
 
+// The route's courses out of a VOR ({ vor, crs }: an ident, a whole magnetic course 1..360), as
+// they travel on the wire -- junk entries dropped, 0 read as 360.
+function sanitizeVorCourses(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const c of list) {
+    const vor = c && sanitizeVorRef(c.vor);
+    const n = c && Number(c.crs);
+    if (!vor || !Number.isFinite(n) || n < 0 || n > 360) continue;
+    const crs = Math.round(n) % 360 || 360;
+    out.push({ vor, crs });
+  }
+  return out;
+}
+function routeVorCourses() { return sanitizeVorCourses(state.vorCourses); }
+
 function serializeRoute() {
   const commChangeSuppressions = routeCommChangeSuppressions();
   const data = {
@@ -1236,6 +1287,7 @@ function serializeRoute() {
       // a route that went out to a file (or the route library) and came back showed a
       // nearby chart point's name in the inspector where it used to read WP n.
       ...(w._defaultWpName ? { _defaultWpName: 1 } : {}),
+    ...(w._bend ? { _bend: 1 } : {}),
       // Only when set: a loop route repeats no waypoint, so nothing in the geometry says
       // where it turns for home -- the pilot does.
       ...(w.turn ? { turn: 1 } : {}),
@@ -1246,6 +1298,7 @@ function serializeRoute() {
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
     ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
+    ...(typeof w.ccId === 'string' && /^@[a-z0-9]{1,12}$/.test(w.ccId) ? { ccId: w.ccId } : {}),
     })),
     legs: state.legs.map(l => ({
       inboundAltitude: encodeRouteAltitude(l.inboundAltitude),
@@ -1280,7 +1333,11 @@ function serializeRoute() {
     notes: state.notes.map(n => ({
       lat: r5(n.lat), lng: r5(n.lng), text: n.text || '', color: n.color || '',
       shape: n.shape || 'rect',
+      ...(n.shape === 'line' && Number.isFinite(n.endLat) && Number.isFinite(n.endLng)
+        ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
       ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
+      ...(n.fa ? { fa: 1, text: freqArrowText(n), ...(n.fs ? { fs: n.fs } : {}),   // a frequency arrow the pilot placed
+        ...(n.flen > 0 ? { flen: r5(n.flen) } : {}) } : {}),
       ...(n.freqName ? { freqName: n.freqName } : {}),
       ...(n.freq ? { freq: n.freq } : {}),
       ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -1296,6 +1353,8 @@ function serializeRoute() {
     })),
   };
   if (commChangeSuppressions.length) data.commChangeSuppressions = commChangeSuppressions;
+  const vorCourses = routeVorCourses();
+  if (vorCourses.length) data.vorCourses = vorCourses;
   const wind = encodeWind(state.wind);
   if (wind && wind.speed > 0) data.wind = wind;     // calm = omit
   const bearing = currentMapBearing();
@@ -2460,9 +2519,9 @@ function buildIcaoFpl(profile, opts) {
   // picked. Outbound and return are separate NavAid routes so each keeps its own nav log
   // and exports; they are joined ONLY here, to describe one flight in field 15. Nothing
   // below mutates state.waypoints.
-  const outWps = state.waypoints || [];
+  const outWps = (state.waypoints || []).filter(w => !isBend(w));   // turning points are not filed
   const retData = o.returnRouteData || null;
-  const retWps = (retData && Array.isArray(retData.waypoints)) ? retData.waypoints : [];
+  const retWps = (retData && Array.isArray(retData.waypoints)) ? retData.waypoints.filter(w => !isBend(w)) : [];
   const errs = [];
   if (outWps.length < 2) return { errs: ['errFplNeedRoute'] };
   if (retData && retWps.length < 2) return { errs: ['errFplReturnNeedRoute'] };
@@ -3131,6 +3190,7 @@ function loadPln(file) {
       state.legs = [];
       state.notes = [];
       state.commChangeSuppressions = [];
+      state.vorCourses = [];
       state.wind = { dir: 270, speed: 0 };   // imported route carries no route-wide wind — don't inherit the previous route's
       syncLegs();
       state.selected = null;
@@ -3339,6 +3399,7 @@ function applyRouteData(d) {
   state.waypoints = d.waypoints.map(w => ({
     lat: r5(w.lat), lng: r5(w.lng), name: w.name,
     ...(w._defaultWpName ? { _defaultWpName: 1 } : {}),
+    ...(w._bend ? { _bend: 1 } : {}),
     ...(w.turn ? { turn: 1 } : {}),
     ...(w.timerStart ? { timerStart: 1 } : {}),
     // A clock reset, or an override of the automatic one at an airfield: 1 on, 0 off.
@@ -3347,6 +3408,7 @@ function applyRouteData(d) {
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
     ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
+    ...(typeof w.ccId === 'string' && /^@[a-z0-9]{1,12}$/.test(w.ccId) ? { ccId: w.ccId } : {}),
   }));
   // Use the blob's `legArrowSize` if present (forward-compat — current
   // serializeRoute() doesn't emit it). Otherwise fall back to the current
@@ -3381,7 +3443,9 @@ function applyRouteData(d) {
   state.notes = d.notes.map(n => ({
     lat: r5(n.lat), lng: r5(n.lng),
     text: n.text, color: n.color, shape: n.shape,
+    ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),   // preserve comm-change seed tag
+    ...(n.fa ? { fa: 1, ...(n.fs ? { fs: n.fs } : {}), ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
     ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -3397,6 +3461,7 @@ function applyRouteData(d) {
     ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);
+  state.vorCourses = sanitizeVorCourses(d && d.vorCourses);
   state.wind = storedWind(d);
   if (typeof window.refreshWindInputs === 'function') window.refreshWindInputs();
   syncLegs();
@@ -4509,11 +4574,11 @@ function showFlightPlan() {
   box.appendChild(fpAircraft);
   box.appendChild(fpVorRow);
 
-  // Departure time (#667): the ETA column and the last-light check count from it. The same
+  // Departure time (#667): the ETA column and the last-landing check count from it. The same
   // stored departure the filing dialog uses (etdRead/etdWrite in core.js), typed in local
   // time like there, with the UTC beside it. A popover beside Columns, like Columns: on a
   // phone the plan only just fits the chart space, and two more rows pushed it past it.
-  // What it says when closed -- the departure, and last light with the arrival against it --
+  // What it says when closed -- the departure, and the destination's last landing near sunset --
   // takes no row of its own.
   const whenWrap = document.createElement('details');
   whenWrap.className = 'fp-when';
@@ -4569,10 +4634,10 @@ function showFlightPlan() {
   const zuluTxt = document.createElement('span');
   zuluTxt.textContent = S.fpEtaZulu || 'Times in UTC';
   zuluLbl.append(zuluCb, zuluTxt);
-  // The whole sentence -- place, sunset, last light, and the arrival against it.
-  const lastLightEl = document.createElement('div');
-  lastLightEl.className = 'fp-last-light';
-  lastLightEl.id = 'fp-last-light';
+  // The whole sentence -- the arrival, and the destination's last landing.
+  const lastLandingEl = document.createElement('div');
+  lastLandingEl.className = 'fp-last-landing';
+  lastLandingEl.id = 'fp-last-landing';
   // The soonest departure a routes plan can be filed for: now plus the filing lead, rounded up
   // to the quarter -- the same time the filing dialog proposes (fplDefaultWhen).
   const etdSoon = document.createElement('button');
@@ -4600,7 +4665,7 @@ function showFlightPlan() {
   const etdHead = document.createElement('div');
   etdHead.className = 'fp-when-head';
   etdHead.append(etdLbl, whenClose);
-  whenMenu.append(etdHead, etdFields, etdSoon, zuluLbl, lastLightEl);
+  whenMenu.append(etdHead, etdFields, etdSoon, zuluLbl, lastLandingEl);
   // On window, capturing: it runs before the plan's own Escape (on document), so Escape closes
   // the popover and only the popover.
   // Both let go once the popover is no longer on the page: the plan can close with it open, and
@@ -4624,11 +4689,11 @@ function showFlightPlan() {
   window.addEventListener('keydown', onWhenKey, true);
   document.addEventListener('pointerdown', onWhenOutside, true);
   whenWrap.appendChild(whenMenu);
-  // Beside the popover, always in view: last light, amber with a moon when the arrival is after it.
-  const lastLightShort = document.createElement('span');
-  lastLightShort.className = 'fp-last-light-short';
-  lastLightShort.id = 'fp-last-light-short';
-  lastLightShort.setAttribute('role', 'status');
+  // Beside the popover, always in view: the destination's last landing, when it is relevant.
+  const lastLandingShort = document.createElement('span');
+  lastLandingShort.className = 'fp-last-landing-short';
+  lastLandingShort.id = 'fp-last-landing-short';
+  lastLandingShort.setAttribute('role', 'status');
   // A field outside its published hours -- the departure at the ETD, the destination at the
   // arrival: the one red finding here.
   const destClosedEl = document.createElement('span');
@@ -4912,10 +4977,10 @@ function showFlightPlan() {
     syncFpColumnVisibility();
   };
   colWrap.appendChild(colMenu);
-  // Columns, the departure popover and last light share one row.
+  // Columns, the departure popover and the last landing share one row.
   const fpTools = document.createElement('div');
   fpTools.className = 'fp-tools';
-  fpTools.append(colWrap, whenWrap, lastLightShort, destClosedEl, ceilingFindingEl);
+  fpTools.append(colWrap, whenWrap, lastLandingShort, destClosedEl, ceilingFindingEl);
   box.appendChild(fpTools);
 
   const scrollArea = document.createElement('div');
@@ -5456,9 +5521,9 @@ function showFlightPlan() {
   tfoot.appendChild(trF);
   table.appendChild(tfoot);
 
-  // The departure's UTC, and the last-light line for the destination: sunset and the end of
-  // civil twilight on the departure date, and the arrival against it. Shown without a
-  // departure time too (for today, or the date picked) -- last light is worth knowing first.
+  // The departure's UTC, and the destination's last landing (its published hours): said for an
+  // arrival near sunset or after (lastLandingRelevant), and without a departure time for the
+  // plan's date -- at midday it is not relevant.
   // A clock in a label that must not change width when Times in UTC adds its Z: in local time an
   // invisible Z holds the room, so the switch changes the text and nothing around it moves.
   function setClockText(el, prefix, text, zulu) {
@@ -5523,17 +5588,21 @@ function showFlightPlan() {
     const destIdx = lastVisible >= 0 ? lastVisible + 1 : state.waypoints.length - 1;
     const dest = state.waypoints[destIdx];
     const date = etd ? etd.date : etdDate.value;
-    const ll = dest && typeof lastLightAt === 'function' ? lastLightAt(dest.lat, dest.lng, date) : null;
-    // Two different findings: after last light is night (a caution, amber), outside the
-    // field's published hours is a plan that does not work (red).
-    const late = !!(ll && arrival && arrival > ll.lastLight);
+    // Two findings: outside the field's published hours is a plan that does not work (red);
+    // an arrival close to its last landing (lastLandingMarginMin) is a caution (amber).
     const hrs = arrival && typeof fieldHoursAt === 'function' ? fieldHoursAt(dest, arrival) : null;
     const closed = !!(hrs && hrs.state === 'closed');
+    const dayRef = arrival || (/^\d{4}-\d\d-\d\d$/.test(date || '') ? new Date(date + 'T12:00') : null);
+    const landing = dest && dayRef && typeof lastLandingAt === 'function' ? lastLandingAt(dest, dayRef) : null;
+    const margin = typeof tune === 'function' ? Number(tune('lastLandingMarginMin')) : 15;
+    const late = !!(landing && arrival && !closed
+      && arrival.getTime() > landing.at.getTime() - (Number.isFinite(margin) ? margin : 15) * 60000);
+    const landingClock = landing ? (landing.approx ? '~' : '') + etaClock(landing.at, zulu) : '';
     const name = wpLabel(destIdx);
-    totEtaCell.classList.toggle('fp-eta-night', late && !closed);
+    totEtaCell.classList.toggle('fp-eta-late', late);
     totEtaCell.classList.toggle('fp-eta-closed', closed);
     totEtaCell.title = closed && S.fpEtaClosedTitle ? S.fpEtaClosedTitle(name)
-      : (late && S.fpEtaDarkTitle ? S.fpEtaDarkTitle(etaClock(ll.lastLight, zulu)) : '');
+      : (late && S.fpEtaLateTitle ? S.fpEtaLateTitle(landingClock) : '');
     // The departure field at the departure time too (Herzliya, for one, shuts to fixed wing
     // 14:00-16:00).
     const depIdx = Number.isInteger(firstVisible) ? firstVisible : 0;
@@ -5545,83 +5614,32 @@ function showFlightPlan() {
       closed ? (S.fpDestClosed ? S.fpDestClosed(name, hrs.opens || '') : name + ' is outside its published hours at the arrival') : '',
     ].filter(Boolean).join(' \u00b7 ') : '';
     // One place per finding: this line, beside the departure, always in view. Red when a field
-    // is shut (the plan does not work); otherwise amber for a landing after last light. The
-    // popover below gives the times only, and the last leg's ETA carries the same mark as the
-    // total row -- they used to say it two and three times, and not always the same thing.
-    const nightOnly = late && !closed && !depClosed;
-    destClosedEl.classList.toggle('fp-finding-night', nightOnly);
-    destClosedEl.textContent = nightOnly ? (S.fpNightFinding || 'Arrival after last light \u2014 a night landing') : hoursProblem;
+    // is shut (the plan does not work); otherwise amber for an arrival close to the last
+    // landing. The popover below gives the times only, and the last leg's ETA carries the same
+    // mark as the total row.
+    const lateOnly = late && !depClosed;
+    destClosedEl.classList.toggle('fp-finding-late', lateOnly);
+    destClosedEl.textContent = lateOnly
+      ? (S.fpLateFinding ? S.fpLateFinding(name, landingClock) : 'Arrival close to the last landing at ' + name + ' (' + landingClock + ')')
+      : hoursProblem;
     if (lastVisible >= 0 && etaCells[lastVisible]) {
       const last = etaCells[lastVisible];
-      if (closed) {
-        last.classList.remove('fp-eta-night');
-        last.classList.add('fp-eta-closed');
-        last.title = totEtaCell.title;
-      } else {
-        last.classList.remove('fp-eta-closed');
-      }
+      last.classList.toggle('fp-eta-closed', closed);
+      last.classList.toggle('fp-eta-late', late);
+      if (closed || late) last.title = totEtaCell.title;
     }
-    if (!ll) { lastLightEl.textContent = ''; lastLightShort.textContent = ''; return; }
-    const text = (arrival && S.fpArrival ? S.fpArrival(etaClock(arrival, zulu)) + ' \u00b7 ' : '') +
-      (S.fpLastLight
-        ? S.fpLastLight(name, etaClock(ll.sunset, zulu), etaClock(ll.lastLight, zulu))
-        : 'Last light at ' + name + ': ' + etaClock(ll.lastLight, zulu));
-    // The destination's published closing time at the arrival: the last landing its AIP page
-    // allows, which is not last light (Herzliya: twilight end minus 10 min, or 19:30). Local
-    // time, as the hours are published; said only while the field is open at the arrival --
-    // outside its hours is the red finding above.
-    // hrs.until is Israel local time ("16:54"); as an instant (minutes from the arrival, read on
-    // the same Israel clock) it is written by etaClock like every other clock here -- local or
-    // Z, by the plan's UTC switch.
-    // An Israel-local "HH:MM" on the same Israel day as `ref`, as an instant.
-    const ilInstant = (ref, hhmm) => {
-      const il = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit',
-        minute: '2-digit', hourCycle: 'h23' }).format(ref).split(':').map(Number);
-      const [uh, um] = hhmm.split(':').map(Number);
-      return new Date(ref.getTime() + ((uh * 60 + um) - (il[0] * 60 + il[1])) * 60000);
-    };
-    let closes = '', closesApprox = false, lastLanding = false;
-    if (hrs && hrs.state === 'open' && /^\d\d:\d\d$/.test(hrs.until || '')) {
-      closes = etaClock(ilInstant(arrival, hrs.until), zulu);
-      closesApprox = !!hrs.approx;
-    } else if (!arrival && dest && /^\d{4}-\d\d-\d\d$/.test(date || '')) {
-      // No departure time: the day's last published landing -- the end of the last window the
-      // field is open in on the plan's date, found by stepping back from midnight. An H24 field
-      // has no end and shows none.
-      const AH = window.NavAid && NavAid.airfieldHours;
-      const afD = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(dest) : null;
-      if (AH && typeof AH.lastLanding === 'function' && afD) {
-        const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
-        const ll = AH.lastLanding(afD.name, afD, new Date(date + 'T12:00'), lookup);
-        if (ll) { closes = etaClock(ll.at, zulu); closesApprox = ll.approx; lastLanding = true; }
-      }
-    }
-    const closesTxt = !closes ? '' : lastLanding
-      ? (S.fpFieldLastLanding ? S.fpFieldLastLanding(name, closes, closesApprox) : 'Last landing at ' + name + ': ' + closes)
-      : (S.fpFieldCloses ? S.fpFieldCloses(name, closes, closesApprox) : name + ' closes ' + closes);
-    // The detail: the times, nothing judged -- the finding is said once, in the line above.
-    lastLightEl.textContent = text + (closesTxt ? ' \u00b7 ' + closesTxt : '');
-    const llShort = S.fpLastLightShort ? S.fpLastLightShort(etaClock(ll.lastLight, zulu))
-      : 'Last light ' + etaClock(ll.lastLight, zulu);
-    setClockText(lastLightShort, '', llShort, zulu);
-    if (closes) {
-      const c = document.createElement('span');
-      c.className = 'fp-field-closes';
-      c.textContent = ' \u00b7 ' + (lastLanding
-        ? (S.fpFieldLastLandingShort ? S.fpFieldLastLandingShort(closes, closesApprox) : 'Last landing ' + closes)
-        : (S.fpFieldClosesShort ? S.fpFieldClosesShort(closes, closesApprox) : 'Closes ' + closes));
-      // Room for the Z kept in local time too, as setClockText does: the UTC switch moves nothing.
-      const m = !zulu ? /\d\d:\d\d/.exec(c.textContent) : null;
-      if (m) {
-        const ghost = document.createElement('span');
-        ghost.className = 'fp-z-ghost';
-        ghost.setAttribute('aria-hidden', 'true');
-        ghost.textContent = 'Z';
-        c.insertBefore(ghost, c.firstChild.splitText(m.index + 5));
-      }
-      lastLightShort.appendChild(c);
-    }
-    lastLightShort.title = lastLightEl.textContent;
+    // Said only when relevant: an arrival near sunset or after, or no departure time yet (the
+    // plan's date: asked "I don't see the last landing time; dest is LLHZ").
+    const show = !!landing && (!arrival || (typeof lastLandingRelevant === 'function' && lastLandingRelevant(dest, arrival)));
+    if (!show) { lastLandingEl.textContent = ''; lastLandingShort.textContent = ''; lastLandingShort.title = ''; return; }
+    const lt = etaClock(landing.at, zulu);
+    lastLandingEl.textContent = (arrival && S.fpArrival ? S.fpArrival(etaClock(arrival, zulu)) + ' \u00b7 ' : '') +
+      (S.fpFieldLastLanding ? S.fpFieldLastLanding(name, lt, landing.approx) : 'Last landing at ' + name + ': ' + lt);
+    const short = S.fpFieldLastLandingShort ? S.fpFieldLastLandingShort(lt, landing.approx) : 'Last landing ' + lt;
+    // Room for the Z kept in local time too (setClockText): the UTC switch moves nothing.
+    setClockText(lastLandingShort, '', short, zulu);
+    lastLandingShort.classList.toggle('fp-last-landing-late', late);
+    lastLandingShort.title = lastLandingEl.textContent;
   }
 
   function refresh() {
@@ -5701,14 +5719,9 @@ function showFlightPlan() {
       clockH += dur;
       const eta = (dep && !pastReset) ? new Date(dep.getTime() + clockH * 3600000) : null;
       etaCells[i].textContent = eta ? etaClock(eta, zulu) : '--';
-      // After last light at the point itself, for the departure's own date: a VFR day
-      // flight that runs past midnight is past last light too, which this still says.
-      const ll = eta && typeof lastLightAt === 'function' ? lastLightAt(B.lat, B.lng, etd.date) : null;
-      const dark = !!(ll && eta > ll.lastLight);
-      etaCells[i].classList.toggle('fp-eta-night', dark);
+      etaCells[i].classList.remove('fp-eta-late', 'fp-eta-closed');
       etaCells[i].title = pastReset
-        ? (S.fpEtaAfterResetTitle || 'No ETA after a clock reset: the time on the ground there is not planned')
-        : (dark && S.fpEtaDarkTitle ? S.fpEtaDarkTitle(etaClock(ll.lastLight, zulu)) : '');
+        ? (S.fpEtaAfterResetTitle || 'No ETA after a clock reset: the time on the ground there is not planned') : '';
       if (eta) arrival = eta;
       else if (pastReset) arrival = null;
       cumFuelCells[i].textContent = ac ? tf.toFixed(1) : '--';
@@ -7746,8 +7759,12 @@ function exportPNG(mode) {
       const exportHasVorInfo = !!planCard &&
         typeof flightPlanCardHasVorInfo === 'function' && flightPlanCardHasVorInfo();
       drawVors(exportHasVorInfo);
+      if (typeof drawVorCourses === 'function') drawVorCourses();   // the pilot's courses out of a VOR
       drawLegs();
       drawWaypoints();
+      // The radial/DME arrows, as on the screen (asked: "Vor arrow shows up in print? If not,
+      // it should"). Black under black-and-white printing (PRINT_BW_TUNES.vorFixColor).
+      if (typeof drawVorFixLines === 'function') drawVorFixLines();
       drawNotes();
       if (typeof flushKites === 'function') flushKites();   // above the callouts
       drawPlanCard();        // flight-plan card placed in the export modal
@@ -8162,6 +8179,7 @@ function routeIsEmpty() {
   // empty-route key-removal doesn't silently drop them (both are in the snapshot).
   const sup = (typeof routeCommChangeSuppressions === 'function') ? routeCommChangeSuppressions() : null;
   if (sup && sup.length) return false;
+  if (Array.isArray(state.vorCourses) && state.vorCourses.length) return false;
   const w = (typeof encodeWind === 'function') ? encodeWind(state.wind) : null;
   if (w && w.speed > 0) return false;
   return true;
@@ -8254,7 +8272,16 @@ function flushPersist() {
 // previous one is pushed so undo() can return to it. The first call after
 // boot only establishes the baseline (no push). `undoing` suppresses the
 // snapshot while undo() is restoring, so an undo never becomes its own entry.
-const undoStack = [];
+// Steps handed over by an update that reloaded the page (ota.js reloadOnReturn): taken once. That
+// reload is no new start: the safety notice accepted at the last one stands (disclaimer.js).
+const undoStack = (() => {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('navaid.quietReload'));
+    sessionStorage.removeItem('navaid.quietReload');
+    window.__quietReload = Array.isArray(kept);
+    return kept || [];
+  } catch (e) { return []; }
+})();
 let lastCommitted = null;
 let undoing = false;
 // A live pointer/touch drag repaints (and persists) on every move; the
@@ -8272,6 +8299,7 @@ function setLiveDragging(v) {
 function recordUndoSnapshot(serialized) {
   if (lastCommitted === null) {           // baseline — nothing to undo to yet
     lastCommitted = serialized;
+    if (undoStack.length) refreshUndoButton();
     return;
   }
   if (undoing || liveDragging || serialized === lastCommitted) return;
@@ -8326,6 +8354,7 @@ function applyRouteSnapshot(snap) {
     })) : [];
   state.notes = Array.isArray(snap.notes) ? snap.notes : [];
   state.commChangeSuppressions = storedCommChangeSuppressions(snap);
+  state.vorCourses = sanitizeVorCourses(snap && snap.vorCourses);
   // Restore the snapshot's altitude-layer pin (null for pre-pin snapshots)
   // so the restored route is not re-pinned to — and rewritten from —
   // whichever layer happens to be displayed at undo time.
@@ -8379,6 +8408,7 @@ function restoreRoute() {
   state.waypoints = d.waypoints.map(w => ({
     lat: r5(w.lat), lng: r5(w.lng), name: w.name,
     ...(w._defaultWpName ? { _defaultWpName: 1 } : {}),
+    ...(w._bend ? { _bend: 1 } : {}),
     // Third place waypoints are rebuilt field by field (serializeRoute and applyRouteData
     // are the other two). Anything not named here is dropped, which is how a marked
     // turning point vanished on every reload -- and switching language IS a reload.
@@ -8390,6 +8420,7 @@ function restoreRoute() {
     ...(sanitizeVorTail(w.vorTail) ? { vorTail: sanitizeVorTail(w.vorTail) } : {}),
     ...(w.vorFixHide ? { vorFixHide: 1 } : {}),
     ...(typeof w.vorRef === 'string' && w.vorRef.length <= 8 ? { vorRef: w.vorRef } : {}),
+    ...(typeof w.ccId === 'string' && /^@[a-z0-9]{1,12}$/.test(w.ccId) ? { ccId: w.ccId } : {}),
   }));
   // Normalise inLabel/outLabel offsets to a zoom-12 reference so they
   // scale proportionally with zoom. Legacy blobs lack `_m` and hold raw
@@ -8431,7 +8462,9 @@ function restoreRoute() {
   state.notes = d.notes.map(n => ({
     lat: r5(n.lat), lng: r5(n.lng),
     text: n.text, color: n.color, shape: n.shape,
+    ...(n.shape === 'line' ? { endLat: r5(n.endLat), endLng: r5(n.endLng) } : {}),
     ...(n.cc ? { cc: n.cc } : {}),
+    ...(n.fa ? { fa: 1, ...(n.fs ? { fs: n.fs } : {}), ...(n.flen > 0 ? { flen: n.flen } : {}) } : {}),
     ...(n.freqName ? { freqName: n.freqName } : {}),
     ...(n.freq ? { freq: n.freq } : {}),
     ...(n.freqAuto === true ? { freqAuto: true } : {}),
@@ -8447,6 +8480,7 @@ function restoreRoute() {
     ...(n.rp && typeof n.vorRef === 'string' && n.vorRef.length <= 8 ? { vorRef: n.vorRef } : {}),
   }));
   state.commChangeSuppressions = storedCommChangeSuppressions(d);
+  state.vorCourses = sanitizeVorCourses(d && d.vorCourses);
   state.wind = storedWind(d);
   // Restore the altitude-layer pin before syncLegs so the restored route
   // derives (and re-derives on endpoint changes) only from its own layer.
@@ -10410,6 +10444,8 @@ function renderAltitudePairsTable(altSection, opts) {
         input.setAttribute('aria-invalid', 'false');
         setLegAltitudePairValue(segment, input.dataset.altKey, next);
         input.value = String(segment[input.dataset.altKey]);
+        const ends = input.dataset.altKey === 'outboundAltitude' ? [segment.to, segment.from] : [segment.from, segment.to];
+        if (NavAid.corrections) NavAid.corrections.altitude(ends[0], ends[1], next);
       }
       syncPairEdit();
     };
@@ -10911,8 +10947,15 @@ function buildShareUrl() {
   // The way out's only: a share link's receiver seeds the way back for themselves.
   const freqNotes = state.notes.filter(n => n && n.cc && !n.ret);
   if (freqNotes.length) {
-    const f = _b64UrlEncode(freqNotes.map(n =>
-      [n.cc, n.freqName || '', n.freq || ''].join(',')).join(';'));
+    // A point's own id goes as '#' + the point's place in the route; the receiver gives the
+    // point an id again (decodeShareUrl).
+    const shareCc = cc => {
+      if (typeof isOwnCcKey !== 'function' || !isOwnCcKey(cc)) return cc;
+      const i = state.waypoints.findIndex(w => w && w.ccId === cc);
+      return i >= 0 ? '#' + i : '';
+    };
+    const f = _b64UrlEncode(freqNotes.map(n => [shareCc(n.cc), n.freqName || '', n.freq || ''])
+      .filter(p => p[0]).map(p => p.join(',')).join(';'));
     params.set('f', f);
   }
   const supps = (state.commChangeSuppressions || [])
@@ -10962,6 +11005,16 @@ function decodeShareUrl(search) {
     ...(hotspotOverrides && hotspotOverrides[i] !== undefined
       ? { hotspot: hotspotOverrides[i] } : {}),
   }));
+  // A change at a point with no chart name came as '#' + its place: the point gets an id again.
+  freqNotes = freqNotes.filter(fn => {
+    const m = /^#(\d{1,4})$/.exec(fn.cc);
+    if (!m) return true;
+    const w = waypoints[Number(m[1])];
+    if (!w) return false;
+    w.ccId = '@s' + m[1];
+    fn.cc = w.ccId;
+    return true;
+  });
   const legs = legParts.map(s => {
     const parts = s.split(',');
     // Treat an empty field as unset (NaN), NOT 0 — Number('') is 0, which would
@@ -11009,19 +11062,21 @@ function tryLoadRouteFromUrl() {
   state.waypoints = r.waypoints.map(w => ({
     lat: w.lat, lng: w.lng, name: w.name,
     ...(Object.prototype.hasOwnProperty.call(w, 'hotspot') ? { hotspot: w.hotspot === true } : {}),
+    ...(typeof w.ccId === 'string' ? { ccId: w.ccId } : {}),
   }));
   state.legs = r.legs;
   state.notes = [];
   state.commChangeSuppressions = [];
+  state.vorCourses = [];
   if (Array.isArray(r.suppressions) && r.suppressions.length) {
     state.commChangeSuppressions = r.suppressions.slice();
   }
   if (Array.isArray(r.freqNotes) && r.freqNotes.length) {
     for (const fn of r.freqNotes) {
       // Place tail at default position for the target waypoint.
-      const wp = state.waypoints.find(w => w &&
-        typeof canonicalNavWaypointName === 'function' &&
-        canonicalNavWaypointName(w.name) === fn.cc);
+      const wp = state.waypoints.find(w => w && (w.ccId === fn.cc ||
+        (typeof canonicalNavWaypointName === 'function' &&
+        canonicalNavWaypointName(w.name) === fn.cc)));
       // No waypoint matched (the waypoint catalogue is often not loaded yet at boot): the
       // note used to go in WITHOUT lat/lng, and the next launch's validateRoute rejected the
       // whole saved route as corrupt. Drop it, as route templates do; the comm-change seeding
@@ -11734,6 +11789,8 @@ function _simSetStatus(ok) {
   }
   if (ok === _simLastOk) return;
   _simLastOk = ok;
+  refreshSimTrigger();
+  if (typeof window.simControlOnConnection === 'function') window.simControlOnConnection();
   const modal = document.getElementById('sim-modal');
   if ((!modal || modal.classList.contains('hidden')) && typeof showToast === 'function') {
     if (ok) showToast(S.tbSimToastOk || 'Simulator connected: its aircraft is on the map');
@@ -11855,6 +11912,7 @@ async function _simFetch() {
     window.simSpeedFactor = (Number.isFinite(d.speed_factor) && d.speed_factor > 0)
       ? d.speed_factor : 1;
     _simSetStatus(true);
+    if (typeof window.simControlOnPose === 'function') window.simControlOnPose(d);
     // Feed the same watch-alert pipeline the real device-GPS paths do (gpsCheckLegAlerts in
     // gps.js), so flying a planned route in a connected simulator is a real way to test --
     // or use -- the leg-approach / altitude alerts without a phone. altitude/ias assumed
@@ -11944,6 +12002,8 @@ function refreshSimTrigger() {
                    : ((S && S.tbSecSim) || 'Simulator');
   btn.title = label;
   btn.setAttribute('aria-label', label);
+  // The instructor station's map button (simcontrol.js) comes and goes with the simulator.
+  if (typeof window.simControlRefreshMapButton === 'function') window.simControlRefreshMapButton();
 }
 if (typeof window !== 'undefined') window.refreshSimTrigger = refreshSimTrigger;
 
@@ -12006,6 +12066,7 @@ function simStop() {
   }
   simOn = false;
   _simLastOk = null;              // the next connection reports its first state again
+  if (typeof window.simControlOnConnection === 'function') window.simControlOnConnection();
   if (typeof gpsWakeLockWanted === 'function' && !gpsWakeLockWanted() && typeof gpsReleaseWakeLock === 'function') gpsReleaseWakeLock();
   refreshSimTrigger();
   simRefreshFlightControls();          // ...and away again on disconnect
@@ -12036,11 +12097,14 @@ window.simStop  = simStop;
 function shareRoute() {
   const r = buildShareUrl();
   if (r.err) { refuse(S[r.err]); return; }
+  // The link carries no free notes; an arrow is a frequency the receiver would miss, so say so.
+  const arrows = state.notes.some(isFreqArrow) ? S.shareNoFreqArrows : '';
   // The button click is the user gesture the web clipboard needs; navCopyText (clipboard.js)
   // uses the native clipboard in the app and falls back on the web.
   navCopyText(r.url)
-    .then(() => showToast(S.shareCopied))
+    .then(() => showToast(S.shareCopied + (arrows ? '. ' + arrows : '')))
     .catch(() => {
+      if (arrows) showToast(arrows, { warn: true });
       // Fallback: show the URL, selected, so the user can copy it by hand.
       showCopyText(S.tbShare || 'Share', r.url);
     });
@@ -12487,7 +12551,7 @@ function showFplDialog(opts) {
       if (ids.length) timeBox.setAttribute('aria-describedby', ids.join(' ')); else timeBox.removeAttribute('aria-describedby');
     };
     // A departure the pilot types here is the plan's departure too: the flight-plan panel's
-    // ETAs and last-light check follow it.
+    // ETAs and last-landing check follow it.
     const typedWhen = () => {
       if (passedNote) { passedNote.remove(); passedNote = null; timeBox.removeAttribute('aria-describedby'); }
       syncWhen();
@@ -12780,6 +12844,7 @@ function showFplDialog(opts) {
       const d = returnRouteData();
       let seq = (state.waypoints || []).slice();
       if (d) seq = seq.concat((d.waypoints || []).slice(1));
+      seq = seq.filter(w => !isBend(w));
       if (!d && !expandCb.checked) { retPreview.hidden = true; return; }
       let note = '';
       if (expandCb.checked) {

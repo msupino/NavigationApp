@@ -8,7 +8,7 @@ the position; the watch shows them at a glance, the way a phone navigation app m
 Two pages, swiped sideways:
 
 1. **Next waypoint**: an arrow toward it (relative to the track, so straight up = dead ahead), its
-   name, the distance, ETE and magnetic bearing, then GS and altitude, and the destination with
+   name, the distance, ETE and bearing (magnetic, or true after a tap on it), then GS and altitude, and the destination with
    its distance and ETE.
 2. **Map**: the chart (the phone's layer, or the watch's own choice from the layers button) under
    the route, around the aircraft, track-up by default (the arrow / "N" button switches to

@@ -55,3 +55,18 @@ for (const code of [0, 1, 2]) {
     expect(runProbeStep(code)).toBe('changed=' + code);
   });
 }
+
+// The same watch, on the domestic AIP book the prohibited, restricted and danger areas come from
+// (reported: NavAid still had A-17 update 3/24 while 2/26 was in force).
+test('A-17 is watched: the config names the edition the data was read from', () => {
+  const cfg = JSON.parse(readFileSync(join(root, 'scripts/a17/watch.json'), 'utf8'));
+  const { used, watch } = cfg.sheets.a17;
+  const edition = /EDITION = 'update (\d\/\d\d),/.exec(readFileSync(join(root, 'scripts/extract-a17.py'), 'utf8'))[1];
+  expect(used.edition.startsWith(edition)).toBe(true);
+  expect(JSON.parse(readFileSync(join(root, 'docs/data/airspace.json'), 'utf8')).source).toContain('update ' + edition);
+  expect(used.sha256).toMatch(/^[0-9a-f]{64}$/);
+  expect(watch.every(u => u.includes('{edition}'))).toBe(true);
+  const wf = readFileSync(join(root, '.github/workflows/a17-airspace.yml'), 'utf8');
+  expect(wf).toContain('python3 scripts/cvfr-sheets.py --config scripts/a17/watch.json --md /tmp/a17.md | tee');
+  expect(wf).toContain('PIPESTATUS[0]');
+});

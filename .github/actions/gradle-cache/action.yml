@@ -1,0 +1,37 @@
+name: Gradle libraries
+description: >-
+  Restores the libraries and the Gradle distribution an Android build downloads. Without it every
+  build fetched them all from Maven Central, which now and then answered a runner 429 (Too Many
+  Requests) and failed the build: twice on Dec 26 alone, once in the middle of a release.
+  Pull requests only read it. Builds of dev and main write it (save: a build's last step), so a
+  release on main reads only what main itself saved. Nothing of ours is in it: libraries only.
+inputs:
+  save:
+    description: "'true' in the last step of the build, to keep what it downloaded"
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - if: inputs.save != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper/dists
+        key: gradle-libs-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle', 'mobile/android/gradle/wrapper/gradle-wrapper.properties', 'mobile/package-lock.json') }}
+        # The nearest older set: a new version number or one new library costs that library alone.
+        restore-keys: gradle-libs-${{ runner.os }}-
+    - if: inputs.save != 'true'
+      shell: bash
+      # The key as it was before the build (cap sync and the version step touch .gradle files).
+      run: |
+        echo "GRADLE_LIBS_KEY=gradle-libs-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle', 'mobile/android/gradle/wrapper/gradle-wrapper.properties', 'mobile/package-lock.json') }}" >> "$GITHUB_ENV"
+        du -sh ~/.gradle/caches/modules-2 ~/.gradle/wrapper/dists 2>/dev/null || echo "No libraries kept yet: this build downloads them."
+    - if: inputs.save == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && env.GRADLE_LIBS_KEY != ''
+      # An existing key is left as it is (the action says so and goes on).
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper/dists
+        key: ${{ env.GRADLE_LIBS_KEY }}

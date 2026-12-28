@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The NavAid watch face (Watch Face Format, no code). Layout as proposed in the PR: a dashed route
+  round the bezel with a plane flying it as the seconds hand (the flown part solid), the logo, the
+  date, the local time large and the time in UTC (Zulu) under it; three complication slots that
+  start on NavAid's own complications (left: home base / next waypoint, right: QNH of the nearest
+  METAR, bottom: one line), all changeable by the pilot, and the battery level under them, drawn
+  by the face itself so it is always there. Always-on: outlines only, no plane, no fills.
+-->
+<WatchFace width="450" height="450">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
+  <Metadata key="PREVIEW_TIME" value="10:08:32"/>
+  <Scene backgroundColor="#ff000000">
+    <PartDraw x="0" y="0" width="450" height="450" name="background">
+      <Ellipse x="0" y="0" width="450" height="450">
+        <Fill color="#ff0b0a0b">
+          <RadialGradient centerX="225" centerY="200" radius="320" colors="#ff262224 #ff0b0a0b" positions="0 0.7"/>
+        </Fill>
+      </Ellipse>
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+    </PartDraw>
+
+    <!-- The route round the bezel, dashed like the logo's. -->
+    <PartDraw x="0" y="0" width="450" height="450" name="route">
+      <Ellipse x="16" y="16" width="418" height="418">
+        <Stroke color="#ff2f4b66" thickness="3" dashIntervals="8 8"/>
+      </Ellipse>
+      <Variant mode="AMBIENT" target="alpha" value="120"/>
+    </PartDraw>
+    <!-- The part flown this minute, solid, to the plane. -->
+    <PartDraw x="0" y="0" width="450" height="450" name="flown">
+      <Arc centerX="225" centerY="225" width="418" height="418" startAngle="0" endAngle="0">
+        <Transform target="endAngle" value="[SECOND_MILLISECOND] * 6"/>
+        <Stroke color="#ff3c6d99" thickness="4" cap="ROUND"/>
+      </Arc>
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+    </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="225.0" startY="26.0" endX="225.0" endY="41.0">
+            <Stroke color="#ff9aa3ad" thickness="3.5" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="324.5" startY="52.7" endX="321.0" endY="58.7">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="397.3" startY="125.5" endX="391.3" endY="129.0">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="424.0" startY="225.0" endX="409.0" endY="225.0">
+            <Stroke color="#ff9aa3ad" thickness="3.5" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="397.3" startY="324.5" endX="391.3" endY="321.0">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="324.5" startY="397.3" endX="321.0" endY="391.3">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="225.0" startY="424.0" endX="225.0" endY="409.0">
+            <Stroke color="#ff9aa3ad" thickness="3.5" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="125.5" startY="397.3" endX="129.0" endY="391.3">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="52.7" startY="324.5" endX="58.7" endY="321.0">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="26.0" startY="225.0" endX="41.0" endY="225.0">
+            <Stroke color="#ff9aa3ad" thickness="3.5" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="52.7" startY="125.5" endX="58.7" endY="129.0">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Line startX="125.5" startY="52.7" endX="129.0" endY="58.7">
+            <Stroke color="#ff9aa3ad" thickness="2" cap="ROUND"/>
+          </Line>
+        </PartDraw>
+    <!-- The route's start, at 12 o'clock. -->
+    <PartDraw x="0" y="0" width="450" height="450" name="start">
+      <Ellipse x="219" y="10" width="12" height="12">
+        <Fill color="#ff7fb2e5"/>
+      </Ellipse>
+    </PartDraw>
+    <!-- The plane: the seconds, nose along the route. -->
+    <Group name="plane" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="0">
+      <Transform target="angle" value="[SECOND_MILLISECOND] * 6"/>
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <PartImage x="211" y="11" width="28" height="28" pivotX="0.5" pivotY="0.5" angle="90">
+        <Image resource="navaid_plane"/>
+      </PartImage>
+    </Group>
+
+    <PartImage x="206" y="40" width="38" height="38" name="logo">
+      <Image resource="navaid_logo"/>
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+    </PartImage>
+    <PartText x="75" y="92" width="300" height="30" name="date">
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="20" color="#ff9aa3ad">
+          <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY]"/><Parameter expression="[MONTH_S]"/></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <DigitalClock x="25" y="120" width="400" height="104">
+      <TimeText x="0" y="0" width="400" height="104" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="88" weight="LIGHT" color="#fff4f1ec"/>
+      </TimeText>
+    </DigitalClock>
+    <!-- Zulu: the same clock in UTC, as pilots give times. A DigitalClock localized to UTC (the
+         documented home of Localization; on a Group it is ignored and the time stays local), then
+         the "Z" beside it. The two boxes meet at x=255 so "13:45Z" sits about centred. -->
+    <DigitalClock x="125" y="226" width="130" height="34">
+      <Localization timeZone="UTC"/>
+      <TimeText x="0" y="0" width="130" height="34" format="hh:mm" hourFormat="24" align="END">
+        <Font family="SYNC_TO_DEVICE" size="26" color="#ff7fb2e5"/>
+      </TimeText>
+    </DigitalClock>
+    <PartText x="256" y="226" width="40" height="34" name="zulu-z">
+      <Text align="START">
+        <Font family="SYNC_TO_DEVICE" size="26" color="#ff7fb2e5">
+          <Template>Z</Template>
+        </Font>
+      </Text>
+    </PartText>
+
+    <ComplicationSlot slotId="0" name="NavAid" displayName="NavAid" x="40" y="216" width="86" height="86"
+        supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <BoundingOval x="0" y="0" width="86" height="86"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.supino.navaid/org.supino.navaid.wear.NavComplicationService" primaryProviderType="SHORT_TEXT"/>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="86" height="86">
+          <Ellipse x="1" y="1" width="84" height="84">
+            <Fill color="#ff121417"/>
+            <Stroke color="#ff2f4b66" thickness="2"/>
+          </Ellipse>
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+        </PartDraw>
+        <PartImage x="33" y="9" width="20" height="20" tintColor="#ff7fb2e5">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="4" y="30" width="78" height="24">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="17" weight="BOLD" color="#ffffffff">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]"/></Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="4" y="52" width="78" height="24">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="16" color="#ffe3e7ec">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="23" y="23" width="40" height="40" tintColor="#ff7fb2e5">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="1" name="QNH" displayName="QNH" x="324" y="216" width="86" height="86"
+        supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <BoundingOval x="0" y="0" width="86" height="86"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.supino.navaid/org.supino.navaid.wear.QnhComplicationService" primaryProviderType="SHORT_TEXT"/>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="86" height="86">
+          <Ellipse x="1" y="1" width="84" height="84">
+            <Fill color="#ff121417"/>
+            <Stroke color="#ff2f4b66" thickness="2"/>
+          </Ellipse>
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+        </PartDraw>
+        <PartImage x="33" y="9" width="20" height="20" tintColor="#ff7fb2e5">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="4" y="30" width="78" height="24">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="17" weight="BOLD" color="#ffffffff">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]"/></Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="4" y="52" width="78" height="24">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="16" color="#ffe3e7ec">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="23" y="23" width="40" height="40" tintColor="#ff7fb2e5">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="2" name="NavAid line" displayName="NavAid line" x="82" y="322" width="286" height="50"
+        supportedTypes="LONG_TEXT SHORT_TEXT EMPTY" isCustomizable="TRUE">
+      <BoundingRoundBox x="0" y="0" width="286" height="50" cornerRadius="25"/>
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="org.supino.navaid/org.supino.navaid.wear.NavComplicationService" primaryProviderType="LONG_TEXT"/>
+      <Complication type="LONG_TEXT">
+        <PartDraw x="0" y="0" width="286" height="50">
+          <RoundRectangle x="1" y="1" width="284" height="48" cornerRadiusX="24" cornerRadiusY="24">
+            <Fill color="#ff121417"/>
+            <Stroke color="#ff2f4b66" thickness="2"/>
+          </RoundRectangle>
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+        </PartDraw>
+        <PartImage x="16" y="14" width="22" height="22" tintColor="#ff7fb2e5">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="44" y="9" width="228" height="32">
+          <Text align="START" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="18" color="#ffe3e7ec">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartText x="10" y="9" width="266" height="32">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="18" color="#ffe3e7ec">
+              <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]"/><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="EMPTY"/>
+    </ComplicationSlot>
+    <!-- The battery, always on screen (the QNH slot took the place it used to fall back to):
+         under the bottom slot, above the 6 o'clock tick. A battery outline filled to the level
+         and the level beside it (no "%": the Template's escape for it is undocumented). The
+         pair is centred on x=225. Dimmer in always-on, fill hidden there (outlines only). -->
+    <PartDraw x="193" y="381" width="34" height="18" name="battery-icon">
+      <RoundRectangle x="1" y="2" width="27" height="14" cornerRadiusX="3" cornerRadiusY="3">
+        <Stroke color="#ff9aa3ad" thickness="2"/>
+      </RoundRectangle>
+      <Rectangle x="29" y="6" width="3" height="6">
+        <Fill color="#ff9aa3ad"/>
+      </Rectangle>
+      <Variant mode="AMBIENT" target="alpha" value="150"/>
+    </PartDraw>
+    <PartDraw x="193" y="381" width="34" height="18" name="battery-fill">
+      <Rectangle x="4" y="5" width="21" height="8">
+        <Transform target="width" value="[BATTERY_PERCENT] * 0.21"/>
+        <Fill color="#ff7fb2e5"/>
+      </Rectangle>
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+    </PartDraw>
+    <PartText x="231" y="376" width="50" height="28" name="battery">
+      <Text align="START">
+        <Font family="SYNC_TO_DEVICE" size="18" color="#ff9aa3ad">
+          <Template>%d<Parameter expression="[BATTERY_PERCENT]"/></Template>
+        </Font>
+      </Text>
+      <Variant mode="AMBIENT" target="alpha" value="150"/>
+    </PartText>
+  </Scene>
+</WatchFace>

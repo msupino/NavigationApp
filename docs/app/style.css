@@ -38,6 +38,7 @@ html.app-booting .leaflet-control-container { visibility: hidden; }
   background: #e7ebf0;
 }
 #map.add,
+#map.line,
 /* Primed to start a route: a plain click adds the first waypoint, so it gets add mode's
    pointer rather than the pan hand. */
 #map.priming { cursor: crosshair; }
@@ -47,6 +48,8 @@ html.app-booting .leaflet-control-container { visibility: hidden; }
 #map .leaflet-interactive { cursor: default; }
 #map.add .leaflet-grab,
 #map.add .leaflet-interactive,
+#map.line .leaflet-grab,
+#map.line .leaflet-interactive,
 #map.priming .leaflet-grab,
 #map.priming .leaflet-interactive { cursor: crosshair; }
 /* Measuring: a tap picks a point, so the pointer is the crosshair everywhere on the chart --
@@ -1424,10 +1427,33 @@ body.theme-dark #map-crosshair::after {
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + 2px) !important;
 }
 body.deck-on .leaflet-control.edit-col-ctrl {
-  /* The map runs under the deck's top strip: start below it. */
-  margin-top: calc(var(--navaid-deck-strip-h, 46px) + 10px) !important;
+  /* The map runs under the deck's top strip: start below it. The strip's height holds the status
+     bar already, and .leaflet-top adds it again: taken off here, or the column starts a whole
+     notch too low. */
+  margin-top: calc(var(--navaid-deck-strip-h, 46px) - env(safe-area-inset-top, 0px) + 10px) !important;
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + env(safe-area-inset-left, 0px)) !important;
 }
+/* A window too short for the column (placeEditColumn): it scrolls above the Legend button, faded where
+   there is more. The instructor station's button, beside Quick layers, would be cut off by
+   a scroller as wide as the buttons, so with it this one is wider, and lets the map have everything but them. */
+.leaflet-control.edit-col-ctrl.edit-col-scroll {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 4px;
+  margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) - 2px) !important;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--more, 0px)), transparent);
+  mask-image: linear-gradient(#000 calc(100% - var(--more, 0px)), transparent);
+}
+body.deck-on .leaflet-control.edit-col-ctrl.edit-col-scroll {   /* the padding's 4 px back: the buttons stay put */
+  margin-top: calc(var(--navaid-deck-strip-h, 46px) - env(safe-area-inset-top, 0px) + 6px) !important;
+  margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + env(safe-area-inset-left, 0px) - 4px) !important;
+}
+.leaflet-control.edit-col-ctrl.edit-col-scroll:has(> #sim-ctl-map) { padding-right: 56px; }
+.leaflet-control.edit-col-ctrl.edit-col-scroll > button#sim-ctl-map { top: 4px; left: 56px; }     /* inside the scroller's own padding: 4 + 44 + 8 */
+.leaflet-control.edit-col-ctrl.edit-col-scroll::-webkit-scrollbar { display: none; }
+.leaflet-control.edit-col-ctrl.edit-col-scroll > * { pointer-events: auto; flex: none; }
 .leaflet-control.edit-col-ctrl button {
   width: 44px;
   height: 44px;
@@ -1443,6 +1469,20 @@ body.deck-on .leaflet-control.edit-col-ctrl {
   -webkit-tap-highlight-color: transparent;
 }
 .leaflet-control.edit-col-ctrl button svg { display: block; }
+/* The line / frequency-arrow button holds two tools: a small corner mark says it opens. */
+.leaflet-control.edit-col-ctrl #edit-col-line { position: relative; }
+.leaflet-control.edit-col-ctrl #edit-col-line::after {
+  content: ''; position: absolute; right: 7px; bottom: 7px;
+  border: 3px solid transparent; border-right-color: currentColor; border-bottom-color: currentColor;
+}
+/* The instructor station (simcontrol.js), only while a simulator answers: beside Quick layers,
+   out of the column's flow, so the column never moves when it comes and goes. */
+.leaflet-control.edit-col-ctrl { position: relative; }
+.leaflet-control.edit-col-ctrl button#sim-ctl-map {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 8px);
+}
 .leaflet-control.edit-col-ctrl button.edit-col-on { background: var(--navaid-mapbtn-on); }
 /* Pilot button, on app open with no pilot name or licence yet: pulse five times to the toolbar's
    selected blue so the pilot notices their details are unset. Removed on animationend (ui.js). */
@@ -1491,6 +1531,9 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 .quick-layers .ql-row:hover { background: rgba(255, 255, 255, 0.08); }
 .quick-layers .ql-row:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
 .quick-layers .ql-row.is-dim { opacity: 0.45; }
+.quick-layers.draw-tools { min-width: 0; padding: 6px; }
+.quick-layers.draw-tools .ql-row { justify-content: flex-start; }
+.quick-layers.draw-tools .ql-row svg { display: block; }
 /* The chart in use: a filled dot at the row's end, as a radio reads. */
 .quick-layers .ql-radio::after {
   content: ''; flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%;
@@ -1511,6 +1554,7 @@ body.deck-on .leaflet-control.edit-col-ctrl {
 /* A feed layer's age under its name (ui.js renderQuickLayers): the menu card's Updated line. */
 .quick-layers .ql-name { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
 .quick-layers .ql-sub { font-size: 12px; font-weight: 400; opacity: 0.75; unicode-bidi: plaintext; }
+html[dir="rtl"] .quick-layers .ql-sub { text-align: right; }   /* a bare date reads left to right, but sits under its name */
 .quick-layers .ql-sub.ql-stale { opacity: 1; font-weight: 600; color: #ffb74d; }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob::after { inset-inline-start: 18px; }
 @media (prefers-reduced-motion: reduce) {
@@ -2131,6 +2175,10 @@ body.theme-light #aircraft-custom input {
 }
 /* The header stays put; only the body scrolls. */
 #insp-body { overflow-y: auto; }
+/* Desktop: the scrollbar's room is kept whether or not the panel scrolls. A status line that
+   appears on a press (Start clock here) made the panel scroll; the scrollbar took 15 px, a label
+   wrapped and the buttons under it moved 11 px. (Overlay scrollbars on touch take no room.) */
+:where(html.menubar) #insp-body { scrollbar-gutter: stable; }
 /* The map's clock, repeated at the top of the panel. Desktop keeps it off: the map copy is
    in plain sight there, and a second one would be two controls for one clock. On a phone the
    panel is a bottom sheet up to 62dvh tall sitting over the map copy, and everything in the
@@ -2235,7 +2283,20 @@ body.theme-light .resize-grip {
   background: #2b2626;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
+/* Details hidden: the header alone, whatever size the panel was left at. fit-content, not auto:
+   beside the deck the panel is pinned top and bottom, and auto stretches between them. */
+#inspector.insp-folded { height: fit-content !important; min-height: 0; }
+#inspector.insp-folded > :not(#insp-header),
+#inspector.insp-folded #insp-zoom { display: none; }
+#inspector.insp-folded #insp-header { border-bottom: 0; }
+/* The Layers list and the legend open over the bar's corner: it waits until they close. */
+body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-folded { visibility: hidden; }
+#insp-fold { display: inline-flex; align-items: center; justify-content: center; }
+.insp-fold-sheet { display: none; }
+.insp-fold-sheet, .insp-fold-panel { line-height: 0; }
+#insp-fold,
 #insp-close {
+  flex: none;
   font: inherit;
   font-size: 18px;
   line-height: 1;
@@ -2247,6 +2308,7 @@ body.theme-light .resize-grip {
   border-radius: 4px;
   cursor: pointer;
 }
+#insp-fold:hover,
 #insp-close:hover { background: #443f3f; color: #fff; }
 
 #insp-body { --insp-pad-b: 10px; padding: 10px 12px var(--insp-pad-b); }
@@ -2376,7 +2438,7 @@ body.theme-light .resize-grip {
   min-width: 0;
   margin-inline-start: auto;
 }
-.vor-radial-row select, .vor-radial-row-2 select {
+.vor-radial-row select, .vor-radial-row-2 select, .vor-crs-here-row select {
   /* A fixed 58px fit the VOR idents (2-3 letters: "BGN", "NAT") this control mostly
      shows, but clipped the "— none —" / "— ללא —" placeholder option, which is much
      longer -- reported live as a stray "א —" (the placeholder's own trailing letters,
@@ -2493,10 +2555,15 @@ body.theme-light .row-reset:hover { color: #111; background: #e0e0e0; }
 }
 .row .freq-control { display: inline-flex; align-items: center; gap: 4px; }
 .row .freq-input.invalid,
+.freq-arrow-name-row input.invalid,
 .charts-freq-input.invalid {
   border-color: #c0392b;
   background: rgba(231, 76, 60, 0.12);
 }
+.freq-arrow-name-row input,
+.freq-arrow-station-row select { flex: 0 1 64%; min-width: 0; max-width: 64%; }
+.freq-arrow-hint { font-size: 12px; }
+.freq-arrow-hint:empty { display: none; }
 .row .freq-unit { color: #b9b3b3; font-size: 11px; }
 
 .row.col {
@@ -2624,6 +2691,9 @@ body.theme-light .insp-btn.insp-btn-safe.insp-btn-on:hover {
 }
 #toolbar .app-update.has-update .app-update-btn { background: #1f5f9e; border-color: #2b78c4; color: #fff; }
 body.theme-light .app-update { border-top-color: #c6ccd6; }
+/* The installed app's update row says the version and the build itself (reported: "why show version
+   twice"). Without that row -- the website, the iPhone -- this line is the one that does. */
+#app-version:has(+ #app-update:not([hidden])) { display: none; }
 #app-version {
   display: block;
   text-align: right;
@@ -3177,7 +3247,7 @@ body.theme-light .shortcuts-help-keys kbd {
   body.printing-plan .fp-columns,
   body.printing-plan .fp-when,
 body.printing-plan .ac-custom { display: none !important; }
-  body.printing-plan .fp-last-light-short,
+  body.printing-plan .fp-last-landing-short,
   body.printing-plan .fp-dest-closed { color: #111 !important; }
   body.printing-plan .modal.wide .fp-scroll {
     display: block;
@@ -3298,6 +3368,10 @@ body.printing-plan .ac-custom { display: none !important; }
        lay the actions out in a wrapping row so they cost one line, not three. */
     max-height: 62dvh;
   }
+  .insp-fold-sheet { display: inline; }
+  .insp-fold-panel { display: none; }
+  /* Hidden, the bar ends before the zoom buttons: they are what it was hidden for. */
+  body #inspector.insp-folded:not(.hidden) { right: calc(12px + var(--navaid-map-ctrl-clear, 52px)); min-width: 0; }
   /* Two lines: the button and the hour above, the track across the whole width below. On
      one line the readout and the slider shared the row, and the readout is not a fixed
      width -- it grows from "18:00Z" to "+24h · 09-11 14:00Z" as the slider moves, so the
@@ -3534,6 +3608,59 @@ body.theme-light .modal.sim-modal #sim-url { border-color: #c6ccd6; background: 
   background: #2e7d32;
   border-color: #2e7d32;
 }
+
+/* The instructor station panel (simcontrol.js): rows like the other panels, small number fields
+   with their units, actions two a row, and a reason line while nothing can be changed. */
+#insp-body .sim-ctl-why {
+  margin: 2px 0 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #7a4a00;
+  background: #fff3d6;
+  border: 1px solid #f0c66a;
+}
+body.theme-dark #insp-body .sim-ctl-why, html[data-theme="dark"] #insp-body .sim-ctl-why {
+  color: #ffd48a;
+  background: rgba(240, 198, 106, 0.12);
+  border-color: rgba(240, 198, 106, 0.45);
+}
+/* The menu path / flag of a reason (simcontrol.js setWhy): its own left-to-right line. */
+#insp-body .sim-ctl-why .sim-ctl-path {
+  display: block;
+  margin-top: 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+#insp-body .sim-ctl-head {
+  margin: 10px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+#insp-body .sim-ctl-row > .sim-ctl-val {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+#insp-body .sim-ctl-input { width: 70px; min-width: 0; padding-inline: 4px; text-align: end; }
+#insp-body .sim-ctl-input.sim-ctl-time { width: 116px; }
+#insp-body .sim-ctl-row .sim-ctl-select { width: 170px; max-width: 100%; min-width: 0; padding-inline: 4px; }
+#insp-body .sim-ctl-unit { font-size: 11px; opacity: 0.7; }
+#insp-body .sim-ctl-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+#insp-body .sim-ctl-acts > .insp-btn { flex: 1 1 45%; min-width: 45%; margin: 0; }
+#insp-body .sim-ctl-acts > .insp-btn.sim-ctl-dim { opacity: 0.45; cursor: not-allowed; }
+#insp-body .sim-ctl-armed { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
+#insp-body .sim-ctl-armed-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
+#insp-body .sim-ctl-armed:empty { display: none; }
+
 /* ATC-IL radio page embedded in the native app. */
 .modal.atc-modal {
   display: flex;
@@ -4290,7 +4417,7 @@ body.theme-light .route-library-row { border-color: #c6ccd6; }
   border-radius: 4px;
   padding: 2px 5px;
 }
-/* Columns, the departure popover (#667) and last light: one row. */
+/* Columns, the departure popover (#667) and the last landing: one row. */
 .fp-tools {
   display: flex;
   flex-wrap: wrap;
@@ -4328,9 +4455,9 @@ body.theme-light .route-library-row { border-color: #c6ccd6; }
 body.deck-on .fp-when-close,
 body.deck-on .ac-close { min-width: 30px; min-height: 30px; }
 /* The one findings line: amber with a moon for night, red with a warning sign for a shut field. */
-.fp-dest-closed.fp-finding-night { color: #ffcc80; }
-.fp-dest-closed.fp-finding-night::before { content: '\263E  '; }
-body.theme-light .fp-dest-closed.fp-finding-night { color: #8a5300; }
+.fp-dest-closed.fp-finding-late { color: #ffcc80; }
+.fp-dest-closed.fp-finding-late::before { content: '\263E  '; }
+body.theme-light .fp-dest-closed.fp-finding-late { color: #8a5300; }
 /* Now + 60 min: the soonest filable departure, in one tap. */
 .fp-etd-soon {
   font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
@@ -4371,8 +4498,8 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
   gap: 6px;
 }
 .fp-etd-utc,
-.fp-last-light,
-.fp-last-light-short { font-variant-numeric: tabular-nums; }
+.fp-last-landing,
+.fp-last-landing-short { font-variant-numeric: tabular-nums; }
 /* Times in UTC adds a Z to every clock: the room for it is kept in local time too, so the
    switch changes the text and nothing moves (it re-flowed the table and the row above it). */
 .flight-table th.fp-col-eta,
@@ -4381,26 +4508,23 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
 .ac-custom summary { font-variant-numeric: tabular-nums; }
 .fp-z-ghost { visibility: hidden; }
 .fp-etd-utc { display: inline-block; min-width: 9ch; }
-.fp-last-light {
+.fp-last-landing {
   color: #b9b3b3;
   white-space: normal;
 }
-.fp-last-light:empty,
-.fp-last-light-short:empty { display: none; }
-.fp-last-light-short { font-size: 13px; color: #b9b3b3; }
-/* The destination's closing time beside last light (io.js): wraps as one phrase, never "closes"
-   on one line and its time on the next. */
-.fp-field-closes { white-space: nowrap; }
-/* After last light: night, a caution (amber, a moon). Outside the destination's published
+.fp-last-landing:empty,
+.fp-last-landing-short:empty { display: none; }
+.fp-last-landing-short { font-size: 13px; color: #b9b3b3; }
+/* Close to the destination's last landing: a caution (amber, a moon). Outside the destination's published
    hours: the plan does not work (red, a warning sign). Never colour alone: each has its mark,
    generated in the cells so the CSV still gets a plain clock. */
-.fp-last-light.fp-last-light-late,
-.fp-last-light-short.fp-last-light-late,
-.flight-table td.fp-eta-night { color: #ffcc80; font-weight: 600; }
-.flight-table td.fp-eta-night::after { content: ' \263E'; }
+.fp-last-landing.fp-last-landing-late,
+.fp-last-landing-short.fp-last-landing-late,
+.flight-table td.fp-eta-late { color: #ffcc80; font-weight: 600; }
+.flight-table td.fp-eta-late::after { content: ' \263E'; }
 .fp-dest-closed:empty { display: none; }
-.fp-last-light.fp-last-light-closed { color: #ff8a80; font-weight: 600; }
-body.theme-light .fp-last-light.fp-last-light-closed { color: #b3261e; }
+.fp-last-landing.fp-last-landing-closed { color: #ff8a80; font-weight: 600; }
+body.theme-light .fp-last-landing.fp-last-landing-closed { color: #b3261e; }
 .fp-dest-closed,
 .flight-table td.fp-eta-closed { color: #ff8a80; font-weight: 600; }
 .fp-dest-closed { font-size: 13px; }
@@ -4410,11 +4534,11 @@ body.theme-light .fp-last-light.fp-last-light-closed { color: #b3261e; }
 .fp-dest-closed.fp-ceiling-finding { color: #ffcc80; font-weight: 600; }
 body.theme-light .fp-dest-closed.fp-ceiling-finding { color: #8a5300; }
 body.theme-light .fp-when-fields input { color: #1f252c; background: #fff; border-color: #b8c0cc; }
-body.theme-light .fp-last-light,
-body.theme-light .fp-last-light-short { color: #4a5360; }
-body.theme-light .fp-last-light.fp-last-light-late,
-body.theme-light .fp-last-light-short.fp-last-light-late,
-body.theme-light .flight-table td.fp-eta-night { color: #8a5300; }
+body.theme-light .fp-last-landing,
+body.theme-light .fp-last-landing-short { color: #4a5360; }
+body.theme-light .fp-last-landing.fp-last-landing-late,
+body.theme-light .fp-last-landing-short.fp-last-landing-late,
+body.theme-light .flight-table td.fp-eta-late { color: #8a5300; }
 body.theme-light .fp-dest-closed,
 body.theme-light .flight-table td.fp-eta-closed { color: #b3261e; }
 body.deck-on .fp-when-fields input { min-height: 30px; font-size: 16px; }
@@ -6827,6 +6951,7 @@ body.theme-light .satellite-snippet-head label:not(.insp-section-badge),
 body.theme-light .satellite-caption,
 body.theme-light .wx-head,
 body.theme-light .wx-updated,
+body.theme-light #insp-fold,
 body.theme-light #insp-close,
 body.theme-light #mag-settings-close,
 body.theme-light #search-close,
@@ -6839,6 +6964,7 @@ body.theme-light .tb-section-head:hover,
 body.theme-light #toolbar .drag-handle:hover,
 body.theme-light #toolbar .footer-link:hover,
 body.theme-light .charts-airport-header:hover,
+body.theme-light #insp-fold:hover,
 body.theme-light #insp-close:hover,
 body.theme-light .modal-close-x:hover,
 body.theme-light .sim-modal-close:hover,
@@ -9326,6 +9452,8 @@ body.deck-on #tuning-panel {
   max-height: calc(100dvh - var(--navaid-deck-strip-bottom, var(--navaid-deck-strip-h, 46px)) - var(--navaid-deck-bar-h, 52px) - 24px - env(safe-area-inset-bottom, 0px));
 }
 body.deck-on #inspector { bottom: calc(var(--navaid-deck-bar-h, 52px) + env(safe-area-inset-bottom, 0px)); }
+/* Four 44px buttons in the header: 44px wider for the hide / show one, so the title keeps its room. */
+body.deck-on #inspector { min-width: min(calc(194px + 130px * var(--insp-zoom, 1)), calc(100vw - 24px)); }
 /* The bottom of a phone screen, in order upward: the deck, the route hint, the clock. Each
    was placed for a screen whose bottom edge was the map's; the deck moved that edge. */
 /* Above the bottom-right readout stack (coordinates 44 px, then the VOR, wind and SIGMET lines),
@@ -10345,6 +10473,7 @@ body.deck-on #rotate-hdg { min-height: 44px; }
 body.deck-on .deck-strip-commfail { min-height: 44px; }
 body.deck-on .map-legend .map-legend-title { min-height: 44px; display: flex; align-items: center; }
 body.deck-on .deck-sheet-grip { min-height: 44px; }
+body.deck-on #insp-fold,
 body.deck-on #insp-close,
 body.deck-on #insp-zoom-in,
 body.deck-on #insp-zoom-out { min-width: 44px; min-height: 44px; }
@@ -10367,7 +10496,7 @@ body.deck-on #fp-vor-select,
 body.deck-on .fp-profile-vs-input { min-height: 30px; }
 
 /* Light theme: the panel's × and the plan's row ✕ under 4.5:1. */
-body.theme-light #insp-close { color: #4a5562; }
+body.theme-light :is(#insp-fold, #insp-close) { color: #4a5562; }
 body.theme-light .fp-del button { color: #b02a2a; }
 
 /* Phone: the rest of what measured under 44px. */
@@ -10867,6 +10996,22 @@ body.theme-light .ctx-item.ctx-on:hover, body.theme-light .ctx-item.ctx-on:focus
 .ctx-item.ctx-on .mi-icon { opacity: 1; }
 .ctx-item.is-dim { opacity: 0.48; cursor: default; }   /* as .insp-btn:disabled */
 .ctx-item.ctx-danger { color: #ff8a80; }
+/* Its two dropdowns did not fit beside the label in a narrow panel: the TO/FROM one ran off the
+   edge and the station one shrank, clipping "NAT" to "AT" (reported). The label takes its own line
+   and the dropdowns share the next, the station one taking the spare width. */
+.row.vor-crs-here-row { flex-direction: column; align-items: stretch; gap: 4px; }
+.vor-crs-here-row .vor-radial-controls { margin-inline-start: 0; width: 100%; }
+.vor-crs-here-row .insp-vor-crs-vor { flex: 1 1 auto; }
+/* A spot's VOR course in Point details (interact.js appendVorCourseHereRow): the course on its own
+   line under the station and TO/FROM dropdowns, bold, as the radial readouts read. */
+.vor-crs-here-val { font-weight: 700; padding: 2px 0 6px; text-align: end; unicode-bidi: isolate; }
+/* Farther than the station's published coverage: an amber note under the course (the print
+   warning's colours, in both themes). */
+.vor-crs-here-range {
+  font-size: 12px; line-height: 1.35; padding: 4px 6px; margin: 0 0 6px; border-radius: 4px;
+  color: #ffd7a1; background: rgba(196, 127, 23, 0.18); border: 1px solid rgba(196, 127, 23, 0.5);
+}
+.vor-crs-here-range[hidden] { display: none; }
 .ctx-sep { height: 1px; background: #4a4444; margin: 3px 4px; }
 body.theme-light .ctx-menu { background: #fafcff; color: #1d2430; border-color: #cfd6e0; box-shadow: 0 6px 24px rgba(20, 30, 50, 0.18); }
 body.theme-light .ctx-title { color: #5b6575; border-bottom-color: #dfe4ec; }
@@ -10977,6 +11122,18 @@ body.deck-on .fp-vor-row .fp-vor-2 select { flex: 1 1 auto; min-width: min(9.5em
 .ac-callsign-box { display: inline-flex; align-items: center; gap: 2px; }
 .ac-callsign-prefix { opacity: .8; font-variant-numeric: tabular-nums; }
 #ac-callsign, #ac-icao { width: 56px; text-transform: uppercase; }
+/* A sentence rather than a figure: under its label, over the whole width. */
+.row.insp-row-stack { display: block; }
+.row.insp-row-stack .val { display: block; text-align: start; margin-top: 4px; line-height: 1.4; }
+.leg-bend-follow { margin: 8px 0 4px; }
+body.deck-on .leg-bend-follow { min-height: 44px; }
+/* Two lines of their own (the aircraft register); a maker with a long name wraps at a word. */
+.row:has(.insp-line) { gap: 10px; }
+.row .val:has(> .insp-line) { min-width: 0; text-align: right; }
+[dir="rtl"] .row .val:has(> .insp-line) { text-align: left; }
+.row .val > .insp-line { display: block; overflow-wrap: anywhere; }
+.row .val > .insp-line + .insp-line { white-space: nowrap; }
+.ac-custom-grid > .ac-register { flex: 1 0 100%; margin: -2px 0 2px; }
 .ac-own-row.is-dim > :not(span:first-child) { opacity: .55; }
 .ac-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ac-profile-btn {
@@ -11050,6 +11207,44 @@ body.theme-light .compass-status { color: #a15c00; }
    that edge: a layout shift on every desktop boot. Its controls float right as before, and a
    Leaflet corner takes no pointer events, so the map under it is untouched. */
 .leaflet-bottom.leaflet-right { left: 0; }
+/* Too short for the column (placeRightColumn): one column that scrolls, faded where there is more.
+   Only the buttons take the pointer; the map keeps the rest of its strip. */
+.leaflet-bottom.leaflet-right.right-col-scroll,
+body.deck-on .leaflet-bottom.leaflet-right.right-col-scroll {
+  left: auto;
+  width: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px + env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  max-height: var(--right-col-h);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--more-up, 0px), #000 calc(100% - var(--more-down, 0px)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--more-up, 0px), #000 calc(100% - var(--more-down, 0px)), transparent);
+}
+body:not(.deck-on) .leaflet-bottom.leaflet-right.right-col-scroll { bottom: 20px; }
+body.deck-on .leaflet-bottom.leaflet-right.right-col-scroll { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end; }
+.right-col-scroll::-webkit-scrollbar { display: none; }
+.right-col-scroll > .leaflet-control { flex: none; }
+.right-col-scroll > .atc-fab-off { display: none; }
+body.deck-on .leaflet-bottom.leaflet-right.map-readouts { display: block; }
+.leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { position: absolute; bottom: 0; right: 0; margin: 0 !important; }
+/* Beside the column on a phone, not over its zoom button. */
+body.deck-on .leaflet-bottom.leaflet-right.map-readouts > .leaflet-control-attribution { right: calc(var(--navaid-map-ctrl-right-edge, 10px) + 58px + env(safe-area-inset-right, 0px)); background: none; }
+/* Whole names always: where the panel is too narrow for both, the dropdown takes a line of its own. */
+.route-dest-row { cursor: pointer; flex-wrap: wrap; gap: 4px 8px; }
+/* A VOR with no published range: its course length is a default -- said under the field. */
+.vor-course-default { font-size: 12px; line-height: 1.35; opacity: 0.75; padding: 0 0 6px; text-align: end; }
+body.theme-light .vor-crs-here-range { color: #7a4a00; background: rgba(196, 127, 23, 0.12); }
+.ctx-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: 330px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ctx-choice .mi-icon { display: inline-flex; flex: 0 0 16px; opacity: 0.85; }
+.ctx-choice select:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 1px; }
+.ctx-choice .ctx-vor-crs-dir { flex: 0 0 auto; }
+.ctx-choice select {
+  flex: 1 1 auto; min-width: 0; max-width: 100%; font: inherit; padding: 5px 6px; border-radius: 4px; cursor: pointer;
+  color: #e8e8e8; background: #2f2b2b; border: 1px solid #5a5454;
+}
+body.theme-light .ctx-choice select { color: #1f252c; background: #fff; border-color: #b8c2ce; }
+.row .route-dest-select { width: auto; max-width: 100%; flex: 0 0 auto; }
 
 
 /* The map's controls show once the first loading phase has run. Before that they could paint
@@ -11360,13 +11555,18 @@ body.deck-on .legend-ctrl.legend-docked .legend-dock {
   align-items: flex-start;
 }
 /* With the totals above it, the button itself can sit on the coordinate readout's row, left of
-   it (the readout starts well right of the 44 px button): the dock drops back down to the corner
-   (asked: "can lower legend and summary"). The pill above the button clears the readout. */
+   it (the readout starts well right of the 44 px button): the dock drops down to the corner
+   (asked: "can lower legend and summary", then "move legend down" -- the button column's last
+   button covered it). Nothing else is in this corner, so no room is kept under it. */
+body.deck-on .leaflet-bottom.leaflet-left { bottom: 0; }
 body.deck-on .legend-ctrl.legend-docked { margin-bottom: 10px; }
+/* The totals: beside the button column, not over its last buttons, and above the readout. */
+body.deck-on .legend-ctrl.legend-docked .legend-dock { gap: 28px; }
 body.deck-on .legend-ctrl.legend-docked #route-summary {
   box-sizing: border-box;
+  margin-left: 52px;
   /* The bottom row's clearance: only the controls that come down to this row (ui.js). */
-  max-width: calc(100vw - 20px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px);
+  max-width: calc(100vw - 72px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px);
   height: auto;
   min-height: 32px;
   padding: 6px 12px;
@@ -11375,9 +11575,8 @@ body.deck-on .legend-ctrl.legend-docked #route-summary {
      from routeSummaryFontPx until it fits the width here, to no less than 10 px. */
   white-space: nowrap;
   overflow: hidden;
-  /* Not the width ratchet (draw.js reserveSummaryWidth: an inline min-width of the widest the totals
-     have ever been, so the old card did not jump) -- on a phone it beat max-width and pushed the
-     pill under the zoom buttons; and a flex item's own auto minimum is the whole unwrapped line. */
+  /* A flex item's own auto minimum is the whole unwrapped line; without this the pill pushed
+     under the zoom buttons on a phone. */
   min-width: 0 !important;
 }
 /* ...and its key opens beside the edit column, not over it: on a short phone the column reaches
@@ -11387,13 +11586,10 @@ body.deck-on .legend-ctrl.legend-docked .map-legend {
   width: min(248px, calc(100vw - 62px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px));
 }
 body.deck-on .legend-ctrl.legend-docked .map-legend::after { content: none; }
-/* A short phone (the edit column reaches down to that row): the totals stay beside the button,
-   with the same corrected width -- padding included, clear of the right-hand column. */
+/* A short phone: the button column reaches the bottom row, so the Legend button steps out beside
+   it, under the totals, still left of the readout. */
 @media (max-height: 700px) {
-  /* ...where it is beside the button, it is on the readout's row, so the dock stays one row up. */
-  body.deck-on .legend-ctrl.legend-docked { margin-bottom: 58px; }
-  body.deck-on .legend-ctrl.legend-docked .legend-dock { flex-direction: row; align-items: center; }
-  body.deck-on .legend-ctrl.legend-docked #route-summary { max-width: calc(100vw - 72px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px); }
+  body.deck-on .legend-ctrl.legend-docked .legend-toggle { margin-left: 52px; }
 }
 
 /* Settings -> Route -> Aircraft (ui.js wireAircraftSettings): the flight plan's aircraft panel in a
@@ -11471,6 +11667,8 @@ body.theme-light .insp-row-stale .insp-row-val, body.theme-light .insp-row-stale
 .pilot-settings-body input[type="text"], .pilot-settings-body input[type="date"], .pilot-settings-body input[type="tel"], .pilot-settings-body input[type="email"], .pilot-settings-body select { min-height: 32px; font-size: 14px; box-sizing: border-box; width: 100%; }
 /* Match the sibling Aircraft settings window (.ac-settings-body, 40 px) rather than the 44 px
    touch default: the taller inputs made this list-heavy window look oversized (reported). */
+/* Under the name: what it takes (pilot-chip-expired while something typed was just dropped). */
+.pilot-hint { display: block; font-size: 12px; }
 body.deck-on .pilot-settings-body input, body.deck-on .pilot-settings-body select { min-height: 40px; }
 /* A phone: the label column gives way so a date (dd/mm/yyyy and its picker) is never cut. */
 @media (max-width: 520px) { .pilot-settings-body { grid-template-columns: minmax(0, 1fr) minmax(10.5em, 1.2fr) auto; gap: 8px 6px; } .pilot-field-k { font-size: 12px; } }
@@ -11588,24 +11786,29 @@ body.deck-on .row:is(.vor-fix-row, .note-frame-row), body.deck-on .row:is(.vor-f
    one line and the slider on the next; squeezed, the slider ran under its label). */
 body.deck-on #deck-sheet .tb-section-body > * { flex-shrink: 0; }
 
-/* The desktop panel's actions: three across, like the phone's (asked, pointing at the phone grid:
-   "this"). One full-width button per row stacked eight high and covered most of the panel's
-   details. Two short lines per label; Delete keeps its gap and red outline, and the last row's
-   buttons share its width. Keyed off html.menubar, the desktop layout, not the width: a wide
-   screen is not a desktop (touch-toolbar-not-desktop.spec.js). */
+/* The desktop panel's actions: two a row. One full-width button per row stacked eight high and
+   covered most of the panel's details ("too many buttons hide major part of details"); three
+   across in the 280 px panel then squeezed "Reset waypoint name" and "Add identification-point
+   marker" to three lines and split the leg's five 3 + 2 (asked: "review all inspectors for
+   buttons issues like the vor had"). Two a row keeps every label to two lines at most, at about
+   the same height; Delete keeps its gap and red outline, and a last lone button takes the row.
+   Keyed off html.menubar, the desktop layout, not the width: a wide screen is not a desktop
+   (touch-toolbar-not-desktop.spec.js). */
 :where(html.menubar) #insp-body .insp-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 :where(html.menubar) #insp-body .insp-actions > .insp-btn {
-  flex: 1 1 30%;
-  min-width: 30%;
+  flex: 1 1 45%;
+  min-width: 45%;
   width: auto;
   margin-top: 0;
   font-size: 12px;
-  padding: 4px;
-  min-height: 34px;
+  padding: 2px 4px;
+  /* Short: the panel's details are what it is for. Two a row at 26 px is the height the three
+     across at 34 px was (152 px for a waypoint's eight). */
+  min-height: 26px;
   line-height: 1.15;
 }
 /* The deck (a touch screen) keeps the 44px touch minimum. */
@@ -11688,3 +11891,174 @@ textarea, [contenteditable]:not([contenteditable="false"]),
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* VOR inspector: a station's courses, one Frequency-style row each (interact.js appendVorCourseRows). */
+.vor-course-row > .val { display: inline-flex; align-items: center; gap: 4px; }
+.vor-course-row .charts-freq-input { flex: 0 1 64px; min-width: 56px; font-variant-numeric: tabular-nums; }
+
+/* The landing card (landing-card.js): near the destination in flight, one line above the bottom bar;
+   a tap opens the card with the runway as seen on final. Dark in both themes, as the picture is. */
+#landing-card {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 1100;
+  box-sizing: border-box;
+  background: #1f2328;
+  color: #e3e7ec;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+  font: 14px/1.6 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body.deck-on #landing-card { bottom: calc(var(--navaid-deck-bar-h, 52px) + 12px + env(safe-area-inset-bottom, 0px)); }
+/* The line: over the coordinates, not on them. */
+body.deck-on #landing-card.lc-line { bottom: calc(var(--navaid-deck-bar-h, 52px) + 76px + env(safe-area-inset-bottom, 0px)); }
+#landing-card button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#landing-card button:focus-visible { outline: 3px solid #4c9bff; outline-offset: -3px; border-radius: 10px; }
+#landing-card.lc-line { display: flex; align-items: stretch; max-width: calc(100vw - 132px); }
+#landing-card .lc-strip { min-height: 44px; padding: 4px 4px 4px 14px; font-weight: 700; line-height: 1.35; text-align: start; color: #6fb6ff; }
+#landing-card[dir="rtl"] .lc-strip { padding: 4px 14px 4px 4px; }
+#landing-card .lc-strip.lc-bad, #landing-card .lc-red { color: #ff8a80; }
+#landing-card .lc-red { font-weight: 700; }
+#landing-card .lc-amber { color: #ffb74d; font-weight: 700; }
+#landing-card .lc-strip-xw { display: block; font-weight: 500; }
+#landing-card .lc-strip-xw:not(.lc-red) { color: #cfe6ff; }
+#landing-card .lc-x { flex: none; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: #b4bcc6; }
+#landing-card.lc-open { width: min(400px, calc(100vw - 16px)); padding: 0 12px 10px; z-index: 2310; max-height: calc(100dvh - 140px); overflow-y: auto; }
+#landing-card .lc-head { display: flex; align-items: center; justify-content: space-between; margin-inline-end: -10px; }
+#landing-card .lc-head-text { font-size: 15px; color: #fff; }
+#landing-card .lc-main { display: flex; gap: 12px; align-items: center; }
+#landing-card .lc-side { flex: 0 1 176px; text-align: center; }
+#landing-card .lc-info { flex: 1 1 0; min-width: 0; }
+#landing-card .lc-cap { text-wrap: balance; font-weight: 700; line-height: 1.3; margin-top: 4px; color: #6fb6ff; }
+#landing-card .lc-cap.lc-red { color: #ff8a80; }
+#landing-card .lc-notams { min-height: 44px; padding: 0; text-decoration: underline; color: #ffb74d; text-align: start; }
+#landing-card .lc-given { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+#landing-card .lc-end { min-width: 48px; min-height: 44px; padding: 0 12px; border: 1px solid #6b7683; border-radius: 22px; }
+#landing-card .lc-end[aria-pressed="true"] { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
+#landing-card .lc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lc-pic { display: block; width: 100%; border-radius: 8px; }
+.lc-pic .lc-sky { fill: #27445f; }
+.lc-pic .lc-land { fill: #2c3a2e; }
+.lc-pic .lc-horizon { stroke: #8fb4d6; }
+.lc-pic .lc-rwy { fill: #565f6b; stroke: #fff; stroke-width: 1.4; }
+.lc-pic .lc-mark, .lc-pic .lc-num { fill: #fff; font-weight: 700; }
+.lc-pic .lc-white { stroke: #fff; stroke-linecap: round; }
+.lc-pic .lc-arrow { fill: #6fb6ff; }
+.lc-pic .lc-lights { stroke: #ffe9a8; stroke-width: 2; stroke-dasharray: 2 2.4; }
+.lc-pic .lc-panel { fill: #14181c; }
+.lc-pic .lc-post { stroke: #14181c; stroke-width: 5; }
+.lc-pic .lc-xw path { fill: none; stroke: #cfe6ff; stroke-width: 2.6; stroke-linecap: round; }
+.lc-pic .lc-xw text { fill: #cfe6ff; font-size: 13px; font-weight: 700; }
+.lc-pic .lc-xw.lc-strong path { stroke: #ff5a4f; stroke-width: 4; }
+.lc-pic .lc-xw.lc-strong text { fill: #ff5a4f; font-size: 15px; }
+
+/* The phone's Menu: every section is a list, not a stack of fields and buttons (asked). Named groups;
+   the name at the start and its value, swatch or switch at the end, all on one edge. The desktop
+   menu keeps its compact rows. P = body.deck-on #deck-sheet #toolbar, which outranks its rules. */
+.tb-group-phone { display: none; }
+body.deck-on #deck-sheet #toolbar { background: transparent; }
+body.deck-on #deck-sheet #toolbar .tb-section { border-top: 0; margin-top: 0; padding-top: 0; }
+body.deck-on #deck-sheet #toolbar .tb-section-head { align-items: center; }
+/* The same arrow, in the same place, on every row (Edit's was set apart for the stacked desktop menu). */
+body.deck-on #deck-sheet #toolbar .tb-section[data-sec="build"] .tb-section-head::after { position: static; }
+/* One background from the search box to the footer links. */
+body.deck-on #deck-sheet #toolbar > #footer-links,
+body.deck-on #deck-sheet #search-overlay.deck-hosted-search { background: transparent; border-color: transparent; box-shadow: none; }
+body.deck-on #deck-sheet #toolbar .tb-section-body { gap: 0; padding: 0 0 12px; }
+/* Boxes inside boxes: the caption says the group, the frame said it again. */
+body.deck-on #deck-sheet #toolbar .tb-section-body :is(.tb-layer-frame, .tb-group-box, .tb-frames) { border: 0; margin: 0; padding: 0; gap: 0; }
+body.deck-on #deck-sheet #toolbar .tb-section-body .tb-group-separator { height: 14px; margin: 0; background: none; }
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-group-separator { display: none; }
+body.deck-on #deck-sheet #toolbar .tb-section-body :is(.tb-group, .tb-frame-title) {
+  display: block; margin: 0; padding: 20px 8px 6px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #0b62d6;
+}
+body.theme-dark.deck-on #deck-sheet #toolbar .tb-section-body :is(.tb-group, .tb-frame-title) { color: #8fc0ff; }
+body.deck-on #deck-sheet #toolbar .tb-section-body :is(.tb-group, .tb-frame-title)::after { content: none; }
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle:not([hidden]),
+body.deck-on #deck-sheet #toolbar .tb-section-body > button:not([hidden]),
+body.deck-on #deck-sheet #toolbar .offline-tiles-group > button:not([hidden]),
+body.deck-on #deck-sheet #toolbar .tb-section-body > .mi-select {
+  display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 0 8px; width: 100%; box-sizing: border-box;
+  min-height: 52px; margin: 0; padding: 4px 8px;
+  border: 0; border-bottom: 1px solid rgba(127, 140, 153, .25); border-radius: 0;
+  background: none; box-shadow: none; font-size: 15px; font-weight: 500; text-align: start;
+}
+body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-section-body > .navtoggle { flex-wrap: nowrap; }
+body.deck-on #deck-sheet #toolbar .tb-section-body > button:active { background: rgba(127, 140, 153, .18); }
+/* The name takes what the row has left, so whatever follows it ends on one edge. */
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > span:first-child,
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="checkbox"] + span { flex: 1 1 0; min-width: 0; font-size: inherit; white-space: normal; }
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > :is(.slider-val, .layer-count) { margin: 0; font-size: 13px; }
+/* A choice reads as its value and a chevron; a number keeps a field, being typed into. */
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle select {
+  width: auto; max-width: 62%; border-color: transparent; background-color: transparent; font-weight: 600; text-align: end; text-align-last: end;
+  padding-inline: 8px 18px; background-position: right 2px center;
+}
+html[dir="rtl"] body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle select { background-position: left 2px center; }
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle input[type="number"] { width: 64px; text-align: center; border-radius: 8px; font-weight: 600; }
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle input[type="color"] { flex: none; margin: 0; border-radius: 10px; }
+body.deck-on #deck-sheet #toolbar .tb-section-body .slider-reset { border-color: transparent; background: none; }
+/* A slider: its name, value and reset on one line, the track under them the row's width. */
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="range"] { order: 3; flex: 1 0 100%; margin: -6px 0 0; }
+body.deck-on #deck-sheet #toolbar #brightness-row > input[type="range"] { order: 0; flex: 0 1 150px; width: 150px; margin: 0; }
+/* On or off: a switch at the row's end. */
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; order: 2; flex: none; position: relative;
+  width: 46px !important; height: 28px !important;    /* the app-wide box size is !important too */
+  margin: 0; border: 0; border-radius: 14px; background: #7d8896; transition: background .15s;
+}
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="checkbox"]::before {
+  content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px;
+  border-radius: 50%; background: #fff; transition: inset-inline-start .15s;
+}
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="checkbox"]:checked { background: #1d6fe0; }
+body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="checkbox"]:checked::before { inset-inline-start: 21px; }
+/* A button is its icon and its name; one that is a mode (Auto-route, Snap) ends in the same switch,
+   one that opens something in an arrow. */
+body.deck-on #deck-sheet #toolbar .tb-section-body button > .mi-icon,
+body.deck-on #deck-sheet #toolbar .tb-section-body > .mi-select > .mi-icon { display: inline-grid; flex: none; width: 24px; margin: 0; vertical-align: 0; }
+body.deck-on #deck-sheet #toolbar .tb-section-body > :is(button, .mi-select) > .mi-icon svg,
+body.deck-on #deck-sheet #toolbar .offline-tiles-group > button > .mi-icon svg { width: 20px; height: 20px; }
+body.deck-on #deck-sheet #toolbar .tb-section-body > button[data-toggle-for]::after {
+  content: ''; flex: none; width: 46px; height: 28px; margin-inline-start: auto; border-radius: 14px;
+  background: radial-gradient(circle at 14px 14px, #fff 10.5px, transparent 11.5px) #7d8896;
+}
+html[dir="rtl"] body.deck-on #deck-sheet #toolbar .tb-section-body > button[data-toggle-for]::after,
+body.deck-on #deck-sheet #toolbar .tb-section-body > button[data-toggle-for][aria-pressed="true"]::after { background-image: radial-gradient(circle at 32px 14px, #fff 10.5px, transparent 11.5px); }
+html[dir="rtl"] body.deck-on #deck-sheet #toolbar .tb-section-body > button[data-toggle-for][aria-pressed="true"]::after { background-image: radial-gradient(circle at 14px 14px, #fff 10.5px, transparent 11.5px); }
+body.deck-on #deck-sheet #toolbar .tb-section-body > button[data-toggle-for][aria-pressed="true"]::after { background-color: #1d6fe0; }
+/* A tool that is on now (Add waypoint): the selected blue. */
+body.deck-on #deck-sheet #toolbar .tb-section-body > button[aria-pressed="true"]:not([data-toggle-for]) { background: #1d6fe0; color: #fff; }
+body.deck-on #deck-sheet #toolbar :is([data-sec="settings"], [data-sec="charts"]) .tb-section-body > button::after {
+  content: ''; flex: none; width: 7px; height: 7px; margin-inline: auto 5px;
+  border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: .55;
+}
+html[dir="rtl"] body.deck-on #deck-sheet #toolbar :is([data-sec="settings"], [data-sec="charts"]) .tb-section-body > button::after { transform: rotate(-135deg); }
+/* Keyboard shortcuts say nothing on a phone. */
+body.deck-on #deck-sheet #toolbar .mi-key { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="checkbox"],
+  body.deck-on #deck-sheet #toolbar .tb-section-body .navtoggle > input[type="checkbox"]::before { transition: none; }
+}
+/* The blocks that are not rows keep the rows' side margins. */
+body.deck-on #deck-sheet #toolbar .tb-section-body .tb-print-submenu { padding: 12px 8px; margin: 0; border-bottom: 1px solid rgba(127, 140, 153, .25); }
+body.deck-on #deck-sheet #toolbar .tb-section-body .tb-print-separator { display: none; }
+body.deck-on #deck-sheet #toolbar #public-pilots-mode { margin: 6px 8px; width: auto; }
+body.deck-on #deck-sheet #toolbar .tb-group-box > :is(p, .hint, .notam-updated, .wind-fetch-status, .af-wind-legend, [id^="public-pilots"]:not(#public-pilots-mode)) { padding-inline: 8px; font-weight: 500; }
+body.deck-on #deck-sheet #toolbar .tb-group-box > :is(.notam-updated, .wind-fetch-status, .af-wind-legend) { margin: 0; padding-block: 8px; font-size: 13px; }
+/* "12-25 11:00Z" is one figure in Hebrew too, not two swapped ones. */
+#toolbar #lookahead-time-val { unicode-bidi: plaintext; }
+
+/* Send a correction (corrections.js). */
+.corrections-intro, .corrections-note { margin: 0 0 10px; line-height: 1.45; }
+.corrections-note { margin: 10px 0 0; }
+.corrections-list { margin: 0 0 12px; padding-inline-start: 18px; line-height: 1.6; }
+.corrections-now { font-weight: 700; }
+.corrections-list bdi { white-space: nowrap; }
+.corrections-was { opacity: 0.75; }
+.corrections-modal { max-width: min(460px, calc(100vw - 16px)); }
+.corrections-modal .modal-btns { flex-wrap: wrap; gap: 8px; }

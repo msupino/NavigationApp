@@ -1,0 +1,40 @@
+From 8ea196ed2e41b840759f76b42ee1aed494e69030 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 25 Dec 2026 19:00:21 +0000
+Subject: [PATCH] Offline and PWA: Google Play's version comes before the
+ over-the-air update, EN and HE
+
+---
+ Offline-and-PWA-he.md | 2 ++
+ Offline-and-PWA.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/Offline-and-PWA-he.md b/Offline-and-PWA-he.md
+index 416e133..a239db0 100644
+--- a/Offline-and-PWA-he.md
++++ b/Offline-and-PWA-he.md
+@@ -153,6 +153,8 @@ adaptive בחמש צפיפויות, ומסכי הפתיחה — על ידי <spa
+   התחילה מעצמה ב-Wi-Fi; בקשה נוספת בינתיים מצטרפת להורדה הזו ולא מורידה את אותה חבילה פעמיים;
+ - *העדכון מוכן: הפעלה מחדש תוצע כשהמיקום יפסיק להיות מוצג, או בהפעלה הבאה* (**הפעל מחדש עכשיו**).
+ 
++**מ-<span dir="ltr">Google Play</span>:** כשיש ב-<span dir="ltr">Play</span> גרסה חדשה של האפליקציה, היא באה קודם, והעדכון המהיר לא יורד לצידה: הורדה אחת והפעלה מחדש אחת. אם דחיתם אותה, עדכונים קטנים עדיין מגיעים, בלי שאלה, בהפעלה הבאה.
++
+ היא בודקת שוב **בכל פעם שמתחברים ל-Wi-Fi** — גם מיד אחרי ההפעלה, לפני טיסה — וכשהאפליקציה חוזרת למסך
+ אחרי 30 דקות, לא רק פעם אחת בהפעלה; השורה מתרעננת בכל שינוי רשת, כך שהיא אומרת את מה שנכון עכשיו. APK
+ חדש נדרש רק לשינויים נייטיב.
+diff --git a/Offline-and-PWA.md b/Offline-and-PWA.md
+index 867ac99..cb9bf1e 100644
+--- a/Offline-and-PWA.md
++++ b/Offline-and-PWA.md
+@@ -160,6 +160,8 @@ shows the build and says what the update is waiting for:
+ - *Update ready: restart is offered when your position stops showing, or at the next start*
+   (**Restart now**).
+ 
++**From Google Play:** when Play has a newer version of the app, that one comes first, and the over-the-air update is not downloaded beside it: one download, one restart. If you decline it, small updates still arrive, without a question, at the next start.
++
+ It looks again **whenever Wi-Fi arrives** — including just after start, before a flight — and
+ when the app comes back to the screen after 30 minutes, not only once at start; the row
+ refreshes on every network change, so it says what is true now. A new APK is needed only for
+-- 
+2.43.0
+

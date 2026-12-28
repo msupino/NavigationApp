@@ -26,9 +26,11 @@ on:
   workflow_call:
     inputs:
       track: { type: string, default: internal }
-      status: { type: string, default: draft }
+      # auto: internal testing (phone, watch) goes live to testers at once; other tracks stay drafts.
+      status: { type: string, default: auto }
       charts: { type: boolean, default: true }
       wear: { type: string, default: none }
+      face: { type: string, default: none }
       version_code: { type: string, default: '' }
       version_name: { type: string, default: '' }
   workflow_dispatch:
@@ -39,10 +41,10 @@ on:
         options: [internal, alpha, beta, production, none]
         default: internal
       status:
-        description: 'Release status (draft = never auto-goes-live)'
+        description: 'Release status (auto = internal testing goes live at once, other tracks draft; draft = never auto-goes-live)'
         type: choice
-        options: [draft, completed]
-        default: draft
+        options: [auto, draft, completed]
+        default: auto
       charts:
         description: 'Bundle the CVFR chart tiles (z7-z12, ~32 MB)'
         type: boolean
@@ -51,6 +53,11 @@ on:
         description: 'Also upload the Wear OS watch app to this Wear track (wear:internal = internal testing)'
         type: choice
         options: [none, 'wear:internal', 'wear:beta', 'wear:production']
+        default: none
+      face:
+        description: 'Also upload the NavAid watch face (its own Play app, org.supino.navaid.watchface) to this track'
+        type: choice
+        options: [none, internal, beta, production]
         default: none
       version_code:
         description: 'versionCode; empty = one above the highest on Play'
@@ -89,6 +96,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Gradle libraries kept from earlier builds
+        uses: ./.github/actions/gradle-cache
+
       - name: Check secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -104,6 +114,18 @@ jobs:
           done
           if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
 
+      # Instant alerts (relay/push): Firebase's config for Android push. A repo secret, never
+      # committed (.gitignore); absent, the app builds without push and its switch stays unusable.
+      - name: Firebase config for push (when set)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > mobile/android/app/google-services.json
+            echo "google-services.json written."
+          else
+            echo "No GOOGLE_SERVICES_JSON secret: building without push."
+          fi
       - name: Install mobile dependencies
         run: npm ci --prefix mobile
 
@@ -195,18 +217,36 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.track }}
-          status: ${{ inputs.status }}
+          tracks: ${{ inputs.track }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}
 
-      - name: Upload to Google Play (changes not sent for review)
+      # A refused upload is first tried again as it was, after a pause: Play is sometimes briefly
+      # unavailable ("The service is currently unavailable", release 51259696730).
+      - name: Wait before retrying the phone app
         if: ${{ inputs.track != 'none' && steps.play_phone.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Upload the phone app to Google Play (again)
+        id: play_phone_retry
+        if: ${{ inputs.track != 'none' && steps.play_phone.outcome == 'failure' }}
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.track }}
-          status: ${{ inputs.status }}
+          tracks: ${{ inputs.track }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}
+
+      - name: Upload to Google Play (changes not sent for review)
+        if: ${{ inputs.track != 'none' && steps.play_phone.outcome == 'failure' && steps.play_phone_retry.outcome == 'failure' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          tracks: ${{ inputs.track }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}
           changesNotSentForReview: true
 
       # The watch app (mobile/android/wear): same package and upload key, its own Wear OS track
@@ -231,29 +271,111 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
-          track: ${{ inputs.wear }}
-          status: ${{ inputs.status }}
+          tracks: ${{ inputs.wear }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
 
-      - name: Upload the watch app to Google Play (changes not sent for review)
+      # A refused upload is first tried again as it was, after a pause: Play is sometimes briefly
+      # unavailable ("The service is currently unavailable", release 51259696730).
+      - name: Wait before retrying the watch app
         if: ${{ inputs.wear != 'none' && steps.play_wear.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Upload the watch app to Google Play (again)
+        id: play_wear_retry
+        if: ${{ inputs.wear != 'none' && steps.play_wear.outcome == 'failure' }}
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.supino.navaid
           releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
-          track: ${{ inputs.wear }}
-          status: ${{ inputs.status }}
+          tracks: ${{ inputs.wear }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
+
+      - name: Upload the watch app to Google Play (changes not sent for review)
+        if: ${{ inputs.wear != 'none' && steps.play_wear.outcome == 'failure' && steps.play_wear_retry.outcome == 'failure' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid
+          releaseFiles: mobile/android/wear/build/outputs/bundle/release/wear-release.aab
+          tracks: ${{ inputs.wear }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}
           changesNotSentForReview: true
+
+      # The NavAid watch face (mobile/android/watchface): its own Play app,
+      # org.supino.navaid.watchface, Wear OS only, so on the Wear form factor's tracks
+      # (wear:internal ...). Same upload key and the phone's version. A Play app that has never
+      # been published takes only draft releases, so a refused upload is retried as a draft:
+      # roll it out by hand in the Play Console the first time. The release service account needs access to this app too.
+      - name: Build the watch face bundle (.aab)
+        if: ${{ inputs.face != 'none' }}
+        run: |
+          cd mobile/android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :watchface:bundleRelease -PnavaidVersionCode="$VERSION_CODE" -PnavaidVersionName="$APP_VERSION"
+          echo "Built the NavAid watch face $APP_VERSION (code $VERSION_CODE)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the watch face to Google Play
+        id: play_face
+        if: ${{ inputs.face != 'none' }}
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid.watchface
+          releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
+          # A watch-only app: Play takes it on the Wear form factor's tracks (wear:internal).
+          tracks: wear:${{ inputs.face }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}
+
+      # A refused upload is first tried again as it was, after a pause: Play is sometimes briefly
+      # unavailable ("The service is currently unavailable", release 51259696730).
+      - name: Wait before retrying the watch face
+        if: ${{ inputs.face != 'none' && steps.play_face.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Upload the watch face to Google Play (again)
+        id: play_face_retry
+        if: ${{ inputs.face != 'none' && steps.play_face.outcome == 'failure' }}
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid.watchface
+          releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
+          # A watch-only app: Play takes it on the Wear form factor's tracks (wear:internal).
+          tracks: wear:${{ inputs.face }}
+          status: ${{ inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft') }}
+
+      - name: Upload the watch face to Google Play (as a draft)
+        if: ${{ inputs.face != 'none' && steps.play_face.outcome == 'failure' && steps.play_face_retry.outcome == 'failure' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.supino.navaid.watchface
+          releaseFiles: mobile/android/watchface/build/outputs/bundle/release/watchface-release.aab
+          tracks: wear:${{ inputs.face }}
+          # No changesNotSentForReview: Play sends this app's changes for review by itself and
+          # refuses an upload that sets it.
+          status: draft
 
       - name: Summary
         run: |
-          if [ "${{ inputs.track }}" != "none" ]; then echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status }}**." >> "$GITHUB_STEP_SUMMARY"; fi
-          if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}**." >> "$GITHUB_STEP_SUMMARY"; fi
-          echo "Finish the release in the Play Console to roll it out." >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.play_phone.outcome }}" = failure ] || [ "${{ steps.play_wear.outcome }}" = failure ]; then
+          if [ "${{ inputs.face }}" != "none" ]; then echo "Watch face uploaded to **wear:${{ inputs.face }}** as **${{ steps.play_face.outcome == 'failure' && steps.play_face_retry.outcome == 'failure' && 'draft' || (inputs.status != 'auto' && inputs.status || (inputs.face == 'internal' && 'completed' || 'draft')) }}**." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "${{ inputs.track }}" != "none" ]; then echo "Uploaded to the **${{ inputs.track }}** track as **${{ inputs.status != 'auto' && inputs.status || (inputs.track == 'internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "${{ inputs.wear }}" != "none" ]; then echo "Watch app uploaded to **${{ inputs.wear }}** as **${{ inputs.status != 'auto' && inputs.status || (inputs.wear == 'wear:internal' && 'completed' || 'draft') }}**." >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "A draft is finished in the Play Console (Start rollout); completed is live to that track's testers already." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.play_phone_retry.outcome }}" = failure ] || [ "${{ steps.play_wear_retry.outcome }}" = failure ]; then
             echo "Play would not send these changes for review by itself: send them from **Publishing overview** in the Play Console." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Remove the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/navaid-release.jks" mobile/android/keystore.properties
+
+      # Last, and never a reason to fail a release that is already uploaded.
+      - name: Keep the libraries for the next build
+        continue-on-error: true
+        uses: ./.github/actions/gradle-cache
+        with: { save: 'true' }

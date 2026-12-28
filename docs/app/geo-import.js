@@ -178,6 +178,7 @@
     state.legs = [];
     state.notes = [];
     state.commChangeSuppressions = [];
+    state.vorCourses = [];
     state.wind = { dir: 270, speed: 0 };
     syncLegs();
     state.selected = null;

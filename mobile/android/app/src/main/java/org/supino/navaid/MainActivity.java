@@ -23,6 +23,13 @@ public class MainActivity extends BridgeActivity
 
   @Override
   public void onCreate(Bundle savedInstanceState) {
+    // Back from the recent apps, not from the widget: Android hands the first intent over again, and the
+    // NOTAM list a tap on the widget asked for once would open each time.
+    Intent first = getIntent();
+    if (first != null && "navaid".equals(first.getScheme())
+        && (savedInstanceState != null || (first.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) {
+      setIntent(new Intent(first).setAction(Intent.ACTION_MAIN).setData(null));
+    }
     registerPlugin(XPlaneDiscoveryPlugin.class);
     registerPlugin(GnssStatusPlugin.class);
     registerPlugin(BarometerPlugin.class);
@@ -31,6 +38,8 @@ public class MainActivity extends BridgeActivity
     registerPlugin(InstallSourcePlugin.class);
     registerPlugin(WearBridgePlugin.class);
     registerPlugin(LockScreenPlugin.class);
+    registerPlugin(HomeWidgetPlugin.class);
+    registerPlugin(NavAidVoicePlugin.class);
     super.onCreate(savedInstanceState);
     applySystemFontScale();
   }

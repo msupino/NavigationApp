@@ -59,10 +59,21 @@ jobs:
               git add .
               git -c user.email='actions@github.com' -c user.name="$3" \
                   commit -q -m "data: update $(date -u +%FT%TZ)"
-              git push -q -f \
-                  "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" \
-                  "$2" )
+              REMOTE="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+              # The file as it was, for the push worker's change check (missing on a first run).
+              git fetch -q --depth=1 "$REMOTE" "$2" 2>/dev/null && git show "FETCH_HEAD:$4" > "../prev-$4" || true
+              git push -q -f "$REMOTE" "$2"
+              git rev-parse HEAD > "../$1.sha" )
           }
           publish sigmet sigmet-data sigmet-bot sigmet.json
           publish airmet airmet-data airmet-bot airmet.json
           publish wx     wx-data     wx-bot     wx.json
+
+      # Instant alerts (relay/push): the worker matches the new SIGMETs to pilots' routes and
+      # pushes. Skips while the worker or its secret is not set up; never fails the job.
+      - name: Tell the push worker
+        if: hashFiles('sigmet.sha') != ''
+        continue-on-error: true
+        env:
+          PUSH_HOOK_SECRET: ${{ secrets.PUSH_HOOK_SECRET }}
+        run: bash scripts/push-publish.sh sigmet sigmet/sigmet.json prev-sigmet.json "$(cat sigmet.sha)"

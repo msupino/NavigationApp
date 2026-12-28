@@ -1,0 +1,140 @@
+name: Store submit (App Store, Play production)
+
+# Prepares a release for the stores' production, both together, after the Release workflow has
+# put it on TestFlight and Play internal testing. Drafts only: nothing is sent for review or to
+# production by this workflow -- only internal testing is automatic (the user, Dec 22). Run by
+# hand: Actions -> Store submit -> Run workflow -> version (e.g. 1.50); then check both consoles
+# and send the release from there.
+# The one exception is the "resubmit" box, off by default: a version already sent for review by hand
+# is taken back, given the text in the repo, and sent again. Only when the user asks for it.
+#
+# App Store (mobile/scripts/asc-submit.mjs): creates or reuses the App Store version (renumbering
+#   one already open), sets What's New, appends this release's review notes to what App Store
+#   Connect holds (demo account, chart permission -- never replaced), attaches the newest
+#   processed build. Stops, naming it, while another version is still with Apple.
+# Play (mobile/scripts/play-promote.mjs): the phone and watch codes on internal testing go to
+#   production and wear:production with What's New, as a draft.
+# What's New (Hebrew, English) and the review notes come from mobile/appstore/release.json, which
+# must name the version.
+# Secrets: the TestFlight workflow's App Store Connect API key (ASC_KEY_ID, ASC_ISSUER_ID,
+# ASC_KEY_P8) and the Play release service account (PLAY_SERVICE_ACCOUNT_JSON).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 1.50 (must match mobile/appstore/release.json)'
+        required: true
+      ios:
+        description: 'App Store'
+        type: boolean
+        default: true
+      android:
+        description: 'Google Play (phone and watch)'
+        type: boolean
+        default: true
+      listing:
+        description: 'Google Play store listing text (mobile/appstore/play-listing.json); read only prints it'
+        type: choice
+        options: [none, read, upload]
+        default: none
+      resubmit:
+        description: 'Already in review: cancel that review, change the text and send it again (App Store; Play with listing=upload)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-submit
+  cancel-in-progress: false
+
+jobs:
+  appstore:
+    if: ${{ inputs.ios }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            [ -n "${!v}" ] || { echo "::error::Missing secret $v"; exit 1; }
+          done
+          mkdir -p ~/private_keys && chmod 700 ~/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          echo "ASC_KEY_PATH=$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+
+      - name: Prepare (sent for review only with resubmit)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          # Through the environment, never pasted into the script: an input is text, not code.
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_RESUBMIT: ${{ inputs.resubmit }}
+        run: |
+          set -o pipefail
+          node mobile/scripts/asc-submit.mjs "$INPUT_VERSION" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf ~/private_keys
+
+  play:
+    if: ${{ inputs.android }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Production draft (not sent for review)
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -o pipefail
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::Missing secret PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
+          node mobile/scripts/play-promote.mjs "$INPUT_VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The listing text (title, short and full description). Uploading it asks Google to review the
+  # text; while anything is already in review it stops and changes nothing.
+  listing:
+    if: ${{ inputs.listing != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Store listing text
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          INPUT_LISTING: ${{ inputs.listing }}
+          INPUT_RESUBMIT: ${{ inputs.resubmit }}
+        run: |
+          set -o pipefail
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::Missing secret PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
+          node mobile/scripts/play-listing.mjs "$INPUT_LISTING" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) | tee -a "$GITHUB_STEP_SUMMARY"

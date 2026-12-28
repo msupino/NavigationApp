@@ -39,7 +39,9 @@ Use these as quick pre-commit reminders.
 - Never change the Android `server.hostname` (`navaid.supino.org`): another origin hides every
   saved route.
 - Web-only changes reach the **Android** app over the air on the next deploy. The **iOS** app
-  has no over-the-air updater: it gets them only with a new App Store build. Native changes
+  has no over-the-air updater: it gets them only with a new App Store build, except the data files
+  listed in `docs/data/refresh.json`, which it fetches itself (`mobile/shell/data-refresh.js`).
+  Changing the form of one of those means raising its number there. Native changes
   or the built-in chart need a new store build on both (release both together).
 
 ## Docs

@@ -128,3 +128,38 @@ test('export does NOT force VOR stations for a stale reference-VOR ident (not in
   // columns → the export must NOT force the stations (matches the card's gate).
   expect(force.every(f => !f)).toBe(true);
 });
+
+// Asked: "Vor arrow shows up in print? If not, it should". The radial/DME arrow at each waypoint
+// (VOR 1 set) is drawn onto the exported chart as on the screen, in its Display colour.
+test('export draws the radial/DME arrows at the waypoints, in their colour', async ({ page }) => {
+  test.setTimeout(30000);
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  page.on('download', () => { /* swallow the export download */ });
+  await boot(page);
+  await route(page);
+  const r = await page.evaluate(async () => {
+    await loadVors(); window.vorRef = 'NAT'; setTune('vorFixColor', '#cc2244');
+    setPage('A4'); draw();
+    const screen = octx;
+    const rec = [];
+    const orig = window.drawVorFixLines;
+    window.drawVorFixLines = function () {
+      const styles = [];
+      const c = octx, d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'strokeStyle');
+      Object.defineProperty(c, 'strokeStyle', { configurable: true,
+        get() { return d.get.call(this); }, set(v) { styles.push(String(v)); d.set.call(this, v); } });
+      try { return orig.apply(this, arguments); } finally { delete c.strokeStyle; rec.push({ exportCtx: c !== screen, styles }); }
+    };
+    window.fetchTileBitmap = async () => ({ bmp: null, failed: false });
+    exportPNG();
+    rec.length = 0;
+    const t0 = Date.now();
+    while (!rec.some(x => x.exportCtx) && Date.now() - t0 < 6000) await new Promise(res => setTimeout(res, 20));
+    window.drawVorFixLines = orig;
+    const lines = vorFixLines().length;
+    return { lines, exp: rec.find(x => x.exportCtx) || null };
+  });
+  expect(r.lines).toBeGreaterThan(0);
+  expect(r.exp).not.toBeNull();
+  expect(r.exp.styles).toContain('#cc2244');
+});

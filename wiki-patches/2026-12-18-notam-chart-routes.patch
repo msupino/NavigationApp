@@ -1,0 +1,69 @@
+From 3fc2f6f139d8b6e8ceb9b57300a6338e33115739 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 18 Dec 2026 09:05:51 +0000
+Subject: [PATCH] NOTAMs: a route closure goes to the charts whose routes it
+ names; airways to the ATS chart
+
+---
+ Extra-Layers-he.md | 24 +++++++++++++++---------
+ Extra-Layers.md    |  8 +++++---
+ 2 files changed, 20 insertions(+), 12 deletions(-)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 198e7fd..4081eb1 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -129,15 +129,21 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
+ 
+ ### אילו NOTAM מוצגים בכל מפה
+ 
+-הפיד הוא כלל-FIR (מקור <span dir="ltr"><code>LLLL</code></span> אחד, כ-120 הודעות) ואין בו שדה לפי מפה, אבל שני דברים
+-כן תלויי-מפה:
+-
+-- **NOTAM של רחיפה קלה מוצגים במפת "גובה נמוך" בלבד.** הודעה שהטקסט שלה מזכיר בועת
+-  ultralight (למשל <span dir="ltr"><code>ULTRALIGHT BUBBLE CLSD HAHULA (BHULA)</code></span>), מצנח ממונע, מיקרולייט או
+-  רחפן — שייכת למפה הזו ומיותרת בתכנון CVFR. כל השאר מוצג בכל המפות.
+-- **NOTAM של מסוקים לא מופרדים בכוונה.** רוב אזכורי <span dir="ltr"><code>HEL</code></span> בפיד הם סגירות כלליות שרק
+-  מזכירות מסוקים ("AD CLSD TO ALL FLT INCLUDING HEL"), כך שסינון לפיהם היה מסתיר
+-  הודעות כלל-FIR ממפת CVFR — גרוע יותר מהצגת סגירת נתיב מסוקים בכל המפות.
++הפיד הוא כלל-FIR (מקור <span dir="ltr"><code>LLLL</code></span> אחד, כ-120 הודעות) ואין בו שדה לפי מפה, ולכן המפה של כל הודעה נקבעת מהטקסט שלה.
++המפה, רשימת ה-NOTAM וחלונית הקטע משתמשות באותו כלל:
++
++- **סגירת נתיב שייכת למפות שהנתיבים שלהן נזכרים בה.** <span dir="ltr"><code>CVFR RTE CLSD</code></span> ← **CVFR**;
++  <span dir="ltr"><code>HEL RTE CLSD</code></span> ← **מסוקים**; <span dir="ltr"><code>CVFR AND HEL RTE CLSD</code></span> ← שתיהן. אותן שתי נקודות
++  יכולות להיות נתיב CVFR ונתיב מסוקים, וסגירת אחד לא סוגרת את השני.
++- **NOTAM של רחיפה קלה מוצגים במפת "גובה נמוך"**: בועה או נתיב ultralight (למשל
++  <span dir="ltr"><code>ULTRALIGHT BUBBLE CLSD HAHULA (BHULA)</code></span>, וגם הכתיב של הפיד עצמו
++  <span dir="ltr"><code>ULRALIGHT RTE CLSD</code></span>), מצנח ממונע, מיקרולייט או רחפן.
++- **נתיבי אוויר ונהלי מכשירים מוצגים במפת "נתיבי ATS"**: <span dir="ltr"><code>ATS RTE</code></span>, <span dir="ltr"><code>AWY</code></span>,
++  SID/STAR, ‏ILS/LOC/GP, גישות מכשירים או RNP.
++- **כל השאר מוצג בכל המפות**: אזורים, שדות תעופה, תדרים, תקלות במכשירי ניווט (גם טייסי VFR טסים
++  ברדיאלים), וסגירה **לכל הטיסות** גם כשהיא מזכירה חריגה של בועת ultralight
++  (<span dir="ltr">"CLSD TO ALL DOM FLT, EXC: ULTRALIGHT BUBBLE BZVUE"</span>). אזכור <span dir="ltr"><code>HEL</code></span> לבדו
++  אינו סימן: <span dir="ltr">"AD CLSD TO ALL FLT, OPS OF HEL AVBL"</span> נשאר בכל המפות.
+ 
+ **הצג NOTAM נזכר לכל מפה בנפרד** (<span dir="ltr"><code>navaid.showNotam.&lt;cvfr|lsa|heli&gt;</code></span>): אפשר להשאיר את
+ ההודעות דלוקות ב-CVFR ולטוס עם מפת גובה נמוך או מסוקים בלעדיהן. מפה שלא נגעת בה
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index b528efd..226554c 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -156,10 +156,12 @@ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
+ 
+ ### Which NOTAMs each chart shows
+ 
+-The feed is FIR-wide (one `LLLL` source, ~120 NOTAMs) with no per-chart field, but two things are now chart-aware:
++The feed is FIR-wide (one `LLLL` source, ~120 NOTAMs) with no per-chart field, so the chart a NOTAM belongs to is read from its text. The map, the NOTAM list and a leg's panel all use the same rule:
+ 
+-- **Ultralight NOTAMs go to the Low Alt chart.** NOTAMs whose text names an ultralight bubble (`ULTRALIGHT BUBBLE CLSD HAHULA (BHULA)`, powered paragliding, microlight, hang gliding) are shown on **Low Alt** only — they are that chart's business and clutter a CVFR plan. Everything else appears on every chart.
+-- **Helicopter NOTAMs are deliberately *not* separated.** Most `HEL` mentions in this feed are general closures that merely name it ("AD CLSD TO ALL FLT INCLUDING HEL"), so filtering on them would hide FIR-wide NOTAMs from CVFR — worse than showing a heli route closure everywhere.
++- **A route closure goes to the charts whose routes it names.** `CVFR RTE CLSD` → **CVFR**; `HEL RTE CLSD` → **Helicopters**; `CVFR AND HEL RTE CLSD` → both. The same two points can be a CVFR and a helicopter route, and closing one does not close the other.
++- **Ultralight NOTAMs go to the Low Alt chart**: an ultralight bubble or route (`ULTRALIGHT BUBBLE CLSD HAHULA (BHULA)`, and the feed's own spelling `ULRALIGHT RTE CLSD`), powered paragliding, microlight, hang gliding.
++- **Airways and instrument procedures go to the ATS chart**: `ATS RTE`, `AWY`, SID/STAR, ILS/LOC/GP, instrument or RNP approaches.
++- **Everything else is on every chart**: areas, aerodromes, frequencies, navaid outages (VFR pilots fly radials too), and a closure **to all flights** even when it names an ultralight exception ("CLSD TO ALL DOM FLT, EXC: ULTRALIGHT BUBBLE BZVUE"). A bare `HEL` is not a signal: "AD CLSD TO ALL FLT, OPS OF HEL AVBL" stays everywhere.
+ 
+ **Show NOTAMs is remembered per chart** (`navaid.showNotam.<cvfr|lsa|heli>`): CVFR cross-country can keep the airspace NOTAMs up while an LSA or helicopter chart is flown without them. A chart you have never set **inherits** whatever you chose last, so nothing disappears the first time you switch; the charts diverge only once you actually toggle one. On Satellite / OSM / Navigation the choice follows whatever **Nav waypoints from** is showing.
+ 
+-- 
+2.43.0
+

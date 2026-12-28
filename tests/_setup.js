@@ -184,9 +184,9 @@ exports.test = base.test.extend({
     // takes the pointer there, while almost every spec boots with no pilot details. Off for the
     // suite; tests/pilot-info.spec.js opts back in.
     await context.addInitScript(() => { window.__navaidNoPilotNudge = true; });
-    // The in-flight last-light and destination-hours alerts (gps.js) read the real clock: run in
+    // The in-flight last-landing and destination-hours alerts (gps.js) read the real clock: run in
     // the evening, every alert spec counting notifications got one more. They are off for the
-    // suite; tests/eta-last-light.spec.js, which sets its own times, opts back in.
+    // suite; tests/eta-last-landing.spec.js, which sets its own times, opts back in.
     await context.addInitScript(() => { window.__navaidNoDayAlerts = true; });
     // The suite runs on the built-in defaults, as it did before the gist was bundled
     // (data/gist-snapshot.js): the snapshot changes whenever the gist does, and a test must

@@ -1,0 +1,117 @@
+From 93e50fba36794ee742421c289167c3b3137b1078 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 21 Dec 2026 12:30:07 +0000
+Subject: [PATCH] Watch App: the watch navigates on its own GPS; the map is the
+ first page
+
+---
+ Watch-App-he.md | 18 ++++++++++++------
+ Watch-App.md    | 21 +++++++++++++++------
+ 2 files changed, 27 insertions(+), 12 deletions(-)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 457b1d6..cdbf0e1 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -5,7 +5,10 @@
+ # אפליקציית השעון
+ 
+ ל-NavAid יש אפליקציית שעון ל-**Wear OS** (למשל Pixel Watch, מותקנת מ-Google Play) ול-**Apple Watch**
+-(מגיעה עם אפליקציית ה-iPhone). הטלפון מנווט; השעון מציג את זה על פרק היד.
++(מגיעה עם אפליקציית ה-iPhone). הטלפון מנווט; השעון מציג את זה על פרק היד — וכל עוד הטלפון לא שולח מיקום (בכיס, מסך כבוי, NavAid ברקע),
++השעון מנווט בעצמו לפי ה-GPS שלו והמסלול שהטלפון שלח (להלן).
++
++העמודים, בהחלקה לצדדים: **המפה** קודם, אחריה הכרטיס, מחוון המסלול, תדר / מזג אוויר / זמנים, והסטה.
+ 
+ ## מה הטלפון שולח
+ 
+@@ -16,8 +19,7 @@
+ 
+ ## הכרטיס
+ 
+-כשאין שום דבר מהטלפון, השעון נפתח על המפה במקום (ה-GPS שלו והמסלול האחרון), ועובר לכרטיס כשהטלפון
+-מתחיל לשלוח. הכרטיס, בדרך כלל העמוד הראשון: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
++השעון נפתח על הכרטיס כשהטלפון שולח, אחרת על המפה, ועובר לכרטיס כשיש מיקום. הכרטיס: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
+ (סופר לאחור בעצמו) וה-ETA (Z), GS וגובה מול התוכנית, והיעד. נתונים בני יותר מ-20 שניות מעומעמים עם
+ גילם; אחרי 60 שניות הכרטיס מציג **אין נתונים מהטלפון**. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
+ 
+@@ -45,8 +47,9 @@
+ 
+ ## עמודים נוספים
+ 
+-ממשיכים להחליק אחרי המפה; במפה עצמה (שם גרירה מזיזה את המפה) מקישים על כפתור **‹** בפינה התחתונה,
+-או על נקודות העמודים.
++ממשיכים להחליק אחרי הכרטיס. במפה (שם גרירה מזיזה את המפה) כפתור **‹** בפינה התחתונה עובר לכרטיס;
++גם נקודות העמודים עוברות בין העמודים. כשאין מיקום בכלל, כל עמוד אומר זאת, עם תזכורת להפעיל מיקום
++ב-NavAid בטלפון.
+ 
+ - **מחוון מסלול.** הכיוון הרצוי של הקטע (<span dir="ltr">DTK</span>), מחוג על פני חמש נקודות לכל צד
+   (<span dir="ltr">2 NM</span> בסוף הסקאלה) שמראה איפה הקטע — טסים לכיוונו — והמרחק מהקטע עם הצד שבו אתם
+@@ -59,7 +62,10 @@
+ - **הסטה.** שלושת שדות התעופה הקרובים, עם כיוון, מרחק וזמן במהירות הקרקע שלכם. הקשה על שדה, אישור,
+   והטלפון מסיט את המסלול ישירות אליו, בדיוק כמו כפתור **הסטה** שלו.
+ 
+-הטלפון מחשב את כל זה ושולח עם כל מיקום; השעון רק מציג.
++הטלפון מחשב את כל זה ושולח עם כל מיקום. כל עוד הוא לא שולח, השעון מחשב את אותם נתונים בעצמו לפי
++ה-GPS שלו, ממה שהטלפון שולח עם המסלול: הגובה המתוכנן והתדר של כל קטע, התדרים וה-METAR של היעד,
++שדות התעופה והשטחים האסורים / המוגבלים ליד המסלול, והגדרות ההתראות להלן. כשהטלפון שולח, הנתונים שלו
++קובעים.
+ 
+ ## התראות
+ 
+diff --git a/Watch-App.md b/Watch-App.md
+index 3993fd2..40c05d2 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -4,7 +4,11 @@
+ 
+ NavAid has a watch app for **Wear OS** (for example a Pixel Watch, installed from Google Play) and
+ for **Apple Watch** (it comes with the iPhone app). The phone does the navigation; the watch shows
+-it on your wrist.
++it on your wrist -- and while the phone sends no position (in a pocket, screen off, NavAid in the
++background), the watch navigates on its own GPS from the route the phone sent (below).
++
++The pages, swiped sideways: **the map** first, then the card, the course needle, radio / weather /
++times, and Divert.
+ 
+ ## What the phone sends
+ 
+@@ -16,8 +20,8 @@ it on your wrist.
+ 
+ ## The card
+ 
+-With nothing from the phone, the watch opens on the map instead (its own GPS and the last route),
+-and turns to the card once the phone starts sending. The card, otherwise the first page: an arrow to the next waypoint relative to your track, its name and n of m, the
++The watch opens on the card when the phone is sending, else on the map, and turns to the card once
++there is a position. The card: an arrow to the next waypoint relative to your track, its name and n of m, the
+ distance and bearing, the time to go (it counts down by itself) and the ETA (Z), GS and altitude
+ against the plan, and the destination. Data more than 20 s old is dimmed with its age; after 60 s
+ the card says **No data from phone**. Off the route, it says so. English and Hebrew.
+@@ -48,8 +52,9 @@ ringed. Top: track and leg timer. Bottom: the next waypoint (tap it for the card
+ 
+ ## More pages
+ 
+-Swipe on past the map; on the map itself (where a drag moves the chart) tap the **›** button at the
+-bottom corner, or the page dots.
++Swipe on past the card. On the map (where a drag moves the chart) the **›** button at the bottom
++corner goes to the card; the page dots also step through the pages. With no position at all, each
++page says so, with a reminder to turn on Location in NavAid on the phone.
+ 
+ - **Course needle.** The leg's desired track (DTK), a needle across five dots each side (2 NM at
+   full scale) that shows where the leg is -- fly toward it -- and the cross-track distance with the
+@@ -63,7 +68,11 @@ bottom corner, or the page dots.
+ - **Divert.** The three nearest airfields with bearing, distance and time at your ground speed. Tap
+   one, confirm, and the phone re-routes straight there, exactly like its **Divert** button.
+ 
+-The phone works all of this out and sends it with each position; the watch only shows it.
++The phone works all of this out and sends it with each position. While it sends none, the watch
++works the same figures out itself on its own GPS, from what the phone sends with the route: each
++leg's planned altitude and frequency, the destination's frequencies and METAR, the airfields and
++prohibited / restricted areas near the route, and the alert settings below. The phone's figures
++always win when it sends them.
+ 
+ ## Alerts
+ 
+-- 
+2.43.0
+

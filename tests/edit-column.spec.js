@@ -1,7 +1,7 @@
 // @ts-check
-// The edit column (phone and desktop): the Build menu's first four commands -- Add waypoint, Add note,
-// Undo, Clear map, in that order -- as round buttons at the top left, the other side from the
-// in-flight column. Requested: "on mobile, I want some edit buttons ... opposite side of the
+// The edit column (phone and desktop): the Build menu's first commands -- Add waypoint,
+// Add note, Connect spots, Undo, Clear map, in that order -- as round buttons at the top left,
+// the other side from the in-flight column. Requested: "on mobile, I want some edit buttons ... opposite side of the
 // live buttons", "in the same order like the edit menu", "each button is activate/deactivate".
 const { test, expect, answerAppDialogs } = require('./_setup');
 
@@ -13,7 +13,7 @@ async function boot(page, size) {
   await page.waitForFunction(() => typeof setMode === 'function' && !!document.getElementById('edit-col-add'));
 }
 
-test('on a phone: quick layers, route check, then the menu\'s four, top left, drawn icons', async ({ page }) => {
+test('on a phone: quick layers, route check, then the menu\'s five, top left, drawn icons', async ({ page }) => {
   await boot(page);
   const out = await page.evaluate(() => {
     const col = document.querySelector('.edit-col-ctrl');
@@ -27,8 +27,8 @@ test('on a phone: quick layers, route check, then the menu\'s four, top left, dr
     };
   });
   expect(out.visible).toBe(true);
-  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
-  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
+  expect(out.ids).toEqual(['edit-col-layers', 'edit-col-check', 'edit-col-add', 'edit-col-note', 'edit-col-line', 'edit-col-undo', 'edit-col-clear', 'edit-col-fit', 'edit-col-route', 'edit-col-pilot']);
+  expect(out.icons).toEqual(['layers', 'routeCheck', 'addWp', 'addNote', 'connector', 'undo', 'clearMap', 'fitFrame', 'route', 'pilotInfo']);
   expect(out.left).toBeLessThan(40);                 // the left edge, opposite the live column
   expect(out.top).toBeGreaterThanOrEqual(out.stripBottom);   // below the top strip, not under it
 });
@@ -59,6 +59,19 @@ test('a short phone: the open legend steps clear of the column', async ({ page }
   expect(hit).toBe(false);
 });
 
+test('a short phone: the whole column is above the bottom bar, its buttons still 44 px', async ({ page }) => {
+  await boot(page, { width: 360, height: 640 });
+  // Laid out by the stylesheet: on a busy machine it could be measured before that (8102 px down).
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.edit-col-ctrl button')).height === '44px' && document.getElementById('deck-bar'));
+  const out = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.edit-col-ctrl button')].map(x => x.getBoundingClientRect());
+    return { bottom: Math.max(...b.map(r => r.bottom)), min: Math.min(...b.map(r => Math.min(r.width, r.height))),
+             dock: document.querySelector('.deck-btn-menu').getBoundingClientRect().top };
+  });
+  expect(out.bottom).toBeLessThanOrEqual(out.dock);
+  expect(out.min).toBeGreaterThanOrEqual(44);
+});
+
 test('add mode has no chip over the chart: the lit Add button is the cue and the way out', async ({ page }) => {
   for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await boot(page, size);
@@ -71,10 +84,11 @@ test('add mode has no chip over the chart: the lit Add button is the cue and the
   }
 });
 
-test('Add waypoint and Add note each switch on and off, and only one at a time', async ({ page }) => {
+test('map tools switch on and off, and only one mode is active at a time', async ({ page }) => {
   await boot(page);
   const add = page.locator('#edit-col-add');
   const note = page.locator('#edit-col-note');
+  const line = page.locator('#edit-col-line');
   await add.click();
   expect(await page.evaluate(() => state.mode)).toBe('add');
   await expect(add).toHaveClass(/edit-col-on/);
@@ -82,9 +96,61 @@ test('Add waypoint and Add note each switch on and off, and only one at a time',
   expect(await page.evaluate(() => state.mode)).toBe('note');
   await expect(add).not.toHaveClass(/edit-col-on/);
   await expect(note).toHaveClass(/edit-col-on/);
-  await note.click();                                   // again: off
-  expect(await page.evaluate(() => state.mode)).toBe(null);
+  await line.click();
+  await page.locator('#draw-tools [data-mode="line"]').click();
+  expect(await page.evaluate(() => state.mode)).toBe('line');
   await expect(note).not.toHaveClass(/edit-col-on/);
+  await expect(line).toHaveClass(/edit-col-on/);
+  await line.click();                                   // again: off
+  expect(await page.evaluate(() => state.mode)).toBe(null);
+  await expect(line).not.toHaveClass(/edit-col-on/);
+});
+
+// Requested: no room for another button, "add the arrow's button to the line's button".
+test('the line button holds the frequency arrow too: it opens both, and shows the one in use', async ({ page }) => {
+  for (const size of [PHONE, { width: 1280, height: 800 }]) {
+    await boot(page, size);
+    const btn = page.locator('#edit-col-line');
+    const pop = page.locator('#draw-tools');
+    await btn.click();
+    await expect(pop.locator('.ql-row')).toHaveText(['Connect spots', 'Frequency arrow']);
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    const box = await page.evaluate(() => {
+      const p = document.getElementById('draw-tools').getBoundingClientRect();
+      const b = document.getElementById('edit-col-line').getBoundingClientRect();
+      return { beside: p.left >= b.right, inside: p.right <= innerWidth && p.bottom <= innerHeight,
+               rows: [...document.querySelectorAll('#draw-tools .ql-row')].map(r => r.getBoundingClientRect().height) };
+    });
+    expect(box).toMatchObject({ beside: true, inside: true });
+    expect(Math.min(...box.rows)).toBeGreaterThanOrEqual(44);
+    await pop.locator('[data-mode="freq"]').click();
+    await expect(pop).toHaveCount(0);
+    expect(await page.evaluate(() => state.mode)).toBe('freq');
+    await expect(btn).toHaveClass(/edit-col-on/);
+    await expect(btn).toHaveAttribute('data-icon', 'freqArrow');
+    await btn.click();                                    // again: off, the line's icon back
+    expect(await page.evaluate(() => state.mode)).toBeNull();
+    await expect(pop).toHaveCount(0);
+    await expect(btn).toHaveAttribute('data-icon', 'connector');
+  }
+});
+
+test('the line button\'s choices close on the button, Escape, Back and a tap elsewhere', async ({ page }) => {
+  await boot(page);
+  const btn = page.locator('#edit-col-line');
+  const pop = page.locator('#draw-tools');
+  const closers = [() => btn.click(), () => page.keyboard.press('Escape'), () => page.locator('#edit-col-add').click(),
+    () => page.evaluate(() => backButtonStep())];
+  for (const close of closers) {
+    await page.evaluate(() => { if (state.mode) setMode(state.mode); });
+    await btn.click();
+    await expect(pop).toHaveCount(1);
+    await close();
+    await expect(pop).toHaveCount(0);
+  }
+  await page.evaluate(() => { window.editLocked = true; refreshEditLockControl(); });
+  await btn.click({ force: true });
+  await expect(pop).toHaveCount(0);                       // locked: refused, with the reason
 });
 
 // Requested: "add the check route button above add waypoint, a V icon", "dimmed if no route".
@@ -130,11 +196,12 @@ test('Clear map asks first, in the app, then clears', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => state.waypoints.length)).toBe(0);
 });
 
-test('while the route is locked, Add waypoint and Add note are dimmed, not hidden', async ({ page }) => {
+test('while the route is locked, map editing tools are dimmed, not hidden', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => { window.editLocked = true; refreshEditLockControl(); });
   await expect(page.locator('#edit-col-add')).toHaveClass(/is-dim/);
   await expect(page.locator('#edit-col-note')).toHaveClass(/is-dim/);
+  await expect(page.locator('#edit-col-line')).toHaveClass(/is-dim/);
   await expect(page.locator('#edit-col-add')).toBeVisible();
 });
 
@@ -154,3 +221,61 @@ test('Hebrew desktop: top left like English, and the inspector opens beside it, 
     expect(out).toEqual({ left: true, column: true, onInspector: false, onSearch: false });
   }
 });
+
+// Reported with a picture: on a short desktop window the last buttons lay under the Legend button and
+// off the screen. The column moves up into the room there is, then scrolls.
+for (const [lang, height] of /** @type {Array<[string, number]>} */ ([['he', 640], ['he', 480], ['en', 640], ['en', 480]])) {
+  test(`a ${height} px desktop window, ${lang}: every button can be reached, none under the legend`, async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height });
+    await page.goto(`?lang=${lang}&nogist`);
+    await page.waitForFunction(() => document.querySelector('.edit-col-ctrl') && typeof placeEditColumn === 'function');
+    await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); placeEditColumn(); });
+    await page.waitForTimeout(200);
+    const ids = await page.locator('.edit-col-ctrl > button').evaluateAll((l) => l.map((b) => b.id).filter((i) => i !== 'sim-ctl-map'));
+    expect(ids.length).toBeGreaterThan(8);
+    for (const id of ids) {
+      const hit = await page.evaluate((i) => {
+        const b = document.getElementById(i); b.scrollIntoView({ block: 'nearest' });
+        const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const e = document.elementFromPoint(x, y);
+        return { on: !!e && (e === b || b.contains(e)), w: Math.round(r.width) };
+      }, id);
+      expect(hit, id).toEqual({ on: true, w: 44 });
+    }
+    // Beside the buttons the map keeps its clicks, also where the scroller reaches over it.
+    const c = await page.locator('.edit-col-ctrl').boundingBox();
+    expect(await page.evaluate(([x, y]) => !document.elementFromPoint(x, y).closest('.edit-col-ctrl'), [(c ? c.x : 0) + 120, (c ? c.y : 0) + 30])).toBe(true);
+  });
+}
+test('scrolled, the line button still opens its tools beside it', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 480 });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => document.querySelector('.edit-col-ctrl.edit-col-scroll'));
+  await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); document.getElementById('edit-col-line').scrollIntoView({ block: 'center' }); });
+  await page.locator('#edit-col-line').click();
+  await page.waitForTimeout(200);
+  const t = await page.evaluate(() => { const l = document.getElementById('edit-col-line').getBoundingClientRect();
+    const e = document.elementFromPoint(l.right + 8 + 22, l.top + 22); return e && e.closest('button') ? e.closest('button').id || e.closest('button').className : ''; });
+  expect(t).not.toBe('');
+});
+
+// Held sideways, the bottom tab bar hid half of the column.
+for (const [name, width, height] of /** @type {Array<[string, number, number]>} */ ([['a small phone', 375, 553], ['a phone held sideways', 844, 390]])) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('every button of the column can be reached above the tab bar', async ({ page }) => {
+      await page.goto('?lang=en&nogist');
+      await page.waitForFunction(() => document.body.classList.contains('deck-on') && document.querySelector('.edit-col-ctrl.edit-col-scroll'));
+      await page.evaluate(() => { document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting'); });
+      await page.waitForTimeout(300);
+      const out = await page.evaluate(() => [...document.querySelectorAll('.edit-col-ctrl > button:not(#sim-ctl-map)')].map((b) => {
+        b.scrollIntoView({ block: 'nearest' });
+        const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { id: b.id, on: !!e && b.contains(e), left: Math.round(r.left) };
+      }));
+      expect(out.length).toBeGreaterThan(8);
+      expect(out.filter((b) => !b.on)).toEqual([]);
+      expect(new Set(out.map((b) => b.left))).toEqual(new Set([10]));      // where they stand on a taller phone
+    });
+  });
+}

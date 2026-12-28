@@ -12,10 +12,12 @@ public struct NavState: Equatable {
         public var eteSec: Int?
         public var idx: Int?
         public var etaUtc: Int64?
+        public var brgTrue: Int?
 
-        public init(name: String, distNm: Double, brgMag: Int? = nil, eteSec: Int? = nil, idx: Int? = nil, etaUtc: Int64? = nil) {
+        public init(name: String, distNm: Double, brgMag: Int? = nil, eteSec: Int? = nil, idx: Int? = nil, etaUtc: Int64? = nil,
+                    brgTrue: Int? = nil) {
             self.name = name; self.distNm = distNm; self.brgMag = brgMag
-            self.eteSec = eteSec; self.idx = idx; self.etaUtc = etaUtc
+            self.eteSec = eteSec; self.idx = idx; self.etaUtc = etaUtc; self.brgTrue = brgTrue
         }
     }
 
@@ -35,15 +37,23 @@ public struct NavState: Equatable {
     public var altPlan: Int?        // the planned altitude for this leg
     public var legStartAt: Int64?   // when this leg began (the leg timer)
     public var offRoute: Bool       // the phone cannot tell which leg the aircraft is on
+    public var magVar: Double?      // the phone's magnetic variation (M = T + magVar; -5 = 5°E)
+    // The extra pages and alerts (docs/app/watch-extras.js); nil / empty when the phone did not
+    // send them (an older phone app, or nothing to say). The Pixel Watch app's NavState.kt.
+    public var extras: Extras
 
     public init(fix: Bool, t: Int64, lat: Double? = nil, lng: Double? = nil, trkTrue: Int? = nil,
                 trkMag: Int? = nil, gs: Int? = nil, alt: Int? = nil, next: Target? = nil,
                 dest: Target? = nil, count: Int? = nil, altPlan: Int? = nil, legStartAt: Int64? = nil,
-                offRoute: Bool = false) {
+                offRoute: Bool = false, magVar: Double? = nil, extras: Extras = Extras()) {
         self.fix = fix; self.t = t; self.lat = lat; self.lng = lng; self.trkTrue = trkTrue
         self.trkMag = trkMag; self.gs = gs; self.alt = alt; self.next = next; self.dest = dest
         self.count = count; self.altPlan = altPlan; self.legStartAt = legStartAt; self.offRoute = offRoute
+        self.magVar = magVar; self.extras = extras
     }
+
+    // In the air: took off and not landed, as the phone or the watch itself saw it.
+    public var airborne: Bool { extras.flight.map { $0.onAt == nil } ?? false }
 
     public static let version = 1
     // The phone sends once a second while it has fixes; this long without one and the watch says
@@ -79,7 +89,9 @@ public struct NavState: Equatable {
             next: target(o["next"]), dest: target(o["dest"]),
             count: int(o["count"]), altPlan: int(o["altPlan"]),
             legStartAt: long(o["legStartAt"]),
-            offRoute: (o["offRoute"] as? Bool) ?? false
+            offRoute: (o["offRoute"] as? Bool) ?? false,
+            magVar: dbl(o["magVar"]),
+            extras: Extras.parse(o)
         )
     }
 
@@ -100,7 +112,7 @@ public struct NavState: Equatable {
     static func target(_ v: Any?) -> Target? {
         guard let o = v as? [String: Any], let dist = dbl(o["distNm"]) else { return nil }
         return Target(name: (o["name"] as? String) ?? "", distNm: dist, brgMag: int(o["brgMag"]),
-                      eteSec: int(o["eteSec"]), idx: int(o["idx"]), etaUtc: long(o["etaUtc"]))
+                      eteSec: int(o["eteSec"]), idx: int(o["idx"]), etaUtc: long(o["etaUtc"]), brgTrue: int(o["brgTrue"]))
     }
 }
 
@@ -115,10 +127,31 @@ public enum Fmt {
         return String(format: "%03d", d)
     }
 
+    // The map's track, magnetic or true as the pilot picked, saying which ("083°M" / "088°T").
+    // The phone sends both; the watch's own GPS gives only true, made magnetic with the phone's
+    // last variation (M = T + magVar). Without one it stays true. canSwitch: a tap can switch.
+    // Asked: "On watch, it shows true north, pressing on the direction number should switch to
+    // magnetic north". A port of the Pixel Watch app's Fmt.track.
+    public static func track(_ trkTrue: Int?, mag trkMag: Int?, magVar: Double?, magnetic: Bool)
+        -> (text: String, canSwitch: Bool)? {
+        var mag = trkMag
+        if mag == nil, let t = trkTrue, let v = magVar {
+            mag = ((Int((Double(t) + v).rounded()) % 360) + 360) % 360
+        }
+        let both = mag != nil && trkTrue != nil
+        if magnetic, let m = mag { return (heading(m) + "°M", both) }
+        if let t = trkTrue { return (heading(t) + "°T", both) }
+        if let m = mag { return (heading(m) + "°M", both) }
+        return nil
+    }
+
     // Tenths while close (the number that changes as you approach), whole miles further out.
     public static func distNm(_ nm: Double?) -> String {
         guard let n = nm else { return "--" }
-        return n < 10 ? String(format: "%.1f", n) : String(Int(n.rounded()))
+        // A whole number has no ".0" ("5.0 NM" wrapped the Pixel Watch's range button).
+        guard n < 10 else { return String(Int(n.rounded())) }
+        let s = String(format: "%.1f", n)
+        return s.hasSuffix(".0") ? String(s.dropLast(2)) : s
     }
 
     // m:ss under an hour; h:mm with an "h" beyond, so 1:02h cannot be misread as a minute.
@@ -186,16 +219,55 @@ public func glanceOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> Glance?
 // (ageSec set when it is late, 20..60 s: shown dimmed under its age).
 public enum WatchView: Equatable {
     case waiting
+    case connecting     // just opened, the phone's first message on its way: the logo
     case gone
     case noFix
+    // The watch's own GPS is looking; long: for a while now, so with a word on what helps.
+    case locating(long: Bool)
+    case noRoute        // the watch has a position, and on the ground nowhere to go
     case live(NavState, ageSec: Int?, now: Int64)
 }
 
-public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64) -> WatchView {
-    guard let nav = nav else { return .waiting }
+// The pages. The app always opens on the map: it draws from the watch's own GPS and the last
+// route, so it needs nothing from the phone, and it stays put when the phone's picture comes.
+public enum Pages {
+    // The map first (the pilot's pick), then the card, the needle, radio / weather, Divert.
+    public static let map = 0, card = 1, cdi = 2, info = 3, nearest = 4
+    public static let start = map
+}
+
+// Opening the app: the snapshot kept from last time is minutes old and the phone's first message
+// takes a moment. Until startGraceMs after the app comes on screen an old or missing picture
+// shows NavAid's logo, not "No data from phone". Same as the Pixel Watch (START_GRACE_MS).
+public let startGraceMs: Int64 = 8_000
+
+public func viewOf(_ nav: NavState?, receivedAt: Int64, now: Int64, startedAt: Int64? = nil) -> WatchView {
+    let starting = startedAt.map { now - $0 < startGraceMs } ?? false
+    guard let nav = nav else { return starting ? .connecting : .waiting }
     switch NavState.freshness(receivedAt: receivedAt, now: now) {
-    case .gone: return .gone
+    case .gone: return starting ? .connecting : .gone
     case .stale: return nav.fix ? .live(nav, ageSec: Int((now - receivedAt) / 1000), now: now) : .noFix
     case .live: return nav.fix ? .live(nav, ageSec: nil, now: now) : .noFix
     }
+}
+
+// What the pages show while the phone sends no position. The watch navigates on its own GPS then, so
+// "No data from phone, turn on Location there" was the wrong thing to say: it stood until the GPS had
+// a position, then jumped to the figures (reported). It is said only when the watch may not use its
+// location. Same as the Pixel Watch's withOwnGps (NavAidWearApp.kt).
+public let locatingHintMs: Int64 = 45_000
+public func withOwnGps(_ phone: WatchView, allowed: Bool, hasFix: Bool, sinceStartMs: Int64) -> WatchView {
+    if case .live = phone { return phone }
+    if phone == .connecting || !allowed { return phone }
+    return hasFix ? .noRoute : .locating(long: sinceStartMs >= locatingHintMs)
+}
+
+// A flight running: a picture (live, or late but not gone) with somewhere to go, or in the air with
+// no route or off it. While it is, the app shows the next-waypoint card (or, with no route, track,
+// speed and altitude) dimmed when the watch dims (Always On), and the first
+// time tells the pilot how to keep NavAid on screen (L10n keepOnHint). Same rule as the Pixel
+// Watch's stayOn (NavAidWearApp.kt).
+public func stayOn(_ view: WatchView) -> Bool {
+    if case let .live(nav, _, _) = view { return nav.next != nil || nav.dest != nil || nav.airborne }
+    return false
 }

@@ -30,9 +30,13 @@ final class SnapshotTests: XCTestCase {
         try shoot("card-late", .live(live, ageSec: 30, now: 31_000))
         var off = live; off.offRoute = true; off.next = nil
         try shoot("card-off-route", .live(off, ageSec: nil, now: 2_000))
+        var free = live; free.next = nil; free.dest = nil; free.extras.flight = .init(offAt: 1, onAt: nil)
+        try shoot("card-free", .live(free, ageSec: nil, now: 2_000))
         try shoot("card-waiting", .waiting)
         try shoot("card-waiting-he", .waiting, lang: "he")
         try shoot("card-gone", .gone)
+        try shoot("card-locating", .locating(long: true))
+        try shoot("card-no-route-he", .noRoute, lang: "he")
         var hebrewName = live; hebrewName.next?.name = "בצרה"
         try shoot("card-hebrew-name", .live(hebrewName, ageSec: nil, now: 2_000))
     }

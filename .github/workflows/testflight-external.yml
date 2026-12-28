@@ -1,0 +1,67 @@
+name: TestFlight external
+
+# Gives an uploaded iOS build to TestFlight's external testers: adds it to their group and sends it
+# to TestFlight App Review (mobile/scripts/asc-external-beta.mjs). Apple reviews the first build of
+# every version, so testers get it when it is approved, not at once. By hand for a version that is
+# already in TestFlight, or from Release with its "external" box on. Never touches the App Store.
+#
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, those of ios-testflight.yml.
+
+on:
+  workflow_call:
+    inputs:
+      version: { type: string, required: true }
+      build: { type: string, default: '' }
+      group: { type: string, default: '' }
+      notes: { type: string, default: '' }
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version already in TestFlight, e.g. 1.65'
+        required: true
+      build:
+        description: 'Build number; empty = the newest of that version'
+        required: false
+        default: ''
+      group:
+        description: 'External group; empty = the only one'
+        required: false
+        default: ''
+      notes:
+        description: 'What to test; empty = keep, or a general line when there is none'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  external:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Send the build to the external testers
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          # Through the environment, never pasted into the script: an input is text, not code.
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          GROUP: ${{ inputs.group }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          umask 077
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          printf '%s' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
+          node mobile/scripts/asc-external-beta.mjs "$VERSION" --build "$BUILD" --group "$GROUP" --notes "$NOTES" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"

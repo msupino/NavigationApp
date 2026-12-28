@@ -15,6 +15,7 @@ import kotlin.math.roundToInt
 // The watch's own GPS, for the map while the phone sends no position. Runs only while asked
 // (the app on screen, the phone silent, the permission given): it costs the watch's battery.
 class OwnLocation(context: Context) {
+    private val appContext = context.applicationContext
     private val client = LocationServices.getFusedLocationProviderClient(context)
     private val _fix = MutableStateFlow<OwnFix?>(null)
     val fix: StateFlow<OwnFix?> = _fix
@@ -30,6 +31,7 @@ class OwnLocation(context: Context) {
                 alt = if (l.hasAltitude()) (l.altitude * 3.28084).roundToInt() else null,
                 at = System.currentTimeMillis(),
             )
+            QnhStore.saveFix(appContext, l.latitude, l.longitude, System.currentTimeMillis())
         }
     }
 

@@ -178,14 +178,25 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
     apart from the leg midpoint. `hideDrift: 1` hides that leg even when
     route-wide drift lines are on; `showDrift: 1` shows it when route-wide
     drift lines are off. `hideDrift` wins if both legacy flags are present.
-  - `state.notes[i]` = `{lat, lng, text, color, shape}` — free-text
-    annotation boxes; `shape` is `'rect'`, `'oval'` or `'arrow'`. Arrow notes
-    share `traceArrowBox()` with cumulative-time markers; the pointer uses the
-    cumulative arrow's height/triangle-length tunables and extends beyond the
-    rectangular text body. Existing `rot`, `size`, colour, persistence and
-    print/export drawing apply. Hit-testing excludes the arrowhead's empty
-    corners in the note's rotated frame.
-  - `state.mode` = `'add' | 'note' | null` (null = inspect);
+  - `state.notes[i]` holds free-text annotations and connector lines.
+    Annotation boxes use `{lat, lng, text, color, shape}` with `shape` set to
+    `'rect'`, `'oval'` or `'arrow'`. A connector is
+    `{lat, lng, endLat, endLng, text:'', color:'', shape:'line'}`: it is a
+    chart annotation, not a route leg, and its endpoints round-trip with the
+    existing route document. Arrow notes share `traceArrowBox()` with
+    cumulative-time markers; the pointer uses the cumulative arrow's
+    height/triangle-length tunables and extends beyond the rectangular text
+    body. Existing `rot`, `size`, colour, persistence and print/export drawing
+    apply to annotation boxes. Hit-testing excludes the arrowhead's empty
+    corners in the note's rotated frame; connector hit-testing follows its
+    rendered segment.
+    A frequency arrow the pilot placed is `{lat, lng, fa: 1, flen?, rot?}` plus either `fs` (a
+    known station's catalog id) or `freqName` and `freq` (custom): the comm-change callout's
+    lightning arrow without a waypoint. `lat/lng` is its point; `rot` is clockwise degrees on the
+    chart from pointing left, so it turns with the chart. It is stored as a `'rect'` note whose
+    `text` is written on saving from the name and frequency shown, so an app version that does not
+    know `fa` shows an ordinary note instead of refusing the route.
+  - `state.mode` = `'add' | 'note' | 'line' | 'freq' | null` (null = inspect);
     `state.selected` = `{type:'wp'|'leg'|'note', index}` or `null`.
   - Top-level globals: `showReturn`, `showMidLeg`, `showCumTime`,
     `highlightDiff`, `showNavWP`, `navWP`, `showHotspots` (stored under
@@ -201,13 +212,17 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   `map.on('click')` in `add` mode drops a waypoint (snapped to a nearby
   nav-waypoint within ~18 px — only while Show Nav Waypoints is on, see
   `applyNavSnap`), in `note` mode drops a note.
+  In `line` mode, dragging connects the press and release positions; two
+  separate taps provide the same interaction without dragging. This creates a
+  connector annotation and never changes route legs.
   Double-clicking an existing leg splits it at the clicked map coordinate
   in both inspect mode and edit modes; the two click events are suppressed
   by the leg hit so add/note mode does not also create a free waypoint or
   note.
 - **Interaction (touch):** single-finger touchstart / touchmove / touchend
   on `mapEl` mirror the mouse path. Multi-finger or empty-space falls
-  through to Leaflet for pan / pinch-zoom.
+  through to Leaflet for pan / pinch-zoom. In line mode, a one-finger drag or
+  two taps creates a connector annotation.
 - **Toolbar:** on phones, tablets and touch screens (`(max-width: 680px), (pointer: coarse)`,
   `app/deck.js`) the app uses the **deck**: a bottom bar (Map, Menu, Plan, Record, Location)
   whose **Menu** opens a sheet that hosts the same `.tb-section` groups (`#toolbar.deck-hosted`
@@ -219,7 +234,9 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
 
 ## Features
 
-- **Modes:** Add / Note (no mode active = inspect).
+- **Modes:** Add / Note / Connect spots (no mode active = inspect). Connector
+  lines are stored with route notes and can be selected, moved as a whole,
+  recolored, or deleted from the inspector.
 - **Inspector:** `#insp-title` is an `<input>` — for waypoints it's
   the editable name (placeholder `WP N`); for legs it's read-only
   `Leg N`; for notes it's read-only and a textarea + color picker
@@ -397,6 +414,30 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   reconciliation removes both automatic and manual callouts there without
   creating a permanent suppression, and the inspector and `Z` shortcut do not
   offer to recreate one while that waypoint remains the turn.
+- **Placed frequency arrows (Edit, Frequency arrow; mode `'freq'`; in the map's edit column both
+  it and Connect spots open from the line button, `toggleDrawTools`):** one tap puts an arrow with
+  its point at the tap, on open chart, a leg or a waypoint alike, selects it and leaves the mode.
+  `freqArrowGeom()` returns the same shape as `commCalloutGeom()` (both from `commArrowShape()`),
+  so drawing, hit-testing, print and the selection glow are the callout's; it must stay identical
+  to it, stroke for stroke (`tests/freq-arrow.spec.js`).
+  - **Known or custom is explicit** (`fs` or no `fs`), never worked out by comparing values. A
+    known station's name and frequency are looked up on every draw (`freqArrowValues`: frequency
+    table change, NOTAM in force, published catalog) and never copied into the arrow; the panel
+    shows them read-only with their source. Custom is the pilot's own and nothing changes it. A
+    station the catalog does not have falls back to the note's `text` and opens as custom.
+  - `draw()` rebuilds the open panel when what it shows has changed (`refreshFreqArrowPanel`), and
+    a known arrow loads the catalog itself, as the frequency-change layer may be off.
+  - The name is always Hebrew in either app language, drawn with `octx.direction = 'rtl'` (the
+    frequency with `'ltr'`), turned to its upright way round -- or, with "Turn names with the
+    kites" on and a route loaded, the way nearer the kite figures of the closest leg, as the callouts.
+  - **No sliders** (owner's request): dragging the arrow moves it, dragging its tail handle turns
+    and stretches it (`setFreqArrowTail`, a `note` drag with `end: 'tail'`). The size is the
+    callout's.
+  - The length is on the ground (`flen`, degrees of latitude), so it grows with the chart like the
+    callout's; a new arrow gets a new callout's length, at least `freqArrowMinLengthPx` and at most
+    80% of the map's shorter side, its tail toward the roomier side (`freqArrowNewTail`).
+  - The frequency-change layer switch does not hide these arrows. Like other free notes they
+    travel in saved routes and JSON files, not in share links; Share says so.
 - **Chart symbols:** follow the CAAI CVFR chart's own legend (the מקרא on the chart's east
   edge), which is also ICAO Annex 4 App. 2 for reporting points. Each has one painter in
   draw.js used by the map, the PNG export and the legend:
@@ -498,7 +539,8 @@ commit on `main`, `dev`, or an unrelated feature branch by mistake.
   auto-focuses the chart leg without clicking the result. The modal can
   be resized down to a compact few-row view for filtered results.
 - **Route templates never carry altitudes.** `route-templates.json`
-  entries define only waypoints + `defaultSpeed`; leg altitudes are
+  entries define only waypoints (no speed: the chooser starts at the pilot's
+  Settings Default speed); leg altitudes are
   resolved from the active `<prefix>-route-graph.json` edges.
   Do not add `inboundAltitude` / `outboundAltitude` to a template — they
   must come from the route graph so a route stays consistent with
@@ -775,6 +817,9 @@ as a machine-readable registry.
   legacy value inside the current range; only an out-of-range value uses the default.
 - `navaid.driftLineWidth2` — drift-line width scale (default 1, range 0.2–1.8).
   It was versioned when the range narrowed; valid legacy values are adopted.
+- `navaid.wpLineWidth`, `navaid.rpLineWidth` — outline width scales of the route's waypoint circles
+  and of the identification-point ovals (default 1; range 0.5–3 and 0.5–4, as a thicker circle
+  covers part of the name in it), over `waypointStrokeWidthPx` and `noteStrokeWidthPx`. Read them through `waypointStrokePx()` / `reportStrokePx()` (draw.js).
 - `navaid.showReturn` — `'0'` / `'1'` for the return-leg overlay.
 - `navaid.showMidLeg` — `'0'` / `'1'` for the mid-leg distance badge.
 - `navaid.showCumTime` — `'0'` / `'1'` for cumulative-time kites.
@@ -1121,7 +1166,7 @@ follows the page direction, while aircraft code, altitude, speed, track and coor
 
 For ground testing, `scripts/follow-me-simulator.py` publishes the bundled
 `scripts/routes/LLHZ-to-LLHA.json` route template as aircraft `TEST`, or accepts any exported
-route JSON. Like the cvfr-bridge fake (copied here as `scripts/fake-sim-bridge.py`, with the bridge's schema as `scripts/fake-sim-bridge-schema.json`), it flies the route's waypoint geometry with per-leg
+route JSON. Like the navaid-sim-bridge fake (copied here as `scripts/fake-sim-bridge.py`, with the bridge's schema as `scripts/fake-sim-bridge-schema.json`), it flies the route's waypoint geometry with per-leg
 `flightSpeed` and `inboundAltitude`, loops indefinitely, and offers `--speed-factor` plus
 global speed/altitude overrides. It prints a new follower link, uses the production
 AES-GCM/MQTT retained-message protocol, and clears the retained fix on normal exit. Use

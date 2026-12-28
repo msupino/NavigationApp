@@ -31,7 +31,8 @@ let package = Package(
         .package(name: "CapacitorDevice", path: "../../../node_modules/@capacitor/device"),
         .package(name: "CapacitorHaptics", path: "../../../node_modules/@capacitor/haptics"),
         .package(name: "CapacitorInappbrowser", path: "../../../node_modules/@capacitor/inappbrowser"),
-        .package(name: "CapacitorBackgroundRunner", path: "../../../node_modules/@capacitor/background-runner")
+        .package(name: "CapacitorBackgroundRunner", path: "../../../node_modules/@capacitor/background-runner"),
+        .package(name: "CapacitorPushNotifications", path: "../../../node_modules/@capacitor/push-notifications")
     ],
     targets: [
         .target(
@@ -58,7 +59,8 @@ let package = Package(
                 .product(name: "CapacitorDevice", package: "CapacitorDevice"),
                 .product(name: "CapacitorHaptics", package: "CapacitorHaptics"),
                 .product(name: "CapacitorInappbrowser", package: "CapacitorInappbrowser"),
-                .product(name: "CapacitorBackgroundRunner", package: "CapacitorBackgroundRunner")
+                .product(name: "CapacitorBackgroundRunner", package: "CapacitorBackgroundRunner"),
+                .product(name: "CapacitorPushNotifications", package: "CapacitorPushNotifications")
             ]
         )
     ]

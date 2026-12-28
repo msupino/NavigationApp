@@ -125,6 +125,7 @@
     const measure = () => {
       const r = strip.getBoundingClientRect();
       document.documentElement.style.setProperty('--navaid-deck-strip-h', Math.round(r.height) + 'px');
+      if (typeof placeEditColumn === 'function') placeEditColumn();
       document.documentElement.style.setProperty('--navaid-deck-strip-bottom', Math.round(r.bottom) + 'px');
     };
     if (typeof ResizeObserver === 'function') {
@@ -539,7 +540,7 @@
       state.selected = null;
       showInspector();
     }
-    const title = (typeof S === 'object' && S && S.deckHereTitle) || 'Point details';
+    const title = (typeof S === 'object' && S && S.deckHereTitle) || 'What\'s here';
     openSheet('here-point', title, (body) => {
       body.classList.add('deck-here');
       hereRow(body, (typeof S === 'object' && S && S.deckHereCoords) || 'Position',
@@ -653,7 +654,7 @@
   // The press under way is holding something the route can drag (interact.js's touchDrag /
   // drag, both top-level script bindings).
   function grabPending() {
-    const kinds = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret'];
+    const kinds = ['wp', 'note', 'vorcrs', 'label', 'cumlabel', 'cumlabelret'];
     const t = (typeof touchDrag !== 'undefined') ? touchDrag : null;
     const m = (typeof drag !== 'undefined') ? drag : null;
     return !!((t && kinds.indexOf(t.kind) !== -1) || (m && kinds.indexOf(m.kind) !== -1));
@@ -678,7 +679,7 @@
         timer = 0;
         if (!map.containerPointToLatLng) return;
         // A hold on a waypoint, a note or a kite is a GRAB of it (interact.js: TAP_MAX_MS),
-        // not a question about the chart. Opening Point details here lasted only until the
+        // not a question about the chart. Opening What's here here lasted only until the
         // finger lifted -- the release read as a hold and put the old selection back, so the
         // panel flashed open and shut, and it popped up under a drag that paused first.
         if (grabPending()) return;
@@ -731,6 +732,7 @@
       const pad = parseFloat(getComputedStyle(deck).paddingBottom) || 0;
       document.documentElement.style.setProperty('--navaid-deck-bar-h',
         Math.round(deck.getBoundingClientRect().height - pad) + 'px');
+      if (typeof placeEditColumn === 'function') placeEditColumn();
     };
     if (typeof ResizeObserver === 'function') {
       const roBar = new ResizeObserver(measureBar);

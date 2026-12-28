@@ -306,7 +306,7 @@ test('resetHeadingPredictor clears the frozen heading so a parked restart draws 
 });
 
 test('the simulator feed\'s magnetic heading is converted to true for the geometry', async ({ page }) => {
-  // Regression: cvfr-bridge's schema reports "heading" already magnetic
+  // Regression: navaid-sim-bridge's schema reports "heading" already magnetic
   // (rpos_heading_true - variation), but drawHeadingLine's lat/lng trigonometry is
   // inherently TRUE-north-referenced -- feeding it the raw magnetic value drew the
   // line rotated off by the local variation. Reported live: "that line still uses

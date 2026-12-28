@@ -8,10 +8,11 @@ function hitNote(px, py) {
     const note = state.notes[i];
     if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(note)) continue;
     if (note && note.cc && !showCommChange) continue;
+    if (note && note.shape === 'line') continue;
     // Frequency callouts are drawn above waypoint markers, but the waypoint
     // circle itself must remain independently selectable.
-    if (note && note.cc && hitWaypoint(px, py) >= 0) continue;
-    if (note && note.cc) {
+    if (note && (note.cc || note.fa) && hitWaypoint(px, py) >= 0) continue;
+    if (note && (note.cc || note.fa)) {
       const hitComm = hitCommCallout(px, py, note);
       if (hitComm === true) return i;
       // false = outside the callout; null = it has no geometry, because it is degenerate and
@@ -42,6 +43,19 @@ function hitNote(px, py) {
       if (!r.arrowHead || qx <= r.w / 2 - r.arrowHead ||
           Math.abs(qy) <= (r.w / 2 - qx) * r.h / (2 * r.arrowHead)) return i;
     }
+  }
+  // Connector lines paint beneath note boxes, so their hit order follows suit. A waypoint's
+  // disc also masks the line, keeping its marker independently selectable.
+  const lineMaskedByWaypoint = typeof tune !== 'function' ||
+    (tune('featureWaypointDiscClear') !== false && hitWaypoint(px, py) >= 0);
+  for (let i = state.notes.length - 1; i >= 0; i--) {
+    const note = state.notes[i];
+    if (!note || note.shape !== 'line' ||
+        (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(note)) ||
+        !Number.isFinite(note.endLat) || !Number.isFinite(note.endLng) ||
+        lineMaskedByWaypoint) continue;
+    const a = proj(note), b = proj({ lat: note.endLat, lng: note.endLng });
+    if (distToSegment(px, py, a, b) <= tune('hitLegPx')) return i;
   }
   return -1;
 }
@@ -144,6 +158,8 @@ function normalizeInspectorSelection(sel) {
     return hex && (window.trafficAircraft || []).some(a => a && a.hex === hex)
       ? { type: 'traffic', hex } : null;
   }
+  // The instructor station (simcontrol.js): one panel, no index.
+  if (sel.type === 'sim') return typeof window.buildSimControlInspector === 'function' ? { type: 'sim' } : null;
   // A NavAid pilot sharing their position: named by its public id, like an aircraft by its hex.
   if (sel.type === 'pilot') {
     const id = String(sel.id || '');
@@ -155,7 +171,10 @@ function normalizeInspectorSelection(sel) {
   // below, which would throw it away for having no index.
   if (sel.type === 'coord') {
     return (Number.isFinite(sel.lat) && Number.isFinite(sel.lng))
-      ? Object.assign({ type: 'coord', lat: sel.lat, lng: sel.lng }, sel.held ? { held: true } : {}) : null;
+      ? Object.assign({ type: 'coord', lat: sel.lat, lng: sel.lng }, sel.held ? { held: true } : {},
+        // A VOR course opened from the right-click menu (its station and TO / FROM).
+        sel.vorCrs && typeof sel.vorCrs.vor === 'string'
+          ? { vorCrs: { vor: sel.vorCrs.vor, dir: sel.vorCrs.dir === 'from' ? 'from' : 'to' } } : {}) : null;
   }
   const index = Number(sel.index);
   if (!Number.isInteger(index) || index < 0) return null;
@@ -231,7 +250,7 @@ function revealAddedWaypoint(idx) {
     showInspector();
     return;
   }
-  closeInspectorIfOpen();
+  closeInspectorIfOpen(true);
   state.selected = { type: 'wp', index: idx };
 }
 window.revealAddedWaypoint = revealAddedWaypoint;
@@ -239,9 +258,12 @@ window.revealAddedWaypoint = revealAddedWaypoint;
 // Dismiss the point inspector if it is open. Opening another full panel over the chart -- the
 // legend key, a chart/plate window -- should clear the inspector rather than stack on it (on a
 // phone the inspector is a bottom sheet the new panel would sit under or over).
-function closeInspectorIfOpen() {
+// With its details hidden only a bar is left, kept for what it draws on the map (a VOR course):
+// that stays; style.css puts the bar away while the popover or the legend is open.
+function closeInspectorIfOpen(barToo) {
   const insp = document.getElementById('inspector');
   if (!insp || insp.classList.contains('hidden')) return false;
+  if (_inspFoldKey !== null && barToo !== true) return false;
   state.selected = null;
   if (typeof clearStoredInspectorSelection === 'function') clearStoredInspectorSelection();
   if (typeof showInspector === 'function') showInspector();
@@ -331,8 +353,13 @@ function addCommChangeNoteForWaypoint(wp, ccKey) {
 }
 function waypointFreqChangeKey(wp) {
   if (!wp) return '';
+  // A change already linked to the point's own id stays with it, whatever the point is called now.
+  if (typeof isOwnCcKey === 'function' && isOwnCcKey(wp.ccId) &&
+      Array.isArray(state.notes) && state.notes.some(n => n && n.cc === wp.ccId)) return wp.ccId;
   const raw = String(wp.name || '').trim();
-  if (!raw || (typeof isSequenceWaypointName === 'function' && isSequenceWaypointName(raw))) return '';
+  if (!raw || (typeof isSequenceWaypointName === 'function' && isSequenceWaypointName(raw))) {
+    return typeof isOwnCcKey === 'function' && isOwnCcKey(wp.ccId) ? wp.ccId : '';
+  }
   return typeof canonicalNavWaypointName === 'function' ? canonicalNavWaypointName(raw) : raw;
 }
 function linkedCommChangeNoteForKey(note, ccKey) {
@@ -349,8 +376,10 @@ function isKnownCommChangeKey(ccKey) {
   const cc = commChangeMap && ccKey ? commChangeMap[ccKey] : null;
   return !!(cc && cc.commChange);
 }
+// ccKey '' -- a point with no chart name: the button still shows, and the point gets its own
+// id (ensureWaypointCcId) when the change is added.
 function appendAddFreqChangeButton(body, wp, ccKey) {
-  if (!body || !wp || !ccKey || !showCommChange) return;
+  if (!body || !wp || !showCommChange) return;
   const wpIdx = Array.isArray(state.waypoints) ? state.waypoints.indexOf(wp) : -1;
   // At the turning point you leave on the frequency you arrived on, so there is no change to
   // call. Dimmed with the reason rather than taken away: a control that vanishes when a
@@ -367,7 +396,9 @@ function appendAddFreqChangeButton(body, wp, ccKey) {
     'You leave the turning point on the frequency you arrived on, so there is no change to call here.';
   add.onclick = () => {
     if (atTurn) return;
-    const idx = addCommChangeNoteForWaypoint(wp, ccKey);
+    const key = ccKey || (typeof ensureWaypointCcId === 'function' ? ensureWaypointCcId(wp) : '');
+    if (!key) return;
+    const idx = addCommChangeNoteForWaypoint(wp, key);
     if (idx >= 0 && state.selected && state.selected.type === 'wp') {
       state.selected.freqNoteIndex = idx;
     }
@@ -608,7 +639,8 @@ function pointChoiceText(c) {
     const a = (window.airspace && window.airspace[c.index]) || {};
     const kind = a.kind === 'prohibited' ? (S.airspaceProhibited || 'Prohibited')
       : a.kind === 'tma' ? (S.airspaceTma || 'TMA')
-      : a.kind === 'ctr' ? (S.airspaceCtr || 'CTR') : (S.airspaceRestricted || 'Restricted');
+      : a.kind === 'ctr' ? (S.airspaceCtr || 'CTR')
+      : a.kind === 'danger' ? S.airspaceDanger : (S.airspaceRestricted || 'Restricted');
     return { primary: a.short || a.id || kind,
       meta: kind + (typeof airspaceLimitText === 'function' ? ' \u00b7 ' + airspaceLimitText(a) : '') };
   }
@@ -776,6 +808,7 @@ function collapseNamedRouteReferenceCandidates(items) {
   return out.filter(c => !merged.has(c));
 }
 function selectPointCandidate(c) {
+  setInspFolded(false);   // picked by hand: its details show
   if (c.type === 'notam') {
     if (typeof showNotamModal === 'function') showNotamModal([c.notam]);
     return;
@@ -1189,6 +1222,7 @@ function hitCumLabel(px, py) {
     if (typeof legOffCumClock === 'function'
       ? legOffCumClock(i)
       : (typeof legInsideCtr === 'function' && legInsideCtr(i))) continue;
+    if (isBend(state.waypoints[i + 1])) continue;      // none drawn at a turning point
     const c = cumLabelCenter(i);
     const ends = (typeof legScreenEnds === 'function') ? legScreenEnds(i) : null;
     const b = ends ? ends.b : (state.waypoints[i + 1] && proj(state.waypoints[i + 1]));
@@ -1286,6 +1320,7 @@ function hitCumLabelRet(px, py) {
     if (typeof legDirVisible === 'function' && !legDirVisible(i)) continue;
     if (!legAllowsReturn(i)) continue;
     if (typeof legInsideCtr === 'function' && legInsideCtr(i)) continue;   // not drawn inside a CTR
+    if (isBend(state.waypoints[i])) continue;
     const c = cumLabelRetCenter(i);
     const retEnds = (typeof legScreenEnds === 'function') ? legScreenEnds(i) : null;
     const a = retEnds ? retEnds.a : (state.waypoints[i] && proj(state.waypoints[i]));   // return kite points toward A
@@ -1314,6 +1349,12 @@ function propagateAlt(i, key, newVal, oldVal) {
   if (altitudeKey) {
     markLegAltitudeManual(i);
     pairChanged = syncLegAltitudePairFromRouteLeg(i, key, newVal) || pairChanged;
+    // Not what the chart says: offer to send it in (corrections.js). The leg edited, not those after it.
+    if (NavAid.corrections) {
+      const ends = legPublishedEnds(i).map(legAltitudePointAtWaypoint);
+      if (key === 'outboundAltitude') ends.reverse();
+      NavAid.corrections.altitude(ends[0], ends[1], newVal);
+    }
   }
   const dir = key === 'outboundAltitude' || key === 'outboundSpeed' ? -1 : 1;
   for (let j = i + dir; j >= 0 && j < state.legs.length; j += dir) {
@@ -1336,6 +1377,11 @@ function propagateAlt(i, key, newVal, oldVal) {
 // their altitudes / speeds aligned with the route geometry.
 function deleteWaypoint(k) {
   const wp = state.waypoints[k];
+  // A published point takes the turning points of the legs beside it along: they lead nowhere else.
+  if (wp && !isBend(wp)) {
+    while (isBend(state.waypoints[k + 1])) deleteWaypoint(k + 1);
+    while (isBend(state.waypoints[k - 1])) deleteWaypoint(--k);
+  }
   const ccName = wp && typeof canonicalNavWaypointName === 'function'
     ? canonicalNavWaypointName(wp.name) : '';
   // Where the report points sit on the ground, before the splice renumbers legs.
@@ -1768,6 +1814,7 @@ function appendVorRadialRow(body, lat, lng) {
     const st = ni >= 0 ? vorFixStation(null, ni) : vorFixStation(state.waypoints.indexOf(ownWp), null);
     shown = st ? st.ident : '';
   }
+  let refreshSwitch = null;
   populateInspectorVorSelect(sel, shown);
   if (own) window.inspectorVorRef = ownWp.vorRef;
   sel.onchange = () => {
@@ -1778,6 +1825,7 @@ function appendVorRadialRow(body, lat, lng) {
     window.inspectorVorRef = sel.value || '';
     syncInspectorVorTaken();
     render();
+    if (refreshSwitch) refreshSwitch();
     // The published-coverage ring is canvas ink keyed on this override, so changing it
     // has to repaint. Without this the ring kept showing the previous station until
     // something else happened to redraw.
@@ -1788,11 +1836,116 @@ function appendVorRadialRow(body, lat, lng) {
   render();
   body.appendChild(row);
   body.appendChild(info);
-  if (ownWp) appendVorFixSwitch(body, ownWp);
+  if (ownWp) refreshSwitch = appendVorFixSwitch(body, ownWp);
 }
 
-// A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed, never
-// hidden, while the Chart menu has every arrow off -- with the reason on its title.
+// The two dropdowns of a VOR course from a spot (right-click menu, and its What's here row):
+// the stations with a radial in reach, nearest first, then TO or FROM. `cls` prefixes their
+// classes (ctx- in the menu, insp- in the panel).
+function vorCourseHereSelects(lat, lng, chosen, cls, withNone) {
+  const vor = document.createElement('select');
+  vor.className = cls + 'vor-crs-vor';
+  vor.setAttribute('aria-label', S.vorCrsHereVor || 'VOR');
+  // In the panel a course can be none at all (nothing drawn); the menu's item always picks one.
+  if (withNone) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = S.vorRefNone || '— none —';
+    vor.appendChild(o);
+  }
+  for (const { v, dme } of (typeof vorsNearPoint === 'function' ? vorsNearPoint(lat, lng) : [])) {
+    const o = document.createElement('option');
+    o.value = v.ident;
+    o.textContent = v.ident + ' \u00b7 ' + dme + ' NM';
+    vor.appendChild(o);
+  }
+  if (chosen.vor && [...vor.options].some(o => o.value === chosen.vor)) vor.value = chosen.vor;
+  else if (withNone) vor.value = '';
+  const dir = document.createElement('select');
+  dir.className = cls + 'vor-crs-dir';
+  dir.setAttribute('aria-label', S.vorCrsHereDir || 'TO / FROM');
+  for (const [k, t] of [['to', S.vorCrsTo || 'TO'], ['from', S.vorCrsFrom || 'FROM']]) {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = t;
+    dir.appendChild(o);
+  }
+  dir.value = chosen.dir === 'from' ? 'from' : 'to';
+  return { vor, dir };
+}
+// The warning under a VOR course from a spot (What's here and the right-click menu), or '':
+// beyond the station's published coverage, with both distances; or, for a station that publishes
+// none (Ramon), at any distance -- reception there cannot be judged (asked: "should always warn
+// about ramon, for any distance"). c: vorCourseHere's result.
+function vorCrsRangeText(c) {
+  if (!c) return '';
+  if (!(c.coverageNm > 0)) {
+    return S.vorCrsNoRange ? S.vorCrsNoRange(c.ident) : c.ident + ' publishes no range: reception here is not assured';
+  }
+  if (!c.outOfRange) return '';
+  return S.vorCrsOutOfRange ? S.vorCrsOutOfRange(c.ident, c.coverageNm, c.dme)
+    : 'Out of range: ' + c.ident + ' covers ' + c.coverageNm + ' NM, this spot is ' + c.dme + ' NM away';
+}
+window.vorCrsRangeText = vorCrsRangeText;
+// The station a new course starts from: VOR 1 when it is in reach of the spot, else the nearest.
+function vorCourseHereDefault(lat, lng) {
+  const near = typeof vorsNearPoint === 'function' ? vorsNearPoint(lat, lng) : [];
+  const v1 = typeof vorRef === 'string' ? vorRef : '';
+  const pick = near.find(x => x.v.ident === v1) || near[0];
+  return pick ? pick.v.ident : '';
+}
+window.vorCourseHereSelects = vorCourseHereSelects;
+window.vorCourseHereDefault = vorCourseHereDefault;
+
+// What's here of a spot opened for a VOR course: the course, with the two dropdowns to change
+// it. The arrow on the map (draw.js drawVorCourseHere) is drawn from the same selection.
+function appendVorCourseHereRow(body, sel) {
+  if (vors === null && typeof loadVors === 'function') loadVors().then(() => { refreshInspectorIfVisible(); });
+  const chosen = sel.vorCrs || { vor: '', dir: 'to' };
+  const row = document.createElement('div');
+  row.className = 'row vor-crs-here-row';
+  const label = document.createElement('label');
+  label.textContent = S.vorCrsHereLabel || 'VOR course';
+  const controls = document.createElement('div');
+  controls.className = 'vor-radial-controls';
+  const { vor, dir } = vorCourseHereSelects(sel.lat, sel.lng, chosen, 'insp-', true);
+  // The course on its own line under the dropdowns: "087°M TO NAT · 23.4 NM" did not fit beside
+  // them in the panel's width.
+  const val = document.createElement('div');
+  val.className = 'vor-crs-here-val';
+  val.dir = 'ltr';
+  // Asked: "if the VOR ... is out of range of VOR, add comment that its too far, or out of range".
+  // Farther than the station's published coverage: a note under the course, with both distances.
+  const far = document.createElement('div');
+  far.className = 'vor-crs-here-range';
+  far.setAttribute('role', 'note');
+  const render = () => {
+    const c = sel.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(sel.vorCrs.vor, sel.vorCrs.dir, sel.lat, sel.lng) : null;
+    val.textContent = c ? c.label : '';
+    val.hidden = !c;
+    far.textContent = vorCrsRangeText(c);
+    far.hidden = !far.textContent;
+  };
+  const change = () => {
+    // The live selection: showInspector may have swapped in a normalised copy since.
+    const cur = state.selected && state.selected.type === 'coord' ? state.selected : sel;
+    if (vor.value) cur.vorCrs = sel.vorCrs = { vor: vor.value, dir: dir.value };
+    else { delete cur.vorCrs; delete sel.vorCrs; }
+    render();
+    if (typeof draw === 'function') draw();
+  };
+  vor.onchange = change; dir.onchange = change;
+  controls.append(vor, dir);
+  row.append(label, controls);
+  render();
+  body.appendChild(row);
+  body.appendChild(val);
+  body.appendChild(far);
+}
+
+// A route waypoint's own switch for its radial/DME arrow (draw.js vorFixLines). Dimmed and
+// unticked, never hidden, while there is no arrow to switch -- no VOR 1 here, the point's own or
+// everyone's, or the Chart menu has every arrow off -- with the reason on its title. The point's
+// own choice (wp.vorFixHide) is left as it was. Returns the refresh for a new VOR 1.
 function appendVorFixSwitch(body, wp) {
   const row = document.createElement('div');
   row.className = 'row vor-fix-row';
@@ -1801,14 +1954,20 @@ function appendVorFixSwitch(body, wp) {
   const cb = document.createElement('input');
   cb.type = 'checkbox';
   cb.className = 'insp-vor-fix-cb';
-  cb.checked = !wp.vorFixHide;
-  let globalOn = true;
-  try { globalOn = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
-  cb.disabled = !globalOn;
   const span = document.createElement('span');
   span.textContent = S.inspVorFix || 'Radial/DME arrow on the map';
-  label.title = globalOn ? (S.inspVorFixTitle || '') : (S.inspVorFixOffTitle || '');
-  if (!globalOn) label.classList.add('navtoggle-disabled');
+  const refresh = () => {
+    let globalOn = true;
+    try { globalOn = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
+    const ni = (state.notes || []).indexOf(wp);
+    const vor = ni >= 0 ? vorFixStation(null, ni) : vorFixStation(state.waypoints.indexOf(wp), null);
+    const on = globalOn && !!vor;
+    cb.disabled = !on;
+    cb.checked = on && !wp.vorFixHide;
+    label.title = on ? S.inspVorFixTitle : globalOn ? S.inspVorFixNoVorTitle : S.inspVorFixOffTitle;
+    label.classList.toggle('navtoggle-disabled', !on);
+  };
+  refresh();
   cb.onchange = () => {
     if (cb.checked) delete wp.vorFixHide; else wp.vorFixHide = 1;
     draw();
@@ -1816,6 +1975,7 @@ function appendVorFixSwitch(body, wp) {
   label.append(cb, document.createTextNode(' '), span);
   row.appendChild(label);
   body.appendChild(row);
+  return refresh;
 }
 
 // VOR2's inspector row: the same radial/DME readout for this point, from the second reference.
@@ -2076,8 +2236,7 @@ function airspaceRouteVerdict(a) {
     const w1 = state.waypoints[i], w2 = state.waypoints[i + 1];
     if (!w1 || !w2) continue;
     // Sample along the leg: a leg can pass through an area without either end being in it.
-    for (let t = 0; t <= 1.0001; t += 0.05) {
-      const at = { lat: w1.lat + (w2.lat - w1.lat) * t, lng: w1.lng + (w2.lng - w1.lng) * t };
+    for (const at of airspaceLegSamples(a, w1, w2)) {
       // Geometry, not visibility: this answer is about the route, and it must read the same
       // whether or not the layer happens to be switched on.
       if (!airspaceContains(a, at)) continue;
@@ -2190,9 +2349,13 @@ function appendInspNotams(body, list) {
 }
 // The NOTAMs that touch one leg: the same test the plan's NOTAM sort uses for the route
 // (its geometry, a route line it names, or a bubble it names, against the leg's segment).
+// Only what the map shows: in force at the look-ahead time and on this chart -- the raw feed
+// put ultralight and helicopter-route closures on a CVFR leg (asked: "why cvfr layer and route
+// shows ultralight notams?").
 function legNotams(idx) {
   const A = state.waypoints[idx], B = state.waypoints[idx + 1];
-  const list = (typeof notams !== 'undefined' && Array.isArray(notams)) ? notams : [];
+  const list = typeof activeNotams === 'function' ? activeNotams()
+    : ((typeof notams !== 'undefined' && Array.isArray(notams)) ? notams : []);
   if (!A || !B || !list.length || typeof notamAffectsPlannedRoute !== 'function') return [];
   const seg = [[A.lat, A.lng], [B.lat, B.lng]];
   return list.filter(n => notamAffectsPlannedRoute(n, seg));
@@ -2672,6 +2835,9 @@ function buildSatelliteSnippet(point, opts = {}) {
   const snippet = document.createElement('div');
   snippet.className = 'satellite-snippet' + (expanded ? ' satellite-expanded' : '');
   snippet.dataset.zoom = String(z);
+  // Where it is centred, for whatever moves it (a VOR course's spot dragged) and the tests.
+  snippet.dataset.lat = String(point.lat);
+  snippet.dataset.lng = String(point.lng);
   snippet.style.setProperty('--sat-width', width + 'px');
   snippet.style.setProperty('--sat-height', height + 'px');
   // Tiles live in their own layer so the preview can rotate to match the main
@@ -3231,7 +3397,10 @@ function appendSatelliteSnippet(body, point, label) {
   // panel's width (up to satellitePreviewMaxWidthPx) at the tunables' aspect ratio; until then,
   // on the desktop, and where nothing can be measured, the tunables' size.
   let fit = null;
-  const build = z => buildSatelliteSnippet(point, Object.assign({ zoom: z }, fit || {}));
+  // The point can move under an open panel (a VOR course's spot dragged): `pt` is where the
+  // picture is centred now, and section.recenter moves it.
+  let pt = point;
+  const build = z => buildSatelliteSnippet(pt, Object.assign({ zoom: z }, fit || {}));
   let snippet = build(snipZoom);
   if (!snippet) return;
   hookSatelliteSnippetRotation();
@@ -3273,7 +3442,7 @@ function appendSatelliteSnippet(body, point, label) {
   expand.textContent = S.satelliteExpand || 'Expand';
   head.appendChild(expand);
   section.appendChild(head);
-  const open = () => showSatellitePreviewModal(point, label);
+  const open = () => showSatellitePreviewModal(pt, label);
 
   // A pinch is two fingers and never raises a click, so tap-to-expand survives it.
   let pinch0 = 0, pinchZ = snipZoom;
@@ -3338,6 +3507,7 @@ function appendSatelliteSnippet(body, point, label) {
 
   wire(snippet);
   expand.onclick = open;
+  section.recenter = (p) => { pt = { lat: p.lat, lng: p.lng }; rerender(snipZoom); };
   section.appendChild(snippet);
   body.appendChild(section);
   // Only on the deck (phone, tablet): the desktop inspector is a narrow side panel where 40 px
@@ -4315,7 +4485,7 @@ const LOCKABLE_DRAG_KINDS = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret', '
 // the first movement -- what the touch path used to do for waypoints, and what an earlier
 // pass here did for kites -- flashes the panel across the chart on every drag.
 const KITE_DRAG_KINDS = ['label', 'cumlabel', 'cumlabelret'];
-const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap', 'vorfix'].concat(KITE_DRAG_KINDS);
+const TAP_OPENS_INSPECTOR_KINDS = ['wp', 'note', 'legtap', 'legclick', 'overlaytap', 'vorfix', 'vorcrs'].concat(KITE_DRAG_KINDS);
 // A press on something draggable normally takes the map's drag away, so the gesture moves
 // the thing and not the chart under it. When the route is LOCKED, nothing is going to move
 // -- and taking the pan away anyway left the map stuck under every waypoint, kite, callout
@@ -4363,6 +4533,117 @@ function noteInspectorRefusedWhileTracking() {
 }
 window.noteInspectorRefusedWhileTracking = noteInspectorRefusedWhileTracking;
 
+// Courses out of this VOR (asked: "For each VOR, add an option to add a course from it, that will
+// draw a line in that direction, until the vor distance circle" -- "Real time display as the user
+// defines it in the vor inspector"). One field per course, and an empty one to add another: the
+// line moves as the digits are typed (draw.js drawVorCourses), and the x removes it. A station
+// with no published range has no length to draw to, so its field is dimmed, saying so.
+function vorCourseValue(s) {
+  const t = String(s || '').trim();
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n <= 360 ? (n % 360 || 360) : null;
+}
+function appendVorCourseRows(body, v) {
+  if (!Array.isArray(state.vorCourses)) state.vorCourses = [];
+  const hasRange = typeof vorCourseLenNm === 'function' ? vorCourseLenNm(v) > 0 : v.coverageNm > 0;
+  const changed = () => { draw(); if (typeof persist === 'function') persist(); };
+  // One inspector row each, laid out like Frequency: the label, then a small field (and its x).
+  const row = (label, cls) => {
+    const r = document.createElement('div');
+    r.className = 'row vor-course-row' + (cls ? ' ' + cls : '');
+    const l = document.createElement('label');
+    l.textContent = label;
+    const val = document.createElement('span');
+    val.className = 'val';
+    val.dir = 'ltr';
+    r.append(l, val);
+    body.appendChild(r);
+    return val;
+  };
+  const field = (value) => {
+    const el = document.createElement('input');
+    el.className = 'charts-freq-input';
+    el.type = 'text'; el.inputMode = 'numeric'; el.maxLength = 3; el.autocomplete = 'off'; el.dir = 'ltr';
+    el.value = value;
+    return el;
+  };
+  state.vorCourses.forEach((c) => {
+    if (!c || c.vor !== v.ident) return;
+    const val = row(S.vorCourse || 'Course (°M)');
+    const el = field(String(c.crs).padStart(3, '0'));
+    el.classList.add('vor-course-input');
+    el.setAttribute('aria-label', (S.vorCourseOf || 'Course from') + ' ' + v.ident);
+    el.oninput = () => { const n = vorCourseValue(el.value); if (n != null) { c.crs = n; changed(); } };
+    el.onchange = () => { el.value = String(c.crs).padStart(3, '0'); };
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'commchange-freq-reset vor-course-del';
+    del.textContent = '\u2715';
+    del.title = S.vorCourseDel || 'Remove this course';
+    del.setAttribute('aria-label', del.title);
+    del.onclick = () => {
+      const k = state.vorCourses.indexOf(c);
+      if (k >= 0) state.vorCourses.splice(k, 1);
+      changed(); showInspector();
+    };
+    val.append(el, del);
+  });
+  // The empty field that adds one: the course exists from the first valid digits typed.
+  const val = row(S.vorCourseAdd || 'Add a course (°M)', 'vor-course-add');
+  const add = field('');
+  add.classList.add('vor-course-new');
+  add.dir = 'auto';                 // the placeholder may be Hebrew; the digits still read LTR
+  add.placeholder = S.vorCourseNew || 'e.g. 042';
+  add.setAttribute('aria-label', S.vorCourseAdd || 'Add a course (°M)');
+  if (!hasRange) {
+    add.disabled = true;
+    const r = val.parentElement;
+    r.classList.add('navtoggle-idle');
+    r.title = S.vorCourseNoRadial || 'A DME-only station gives no radial, so no course';
+  } else {
+    let made = null;
+    add.oninput = () => {
+      const n = vorCourseValue(add.value);
+      if (n == null) return;
+      if (made) made.crs = n;
+      else { made = { vor: v.ident, crs: n }; state.vorCourses.push(made); }
+      changed();
+    };
+    // Done typing: the new course takes its place in the list, with a fresh empty field below.
+    add.onchange = () => { if (made) showInspector(); };
+  }
+  val.appendChild(add);
+  // No published range: the length drawn is the app's default, not the AIP's -- said under the field.
+  if (hasRange && !(v.coverageNm > 0)) {
+    const nm = vorCourseLenNm(v);
+    const note = document.createElement('div');
+    note.className = 'vor-course-default';
+    note.setAttribute('role', 'note');
+    note.textContent = S.vorCourseDefaultLen ? S.vorCourseDefaultLen(nm) : 'Range not published: drawn to ' + nm + ' NM';
+    body.appendChild(note);
+  }
+}
+
+// Hide / show the details (asked: "every inspector needs a hide and show option, not only
+// close"): only the header stays, so the map under a phone's sheet can be used, while the
+// selection -- and what the map draws for it, a VOR course from a spot -- stays. Closing drops
+// both. A rebuild of the same item keeps it hidden; another item, or a tap, shows it again.
+let _inspFoldKey = null;
+const inspFoldKey = (s) => [s.type, s.index, s.id, s.hex, s.lat, s.lng].join('|');
+function setInspFolded(on) {
+  const insp = document.getElementById('inspector'), b = document.getElementById('insp-fold');
+  _inspFoldKey = on && state.selected ? inspFoldKey(state.selected) : null;
+  const folded = _inspFoldKey !== null;
+  insp.classList.toggle('insp-folded', folded);
+  if (!b) return;
+  // The arrow points the way the details go: a phone's sheet is at the bottom, a panel hangs down.
+  b.innerHTML = '<span class="insp-fold-sheet">' + navIconSvg(folded ? 'up' : 'down', 18) + '</span>'
+    + '<span class="insp-fold-panel">' + navIconSvg(folded ? 'down' : 'up', 18) + '</span>';
+  b.setAttribute('aria-expanded', String(!folded));
+  const t = folded ? S.inspUnfold : S.inspFold;
+  b.title = t; b.setAttribute('aria-label', t);
+}
+window.setInspFolded = setInspFolded;
 function showInspector() {
   const insp = document.getElementById('inspector');
   // Closing the panel -- or rebuilding it onto a selection with no weather box -- destroys the
@@ -4390,6 +4671,7 @@ function showInspector() {
     // be the same clutter by another route.
     if (state.selected) noteInspectorRefusedWhileTracking();
     state.selected = null;
+    setInspFolded(false);
     insp.classList.add('hidden');
     if (typeof resetInspectorVorRef === 'function') resetInspectorVorRef();
     if (typeof clearStoredInspectorSelection === 'function') clearStoredInspectorSelection();
@@ -4402,12 +4684,18 @@ function showInspector() {
   const normalized = normalizeInspectorSelection(state.selected);
   if (!normalized) {
     state.selected = null;
+    setInspFolded(false);
     insp.classList.add('hidden');
     resetInspectorVorRef();
     clearStoredInspectorSelection();
     return;
   }
   state.selected = normalized;
+  if (_inspFoldKey !== null && _inspFoldKey !== inspFoldKey(normalized)) {
+    // Another item: its details show -- unless it is being dragged, which asks for none.
+    if ((drag && drag.moved) || (touchDrag && touchDrag.moved)) _inspFoldKey = inspFoldKey(normalized);
+    else setInspFolded(false);
+  }
   insp.classList.remove('hidden');
   // Every inspector (waypoint, leg, traffic...) opens below the menu bar, never under it.
   if (window.NavAid && typeof NavAid.keepInspectorClearOfMenus === 'function') NavAid.keepInspectorClearOfMenus();
@@ -4476,6 +4764,24 @@ function showInspector() {
     if (_dirA && _dirB) {
       const _g = geo(_dirA, _dirB);
       // Magnetic, what the compass flies, and true, what the chart's protractor reads: a line each.
+      const _bend = legBend(idx);
+      if (_bend) {
+        const row = textRow(S.legBend, S.legBendText(_bend.nm, (_bend.clears || []).join(', ')));
+        row.classList.add('insp-row-closed', 'insp-row-stack');
+        body.appendChild(row);
+        if (_bend.via) {
+          const follow = document.createElement('button');
+          follow.type = 'button';
+          follow.className = 'insp-btn insp-btn-safe leg-bend-follow';
+          follow.textContent = S.legBendFollow;
+          follow.onclick = () => {
+            if (typeof routeEditLocked === 'function' && routeEditLocked()) { showToast(S.editLockBlockedToast); return; }
+            if (!insertLegBend(idx)) return;
+            draw(); showInspector();
+          };
+          row.appendChild(follow);      // under its own warning, not among the panel's actions
+        }
+      }
       body.appendChild(textRow(S.legDirection || 'Magnetic track', pad3(toMagnetic(_g.brg)) + '°M'));
       body.appendChild(textRow(S.legTrueTrack || 'True track', pad3(((Math.round(_g.brg) % 360) + 360) % 360) + '°T'));
       body.appendChild(textRow(S.legDistance || 'Leg length', _g.dist.toFixed(1) + ' NM'));
@@ -4682,6 +4988,7 @@ function showInspector() {
     appendInspNotams(body, legNotams(idx));
   } else if (state.selected.type === 'note') {
     const note = state.notes[state.selected.index];
+    const connectorLine = note.shape === 'line';
     if (note.cc) {
       title.value = S.commChangeBadge || 'Freq change';
       title.placeholder = '';
@@ -4693,19 +5000,28 @@ function showInspector() {
       body.appendChild(textRow(S.commChangeCallSign || 'Waypoint',
         typeof navName === 'function' ? navName(wpName) : wpName));
       appendFreqEdit(body, note);
-    } else {
-      // Every other kind of point names itself in the header; a note's header was blank.
-      title.value = note.rp ? (S.rpInspTitle || 'Identification point') : (S.noteInspTitle || 'Note');
+    } else if (note.fa) {
+      title.value = S.freqArrowTitle || 'Frequency arrow';
       title.placeholder = '';
       title.readOnly = true;
       title.oninput = null;
-      body.appendChild(textareaRow('', note.text || '', v => {
-        note.text = v; draw();
-      }));
+      appendFreqArrowRows(body, note);
+    } else {
+      // Every other kind of point names itself in the header; a note's header was blank.
+      title.value = connectorLine ? (S.lineInspTitle || 'Connector line')
+        : note.rp ? (S.rpInspTitle || 'Identification point') : (S.noteInspTitle || 'Note');
+      title.placeholder = '';
+      title.readOnly = true;
+      title.oninput = null;
+      if (!connectorLine) {
+        body.appendChild(textareaRow('', note.text || '', v => {
+          note.text = v; draw();
+        }));
+      }
       // Identification-point ovals are always leg-anchored ovals at a fixed
       // size, so the shape + size controls (which have no effect for them) are
       // omitted, and their colour is the Display menu's: only the label applies.
-      if (!note.rp) {
+      if (!note.rp && !connectorLine) {
         body.appendChild(selectRow(S.shape, note.shape || 'rect',
           [['rect', S.shapeRect], ['oval', S.shapeOval], ['arrow', S.shapeArrow]], v => {
             note.shape = v; draw();
@@ -4713,9 +5029,12 @@ function showInspector() {
       }
       // An identification point's colour is the Display menu's, for all of them (rpNoteFillColor).
       if (!note.rp) {
-        body.appendChild(colorRow(S.color, note.color || NOTE_DEFAULT_COLOR, v => {
-          note.color = v; draw();
-        }, NOTE_DEFAULT_COLOR));
+        body.appendChild(colorRow(S.color,
+          note.color || (connectorLine ? tune('connectorColor') : NOTE_DEFAULT_COLOR), v => {
+          note.color = v;
+          if (connectorLine && typeof persist === 'function') persist();
+          draw();
+        }, connectorLine ? tune('connectorColor') : NOTE_DEFAULT_COLOR));
       }
       // "vor1 and vor2, like a waypoint": VOR 1 is the point's own station (note.vorRef) for its
       // radial/DME arrow, with the arrow's switch; VOR 2 reads out as on any point.
@@ -4727,7 +5046,7 @@ function showInspector() {
           finally { vorRowWaypoint = null; }
         }
       }
-      if (!note.rp) {
+      if (!note.rp && !connectorLine) {
         // Turn the note on the chart. Independent of the map's own rotation and of the leg
         // it sits beside: a label that reads along a coastline or a runway has an angle of
         // its own, and nothing else should move it.
@@ -4739,7 +5058,7 @@ function showInspector() {
             draw();
           }, 0));   // ↻ lays it straight again
       }
-      if (!note.rp) {
+      if (!note.rp && !connectorLine) {
         body.appendChild(rangeRow(S.noteSize || 'Size',
           Number.isFinite(note.size) ? note.size : 1, 0.5, 1.5, 0.25,   // symmetric → default 100% sits mid-track
           v => Math.round(v * 100) + '%', v => {
@@ -4748,15 +5067,18 @@ function showInspector() {
             draw();
           }, 1));   // ↻ resets note size to 1 (100%)
       }
-      if (!note.rp) appendNoteLookRows(body, note);
+      if (!note.rp && !connectorLine) appendNoteLookRows(body, note);
     }
     const del = document.createElement('button');
     del.className = 'insp-btn insp-btn-danger';
-    del.textContent = note.cc ? (S.deleteFreqChange || S.deleteNote) : S.deleteNote;
+    del.textContent = connectorLine ? (S.deleteConnectorLine || '🗑 Delete connector line')
+      : note.cc ? (S.deleteFreqChange || S.deleteNote)
+        : note.fa ? (S.deleteFreqArrow || S.deleteNote) : S.deleteNote;
     del.onclick = () => {
       if (note.cc && typeof suppressCommChange === 'function') suppressCommChange(commNoteSupKey(note));
       state.notes.splice(state.selected.index, 1);
       state.selected = null;
+      if (connectorLine && typeof persist === 'function') persist();
       draw(); showInspector();
     };
     body.appendChild(del);
@@ -4818,21 +5140,26 @@ function showInspector() {
       if (typeof refreshFlightPlan === 'function' && refreshFlightPlan) refreshFlightPlan();
       draw(); showInspector();
     };
-    useBtn.textContent = isRef ? (S.vorUse1Active || '✓ VOR 1 (tap to clear)')
+    useBtn.textContent = isRef ? (S.vorUse1Active || '✓ VOR 1')
       : isRef2 ? (S.vorUse1 || 'Use as VOR 1') + (other1 ? swapWith(other1) : '')
       : (S.vorUse1 || 'Use as VOR 1') + (other1 ? replaces(other1) : '');
     // setReferenceVor also drops this station's SELECTION ring when clearing, which is why
     // "tap to clear" used to look like it did nothing until the inspector was closed.
+    // A tuned slot's label stays one line ("✓ VOR 1"); what tapping it does is in its name and tip.
+    const clearHint = ' (' + (S.vorTapToClear || 'tap to clear') + ')';
+    if (isRef) { useBtn.title = useBtn.textContent + clearHint; useBtn.setAttribute('aria-label', useBtn.title); }
     useBtn.onclick = () => tuneSlot(1);
     body.appendChild(useBtn);
     const useBtn2 = document.createElement('button');
     useBtn2.className = 'insp-btn';
     useBtn2.id = 'insp-vor-use-ref-2';
-    useBtn2.textContent = isRef2 ? (S.vorUse2Active || '✓ VOR 2 (tap to clear)')
+    useBtn2.textContent = isRef2 ? (S.vorUse2Active || '✓ VOR 2')
       : isRef ? (S.vorUse2 || 'Use as VOR 2') + (other2 ? swapWith(other2) : '')
       : (S.vorUse2 || 'Use as VOR 2') + (other2 ? replaces(other2) : '');
+    if (isRef2) { useBtn2.title = useBtn2.textContent + clearHint; useBtn2.setAttribute('aria-label', useBtn2.title); }
     useBtn2.onclick = () => tuneSlot(2);
     body.appendChild(useBtn2);
+    appendVorCourseRows(body, v);
   } else if (state.selected.type === 'airfield') {
     const af = airfields && airfields[state.selected.index];
     if (!af) {
@@ -4844,6 +5171,17 @@ function showInspector() {
     title.value = airfieldInspectorTitle(af);
     title.placeholder = ''; title.readOnly = true; title.oninput = null;
     appendPointCoordinateRows(body, af);
+    // A ready-made route from here: picking where to builds it.
+    const dest = typeof routeDestSelect === 'function' ? routeDestSelect(af.name) : null;
+    if (dest) {
+      const row = document.createElement('label');
+      row.className = 'row route-dest-row';
+      const text = document.createElement('span');
+      text.textContent = S.routeDest;
+      dest.addEventListener('change', async () => { if (dest.value && !(await buildRouteTo(dest.value))) dest.value = ''; });
+      row.append(text, dest);
+      body.appendChild(row);
+    }
     appendAirfieldDetailRows(body, af, title.value);
     // The same pair every point-to-fly-to has (reporting points, map points, VORs).
     appendDirectToButton(body, af);
@@ -4866,6 +5204,7 @@ function showInspector() {
     const kindText = a.kind === 'prohibited' ? (S.airspaceKindProhibited || 'Prohibited — closed')
       : a.kind === 'tma' ? (S.airspaceKindTma || 'Controlled — clearance required')
       : a.kind === 'ctr' ? (S.airspaceKindCtr || 'Control zone — clearance required')
+      : a.kind === 'danger' ? S.airspaceKindDanger
       : (S.airspaceKindRestricted || 'Restricted — conditional');
     body.appendChild(textRow(S.airspaceKind || 'Class', kindText));
     body.appendChild(textRow(S.airspaceVertical || 'Vertical limits', airspaceLimitText(a)));
@@ -4913,7 +5252,7 @@ function showInspector() {
     if (a.notes) body.appendChild(textRow(S.airspaceNotes || 'Notes', a.notes));
     if (Number.isFinite(a.areaNm2)) {
       body.appendChild(textRow(S.airspaceSize || 'Size',
-        Math.round(a.areaNm2).toLocaleString() + ' ' + (S.airspaceNm2 || 'nm²')));
+        (a.areaNm2 < 10 ? a.areaNm2.toFixed(a.areaNm2 < 1 ? 2 : 1) : Math.round(a.areaNm2).toLocaleString()) + ' ' + (S.airspaceNm2 || 'nm²')));
     }
     const away = airspaceDistanceText(a);
     if (away) body.appendChild(textRow(S.airspaceDistance || 'From you', away));
@@ -4978,6 +5317,9 @@ function showInspector() {
     body.appendChild(activeRow);
     // NOTAMs that name this bubble (closures, UAV activity): they override the legend's class.
     appendInspNotams(body, bubbleNotams);
+  } else if (state.selected.type === 'sim') {
+    // The instructor station: changes to the connected simulator (simcontrol.js).
+    window.buildSimControlInspector(body, title);
   } else if (state.selected.type === 'traffic') {
     // An aircraft the receiver is hearing right now. Nothing here is editable and none of it
     // is ours: it is a read-out of one transponder, and it disappears when that aeroplane
@@ -5027,6 +5369,23 @@ function showInspector() {
     const heli = typeof window.trafficIsRotorcraft === 'function' && window.trafficIsRotorcraft(ac);
     const typeText = [ac.type, heli ? (S.trafficHelicopter || 'Helicopter') : ''].filter(Boolean).join(' · ');
     if (typeText) body.appendChild(textRow(S.trafficType || 'Type', typeText));
+    const onRegister = NavAid.aircraftRegister && NavAid.aircraftRegister.ofTraffic(ac);
+    if (onRegister) {
+      // The model on one line, year and weight on the next: in one run they broke in the middle on a
+      // narrow panel, and the Hebrew order fell apart (reported).
+      const row = textRow(S.acRegister, '');
+      for (const part of NavAid.aircraftRegister.lines(onRegister)) {
+        const line = document.createElement('span');
+        line.className = 'insp-line';
+        line.textContent = part;
+        row.querySelector('.val').appendChild(line);
+      }
+      body.appendChild(row);
+    }
+    // The registration, unless it is the name already shown (a callsign is often the
+    // registration without its hyphen: 4XCGM for 4X-CGM).
+    const bare = s => String(s || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+    if (ac.reg && bare(ac.reg) !== bare(ac.flight)) body.appendChild(textRow(S.trafficReg || 'Registration', ac.reg));
     if (ac.squawk) body.appendChild(textRow(S.trafficSquawk || 'Squawk', ac.squawk));
     body.appendChild(coordRow(fmtLatLng(ac.lat, 'N', 'S'), fmtLatLng(ac.lon, 'E', 'W')));
     // The same aircraft on the web, on the map of the site the feed comes from.
@@ -5093,16 +5452,23 @@ function showInspector() {
     // it falls, what is around it -- and then put on the route, instead of being a place the map
     // merely flew to and left no handle on.
     // A spot held on the chart lands here too, so it reads like a known point: position,
-    // nearest field, terrain, satellite view, VOR radial, and the route buttons.
+    // nearest field, terrain, satellite view, VOR course, and the route buttons.
     const pt = { lat: state.selected.lat, lng: state.selected.lng };
-    title.value = state.selected.held ? (S.deckHereTitle || 'Point details') : (S.coordPointTitle || 'Coordinate');
+    title.value = state.selected.held ? (S.deckHereTitle || 'What\'s here') : (S.coordPointTitle || 'Coordinate');
     title.placeholder = ''; title.readOnly = true; title.oninput = null;
     appendPointCoordinateRows(body, pt);
     appendPlaceRows(body, pt);
     appendSatelliteSnippet(body, pt, title.value);
-    appendVorRadialRow(body, pt.lat, pt.lng); appendVorRadialRow2(body, pt.lat, pt.lng); appendSurfaceWxRow(body, pt.lat, pt.lng);
+    appendSurfaceWxRow(body, pt.lat, pt.lng);
+    // The spot's one VOR choice: VOR 1 / VOR 2 stood above it, empty, while a course was shown.
+    // Always, however the panel was opened (asked: "we should have consistent inspectors"): the
+    // right-click menu's VOR course only opens it with the course chosen.
+    appendVorCourseHereRow(body, state.selected);
     appendDirectToButton(body, pt);
     appendAddToRouteButton(body, pt);
+    // Instructor station (simcontrol.js): move the simulator's aircraft to this spot. Only while
+    // a simulator is connected; the right-click menu mirrors it.
+    if (typeof window.appendSimPlaceButton === 'function') window.appendSimPlaceButton(body, pt);
   } else if (state.selected.type === 'navwp') {
     const nw = navWP && navWP[state.selected.index];
     if (!nw) {
@@ -5204,7 +5570,8 @@ function showInspector() {
         // the call signs with their frequencies and live play buttons, or from -> to, and the note.
         appendNavWaypointCommChangeInfo(body, ccKey);
         appendAddFreqChangeButton(body, wp, ccKey);
-      } else if (ccKey) {
+      } else {
+        // Any route point: a chart point by its name, any other by an id of its own.
         appendAddFreqChangeButton(body, wp, ccKey);
       }
     }
@@ -5484,6 +5851,114 @@ function selectRow(label, value, options, onChange) {
 // "opacity in note inspector"). The frame is on unless switched off (note.noFrame). The opacity
 // follows Leg arrow opacity (kiteNoteAlpha) until the pilot moves it (note.alpha); ↻ returns
 // it to following.
+// A frequency arrow's own rows: the station list with Custom first, then the frequency. A known
+// station's is shown, not edited (its place to correct is the frequency table); Custom has a free
+// Hebrew name and a typed frequency. Turning and stretching are drags on the chart.
+function appendFreqArrowRows(body, note) {
+  ensureFreqArrowCatalog();
+  const save = () => { if (typeof persist === 'function') persist(); draw(); };
+  const v = freqArrowValues(note);
+  const he = commUseHebrewLabels();
+  const stations = commAllCallSignOptions().filter(o => freqArrowHebrew(o.row))
+    .map(o => [commCallSignIdKey(o.id), he ? freqArrowHebrew(o.row) : o.label + ' \u00b7 ' + freqArrowHebrew(o.row)])
+    .sort((a, b) => a[1].localeCompare(b[1], he ? 'he' : 'en'));
+  const pick = selectRow(S.freqArrowStation || 'Station', v.known ? commCallSignIdKey(note.fs) : '',
+    [['', S.freqArrowCustom || 'Custom'], ...stations], id => {
+      if (id) {
+        note.fs = id;
+        delete note.freqName; delete note.freq;
+      } else {                                               // to custom: starts from what it showed
+        delete note.fs;
+        note.freqName = v.name; note.freq = v.freq;
+      }
+      save(); showInspector();
+    });
+  pick.classList.add('freq-arrow-station-row');
+  pick.querySelector('select').setAttribute('aria-label', S.freqArrowStation || 'Station');
+  body.appendChild(pick);
+  if (v.known) appendFreqArrowLive(body, note, v.freq);
+  else appendFreqArrowCustom(body, note, v, save);
+  const how = document.createElement('div');
+  how.className = 'freq-arrow-hint';
+  how.textContent = S.freqArrowDragHint || 'Drag the round handle to turn and stretch the arrow.';
+  body.appendChild(how);
+  body.dataset.freqArrow = freqArrowPanelKey(note);
+}
+// What an open arrow panel was built from. draw() compares it (refreshFreqArrowPanel), so a NOTAM,
+// the frequency table or a late catalog reaches the panel together with the chart.
+function freqArrowPanelKey(note) {
+  const v = freqArrowValues(note), chg = v.known && commCallSignFreqChange(note.fs);
+  return JSON.stringify([Object.keys(commChangeCallSigns || {}).length, note.fs || '',
+    v.known ? [v.name, v.freq, commCallSignOverrideFreq(note.fs), chg ? chg.id : ''] : '']);
+}
+function refreshFreqArrowPanel() {
+  const body = document.getElementById('insp-body');
+  const n = state.selected && state.selected.type === 'note' ? state.notes[state.selected.index] : null;
+  if (!body || !body.querySelector('.freq-arrow-station-row') || !isFreqArrow(n)) return;
+  if (body.dataset.freqArrow !== freqArrowPanelKey(n)) showInspector();
+}
+// A known station's frequency, with where it comes from when that is not the published value.
+function appendFreqArrowLive(body, note, freq) {
+  const row = textRow(S.commChangeFreq || 'Frequency', freq || '\u2014');
+  row.classList.add('freq-arrow-freq-row');
+  const val = row.querySelector('.val');
+  if (val) val.dir = 'ltr';
+  body.appendChild(row);
+  const own = commCallSignOverrideFreq(note.fs), chg = commCallSignFreqChange(note.fs);
+  const src = own ? (S.freqArrowOwn || 'Your change in the frequency table')
+    : chg ? airfieldFreqNotamTitle(chg, commCallSignPublishedFreq(note.fs)) : '';
+  if (chg && !own) row.classList.add('freq-notam-changed');
+  if (!src) return;
+  const from = document.createElement('div');
+  from.className = 'freq-arrow-hint freq-arrow-source';
+  from.textContent = src;
+  body.appendChild(from);
+}
+function appendFreqArrowCustom(body, note, v, save) {
+  // A saved station the catalog no longer has opens here with its last values; the first edit
+  // makes it the pilot's own.
+  const own = () => {
+    if (!note.fs) return;
+    delete note.fs;
+    note.freqName = v.name; note.freq = v.freq;
+  };
+  const nameRow = inputRow(S.freqArrowName || 'Station name', v.name, () => {});
+  nameRow.classList.add('freq-arrow-name-row');
+  const nameIn = nameRow.querySelector('input');
+  nameIn.dir = 'rtl';
+  nameIn.lang = 'he';
+  nameIn.maxLength = 40;
+  nameIn.autocomplete = 'off';
+  nameIn.setAttribute('aria-label', S.freqArrowName || 'Station name');
+  const hint = document.createElement('div');
+  hint.className = 'freq-arrow-hint';
+  hint.id = 'freq-arrow-hint';
+  hint.setAttribute('role', 'status');
+  nameIn.setAttribute('aria-describedby', hint.id);
+  const valid = ok => {
+    nameIn.classList.toggle('invalid', !ok);
+    nameIn.setAttribute('aria-invalid', String(!ok));
+    hint.textContent = ok ? '' : (S.freqArrowHebrewOnly || 'Hebrew letters only');
+  };
+  nameIn.oninput = () => {
+    const ok = !/[A-Za-z]/.test(nameIn.value);
+    valid(ok);
+    if (!ok) return;
+    own();
+    note.freqName = nameIn.value.trim();
+    save();
+  };
+  nameIn.onblur = () => { nameIn.value = freqArrowValues(note).name; valid(true); };
+  nameIn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } };
+  const freqRow = freqEditRow(S.commChangeFreq || 'Frequency', {
+    value: v.freq, def: '', rowClass: 'freq-arrow-freq-row',
+    isOverride: () => false,
+    commit: f => { own(); note.freq = f; save(); return f; },
+  });
+  freqRow.querySelector('.commchange-freq-reset').remove();   // nothing published to go back to
+  freqRow.querySelector('input').setAttribute('aria-label', S.commChangeFreq || 'Frequency');
+  body.append(nameRow, hint, freqRow);
+}
 function appendNoteLookRows(body, note) {
   const save = () => { if (typeof persist === 'function') persist(); draw(); };
   const follow = () => Math.round(tune('kiteNoteAlpha') * 100);
@@ -6078,6 +6553,106 @@ function appendFreqEdit(body, note, editOptions) {
 // --- interaction (Leaflet mouse events) ------------------------------
 let drag = null;
 let downHit = false;
+let connectorDraft = null;
+function addConnectorLine(start, end) {
+  if (!start || !end ||
+      !Number.isFinite(start.lat) || !Number.isFinite(start.lng) ||
+      !Number.isFinite(end.lat) || !Number.isFinite(end.lng)) return false;
+  const a = proj(start), b = proj(end);
+  if (Math.hypot(b.x - a.x, b.y - a.y) < tune('touchDragPx')) return false;
+  if (typeof routeEditLocked === 'function' && routeEditLocked()) {
+    if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
+    return false;
+  }
+  state.notes.push({
+    lat: r5(start.lat), lng: r5(start.lng),
+    endLat: r5(end.lat), endLng: r5(end.lng),
+    text: '', color: '', shape: 'line',
+  });
+  // Selected with its panel open, as a note just added is.
+  state.selected = { type: 'note', index: state.notes.length - 1 };
+  if (typeof persist === 'function') persist();
+  showInspector(); draw();
+  return true;
+}
+// The selected connector, when its ends can be dragged: shown, and the route not locked.
+function editableConnector() {
+  const sel = state.selected;
+  const n = sel && sel.type === 'note' && !state.mode ? state.notes[sel.index] : null;
+  if (!n || n.shape !== 'line' || !Number.isFinite(n.endLat) || !Number.isFinite(n.endLng)) return null;
+  if (typeof routeNoteDirVisible === 'function' && !routeNoteDirVisible(n)) return null;
+  return typeof routeEditLocked === 'function' && routeEditLocked() ? null : n;
+}
+// Put a frequency arrow on the chart with its point at `at`, selected and its panel open. One
+// tap, one arrow: the tool goes back so the next touch can turn, size or move the new one.
+function addFreqArrow(at) {
+  state.notes.push({ lat: r5(at.lat), lng: r5(at.lng), text: '', color: '', shape: 'rect',
+                     fa: 1, freqName: '', freq: '', ...freqArrowNewTail(at) });
+  if (typeof setMode === 'function') setMode(null);
+  state.selected = { type: 'note', index: state.notes.length - 1 };
+  if (typeof persist === 'function') persist();
+  showInspector(); draw();
+}
+// The selected frequency arrow, when its tail can be dragged: as editableConnector.
+function editableFreqArrow() {
+  const sel = state.selected;
+  const n = sel && sel.type === 'note' && !state.mode ? state.notes[sel.index] : null;
+  return isFreqArrow(n) && !(typeof routeEditLocked === 'function' && routeEditLocked()) ? n : null;
+}
+// Which end handle of the selected connector is under a press: 'start', 'end' or null. A short
+// line keeps its middle third for moving the whole of it. A frequency arrow has one, its 'tail'.
+function connectorHandleAt(px, py) {
+  const arrow = editableFreqArrow();
+  if (arrow) {
+    const g = commCalloutGeom(arrow);
+    const reach = Math.min(tune('connectorHandleHitPx'), Math.max(tune('connectorHandleRadiusPx'), g.len / 3));
+    return Math.hypot(px - g.tail.x, py - g.tail.y) <= reach ? 'tail' : null;
+  }
+  const n = editableConnector();
+  if (!n) return null;
+  const a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng });
+  const reach = Math.min(tune('connectorHandleHitPx'),
+    Math.max(tune('connectorHandleRadiusPx'), Math.hypot(b.x - a.x, b.y - a.y) / 3));
+  const da = Math.hypot(px - a.x, py - a.y), db = Math.hypot(px - b.x, py - b.y);
+  if (Math.min(da, db) > reach) return null;
+  return db <= da ? 'end' : 'start';
+}
+// The drag of one end: a note drag (its lock, undo entry and release rules) that names the end.
+function connectorEndDrag(end, latlng) {
+  if (end === 'tail') {
+    const t = commCalloutGeom(editableFreqArrow()).tail;
+    const at = map.containerPointToLatLng([t.x, t.y]);
+    return { kind: 'note', i: state.selected.index, end, offLat: at.lat - latlng.lat, offLng: at.lng - latlng.lng };
+  }
+  const n = editableConnector();
+  return { kind: 'note', i: state.selected.index, end,
+           offLat: (end === 'end' ? n.endLat : n.lat) - latlng.lat,
+           offLng: (end === 'end' ? n.endLng : n.lng) - latlng.lng };
+}
+function moveConnectorEnd(n, end, at) {
+  if (end === 'tail') { setFreqArrowTail(n, at); return; }
+  const other = proj(end === 'end' ? n : { lat: n.endLat, lng: n.endLng }), s = proj(at);
+  if (Math.hypot(s.x - other.x, s.y - other.y) < tune('touchDragPx')) return;   // too short to draw or grab
+  if (end === 'end') { n.endLat = r5(at.lat); n.endLng = r5(at.lng); }
+  else { n.lat = r5(at.lat); n.lng = r5(at.lng); }
+}
+function connectorTap(point) {
+  const p = { lat: r5(point.lat), lng: r5(point.lng) };
+  if (!connectorDraft) {
+    connectorDraft = { start: p, end: p };
+    draw();
+    return;
+  }
+  const a = proj(connectorDraft.start), b = proj(p);
+  if (Math.hypot(b.x - a.x, b.y - a.y) < tune('touchDragPx')) {
+    connectorDraft.end = p;
+    draw();
+    return;
+  }
+  const start = connectorDraft.start;
+  connectorDraft = null;
+  addConnectorLine(start, p);
+}
 // Overlay markers (VOR / airfield / nav-WP / NOTAM) are not draggable, so map
 // panning stays enabled over them — which means selection must NOT happen on
 // mousedown (a pan started on a marker would pop the inspector). The action is
@@ -6142,9 +6717,12 @@ function grabSelected(px, py, latlng) {
     const isSelNote = sel.type === 'note' && sel.index === noteHit;
     if (isSelFreq || isSelNote) {
       state.selected = selectionForNoteHit(noteHit);
+      const note = state.notes[noteHit];
       drag = { kind: 'note', i: noteHit,
-               offLat: state.notes[noteHit].lat - latlng.lat,
-               offLng: state.notes[noteHit].lng - latlng.lng };
+               offLat: note.lat - latlng.lat,
+               offLng: note.lng - latlng.lng,
+               endOffLat: Number.isFinite(note.endLat) ? note.endLat - note.lat : 0,
+               endOffLng: Number.isFinite(note.endLng) ? note.endLng - note.lng : 0 };
       drag.heldMap = holdMapForDrag('note');
       draw();                     // panel waits for the release: see TAP_OPENS_INSPECTOR_KINDS
       return true;
@@ -6247,7 +6825,7 @@ window.addRoutePoint = addRoutePoint;
 function autoRouteSpliceAfterAdd(prevWp, newWp) {
   if (!prevWp || !newWp || typeof autoRouteChain !== 'function') return;
   autoRouteChain(prevWp, newWp).then(mid => {
-    if (!mid || !mid.length) return;
+    mid = mid || [];
     const idx = state.waypoints.indexOf(newWp);
     if (idx < 1 || state.waypoints[idx - 1] !== prevWp) return;
     // Capture what is selected BEFORE the indices shift, and re-point that -- not newWp.
@@ -6259,12 +6837,15 @@ function autoRouteSpliceAfterAdd(prevWp, newWp) {
     state.waypoints.splice(idx, 0, ...mid);
     if (mid.closedCorridor && typeof warnAutoRouteClosedCorridor === 'function') warnAutoRouteClosedCorridor();
     syncLegs();
+    let added = mid.length;
+    if (window.autoRouteCorridors) for (let i = idx + mid.length - 1; i >= idx - 1; i--) added += insertLegBend(i);
+    if (!added) return;
     if (typeof seedCommChangeNotes === 'function') seedCommChangeNotes();
     if (selWp) {
       const at = state.waypoints.indexOf(selWp);
       if (at >= 0) state.selected = { type: 'wp', index: at };
     } else if (sel && sel.type === 'leg' && sel.index >= idx) {
-      state.selected = { type: 'leg', index: sel.index + mid.length };
+      state.selected = { type: 'leg', index: sel.index + added };
     }
     draw();
     if (typeof showInspector === 'function' && state.selected) showInspector();
@@ -6317,7 +6898,7 @@ let _preClickSel = null;
 function notePreClick(p) {
   const r = _preClickSel;
   if (r && Date.now() - r.t < DOUBLE_TAP_MS && Math.hypot(p.x - r.x, p.y - r.y) <= DOUBLE_TAP_PX) return;
-  _preClickSel = { t: Date.now(), x: p.x, y: p.y, prev: state.selected || null };
+  _preClickSel = { t: Date.now(), x: p.x, y: p.y, prev: state.selected || null, folded: _inspFoldKey !== null };
 }
 map.on('mousedown', e => {
   if (touchGestureInProgress()) return;
@@ -6326,12 +6907,47 @@ map.on('mousedown', e => {
   // it (a copy, which the menu's Delete then removed instead of the point) -- and a right-drag
   // dragged the waypoint around under the open menu.
   if (e.originalEvent && typeof e.originalEvent.button === 'number' && e.originalEvent.button !== 0) return;
+  if (state.mode === 'line') {
+    if (typeof routeEditLocked === 'function' && routeEditLocked()) {
+      if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
+      return;
+    }
+    const p = e.containerPoint;
+    drag = {
+      kind: 'connectorLine',
+      start: { lat: e.latlng.lat, lng: e.latlng.lng },
+      end: { lat: e.latlng.lat, lng: e.latlng.lng },
+      startX: p.x, startY: p.y, moved: false,
+    };
+    downHit = true;
+    map.dragging.disable();
+    return;
+  }
+  // Placing a frequency arrow: the click below puts it down, on a waypoint or a leg as on open
+  // chart -- that is where frequencies change -- and a drag still moves the map.
+  if (state.mode === 'freq') { pendingOverlayAction = null; downHit = false; return; }
   notePreClick(e.containerPoint);
   pendingOverlayAction = null;
   // Measuring: a press is either a pan or the point to measure to (the click below), never a
   // grab of something on the route.
   if (typeof measureOn === 'function' && measureOn()) { downHit = false; return; }
   const p = e.containerPoint;
+  // An end of the selected connector: drawn over everything it touches, so tested first.
+  const lineEnd = connectorHandleAt(p.x, p.y);
+  if (lineEnd) {
+    downHit = true;
+    drag = connectorEndDrag(lineEnd, e.latlng);
+    drag.heldMap = holdMapForDrag('note');
+    return;
+  }
+  // The spot of a VOR course from the right-click menu (draw.js drawVorCourseHere): its circle
+  // drags the spot, and the course follows. Drawn over everything, so tested first.
+  if (typeof hitVorCourseSpot === 'function' && hitVorCourseSpot(p.x, p.y)) {
+    downHit = true;
+    drag = { kind: 'vorcrs', offLat: state.selected.lat - e.latlng.lat, offLng: state.selected.lng - e.latlng.lng };
+    drag.heldMap = holdMapForDrag('vorcrs');
+    return;
+  }
   // Hit-test priority matches paint order so the topmost element wins:
   // notes are drawn above waypoints (draw.js), so test notes first.
   const includeOverlayChoices = state.mode !== 'add' && state.mode !== 'note';
@@ -6450,6 +7066,10 @@ map.on('mousedown', e => {
       i: note,
       offLat: state.notes[note].lat - e.latlng.lat,
       offLng: state.notes[note].lng - e.latlng.lng,
+      endOffLat: Number.isFinite(state.notes[note].endLat)
+        ? state.notes[note].endLat - state.notes[note].lat : 0,
+      endOffLng: Number.isFinite(state.notes[note].endLng)
+        ? state.notes[note].endLng - state.notes[note].lng : 0,
     };
     drag.heldMap = holdMapForDrag('note');
     draw();                       // panel waits for the release: see TAP_OPENS_INSPECTOR_KINDS
@@ -6561,6 +7181,7 @@ map.on('mousedown', e => {
           if (typeof showNotamModal === 'function') showNotamModal([ovAll[0].notam]);
         } else {
           state.selected = ovAll[0];
+          setInspFolded(false);
           showInspector(); draw();
         }
       };
@@ -6597,19 +7218,60 @@ map.on('movestart', () => {
   if (drag && !drag.heldMap) drag.moved = true;
 });
 
+// Drag the spot of What's here to ll (mouse and touch), its course and picture following.
+function moveVorCourseSpot(d, ll) {
+  const s = state.selected;
+  if (!s || s.type !== 'coord') return;
+  d.moved = true;
+  s.lat = ll.lat + d.offLat;
+  s.lng = ll.lng + d.offLng;
+  if (_inspFoldKey !== null) _inspFoldKey = inspFoldKey(s);   // the same spot: hidden details stay hidden
+  // The course reads live in the panel; the rest of it (position, nearest field, satellite)
+  // is rebuilt on the release.
+  const val = document.querySelector('#inspector .vor-crs-here-val');
+  const c = val && s.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng) : null;
+  if (c) val.textContent = c.label;
+  // The satellite picture follows the dot (asked: "can sat image in whats here inspector move
+  // with dot"), a few times a second: each move rebuilds its tile grid.
+  const now = Date.now();
+  if (!(now - (d.satAt || 0) < 120)) {
+    d.satAt = now;
+    const sat = document.querySelector('#inspector .satellite-snippet-section');
+    if (sat && typeof sat.recenter === 'function') sat.recenter(s);
+  }
+  scheduleDraw();
+}
+
 map.on('mousemove', e => {
   if (!drag) {
+    if (state.mode === 'line' && connectorDraft) {
+      connectorDraft.end = { lat: e.latlng.lat, lng: e.latlng.lng };
+      scheduleDraw();
+    }
     // Pointer cursor over clickable NOTAM areas/badges (select mode only). Not while measuring:
     // a tap there picks a measure point, so the crosshair (style.css) stays.
     const measuring = typeof measureOn === 'function' && measureOn();
     if (measuring) map.getContainer().style.cursor = '';
-    else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' &&
+    // A connector's end and a VOR course's spot circle drag: say so on hover.
+    else if (e.containerPoint && connectorHandleAt(e.containerPoint.x, e.containerPoint.y)) {
+      map.getContainer().style.cursor = 'grab';
+    } else if (typeof hitVorCourseSpot === 'function' && e.containerPoint &&
+        hitVorCourseSpot(e.containerPoint.x, e.containerPoint.y)) {
+      map.getContainer().style.cursor = 'grab';
+    } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' && state.mode !== 'freq' &&
         typeof notamsAtLatLng === 'function') {
       map.getContainer().style.cursor = notamsAtLatLng(e.latlng).length ? 'pointer' : '';
-    }
+    } else if (map.getContainer().style.cursor === 'grab') map.getContainer().style.cursor = '';
     return;
   }
   const p = e.containerPoint;
+  if (drag.kind === 'connectorLine') {
+    drag.end = { lat: e.latlng.lat, lng: e.latlng.lng };
+    drag.moved = Math.hypot(p.x - drag.startX, p.y - drag.startY) >= tune('touchDragPx');
+    connectorDraft = { start: drag.start, end: drag.end };
+    scheduleDraw();
+    return;
+  }
   if (typeof setLiveDragging === 'function') setLiveDragging(true);  // collapse this drag's frames into one undo entry
   // Locked (GPS/sim connected): leave drag.moved false and do nothing. On mouseup that
   // reads as a plain click, not a drag -- the inspector still opens normally (endMouseDrag's
@@ -6633,6 +7295,8 @@ map.on('mousemove', e => {
     drag.moved = true;
     if (typeof setAipRadioTail === 'function') setAipRadioTail(drag.key, e.latlng.lat + drag.offLat, e.latlng.lng + drag.offLng);
     scheduleDraw();
+  } else if (drag.kind === 'vorcrs') {
+    moveVorCourseSpot(drag, e.latlng);
   } else if (drag.kind === 'vorfix') {
     if (!drag.heldMap) return;   // locked route: the map pans instead
     drag.moved = true;
@@ -6643,9 +7307,15 @@ map.on('mousemove', e => {
     const n = state.notes[drag.i];
     if (n && n.rp) {
       setReportPointTFromScreen(n, p.x, p.y);   // constrained to slide along its leg
+    } else if (drag.end) {
+      moveConnectorEnd(n, drag.end, { lat: e.latlng.lat + drag.offLat, lng: e.latlng.lng + drag.offLng });
     } else {
       n.lat = r5(e.latlng.lat + (drag.offLat || 0));
       n.lng = r5(e.latlng.lng + (drag.offLng || 0));
+      if (n.shape === 'line') {
+        n.endLat = r5(n.lat + drag.endOffLat);
+        n.endLng = r5(n.lng + drag.endOffLng);
+      }
     }
     scheduleDraw();
   } else if (drag.kind === 'label') {
@@ -6680,6 +7350,18 @@ function clearDragAndRedraw(which) {
 
 function endMouseDrag() {
   if (drag) {
+    if (drag.kind === 'connectorLine') {
+      const lineDrag = drag;
+      drag = null;
+      downHit = false;
+      map.dragging.enable();
+      if (lineDrag.moved) {
+        connectorDraft = null;
+        addConnectorLine(lineDrag.start, lineDrag.end);
+      }
+      else draw();
+      return;
+    }
     // Pressing a leg selects it, which is right for a click and wrong for a pan: the pilot
     // was moving the chart, and a highlighted leg with no panel explains nothing. The touch
     // path has put the old selection back for `legtap` all along; the mouse path did not,
@@ -6751,6 +7433,8 @@ function endMouseDrag() {
       clearDragAndRedraw();
       return;
     }
+    // A tap asks for the details: hidden ones show again.
+    if (!drag.moved && TAP_OPENS_INSPECTOR_KINDS.indexOf(drag.kind) !== -1) setInspFolded(false);
     if (drag.kind === 'wp') {
       const inspOpen = !document.getElementById('inspector').classList.contains('hidden');
       if (!drag.moved || inspOpen) showInspector();
@@ -6764,6 +7448,9 @@ function endMouseDrag() {
       if (!drag.moved || inspOpen) showInspector();
     }
     if (typeof setLiveDragging === 'function') setLiveDragging(false);   // commit one undo entry for the whole drag
+    if (drag.kind === 'note' && drag.moved &&
+        state.notes[drag.i] && state.notes[drag.i].shape === 'line' &&
+        typeof persist === 'function') persist();
     map.dragging.enable();
     clearDragAndRedraw();
   }
@@ -6789,6 +7476,16 @@ map.on('click', e => {
   // gesture's first touch parked, so a zoom can't add a waypoint either.
   if (touchGestureInProgress()) { pendingOverlayAction = null; downHit = false; return; }
   if (pressOnControl && e.originalEvent) { pressOnControl = false; downHit = false; return; }
+  if (state.mode === 'line') {
+    downHit = false;
+    connectorTap(e.latlng);
+    return;
+  }
+  if (state.mode === 'freq') {
+    downHit = false;
+    if (!(typeof routeEditLocked === 'function' && routeEditLocked())) addFreqArrow(e.latlng);
+    return;
+  }
   // Commit a parked overlay action — reached only when the mousedown did not
   // turn into a pan (Leaflet suppresses 'click' after a drag).
   if (pendingOverlayAction) {
@@ -6882,7 +7579,7 @@ window.addEventListener('keydown', e => {
     if (shortcutTypingTarget(t)) {
       return;
     }
-    if (state.mode === 'add' || state.mode === 'note') {
+    if (state.mode) {
       e.preventDefault();
       if (typeof setMode === 'function') setMode(null);
       draw();
@@ -7018,14 +7715,18 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
-  // Z (no modifier): add a freq-change callout to a selected named waypoint.
+  // Z (no modifier): add a freq-change callout to the selected route point -- a chart point by
+  // its name, any other by an id of its own (draw.js ensureWaypointCcId).
   if (shortcutPlain(e, 'KeyZ', 'z')) {
     if (modalOpen || !state.selected || state.selected.type !== 'wp') return;
     const wp = state.waypoints[state.selected.index];
-    if (!wp || !wp.name || !showCommChange) return;
-    const ccKey = waypointFreqChangeKey(wp);
-    if (!ccKey || freqChangeNoteForKey(ccKey)) return;
+    if (!wp || !showCommChange) return;
+    let ccKey = waypointFreqChangeKey(wp);
+    if (ccKey && freqChangeNoteForKey(ccKey)) return;
+    if (typeof legRetraceTurnIndex === 'function' && legRetraceTurnIndex() === state.selected.index) return;
     if (refusedByLock()) return;
+    if (!ccKey) ccKey = typeof ensureWaypointCcId === 'function' ? ensureWaypointCcId(wp) : '';
+    if (!ccKey) return;
     const idx = addCommChangeNoteForWaypoint(wp, ccKey);
     if (idx >= 0) state.selected.freqNoteIndex = idx;
     draw(); showInspector();
@@ -7070,9 +7771,15 @@ function undoClickOpenOnDoubleClick(p) {
   if (state.selected === r.prev) return;
   state.selected = r.prev;
   showInspector();
+  if (r.folded) setInspFolded(true);
   draw();
 }
 mapEl.addEventListener('dblclick', e => {
+  if (state.mode === 'line' || state.mode === 'freq') {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   const rect = mapEl.getBoundingClientRect();
   const p = { x: e.clientX - rect.left, y: e.clientY - rect.top };
   if (hitNote(p.x, p.y) >= 0) { undoClickOpenOnDoubleClick(p); return; }
@@ -7094,6 +7801,18 @@ mapEl.addEventListener('dblclick', e => {
   splitLegAt(leg, map.containerPointToLatLng([p.x, p.y]));
 }, true);
 
+// Does a finger at p take the spot of What's here (and of its VOR course)? Wider than the drawn
+// circle, but only on open map: anything else under the finger keeps its own tap, a waypoint nearer
+// than the spot wins even inside the circle, and in Add / Add note the tap places its point.
+function touchGrabsSpot(p) {
+  if (state.mode === 'add' || state.mode === 'note' || typeof hitVorCourseSpot !== 'function'
+      || !hitVorCourseSpot(p.x, p.y, 12)) return false;
+  const far = (ll) => { const q = proj(ll); return Math.hypot(q.x - p.x, q.y - p.y); };
+  const wps = hitWaypointCandidates(p.x, p.y);
+  if (hitVorCourseSpot(p.x, p.y)) return !wps.some(h => far(state.waypoints[h.index]) < far(state.selected));
+  return !wps.length && hitNote(p.x, p.y) < 0 && !hitCumLabel(p.x, p.y) && !hitCumLabelRet(p.x, p.y)
+    && !hitLegLabel(p.x, p.y) && hitLeg(p.x, p.y) < 0 && !hitOverlayMarkerCandidates(p.x, p.y).length;
+}
 function touchXY(t) {
   const r = mapEl.getBoundingClientRect();
   return { x: t.clientX - r.left, y: t.clientY - r.top };
@@ -7103,6 +7822,25 @@ mapEl.addEventListener('touchstart', e => {
   touchLog('touchstart', 'fingers=' + e.touches.length);
   if (e.touches.length !== 1) return;
   if (typeof measureOn === 'function' && measureOn()) return;     // the tap is the point (map click)
+  if (state.mode === 'freq') return;                              // likewise: the click places the arrow
+  if (state.mode === 'line') {
+    if (typeof routeEditLocked === 'function' && routeEditLocked()) {
+      if (typeof showToast === 'function') showToast(S.editLockBlockedToast || 'Route is locked', { warn: true });
+      return;
+    }
+    const p = touchXY(e.touches[0]);
+    const start = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag = {
+      kind: 'connectorLine',
+      start: { lat: start.lat, lng: start.lng },
+      end: { lat: start.lat, lng: start.lng },
+      startX: p.x, startY: p.y, moved: false,
+    };
+    map.dragging.disable();
+    e.preventDefault();
+    draw();
+    return;
+  }
   const p = touchXY(e.touches[0]);
   // Second tap of a double tap: the first tap's panel goes back where it was, and this touch
   // is marked so its own release opens nothing either -- a double tap is not a request to
@@ -7114,6 +7852,28 @@ mapEl.addEventListener('touchstart', e => {
   // where a pilot zooming the chart is aiming.
   const wasDoubleTap = undoTapOpenIfDoubleTap(p.x, p.y);
   const selectionBeforeTouch = state.selected;
+  // An end of the selected connector, as on the mouse path.
+  const lineEnd = connectorHandleAt(p.x, p.y);
+  if (lineEnd) {
+    touchDrag = Object.assign(connectorEndDrag(lineEnd, map.containerPointToLatLng([p.x, p.y])), {
+      wasDoubleTap, selectionBefore: selectionBeforeTouch, pressedAt: Date.now(), startX: p.x, startY: p.y,
+      inspWasOpen: !document.getElementById('inspector').classList.contains('hidden'),
+      heldMap: holdMapForDrag('note'),
+    });
+    e.preventDefault();
+    return;
+  }
+  if (touchGrabsSpot(p)) {
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag = {
+      kind: 'vorcrs', offLat: state.selected.lat - ll.lat, offLng: state.selected.lng - ll.lng,
+      wasDoubleTap, selectionBefore: selectionBeforeTouch, pressedAt: Date.now(), startX: p.x, startY: p.y,
+      inspWasOpen: !document.getElementById('inspector').classList.contains('hidden'),
+      heldMap: holdMapForDrag('vorcrs'),
+    };
+    e.preventDefault();
+    return;
+  }
   // Hit-test priority matches paint order so the topmost element wins:
   // notes are drawn above waypoints (draw.js), so test notes first.
   const includeOverlayChoices = state.mode !== 'add' && state.mode !== 'note';
@@ -7217,6 +7977,10 @@ mapEl.addEventListener('touchstart', e => {
       i: note,
       offLat: state.notes[note].lat - ll.lat,
       offLng: state.notes[note].lng - ll.lng,
+      endOffLat: Number.isFinite(state.notes[note].endLat)
+        ? state.notes[note].endLat - state.notes[note].lat : 0,
+      endOffLng: Number.isFinite(state.notes[note].endLng)
+        ? state.notes[note].endLng - state.notes[note].lng : 0,
     };
     state.selected = selectionForNoteHit(note);
   } else if (coincidentWaypointIndices(activeWpHits)) {
@@ -7338,6 +8102,17 @@ mapEl.addEventListener('touchmove', e => {
   // not read as a tap.
   e.preventDefault();
   const p = touchXY(e.touches[0]);
+  if (touchDrag.kind === 'connectorLine') {
+    const far = Math.hypot(p.x - touchDrag.startX, p.y - touchDrag.startY);
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag.end = { lat: ll.lat, lng: ll.lng };
+    if (far >= tune('touchDragPx')) {
+      touchDrag.moved = true;
+      connectorDraft = { start: touchDrag.start, end: touchDrag.end };
+      scheduleDraw();
+    }
+    return;
+  }
   // A fingertip is ~10 mm across and never lands still, so a plain tap arrives with a few
   // pixels of travel. Below the threshold this is still a tap: nothing moves, and the
   // waypoint the finger came to open is not nudged out from under it. The dial has had the
@@ -7372,6 +8147,8 @@ mapEl.addEventListener('touchmove', e => {
     touchDrag.moved = true;
     if (typeof setAipRadioTail === 'function') setAipRadioTail(touchDrag.key, ll.lat + touchDrag.offLat, ll.lng + touchDrag.offLng);
     scheduleDraw();
+  } else if (touchDrag.kind === 'vorcrs') {
+    moveVorCourseSpot(touchDrag, ll);
   } else if (touchDrag.kind === 'vorfix') {
     if (!touchDrag.heldMap) return;
     touchDrag.moved = true;
@@ -7383,9 +8160,15 @@ mapEl.addEventListener('touchmove', e => {
     const n = state.notes[touchDrag.i];
     if (n && n.rp) {
       setReportPointTFromScreen(n, p.x, p.y);   // constrained to slide along its leg
+    } else if (touchDrag.end) {
+      moveConnectorEnd(n, touchDrag.end, { lat: ll.lat + touchDrag.offLat, lng: ll.lng + touchDrag.offLng });
     } else {
       n.lat = r5(ll.lat + (touchDrag.offLat || 0));
       n.lng = r5(ll.lng + (touchDrag.offLng || 0));
+      if (n.shape === 'line') {
+        n.endLat = r5(n.lat + touchDrag.endOffLat);
+        n.endLng = r5(n.lng + touchDrag.endOffLng);
+      }
     }
     scheduleDraw();
   } else if (touchDrag.kind === 'label') {
@@ -7454,8 +8237,8 @@ function touchLog(what, detail) {
 // held on, the point did not travel far enough to count as moved, and the release read as a
 // request to inspect. A tap is quick; anything held is an attempt to move something.
 const TAP_MAX_MS = 300;
-function noteTapOpened(x, y, prev) {
-  _tapOpened = (x == null) ? null : { t: Date.now(), x, y, prev: prev || null };
+function noteTapOpened(x, y, prev, folded) {
+  _tapOpened = (x == null) ? null : { t: Date.now(), x, y, prev: prev || null, folded };
 }
 // True when this touch is the second tap of a double tap. The first tap's panel is put back
 // where it was here, so the caller only has to leave the panel alone.
@@ -7467,6 +8250,7 @@ function undoTapOpenIfDoubleTap(x, y) {
   if (Math.hypot(x - rec.x, y - rec.y) > DOUBLE_TAP_PX) return false;
   state.selected = rec.prev;
   showInspector();
+  if (rec.folded) setInspFolded(true);
   // ...and then do what the pilot actually asked for. A double tap zooms the chart, and
   // everywhere else on the map Leaflet's doubleClickZoom does it -- off the browser's
   // compatibility dblclick, which this handler suppresses whenever the press lands on a
@@ -7491,6 +8275,22 @@ function undoTapOpenIfDoubleTap(x, y) {
 function endTouch(evOrCancelled) {
   const cancelled = evOrCancelled === true ||
     !!(evOrCancelled && evOrCancelled.type === 'touchcancel');
+  if (touchDrag && touchDrag.kind === 'connectorLine') {
+    const lineDrag = touchDrag;
+    const pinch = typeof touchGestureInProgress === 'function' && touchGestureInProgress();
+    touchDrag = null;
+    map.dragging.enable();
+    if (!cancelled && !pinch) {
+      if (lineDrag.moved) {
+        connectorDraft = null;
+        addConnectorLine(lineDrag.start, lineDrag.end);
+      }
+      else connectorTap(lineDrag.start);
+    } else {
+      draw();
+    }
+    return;
+  }
   // A pinch is not a tap either. The two-finger paths deliberately move nothing -- touchmove
   // returns early unless exactly one finger is down -- so a zoom that happened to start on a
   // waypoint left `moved` false and the release read as a tap on it, opening the inspector
@@ -7504,9 +8304,10 @@ function endTouch(evOrCancelled) {
   // highlighted point with no panel explains nothing). A tap that never moved is the
   // opposite -- that IS the request -- and keeps its panel.
   const wasDrag = !!(touchDrag && touchDrag.moved &&
-    (touchDrag.kind === 'wp' || touchDrag.kind === 'note' ||
+    (touchDrag.kind === 'wp' || touchDrag.kind === 'note' || touchDrag.kind === 'vorcrs' ||
      KITE_DRAG_KINDS.indexOf(touchDrag.kind) !== -1));
   setInspectorDragHidden(false);
+  const foldedBefore = _inspFoldKey !== null;
   // ...unless it was already open before the finger landed, in which case it is something
   // the pilot was reading and a drag does not take it away -- the mouse path's rule.
   // The second tap of a double tap opens nothing -- it is not a request to inspect, and the first tap's
@@ -7517,7 +8318,7 @@ function endTouch(evOrCancelled) {
       : 'no drag');
   const held = !!touchDrag && Number.isFinite(touchDrag.pressedAt) &&
     (Date.now() - touchDrag.pressedAt) > TAP_MAX_MS &&
-    KITE_DRAG_KINDS.concat(['wp', 'note']).indexOf(touchDrag.kind) !== -1;
+    KITE_DRAG_KINDS.concat(['wp', 'note', 'vorcrs']).indexOf(touchDrag.kind) !== -1;
   // In add mode a tap on a route waypoint is not a request to inspect it: it adds the point
   // again (closing a loop) further down, through addModeExtendThroughWaypoint. Deciding "tap"
   // here first opened the panel on the tapped point, which then showed the new one.
@@ -7530,13 +8331,16 @@ function endTouch(evOrCancelled) {
     // nothing.
     state.selected = touchDrag.selectionBefore || null;
     showInspector();
-  } else if (wasDrag && !touchDrag.inspWasOpen) { state.selected = null; showInspector(); }
-  else if (touchDrag && (wasDrag || isTap)) showInspector();
+  } else if (wasDrag && !touchDrag.inspWasOpen && !touchDrag.end) { state.selected = null; showInspector(); }
+  else if (touchDrag && ((wasDrag && touchDrag.inspWasOpen) || isTap)) {
+    if (isTap) setInspFolded(false);   // a tap asks for the details
+    showInspector();
+  }
   // A tap that DID open something is remembered, so the second tap of a double tap can put it
   // back -- see undoTapOpenIfDoubleTap.
   touchLog('  decided', 'tap=' + isTap + ' drag=' + wasDrag + ' held=' + held +
     ' panel=' + (document.getElementById('inspector').classList.contains('hidden') ? 'shut' : 'OPEN'));
-  if (isTap) noteTapOpened(touchDrag.startX, touchDrag.startY, touchDrag.selectionBefore);
+  if (isTap) noteTapOpened(touchDrag.startX, touchDrag.startY, touchDrag.selectionBefore, foldedBefore);
   else if (touchDrag && !touchDrag.wasDoubleTap) noteTapOpened(null);
   // A chart point opens on release: what a tap lands on, and nothing at all when the finger
   // was moving the map. The chooser and the NOTAM sheet wait for the same moment -- a modal
@@ -7625,6 +8429,9 @@ function endTouch(evOrCancelled) {
     // stay shut, so redraw without reopening it.
     if (changed) { draw(); if (!wasDrag) showInspector(); }
     if (typeof setLiveDragging === 'function') setLiveDragging(false);   // commit one undo entry for the whole drag
+    if (touchDrag.kind === 'note' && touchDrag.moved &&
+        state.notes[touchDrag.i] && state.notes[touchDrag.i].shape === 'line' &&
+        typeof persist === 'function') persist();
     map.dragging.enable();
     clearDragAndRedraw('touch');
   }

@@ -1,0 +1,45 @@
+From d22c7452e5251507cc9b2b7e54b36faa0c17ef52 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 18 Dec 2026 12:33:16 +0000
+Subject: [PATCH] Watch: track and bearing in magnetic or true, a tap switches
+
+---
+ Watch-App-he.md | 5 +++++
+ Watch-App.md    | 5 +++++
+ 2 files changed, 10 insertions(+)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 6e04d95..b717e43 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -36,6 +36,11 @@
+   VoiceOver פעילים, וכפתור המרכוז (אחרי גרירת המפה) לעולם אינו דועך.
+ - **ה-GPS של Apple Watch עצמו**: כשהטלפון לא שולח מיקום, ה-GPS של השעון ממרכז את המפה (רק כשהאפליקציה
+   על המסך; ההרשאה נדרשת בפעם הראשונה).
++- **מגנטי או אמיתי**: מסלול הטיסה במפה והכיוון בכרטיס מציינים מה הם
++  (<span dir="ltr">083°M</span> / <span dir="ltr">088°T</span>), מגנטי כברירת מחדל כמו בטלפון. **הקשה** על מסלול הטיסה,
++  או על המרחק והכיוון בכרטיס, מחליפה; השעון זוכר את הבחירה לשניהם. עם ה-GPS של השעון עצמו המסלול
++  הופך למגנטי לפי הסטייה האחרונה שהטלפון שלח (Pixel Watch: מודל מגנטי משלו אם הטלפון עוד לא שלח);
++  עד אז הוא מוצג באמיתי.
+ 
+ ## המראה, מה-gist
+ 
+diff --git a/Watch-App.md b/Watch-App.md
+index c05a115..db8600f 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -39,6 +39,11 @@ ringed. Top: track and leg timer. Bottom: the next waypoint (tap it for the card
+   VoiceOver on, and the recenter button (after you drag the map) never fades.
+ - **Apple Watch's own GPS**: while the phone sends no position, the watch's GPS centres the map
+   (only while the app is on screen; it asks for permission the first time).
++- **Magnetic or true**: the track on the map and the bearing on the card say which they are
++  (`083°M` / `088°T`), magnetic by default as on the phone. **Tap** the track, or the distance and
++  bearing on the card, to switch; the watch remembers the choice for both. With the watch's own
++  GPS the track is made magnetic with the phone's last variation (Pixel Watch: its own magnetic
++  model if the phone has never sent one); until there is one, it shows true.
+ 
+ ## The look, from the gist
+ 
+-- 
+2.43.0
+

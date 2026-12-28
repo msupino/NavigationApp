@@ -1,12 +1,15 @@
 import SwiftUI
+import WatchKit
 import WatchConnectivity
 import CoreLocation
+import WidgetKit
 import NavAidWatchKit
 
 // NavAid on the Apple Watch, fed by NavAid on the paired iPhone (the NavAidWear plugin in
 // App/AppDelegate.swift, sending what docs/app/wear.js works out). The watch works nothing out
-// itself. A port of the Pixel Watch app (mobile/android/wear): two pages, the next-waypoint card
-// and the map.
+// itself. A port of the Pixel Watch app (mobile/android/wear): five pages -- the next-waypoint
+// card, the map, the course needle, the radio / weather / flight times, and the nearest fields
+// (Divert) -- with the phone's alerts as a buzz and a banner over them.
 @main
 struct NavAidWatchApp: App {
     @StateObject private var store = NavStore()
@@ -26,31 +29,94 @@ struct WatchRoot: View {
     @ObservedObject var tiles: TileStore
     @ObservedObject var ownLocation: OwnLocation
     @Environment(\.scenePhase) private var scenePhase
-    @State private var page = 0
+    // The watch dimmed (Always On). During a flight the card shows, dimmed, over the pages.
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @AppStorage("keepOnHintShown") private var keepOnHintShown = false
+    @State private var page = Pages.start
     @State private var rangeNm: Double?
     @State private var pan: LatLng?
     @AppStorage("northUp") private var northUp = false
+    // The map's track in magnetic (default, as the phone) or true; a tap on it switches.
+    @AppStorage("trackMagnetic") private var trackMagnetic = true
     // The watch's own chart (a phone layer name); empty = as on the phone.
     @AppStorage("layerChoice") private var layerChoice = ""
     @State private var picking = false
     @State private var lastTouch = Date()
     @State private var crown = 0.0
+    @State private var divertTo: Extras.Field?
+    @State private var note: (text: String, at: Date)?
 
     var body: some View {
+        // The pages fill the whole screen (a page inside the safe area left black strips above and
+        // below the map); the safe area is read here and handed to them, so the card and the map's
+        // labels and buttons stay clear of the clock.
+        GeometryReader { outer in
+        let inset = outer.safeAreaInsets
         // Re-read every second: the ETE counts down, a quiet phone turns "late" then "no data",
         // and the map's buttons fade.
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let view = store.view(at: ctx.date)
+            let phoneView = store.view(at: ctx.date)
+            // The phone's picture, else the watch's own on its GPS (WatchNav), else the message.
+            let view = shown(phoneView, at: ctx.date)
             TabView(selection: $page) {
-                CardView(view: view).tag(0)
-                map(view, now: ctx.date).tag(1)
+                map(view, phoneView: phoneView, now: ctx.date, inset: inset).tag(Pages.map)
+                CardView(view: view, magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() }).padding(inset).tag(Pages.card)
+                CdiView(view: view).padding(inset).tag(Pages.cdi)
+                InfoView(view: view).padding(inset).tag(Pages.info)
+                NearestView(view: view, onPick: { divertTo = $0 }).padding(inset).tag(Pages.nearest)
             }
             .tabViewStyle(.page)
+            .ignoresSafeArea()
+            .overlay(alignment: .top) {
+                // The phone's latest alert, for a few seconds after it came.
+                let nowMs = Int64(ctx.date.timeIntervalSince1970 * 1000)
+                if let a = view.liveNav?.extras.alert, Alerts.bannerShown(a, now: nowMs), divertTo == nil {
+                    AlertBanner(alert: a).padding(.top, inset.top + 2).padding(.horizontal, 10)
+                }
+            }
+            .overlay {
+                // Always On during a flight: the next-waypoint card (track, speed and altitude with
+                // no route), dimmed, no chart imagery.
+                if dimmed && stayOn(view) {
+                    Color.black.ignoresSafeArea().overlay(
+                        CardView(view: view, magnetic: trackMagnetic).padding(inset).opacity(0.7))
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if let n = note, ctx.date.timeIntervalSince(n.at) < (n.text == L10n.device.keepOnHint ? 10 : 4) {
+                    Text(n.text).font(.system(size: 13)).foregroundColor(.white).multilineTextAlignment(.center).padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(white: 0.18)))
+                        .padding(.bottom, inset.bottom + 4)
+                }
+            }
+            .overlay {
+                if let f = divertTo {
+                    DivertConfirm(field: f, onGo: {
+                        divertTo = nil
+                        let l = L10n.device
+                        note = (store.sendCommand(Alerts.directJson(f.icao)) ? l.sentToPhone : l.phoneUnreachable, Date())
+                        withAnimation { page = Pages.card }
+                    }, onCancel: { divertTo = nil })
+                }
+            }
             // The watch's own GPS only while the app is on screen and the phone sends no live
             // position: it costs the watch's battery.
-            .onChange(of: gpsWanted(view), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
+            .onChange(of: gpsWanted(phoneView), initial: true) { _, want in want ? ownLocation.start() : ownLocation.stop() }
+            // The first flight: how to keep NavAid on screen past watchOS's 2 minutes.
+            .onChange(of: stayOn(view), initial: true) { _, flying in
+                if flying && !keepOnHintShown { keepOnHintShown = true; note = (L10n.device.keepOnHint, Date()) }
+            }
         }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { ownLocation.stop() } }
+        }
+        // NavAid's logo with the plane circling it as the app opens (NavAidWatchKit OpeningOverlay),
+        // as on the Pixel Watch; the map is already drawn beneath.
+        .overlay { OpeningOverlay() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { ownLocation.stop() } else {
+                store.startedAt = Int64(Date().timeIntervalSince1970 * 1000)
+                ownLocation.once()
+            }
+        }
         .sheet(isPresented: $picking) {
             LayerPicker(choice: layerChoice.isEmpty ? nil : layerChoice) { pick in
                 layerChoice = pick ?? ""
@@ -67,27 +133,39 @@ struct WatchRoot: View {
 
     private func gpsWanted(_ view: WatchView) -> Bool { scenePhase == .active && !phoneLive(view) }
 
-    private func map(_ view: WatchView, now: Date) -> some View {
+    // The watch navigating on its own GPS while the phone sends no position: the card, the needle and
+    // the pages from the route the phone sent -- the figures the phone would send.
+    private func shown(_ phoneView: WatchView, at date: Date) -> WatchView {
+        let nowMs = Int64(date.timeIntervalSince1970 * 1000)
+        guard !phoneLive(phoneView) else { return phoneView }
+        let hasFix = OwnFix.usable(ownLocation.fix, phoneLive: false, now: nowMs)
+        if hasFix, let n = store.local(own: ownLocation.fix) { return .live(n, ageSec: nil, now: nowMs) }
+        return withOwnGps(phoneView, allowed: !ownLocation.refused, hasFix: hasFix, sinceStartMs: nowMs - store.startedAt)
+    }
+
+    private func map(_ view: WatchView, phoneView: WatchView, now: Date, inset: EdgeInsets) -> some View {
         let nowMs = Int64(now.timeIntervalSince1970 * 1000)
-        let own = OwnFix.usable(ownLocation.fix, phoneLive: phoneLive(view), now: nowMs) ? ownLocation.fix : nil
+        let own = OwnFix.usable(ownLocation.fix, phoneLive: phoneLive(phoneView), now: nowMs) ? ownLocation.fix : nil
         let layer = ChartLayer.effective(choice: layerChoice.isEmpty ? nil : layerChoice, route: store.route)
         let shown = MapProjection.controlsShown(lastTouchAt: Int64(lastTouch.timeIntervalSince1970 * 1000),
                                                 now: Int64(now.timeIntervalSince1970 * 1000), voiceOver: false)
         return MapView(view: view, route: store.route, lastKnown: store.nav, own: own, tiles: tiles, tilesVersion: tiles.version,
-                       rangeNm: rangeNm, pan: pan, northUp: northUp, layer: layer, controlsShown: shown,
+                       rangeNm: rangeNm, pan: pan, northUp: northUp, layer: layer, controlsShown: shown, safeInsets: inset,
                        onTouch: touch,
                        onPan: { pan = $0 },
                        onRecenter: { pan = nil; touch() },
-                       onCard: { withAnimation { page = 0 } },
+                       onCard: { withAnimation { page = Pages.card } },
                        onLayers: { picking = true },
                        onRange: { rangeNm = MapProjection.nextRange(rangeNm) },
                        onZoomIn: {
                            let base = MapProjection.rangeFor(rangeNm, layer: layer) ?? MapProjection.autoRangeNm(view.liveNav?.next?.distNm)
                            rangeNm = MapProjection.doubleTapZoom(base, layer: layer)
                        },
-                       onToggleOrientation: { northUp.toggle() })
+                       onToggleOrientation: { northUp.toggle() },
+                       magnetic: trackMagnetic, onToggleMagnetic: { trackMagnetic.toggle() },
+                       onNext: { withAnimation { page = Pages.card } })
             // The crown zooms: up in, down out, from whatever range is showing.
-            .focusable(page == 1)
+            .focusable(page == Pages.map)
             .digitalCrownRotation($crown, from: -1_000_000, through: 1_000_000, sensitivity: .medium,
                                   isContinuous: true, isHapticFeedbackEnabled: false)
             .onChange(of: crown) { old, new in
@@ -122,6 +200,9 @@ final class OwnLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyBest
     }
 
+    // The pilot said no, or may not: the watch will have no position of its own.
+    var refused: Bool { manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted }
+
     func start() {
         wanted = true
         guard !running else { return }
@@ -130,6 +211,12 @@ final class OwnLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
         case .authorizedWhenInUse, .authorizedAlways: running = true; manager.startUpdatingLocation()
         default: break                                                  // refused: browsing instead
         }
+    }
+
+    // One position when the app opens, for the QNH on the face, if NavAid may use the location.
+    func once() {
+        let st = manager.authorizationStatus
+        if st == .authorizedWhenInUse || st == .authorizedAlways { manager.requestLocation() }
     }
 
     func stop() {
@@ -151,6 +238,11 @@ final class OwnLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
         fix = OwnFix.from(lat: l.coordinate.latitude, lng: l.coordinate.longitude, courseDeg: l.course,
                           speedMps: l.speed, altitudeM: l.altitude, altitudeValid: l.verticalAccuracy >= 0,
                           at: Int64(l.timestamp.timeIntervalSince1970 * 1000))
+        // Where the watch is, for its own QNH on the face (QnhStore).
+        if let g = UserDefaults(suiteName: HomeWidgetStore.group) {
+            QnhStore(defaults: g).saveFix(lat: l.coordinate.latitude, lng: l.coordinate.longitude,
+                                          at: Int64(l.timestamp.timeIntervalSince1970 * 1000))
+        }
     }
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {}
@@ -165,6 +257,11 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
     @Published private(set) var receivedAt: Int64 = 0
     @Published private(set) var route: RouteState?
     var onRoute: ((RouteState) -> Void)?
+    // The last alert buzzed, so each buzzes once (kept across launches).
+    private var lastAlertId: Int64? {
+        get { saved.object(forKey: "lastAlertId") as? Int64 }
+        set { saved.set(newValue, forKey: "lastAlertId") }
+    }
     private var routeJson: String?
     private let saved = UserDefaults.standard
 
@@ -184,8 +281,34 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
+    // When the app came on screen (again): the start of the wait for the phone's first message,
+    // shown as NavAid's logo for up to startGraceMs, not "No data from phone".
+    var startedAt: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+
     func view(at date: Date) -> WatchView {
-        viewOf(nav, receivedAt: receivedAt, now: Int64(date.timeIntervalSince1970 * 1000))
+        viewOf(nav, receivedAt: receivedAt, now: Int64(date.timeIntervalSince1970 * 1000), startedAt: startedAt)
+    }
+
+    // The watch's own navigation (WatchNav), worked out once per watch fix; this flight is kept
+    // across launches. Its alerts buzz as the phone's do (once per id).
+    private let tracker: WatchNav.Tracker = {
+        let t = WatchNav.Tracker()
+        t.restoreFlight(UserDefaults.standard.string(forKey: "flight"))
+        return t
+    }()
+    private var localCache: (at: Int64, nav: NavState?)?
+    func local(own: OwnFix?) -> NavState? {
+        guard let own else { return nil }
+        if let c = localCache, c.at == own.at { return c.nav }
+        let made: NavState?
+        if let r = route, let rn = r.nav, r.points.count >= 2 { made = WatchNav.step(r, rn, own, now: own.at, tracker) }
+        else { made = WatchNav.free(route?.nav, magVar: nav?.magVar, own, now: own.at, tracker) }   // no route: only in the air
+        localCache = (own.at, made)
+        saved.set(tracker.flightJson(), forKey: "flight")
+        guard let n = made else { return nil }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        DispatchQueue.main.async { self.buzz(n.extras.alert, now: now) }
+        return n
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
@@ -201,6 +324,12 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func apply(_ d: [String: Any]) {
+        // The home-base summary for the complication (NavAidWatchWidgets): kept in the App Group,
+        // where the widget extension reads it, and redrawn only when it changed.
+        if let json = d["home"] as? String, json != UserDefaults(suiteName: HomeWidgetStore.group)?.string(forKey: HomeWidgetStore.key) {
+            HomeWidgetStore.write(json)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         if let json = d["route"] as? String, let r = RouteState.parse(json) {
             DispatchQueue.main.async {
                 guard json != self.routeJson else { return }
@@ -221,6 +350,46 @@ final class NavStore: NSObject, ObservableObject, WCSessionDelegate {
             self.receivedAt = at
             self.saved.set(json, forKey: "nav")
             self.saved.set(Double(at), forKey: "navAt")
+            // Where the watch is, for its own QNH on the face once the iPhone goes quiet.
+            if n.fix, let lat = n.lat, let lng = n.lng, let g = UserDefaults(suiteName: HomeWidgetStore.group) {
+                QnhStore(defaults: g).saveFix(lat: lat, lng: lng, at: now)
+            }
+            self.buzz(n.extras.alert, now: now)
+            // The complication's in-flight view (NavAidWatchWidgets), reloaded only when what it
+            // shows changes: watchOS rations reloads, and it counts the ETE down by itself.
+            let group = UserDefaults(suiteName: HomeWidgetStore.group)
+            let shown = WatchFlight.parse(group?.string(forKey: WatchFlight.key))
+            let flight = WatchFlight.of(n, receivedAt: at, now: now)
+            if WatchFlight.needsReload(from: shown, to: flight) {
+                group?.set(flight?.json, forKey: WatchFlight.key)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
+    }
+
+    // A new alert from the phone (docs/app/watch-extras.js): warnings tap harder than reminders.
+    private func buzz(_ a: Extras.Alert?, now: Int64) {
+        guard let a = a, Alerts.shouldBuzz(a, lastId: lastAlertId, now: now) else { return }
+        lastAlertId = a.id
+        let d = WKInterfaceDevice.current()
+        if Alerts.urgent(a) {
+            d.play(.failure)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { d.play(.failure) }
+        } else {
+            d.play(.notification)
+        }
+    }
+
+    // A command for the phone (the Nearest page's Divert): at once while the iPhone is reachable,
+    // else queued for when it is. false: no session at all.
+    func sendCommand(_ json: String) -> Bool {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, !json.isEmpty else { return false }
+        let s = WCSession.default
+        if s.isReachable {
+            s.sendMessage(["cmd": json], replyHandler: nil, errorHandler: { _ in s.transferUserInfo(["cmd": json]) })
+        } else {
+            s.transferUserInfo(["cmd": json])
+        }
+        return true
     }
 }

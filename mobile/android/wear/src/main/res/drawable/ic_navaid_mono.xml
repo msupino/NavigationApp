@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NavAid's mark in one colour (docs/favicon.svg without its tile): the dashed route, its start
+     and the plane. For complications, which the watch face tints; the dashes are drawn as
+     segments because a vector drawable cannot dash a stroke (made by sampling the logo's curve). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="52" android:viewportHeight="52">
+    <group android:translateX="-6" android:translateY="-6">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+            android:pathData="M13.00,49.00 L14.30,48.92 L15.52,48.68 L16.68,48.30 L17.78,47.78 L17.79,47.78 M21.66,44.62 L22.45,43.71 L23.23,42.74 L23.98,41.72 L24.70,40.69 M27.45,36.49 L28.14,35.43 L28.84,34.39 L29.55,33.37 L30.28,32.38 L30.28,32.38 M33.65,28.67 L34.21,28.21 L34.78,27.77 L35.38,27.37 L35.99,27.01 L36.00,27.00"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M8,49 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0z"/>
+        <!-- translate(44 21) rotate(58) scale(0.6) translate(-32 -32), as a pivoted group. -->
+        <group android:pivotX="32" android:pivotY="32" android:rotation="58"
+            android:scaleX="0.6" android:scaleY="0.6" android:translateX="12" android:translateY="-11">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M32 8c2.2 0 3.4 2.6 3.4 6.6v9.2l21.2 12.8v5.4L35.4 33v11.8l6.6 5v4.6L32 52l-10 2.4v-4.6l6.6-5V33L7.4 42V36.6l21.2-12.8v-9.2C28.6 10.6 29.8 8 32 8z"/>
+        </group>
+    </group>
+</vector>

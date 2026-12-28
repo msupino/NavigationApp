@@ -1,14 +1,14 @@
 {
-  "_comment": "Israel ultralight (PAMAT/פמ\"ת) prohibited & restricted areas — LLU series. Each is a CIRCLE: center (WGS-84, converted from the published DMS to decimal degrees) + radius in metres. NOT the activity \"bubbles\" (those are graphical on the CVFR chart and have no published coordinate polygons). Planning aid only; not survey-accurate. Verify against current AIP/NOTAM before flight.",
-  "source": "CAAI PAMAT internal chart, appendix A-17 (gov.il aip_א-17.pdf, update 3/24, 31 Oct 2024)",
+  "_comment": "Israel ultralight (PAMAT/פמ\"ת) prohibited & restricted areas — LLU series. Each is a circle (LLU22A, LLU22B and LLU55: a ring of corners): center (WGS-84, converted from the published DMS to decimal degrees) + radius in metres. NOT the activity \"bubbles\" (those are graphical on the CVFR chart and have no published coordinate polygons). Planning aid only; not survey-accurate. Verify against current AIP/NOTAM before flight.",
+  "source": "CAAI domestic AIP (PAMAT) A-17, annex C (update 2/26, 26 NOV 2026), read by scripts/extract-a17.py",
   "grid": "WGS-84",
-  "shape": "circle",
-  "generatedAt": "2026-06-28",
-  "count": 70,
+  "shape": "circle, or ring for an area given by corners",
+  "generatedAt": "2026-12-26",
+  "count": 74,
   "areas": [
     {
       "code": "LLU01",
-      "name": "איילון-מעשיהו",
+      "name": "איילון - מעשיהו",
       "lat": 31.935,
       "lng": 34.88056,
       "radius_m": 1000
@@ -57,7 +57,7 @@
     },
     {
       "code": "LLU08",
-      "name": "ירושלים-משטרת גילה",
+      "name": "ירושלים - משטרת גילה",
       "lat": 31.73167,
       "lng": 35.19694,
       "radius_m": 500
@@ -99,7 +99,7 @@
     },
     {
       "code": "LLU14",
-      "name": "פתח-תקווה",
+      "name": "פתח - תקווה",
       "lat": 32.09222,
       "lng": 34.88833,
       "radius_m": 1000
@@ -127,7 +127,7 @@
     },
     {
       "code": "LLU18",
-      "name": "שיטה-גלבוע",
+      "name": "שיטה - גלבוע",
       "lat": 32.54667,
       "lng": 35.41667,
       "radius_m": 1500
@@ -154,6 +154,58 @@
       "radius_m": 500
     },
     {
+      "code": "LLU22A",
+      "name": "ירוחם",
+      "ring": [
+        [
+          30.975,
+          34.93083
+        ],
+        [
+          30.97306,
+          34.94556
+        ],
+        [
+          30.9675,
+          34.95222
+        ],
+        [
+          30.9525,
+          34.94694
+        ],
+        [
+          30.94333,
+          34.94
+        ],
+        [
+          30.94972,
+          34.91556
+        ]
+      ]
+    },
+    {
+      "code": "LLU22B",
+      "name": "ירוחם",
+      "ring": [
+        [
+          30.975,
+          34.93083
+        ],
+        [
+          30.94972,
+          34.91556
+        ],
+        [
+          30.95444,
+          34.89611
+        ],
+        [
+          30.97861,
+          34.90694
+        ]
+      ]
+    },
+    {
       "code": "LLU23",
       "name": "נגבה",
       "lat": 31.63972,
@@ -162,7 +214,7 @@
     },
     {
       "code": "LLU24",
-      "name": "מפקדת מגב ירושלים",
+      "name": "מפקדת מג \" ב ירושלים",
       "lat": 31.79417,
       "lng": 35.22806,
       "radius_m": 100
@@ -197,7 +249,7 @@
     },
     {
       "code": "LLU29",
-      "name": "מרחב נתבג",
+      "name": "מרחב נתב \" ג",
       "lat": 31.99389,
       "lng": 34.89667,
       "radius_m": 100
@@ -232,7 +284,7 @@
     },
     {
       "code": "LLU34",
-      "name": "מחוז שי",
+      "name": "מחוז ש \" י",
       "lat": 31.79806,
       "lng": 35.29194,
       "radius_m": 150
@@ -266,29 +318,36 @@
       "radius_m": 150
     },
     {
+      "code": "LLU39",
+      "name": "מטה ארצי ירושלים",
+      "lat": 31.79778,
+      "lng": 35.23306,
+      "radius_m": 200
+    },
+    {
       "code": "LLU40",
-      "name": "",
+      "name": "המכל לה הלאומית 500 לשוטרים",
       "lat": 31.73722,
       "lng": 34.94944,
       "radius_m": 500
     },
     {
       "code": "LLU41",
-      "name": "",
+      "name": "נקודת נמל תעופה 100 אילת רמון",
       "lat": 29.71472,
       "lng": 35.00194,
       "radius_m": 100
     },
     {
       "code": "LLU42",
-      "name": "מטה מגב לוד",
+      "name": "מטה מג \" ב לוד",
       "lat": 31.94889,
       "lng": 34.89778,
       "radius_m": 150
     },
     {
       "code": "LLU43",
-      "name": "בהד מגב בית חורון",
+      "name": "בה \" ד מג \" ב בית חורון",
       "lat": 31.87361,
       "lng": 35.13444,
       "radius_m": 250
@@ -358,7 +417,7 @@
     },
     {
       "code": "LLU53",
-      "name": "",
+      "name": "השירות המטאורולוגי 300 הישראלי",
       "lat": 32.00611,
       "lng": 34.81444,
       "radius_m": 300
@@ -369,6 +428,28 @@
       "lat": 32.33056,
       "lng": 34.92194,
       "radius_m": 300
+    },
+    {
+      "code": "LLU55",
+      "name": "דור",
+      "ring": [
+        [
+          32.59583,
+          34.92667
+        ],
+        [
+          32.60472,
+          34.92667
+        ],
+        [
+          32.60472,
+          34.93028
+        ],
+        [
+          32.59583,
+          34.93028
+        ]
+      ]
     },
     {
       "code": "LLU56",
@@ -386,7 +467,7 @@
     },
     {
       "code": "LLU58",
-      "name": "",
+      "name": "ה מכללה ה לאומית 1000 ל מקצועות ה כליאה",
       "lat": 31.76167,
       "lng": 34.79389,
       "radius_m": 1000

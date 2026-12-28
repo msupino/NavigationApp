@@ -34,4 +34,28 @@ class ViewOfTest {
         assertEquals(View.NoFix, viewOf(Snapshot(nav = noFix, receivedAt = 1_000), now = 2_000))
         assertEquals(View.Gone, viewOf(Snapshot(nav = noFix, receivedAt = 1_000), now = 62_000))
     }
+
+    // Opening the app: the snapshot saved last time is minutes old, and the phone's first message
+    // takes a moment. Until START_GRACE_MS after the app comes on screen that reads "connecting",
+    // not the amber "No data from phone" (reported on 1.51: it flashed for 2 s on every start).
+    @Test fun anOldSnapshotRightAfterStartIsConnecting() {
+        val old = Snapshot(nav = live, receivedAt = 1_000)
+        assertEquals(View.Connecting, viewOf(old, now = 502_000, startedAt = 500_000))
+    }
+
+    @Test fun nothingSavedRightAfterStartIsConnecting() {
+        assertEquals(View.Connecting, viewOf(Snapshot(), now = 502_000, startedAt = 500_000))
+    }
+
+    @Test fun pastTheGraceItIsGoneOrWaitingAgain() {
+        val start = 500_000L
+        val after = start + START_GRACE_MS + 1
+        assertEquals(View.Gone, viewOf(Snapshot(nav = live, receivedAt = 1_000), now = after, startedAt = start))
+        assertEquals(View.Waiting, viewOf(Snapshot(), now = after, startedAt = start))
+    }
+
+    @Test fun aFreshMessageDuringTheGraceIsLive() {
+        val v = viewOf(Snapshot(nav = live, receivedAt = 501_000), now = 502_000, startedAt = 500_000)
+        assertTrue(v is View.Live)
+    }
 }

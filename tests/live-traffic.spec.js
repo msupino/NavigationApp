@@ -215,7 +215,7 @@ test('each mark says who and how high, pointing where it is going', async ({ pag
   });
   expect(first.text).toContain('BBG802');       // trimmed: the feed pads callsigns to 8
   expect(first.text).toContain('FL160');         // 15 975 ft, shown as flight level
-  expect(first.rotated).toBe('rotate(284.9deg)');
+  expect(first.rotated).toBe('rotate(calc(284.9deg + var(--map-turn, 0deg)))');
 });
 
 test('tapping one opens the inspector on it, in flight', async ({ page }) => {
@@ -479,7 +479,7 @@ test('each one is an aeroplane, turned to its track', async ({ page }) => {
   expect(out.isSvg).toBe(true);
   expect(out.glyph).toBe(false);              // the old ➤ is gone
   expect(out.path).toBe('M12 1.6 ');
-  expect(out.rotated).toBe('rotate(284.9deg)');
+  expect(out.rotated).toBe('rotate(calc(284.9deg + var(--map-turn, 0deg)))');
   expect(out.size).toBe('22');
 
   // Size follows the tunable, on the next draw.
@@ -805,4 +805,45 @@ test('a followed aircraft stays above a bottom sheet taller than half the map', 
   expect(sheet.top).toBeLessThan(sheet.mid);              // the case that went wrong
   await page.locator('#insp-traffic-follow').click();
   expect(await seen(page, 32.10, 34.90)).toEqual({ onMap: true, underPanel: false });
+});
+
+// Asked (with an aircraft whose callsign "TEST" said nothing of what it was): the popup shows the
+// registration too, when the feed has one (readsb "r") and it is not the name already shown.
+test('the traffic inspector shows the registration when it differs from the name', async ({ page }) => {
+  await boot(page, { body: { ac: [
+    { hex: '73870c', flight: 'TEST    ', r: '4X-DRN', lat: 32.10, lon: 34.90, alt_baro: 7800, track: 264, gs: 85, t: 'DRON', squawk: '0611' },
+    { hex: '738a12', flight: '4XCGM', r: '4X-CGM', lat: 32.02, lon: 34.95, alt_baro: 2000, track: 120, gs: 100, t: 'C172' },
+    { hex: '738a13', flight: 'ELY1', lat: 32.05, lon: 34.92, alt_baro: 3000, track: 0, gs: 200, t: 'B738' },
+  ] } });
+  await fly(page);
+  const regRow = async (hex) => page.evaluate((h) => {
+    state.selected = { type: 'traffic', hex: h }; showInspector();
+    const row = [...document.querySelectorAll('#inspector .row')].find(r => r.querySelector('label').textContent === (S.trafficReg || 'Registration'));
+    return row ? row.querySelector('.val').textContent : null;
+  }, hex);
+  expect(await regRow('73870c')).toBe('4X-DRN');
+  expect(await regRow('738a12')).toBeNull();     // the callsign is the registration (no hyphen)
+  expect(await regRow('738a13')).toBeNull();     // the feed has none
+});
+
+// Reported: "same time, same plane, different places in different zooms" -- and neither was where
+// the aircraft was. A map turned, moved and turned back left every one off by the same pixels.
+test('on a turned map, and after one, an aircraft is drawn where it is and points where it flies', async ({ page }) => {
+  await boot(page);
+  await fly(page);
+  await expect(marks(page).first()).toBeVisible();
+  const at = () => page.evaluate(() => {
+    const a = window.trafficAircraft.find((x) => Number.isFinite(x.track)), c = map.getContainer().getBoundingClientRect();
+    const el = [...document.querySelectorAll('.traffic-mark')].find((e) => e.title === a.flight || e.textContent.includes(a.flight)).querySelector('.traffic-arrow');
+    const r = el.getBoundingClientRect(), q = map.latLngToContainerPoint([a.lat, a.lon]), t = new DOMMatrix(getComputedStyle(el).transform);
+    const turn = (Math.atan2(t.b, t.a) * 180 / Math.PI - a.track - map.getBearing()) % 360;
+    return { off: Math.round(Math.hypot(r.left + r.width / 2 - c.left - q.x, r.top + r.height / 2 - c.top - q.y)), turn: Math.abs(Math.round(turn)) % 360 };
+  });
+  for (const step of ['map.setBearing(40)', 'map.panBy([160, 40], { animate: false })', 'map.setBearing(0)', 'map.setZoom(map.getZoom() + 1, { animate: false })']) {
+    await page.evaluate((s) => { new Function(s)(); }, step);
+    await page.waitForTimeout(200);
+    const got = await at();
+    expect(got.off, step).toBeLessThanOrEqual(1);
+    expect(got.turn, step).toBe(0);
+  }
 });

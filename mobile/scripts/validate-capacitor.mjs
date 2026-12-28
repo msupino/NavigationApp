@@ -77,6 +77,8 @@ const expectedIosPlugins = [
   '@capacitor/inappbrowser',
   // NOTAM alerts with the app closed (#3225).
   '@capacitor/background-runner',
+  // Instant alerts from the push worker (relay/push).
+  '@capacitor/push-notifications',
 ];
 if (JSON.stringify(config.ios?.includePlugins) !== JSON.stringify(expectedIosPlugins)) {
   fail('iOS plugin allowlist must exclude Android-only background geolocation');
@@ -124,7 +126,7 @@ if (embedded && !(updater.responseTimeout >= 300)) {
 const spm = fs.readFileSync(path.join(mobileRoot, 'ios/App/CapApp-SPM/Package.swift'), 'utf8');
 // The updater must NOT be linked on iOS: App Review 2.5.2 rejects an app that can download code.
 if (spm.includes('CapgoCapacitorUpdater')) fail('the iOS app must not link the over-the-air updater (App Review 2.5.2)');
-for (const plugin of ['CapacitorNetwork', 'CapacitorFilesystem', 'CapacitorShare', 'CapacitorBackgroundRunner']) {
+for (const plugin of ['CapacitorNetwork', 'CapacitorFilesystem', 'CapacitorShare', 'CapacitorBackgroundRunner', 'CapacitorPushNotifications']) {
   // An iOS plugin listed in includePlugins but absent from the Swift package is not
   // installed at all: the JavaScript sees no plugin and the feature is quietly dead.
   if (!spm.includes(plugin)) fail(`iOS plugin ${plugin} is not linked in Package.swift`);

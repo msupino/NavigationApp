@@ -219,7 +219,7 @@ test('default hotspots exactly match waypoint graph junctions with more than two
     };
   });
   expect(result.actual).toEqual(result.expected);
-  expect(result.actual).toHaveLength(80);
+  expect(result.actual).toHaveLength(78);      // no junctions: Hahotrim without its leg to Habonim, Eshtaol with a one-way leg
   expect(result.actual).toContain('HADRA');
   expect(result.hadraDegree).toBe(5);
   expect(result.eironDegree).toBe(2);

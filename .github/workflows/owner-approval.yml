@@ -1,0 +1,45 @@
+name: Owner approval
+
+# dev and main require one approving review, and the owner is that review. GitHub never lets an
+# author approve their own PR, so this approves the owner's own PRs -- and nothing else:
+#   - the owner opened it,
+#   - from a branch of this repository (never a fork),
+#   - and the owner made this push or marked it ready (a collaborator's push to the owner's
+#     branch is not approved here; it waits for the owner).
+# Everyone else's PR waits for the owner's review. Runs on pull_request (never _target) and
+# checks out nothing: the PR's code never runs with this token.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: owner-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  approve:
+    if: >-
+      github.event.pull_request.user.login == github.repository_owner &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor == github.repository_owner &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Approve the owner's own PR at this head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -e
+          done=$(gh api "repos/$GH_REPO/pulls/$PR/reviews" --paginate \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and .state == \"APPROVED\" and .commit_id == \"$HEAD_SHA\")] | length")
+          if [ "$done" != "0" ]; then echo "Already approved at $HEAD_SHA."; exit 0; fi
+          gh pr review "$PR" --approve --body "Owner's own PR (owner-approval.yml)."

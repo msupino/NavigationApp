@@ -22,6 +22,7 @@ Right after the PR is opened, and again after every push to it -- **not** when t
 "to main". By then the markers should already name the current head, so "to main" is only the
 `gh pr ready` and the watch. (The user, Nov 8: "run UI review and code review after opening pr, not
 when asked to go to main".) Findings are fixed in the same PR before reporting it to the user.
+"To main" always means out of draft **and** auto-merge on, checked (pr-review-gate, "To main").
 
 ## 1. Guidance first
 
@@ -39,6 +40,10 @@ and fall back to the checklist below. Don't present an empty search as guidance.
   can be compact.
 - **Selected state:** the toolbar's selected blue `#1d6fe0` (as `#toolbar button[aria-pressed="true"]`),
   not a new colour. Watch specificity: `body.theme-light #toolbar button` outranks a bare class.
+- **No yellow on the map** for selected, highlight, locate-flash or glow colours: the CVFR chart
+  is mostly yellow, so yellow and amber vanish into it (the user, Dec 23: "yellow is bad for most
+  parts"). On the map, selection is blue (`selectedColor` `#1e90ff`) and locate flashes are red
+  (`#ff2a2a`). Check the gist as well as the `core.js` default: the gist overrides it.
 - **Icons:** drawn from `NAV_ICONS` (`navIconSvg`), never emoji.
 - **Words:**
   - Every label exists in EN (`docs/app/core.js` `S`) and HE (`docs/i18n/he/strings.js`), using the
@@ -70,6 +75,13 @@ if it applies (the user, Nov 8: "every UI change should be checked in dark light
 he and en"). One throwaway spec that loops over the eight and a contact sheet of them is enough.
 Read them, fix what they show, then move on, and say in the report which combinations were seen. Don't build a loop of repeated screenshots. Delete the throwaway spec
 (`tests/zz-*.spec.js`) afterwards.
+
+**Zoom in on every new control.** A whole-screen or whole-panel shot is too small to show a word
+clipped by a dropdown arrow or a panel edge. Take one more shot of each new text-bearing control
+(dropdown, button, label row) as an element screenshot at `deviceScaleFactor: 2`, in Hebrew and
+in English, at the panel's narrowest width, and read the text letter by letter. (Missed in
+#3337: a Hebrew panel's VOR dropdown showed "AT" for NAT, and its TO/FROM dropdown ran off the
+panel edge; the user, Dec 21: "vor name doesnt fit window, uiux review should see this".)
 
 ## 4. Record it
 

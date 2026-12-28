@@ -67,11 +67,29 @@ class ScreenshotTest {
         paparazzi.snapshot { Face(content) }
     }
 
+    // The opening screen: the logo, the plane a third and two thirds of the way round.
+    @Test fun opening() = shoot(false) { Opening(500) }
+    @Test fun openingLater() = shoot(false) { Opening(1_000) }
     @Test fun cardLive() = shoot(false) { NavCard(liveView()) }
+    // The watch dimmed during a flight: the app stays on screen with this (MainActivity, ambient).
+    @Test fun cardAmbient() = shoot(false) { AmbientCard(liveView()) }
+    @Test fun cardAmbientHe() = shoot(true) { AmbientCard(liveView()) }
     @Test fun cardLiveHe() = shoot(true) { NavCard(liveView()) }
+    private val free = live.copy(next = null, dest = null, count = 0, altPlan = null, magVar = -5.0, flight = NavState.Flight(now - 900_000, null))
+    @Test fun cardFree() = shoot(false) { NavCard(liveView(free)) }
+    @Test fun cardFreeAmbientHe() = shoot(true) { AmbientCard(liveView(free)) }
     @Test fun cardNoRoute() = shoot(false) { NavCard(liveView(live.copy(next = null, dest = null))) }
+    @Test fun cardNoRouteLiveHe() = shoot(true) { NavCard(liveView(live.copy(next = null, dest = null))) }
+    @Test fun cdiNoRouteLiveHe() = shoot(true) { CdiPage(liveView(live.copy(next = null, dest = null, cdi = null))) }
     @Test fun cardWaiting() = shoot(false) { NavCard(View.Waiting) }
     @Test fun cardWaitingHe() = shoot(true) { NavCard(View.Waiting) }
+    @Test fun cardLocating() = shoot(false) { NavCard(View.Locating(true)) }
+    @Test fun cardLocatingHe() = shoot(true) { NavCard(View.Locating(true)) }
+    @Test fun cardNoRouteHe() = shoot(true) { NavCard(View.NoRoute) }
+    @Test fun cdiNoRouteHe() = shoot(true) { CdiPage(View.NoRoute) }
+    @Test fun infoNoRouteHe() = shoot(true) { InfoPage(View.NoRoute) }
+    @Test fun nearestNoRouteHe() = shoot(true) { NearestPage(View.NoRoute) }
+    @Test fun infoNoRoute() = shoot(false) { InfoPage(View.NoRoute) }
     @Test fun cardGone() = shoot(false) { NavCard(View.Gone) }
     @Test fun cardGoneHe() = shoot(true) { NavCard(View.Gone) }
     // 20..60 s without a message: the last picture, dimmed, under its age.
@@ -106,6 +124,14 @@ class ScreenshotTest {
     // The range button (Auto, then a step), the buttons faded, and the credit OSM / Esri ask for.
     @Test fun mapRangeAuto() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapRangeTen() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    // "5.0 NM" wrapped the round range button onto two lines (reported): a whole range reads "5 NM".
+    @Test fun mapRangeFive() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 5.0, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
+    // A crown zoom between the steps ("1.5 NM"), at the largest font: still one line (reported:
+    // "when zooming the NM sometimes shows 2 lines").
+    @Test fun mapRangeCrownLargeFont() {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
+        paparazzi.snapshot { Face { MapPage(liveView(), route, chart, rangeNm = 1.5, onLayers = {}, onToggleOrientation = {}, onRange = {}) } }
+    }
     @Test fun mapRangeAutoHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}) }
     @Test fun mapControlsFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
     @Test fun mapControlsFadedZoomed() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, onLayers = {}, onToggleOrientation = {}, onRange = {}, controlsAtStart = false) }
@@ -123,6 +149,15 @@ class ScreenshotTest {
         paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
         paparazzi.snapshot { Face { NavCard(View.Waiting) } }
     }
+    private fun large(content: @Composable () -> Unit) {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
+        paparazzi.snapshot { Face(content) }
+    }
+    // What Google Play saw cut at the largest font (Dec 28).
+    @Test fun layerPickerLargeFont() = large { LayerPicker(null) {} }
+    @Test fun divertConfirmLargeFont() = large { DivertConfirm(NavState.Field("LLHZ", "Herzliya", 245, 3.2, 118), {}, {}) }
+    @Test fun noRouteLargeFont() = large { CdiPage(View.NoRoute) }
+    @Test fun mapLargeFont() = large { MapPage(liveView(live.copy(legStartAt = now - 4_030_000)), route, chart, rangeNm = 1.5, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun map() = shoot(false) { MapPage(liveView(live), route) }
     // The phone's names are in the APP's language: a Hebrew route on an English watch. Seen live:
     // the map label read "NM 3.1 בצרה" -- the number and unit split around the Hebrew name.
@@ -132,4 +167,51 @@ class ScreenshotTest {
     @Test fun mapHebrewNames() = shoot(false) { MapPage(liveView(heNames), route) }
     @Test fun cardHebrewNames() = shoot(false) { NavCard(liveView(heNames)) }
     @Test fun mapHe() = shoot(true) { MapPage(liveView(live), route) }
+
+    // The extra pages (docs/app/watch-extras.js).
+    private val extras = live.copy(
+        alt = 2700,
+        cdi = NavState.Cdi(53, 58, 0.42),
+        freq = NavState.Freq("122.20", "120.50", "BAZRA"),
+        destFreq = NavState.DestFreq("118.40", "132.50"),
+        wx = NavState.Wx(275, 12, 22, 8.0, 1200, "26", 6, "L", true, 35),
+        nearest = listOf(
+            NavState.Field("LLHZ", "Herzliya", 245, 3.2, 118),
+            NavState.Field("LLBG", "Ben Gurion", 160, 14.8, 544),
+            NavState.Field("LLMG", "Megiddo", 30, 27.5, 1010),
+        ),
+        flight = NavState.Flight(now - 42 * 60_000L, null),
+        log = listOf(NavState.LogEntry(now - 86_400_000L, now - 82_000_000L, "LLHZ", "LLMG")),
+        fuel = NavState.Fuel(30, now + 18 * 60_000L),
+        airspace = NavState.Airspace("LLP172", "prohibited", 95, true),
+    )
+    // The map's button on to the next page (the card), and in Hebrew, mirrored.
+    // Every button at once: all at the rim, the middle of the chart clear.
+    @Test fun mapAllButtons() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 10.0, pan = Pair(32.215, 34.89), onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
+    @Test fun mapAllButtonsHe() = shoot(true) { MapPage(liveView(), route, chart, rangeNm = 10.0, pan = Pair(32.215, 34.89), onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
+    @Test fun mapNextButton() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
+    @Test fun mapNextButtonHe() = shoot(true) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
+    // Faded with the other buttons (asked: "hide the > button like others are hidden").
+    @Test fun mapNextButtonFaded() = shoot(false) { MapPage(liveView(), route, chart, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}, controlsAtStart = false) }
+    @Test fun cdi() = shoot(false) { CdiPage(liveView(extras)) }
+    @Test fun cdiHe() = shoot(true) { CdiPage(liveView(extras)) }
+    @Test fun cdiFullScale() = shoot(false) { CdiPage(liveView(extras.copy(cdi = NavState.Cdi(53, 58, -3.0), airspace = null))) }
+    @Test fun info() = shoot(false) { InfoPage(liveView(extras)) }
+    @Test fun infoHe() = shoot(true) { InfoPage(liveView(extras)) }
+    @Test fun nearest() = shoot(false) { NearestPage(liveView(extras)) }
+    @Test fun nearestHe() = shoot(true) { NearestPage(liveView(extras)) }
+    @Test fun divertConfirm() = shoot(false) { DivertConfirm(extras.nearest[0], {}, {}) }
+    @Test fun divertConfirmHe() = shoot(true) { DivertConfirm(extras.nearest[0], {}, {}) }
+    @Test fun alertBanner() = shoot(false) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            NavCard(liveView(extras))
+            AlertBanner(NavState.Alert(4, now, "airspace", "LLP172", sec = 95), Modifier.align(androidx.compose.ui.Alignment.TopCenter))
+        }
+    }
+    @Test fun alertBannerHe() = shoot(true) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            NavCard(liveView(extras))
+            AlertBanner(NavState.Alert(5, now, "wpSoon", "BAZRA", sec = 55), Modifier.align(androidx.compose.ui.Alignment.TopCenter))
+        }
+    }
 }

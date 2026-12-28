@@ -6,6 +6,8 @@
 
     <!-- The CVFR chart under the map: tiles from the app's mirror (through the phone or Wi-Fi). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The phone's alerts buzz the wrist (Alerts.kt). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The watch's own GPS on the map, while the phone sends no position. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -66,8 +68,24 @@
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
             </intent-filter>
             <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT" />
-            <!-- Pushed on every picture (NavListenerService); no polling. -->
-            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <!-- Pushed on every picture (NavListenerService); and redrawn every 15 min, so the home
+                 base goes from open to closed with the phone quiet. -->
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="900" />
+        </service>
+
+        <!-- QNH (nearest METAR): the watch fetches its own every 15 min (QnhStore), and the phone's
+             home snapshot pushes one too (NavListenerService); the newer wins, an old one goes blank. -->
+        <service
+            android:name=".QnhComplicationService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/complication_qnh_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="900" />
         </service>
     </application>
 </manifest>

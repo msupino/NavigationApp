@@ -1,0 +1,57 @@
+apply plugin: 'com.android.application'
+
+// The NavAid watch face (Pixel Watch / Wear OS): a Watch Face Format package with no code
+// (src/main/res/raw/watchface.xml). Play requires watch faces in their own package, so it is its
+// own app, org.supino.navaid.watchface, with its own Play listing; it shows the watch app's
+// complications. Same version name and code as the phone release, same upload key.
+
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+def phoneGradle = file('../app/build.gradle').text
+def phoneVersionCode = (project.findProperty('navaidVersionCode') ?: (phoneGradle =~ /versionCode (\d+)/)[0][1]) as int
+def phoneVersionName = project.findProperty('navaidVersionName') ?: (phoneGradle =~ /versionName "([^"]+)"/)[0][1]
+
+android {
+    namespace = "org.supino.navaid.watchface"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "org.supino.navaid.watchface"
+        // Watch Face Format version 1: Wear OS 4 (API 33) and later.
+        minSdkVersion 33
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode phoneVersionCode
+        versionName phoneVersionName
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    // No code at all: Play and bundletool refuse a watch face with dex files.
+    buildFeatures {
+        buildConfig = false
+    }
+
+    buildTypes {
+        release {
+            // R8 strips the generated R class, the only code AGP would add (as Google's sample
+            // face does); resources stay unshrunk -- the face's XML names them by string.
+            minifyEnabled true
+            shrinkResources false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}

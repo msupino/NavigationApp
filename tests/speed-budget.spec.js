@@ -41,8 +41,41 @@ const DOCS = path.join(ROOT, 'docs');
 // "open the panel after adding a point" setting (#3257), after trimming their EN/HE strings
 // (-0.2 KB). Both run at boot -- the route model and the panel are not deferrable. 533 leaves
 // ~0.3% of room.
-const CRITICAL_PATH_BUDGET_KB = 543.5; // +AIP radio callouts (#3275): drawn with the freq changes at
-                                       // boot, inside draw.js -- not deferrable without a split
+// 2026-12-20: the instructor station (#3326) adds its EN/HE strings (~70 each, +2.3 KB) and the
+// Simulator window's button and panel CSS at boot; its code (simcontrol.js) loads in the second
+// phase. 546 leaves ~0.1% of room.
+// 2026-12-21: 546.04 KB with the traffic popup's registration row (#3336: its EN/HE label and the
+// check against the callsign, at boot with the inspector). The watch's own navigation data
+// (watch-extras.js routeExtras) loads in the second phase. 547 leaves ~0.2% of room.
+// 2026-12-21: 548.2 KB with the right-click menu's VOR course from here (#3337: its EN/HE strings,
+// the arrow and spot dot drawn with the map, What's here course row and the spot drag) -- all
+// at boot with the map and the panel. 549 leaves ~0.15% of room.
+// 2026-12-22: 549.6 KB with frequency changes at any route point (#3359: the point's own id in
+// draw.js / interact.js / io.js, read, saved and shared with the route at boot).
+// 2026-12-22: instant alerts (relay/push): the Settings switch, its four EN/HE strings and the
+// worker-URL tunable load at boot (~0.4 KB); the module (push-alerts.js) loads in the second
+// phase. 551 leaves ~0.1% of room -- the next raise should come with a trim.
+// 2026-12-23: chart connector lines (#3361): the line tool, its drawing, drag and inspector
+// load at boot (549.5 -> 551.1 KB, +1.6 KB).
+// 2026-12-25: 553.4 KB with the landing card's EN/HE strings, switches and styles; the card and its
+// rules (landing-card.js, runway-rules.js) load in the second phase. 554 leaves ~0.1% of room.
+// 2026-12-25: 554.3 KB with the phone's Settings list (its styles, group names and two icons).
+// 2026-12-25: 555.0 KB with the slider guard that holds a slider's change until the finger's way is known.
+// 2026-12-25: 558.3 KB with frequency arrows placed on the chart: the tool, the line button's two
+// choices, the arrow's geometry and drag, its station list and EN/HE strings. It is drawn, hit and
+// edited with the route's other notes, so it loads with them. 559 leaves ~0.1%.
+// 2026-12-26: 559.2 KB with danger areas (A-17): their colour, names and EN/HE strings, and the route
+// check that tries a leg against small areas closely enough. 560 leaves ~0.1%.
+// 2026-12-27: 560.4 KB with the legs whose route bends (their warning, EN/HE) and the button column
+// that fits a short window. 561 leaves ~0.1%.
+// 2026-12-27: 561.3 KB with the turning points of those legs. 562 leaves ~0.1%.
+// 2026-12-27: 563.0 KB with the right-hand column that scrolls and the destinations of an airfield's
+// ready-made routes (EN/HE). 564 leaves ~0.2%.
+// 2026-12-27: just over 564.0 KB with the NOTAM list opened from the phone widget (new ones first, only those
+// displayed marked read). 565 leaves ~0.1%.
+// 2026-12-28: 567.8 KB with the AIP's ATC unit callouts (#3275): drawn with the frequency changes at boot,
+// with their switch, drag, panel row and EN/HE strings. 568.5 leaves ~0.1%.
+const CRITICAL_PATH_BUDGET_KB = 568.5;   // Dec 28: +AIP unit callouts; before: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.

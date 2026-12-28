@@ -1,0 +1,40 @@
+From f592a2a91dba6ee8891abcdabfb9e76558e8cc35 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 21 Dec 2026 18:25:19 +0000
+Subject: [PATCH] Watch App: the watch always opens on the map
+
+---
+ Watch-App-he.md | 2 +-
+ Watch-App.md    | 3 +--
+ 2 files changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index cdbf0e1..7ecdab3 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -19,7 +19,7 @@
+ 
+ ## הכרטיס
+ 
+-השעון נפתח על הכרטיס כשהטלפון שולח, אחרת על המפה, ועובר לכרטיס כשיש מיקום. הכרטיס: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
++השעון נפתח תמיד על המפה, בין שהטלפון שולח ובין שלא; החליקו לכרטיס. הכרטיס: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
+ (סופר לאחור בעצמו) וה-ETA (Z), GS וגובה מול התוכנית, והיעד. נתונים בני יותר מ-20 שניות מעומעמים עם
+ גילם; אחרי 60 שניות הכרטיס מציג **אין נתונים מהטלפון**. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
+ 
+diff --git a/Watch-App.md b/Watch-App.md
+index 40c05d2..ca05fcc 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -20,8 +20,7 @@ times, and Divert.
+ 
+ ## The card
+ 
+-The watch opens on the card when the phone is sending, else on the map, and turns to the card once
+-there is a position. The card: an arrow to the next waypoint relative to your track, its name and n of m, the
++The watch always opens on the map, whether or not the phone is sending; swipe to the card. The card: an arrow to the next waypoint relative to your track, its name and n of m, the
+ distance and bearing, the time to go (it counts down by itself) and the ETA (Z), GS and altitude
+ against the plan, and the destination. Data more than 20 s old is dimmed with its age; after 60 s
+ the card says **No data from phone**. Off the route, it says so. English and Hebrew.
+-- 
+2.43.0
+

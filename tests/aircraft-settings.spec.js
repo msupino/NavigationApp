@@ -15,7 +15,7 @@ async function boot(page, lang) {
 }
 const openWindow = (page) => page.evaluate(() => document.getElementById('aircraft-settings').click());
 
-test('Settings has a Route group with Aircraft, which opens with no route', async ({ page }) => {
+test('Settings has an Aircraft and pilot group with Aircraft, which opens with no route', async ({ page }) => {
   await boot(page);
   const head = await page.evaluate(() => {
     const b = document.getElementById('aircraft-settings');
@@ -23,7 +23,7 @@ test('Settings has a Route group with Aircraft, which opens with no route', asyn
     while (el && !el.classList.contains('tb-group')) el = el.previousElementSibling;
     return { inSettings: !!b.closest('.tb-section[data-sec="settings"]'), group: el && el.textContent, route: state.waypoints.length };
   });
-  expect(head).toEqual({ inSettings: true, group: 'Route', route: 0 });
+  expect(head).toEqual({ inSettings: true, group: 'Aircraft and pilot', route: 0 });
   await openWindow(page);
   const win = page.locator('.ac-settings-modal');
   await expect(win).toBeVisible();

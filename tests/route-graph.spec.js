@@ -259,7 +259,8 @@ test('the data census matches what the maintainer last signed off', () => {
     // +1 segment: SHARO <-> PELEG, 2000 westbound (SHARO -> PELEG) / 1500 eastbound (PELEG -> SHARO).
     // unknown 6 -> 4: LLER <-> SAMAR (3000 toward SAMAR, 2500 back) and LLMZ <-> ZOHAR (3500
     // south, 4000 north, through MMORR) read off the South sheet 2/25.
-    cvfr: { layerNodes: 172, activeNodes: 170, segments: 273, commChange: 51, unknown: 4 },
+    // -1 segment: HOTRM <-> LLBO, a straight line through LLP05 (Atlit) that the chart does not have.
+    cvfr: { layerNodes: 172, activeNodes: 170, segments: 272, commChange: 51, unknown: 4 },
     heli: { layerNodes: 209, activeNodes: 209, segments: 85, commChange: 0, unknown: 38 },
     // +9 nodes / +12 segments / +12 unknowns: GORAL, TAALL, MACHR and the six airstrips
     // from the second capture (#1485) -- the first census update under the new mechanism.
@@ -454,6 +455,26 @@ test('a one-way leg is flyable in the direction that carries its altitude', () =
       if (!Number.isFinite(fly.inboundAltitude)) offenders.push(flyFrom + '->' + flyTo);
     }
   }
-  expect(seen.size).toBe(21);
+  expect(seen.size).toBe(24);      // +3: Eshtaol to Latrun, Nachshon Junction to Beit Shemesh, Shefayim to Riding (2026-12-27)
   expect(offenders).toEqual([]);
+});
+
+// Read off chart 2/25 and confirmed by the maintainer, 2026-12-27: Nitzan-Tzidfa was the wrong way round
+// (oncoming traffic's altitude), and Fureidis-Sdot Yam carried its neighbour's 3000.
+test('the coast north of Nitzan is 1200 northbound and 800 southbound; Fureidis to Sdot Yam is 2000; Eshtaol to Latrun 2200 and Nachshon to Beit Shemesh 4000, one way', () => {
+  const g = layerGraph('cvfr'), e = (a, b) => { const x = g.edges[a].find(z => z.to === b); return [x.inboundAltitude, x.outboundAltitude]; };
+  for (const [a, b] of [['ASKLN', 'NITZA'], ['NITZA', 'ZDAFA'], ['ZDAFA', 'NMASD']]) {
+    expect(e(a, b), a + '-' + b).toEqual([1200, 800]);
+    expect(e(b, a), b + '-' + a).toEqual([800, 1200]);
+  }
+  expect(e('FRDIS', 'SDTYM')).toEqual([2000, null]);
+  expect(e('SDTYM', 'FRDIS')).toEqual([null, 2000]);
+  // By ATC approval only, and one way: Latrun to Eshtaol is not allowed.
+  expect(e('ESTOL', 'LTRUN')).toEqual([2200, null]);
+  expect(e('LTRUN', 'ESTOL')).toEqual([null, 2200]);
+  // The same for Nachshon Junction to Beit Shemesh: 4000, and no way back.
+  expect(e('NCSHN', 'BSEMS')).toEqual([4000, null]);
+  expect(e('BSEMS', 'NCSHN')).toEqual([null, 4000]);
+  for (const [a, b] of [['ESTOL', 'LTRUN'], ['LTRUN', 'ESTOL'], ['NCSHN', 'BSEMS'], ['BSEMS', 'NCSHN']]) expect(g.edges[a].find(z => z.to === b).oneWay).toBe(true);
+  expect(g.edges.LTRUN.find(z => z.to === 'ESTOL').onAtcApproval).toBe(true);
 });

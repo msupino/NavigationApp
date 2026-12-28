@@ -18,6 +18,9 @@ a missing area was noticed.
 Usage:
     python3 scripts/extract-airspace.py            # report only
     python3 scripts/extract-airspace.py --write    # write docs/data/airspace.json
+
+Then run scripts/extract-a17.py --write: the domestic AIP's chapter A-17 replaces the ENR 5.1
+areas it also lists, and adds the many only it has.
 """
 import json
 import math

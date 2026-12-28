@@ -1,0 +1,37 @@
+From 650d4e0b27d0f3ea22e1ba243ac171f10b648e2c Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 22 Dec 2026 06:40:18 +0000
+Subject: [PATCH] Toolbar: Instant alerts (via NavAid server) switch, EN and HE
+
+---
+ Toolbar-he.md | 1 +
+ Toolbar.md    | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index c2ef9a0..a348d93 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -132,6 +132,7 @@
+ | **גובה לפי** | **GPS** (מתוקן למחוון, כמו קודם) או **ברומטר + QNH** — חיישן הלחץ של הטלפון עם ה-QNH שהאפליקציה כבר מביאה, החישוב של מד הגובה עצמו <span dir="ltr">`145366 × (1 − (p / QNH)^0.19)`</span> רגל. הגובה בטיסה והתראות הגובה הולכים אחריו. בלי קריאה עדכנית (5 שנ׳) או QNH — חוזר ל-GPS. לא לתא מופעל לחץ. מקומי למכשיר (<span dir="ltr"><code>navaid.altSource</code></span>; ב-gist: <span dir="ltr"><code>defaultAltSource</code></span>, gps). |
+ | **הקלטה אוטומטית עם מיקום** | מסומן כברירת מחדל: הצגת המיקום מקליטה גם את הטיסה, והקלטה קצרה מכדי להיות טיסה אינה נשמרת — ראו [הקלטת מסלול GPS](GPS-Track-Recording-he#הקלטה-אוטומטית-עם-מיקום). |
+ | **הודעה על NOTAM חדש במסלול שלי** | *(אפליקציית iPhone ו-Android; כבוי כברירת מחדל)* גם כשהאפליקציה סגורה: הודעה כש-NOTAM חדש נוגע במסלול הטעון — חוצה אותו, או בשדה ההמראה או היעד. ההתראות מכסות גם את **שדה הבית** (פרטי טייס), עם מסלול או בלעדיו, כך שסגירה או שינוי שעות שם מגיעים אליך, וגם **SIGMET** בתוקף מעל המסלול. הטלפון בודק בערך כל 30 דקות, כשהוא מאפשר (לפעמים מאוחר יותר); כמה חדשים מגיעים בהודעה אחת, כל אחד פעם אחת בלבד, ו-NOTAM שהאפליקציה כבר הציגה לא מוכרז. ההפעלה מבקשת לאשר הודעות. בדפדפן — מעומעם, עם הסיבה. מקומי למכשיר (<span dir="ltr"><code>navaid.notamAlerts</code></span>). Gist: <span dir="ltr"><code>featureNotamAlerts</code></span>. |
++| **התראות מיידיות (דרך שרת <span dir="ltr">NavAid</span>)** | *(אפליקציית iPhone ו-Android; כבוי כברירת מחדל; דורש את המתג שמעל)* אותן התראות תוך דקות מפרסום NOTAM או SIGMET, במקום כשהטלפון מריץ את הבדיקה שלו. נשלחים לשרת ההתראות של <span dir="ltr">NavAid</span> אסימון ההתראות של הטלפון, שדה הבית, המסלול הטעון (נקודות מעוגלות לכ-100 מ׳) עם שדה ההמראה והיעד, שעת ההמראה ושפת הממשק; השרת מתאים NOTAM ו-SIGMET חדשים ושולח את ההתראה. המסלול נמחק 12 שעות אחרי ההמראה, והכול — כשמכבים או אחרי 30 יום בלי שימוש — ראו [מדיניות הפרטיות](https://navaid.supino.org/privacy.html). כל עוד זה עובד, הבדיקה של הטלפון שקטה, כך ששום דבר לא מוכרז פעמיים; אם השרת לא עונה 36 שעות, הבדיקה של הטלפון חוזרת. מעומעם, עם הסיבה, בדפדפן, כשהשרת לא הוגדר, או כשהמתג שמעל כבוי. מקומי למכשיר (<span dir="ltr"><code>navaid.pushAlerts</code></span>). Gist: <span dir="ltr"><code>pushWorkerUrl</code></span> (כתובת השרת; ריק — כבוי). |
+ | **חלונית בזמן הצגת מיקום** | כבוי כברירת מחדל: מאפשר לנגיעה לפתוח את החלונית בזמן שהמיקום מוצג — ראו [החלונית למידע נוסף](Inspector-he). |
+ | **פתיחת החלונית אחרי הוספת נקודה** | כבוי כברירת מחדל: הוספת נקודת ציון (נגיעה במצב הוספה, נקודה שהוכנסה בקטע, או **הוסף למסלול**) משאירה את החלונית סגורה ואת המפה פנויה; הנקודה החדשה מסומנת, ונגיעה בה פותחת את החלונית שלה. הפעילו כדי שהחלונית תיפתח מיד. נשמר במכשיר הזה בלבד. |
+ | **הצג את הסיור** | מנגן שוב את סיור המפה, ואחריו את סיור הטיסה (כשהמיקום כבוי, כפתוריו מוצגים לאורך הסיור). |
+diff --git a/Toolbar.md b/Toolbar.md
+index be7e8ed..06fdafa 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -138,6 +138,7 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ | **Altitude from** | **GPS** (corrected to indicated, as before) or **Barometer + QNH** — the phone's pressure sensor with the QNH the app already fetches, the altimeter's own sum `145366 × (1 − (p / QNH)^0.19)` ft. The in-flight altitude and the altitude alerts follow it. Without a fresh reading (5 s) or a QNH it falls back to GPS. Not for a pressurised cabin. Device-local (`navaid.altSource`; gist `defaultAltSource`, `gps`). |
+ | **Record automatically with location** | On by default: showing your location also records the flight, and a recording too short to be a flight is not kept — see [GPS Track Recording](GPS-Track-Recording#recording-automatically-with-location). |
+ | **Notify me of new NOTAMs on my route** | *(iPhone and Android app; off by default)* With the app closed, a notification when a new NOTAM touches the loaded route: crossing it, or at its departure or destination field. It also covers your **home base** (Pilot details), route or no route, so a closure or changed hours there reaches you, and a **SIGMET** in force over the route. The phone checks about every 30 minutes, when it allows (it may wait longer); several new ones come as one notification, each only once, and NOTAMs the app already showed you are never announced. Turning it on asks to allow notifications. Dimmed, with its reason, in a browser. Device-local (`navaid.notamAlerts`). Gist: `featureNotamAlerts`. |
++| **Instant alerts (via NavAid server)** | *(iPhone and Android app; off by default; needs the switch above)* The same alerts within minutes of a NOTAM or SIGMET being published, instead of whenever the phone runs its own check. It sends the NavAid alert server this phone's push token, your home base, the loaded route (points rounded to about 100 m) with its departure and destination fields, the departure time and the interface language; the server matches new NOTAMs and SIGMETs and sends the notification. The route is deleted 12 hours after departure, and everything when you turn it off or after 30 days unused — see the [privacy policy](https://navaid.supino.org/privacy.html). While it works the phone's own check stays quiet, so nothing is announced twice; if the server stops answering for 36 hours, the phone's check takes over again. Dimmed, with its reason, in a browser, while the server is not set up, or while the switch above is off. Device-local (`navaid.pushAlerts`). Gist: `pushWorkerUrl` (the server's address; empty keeps it off). |
+ | **Panel while showing position** | Off by default: lets a tap open the inspector while your position is on the map — see [Inspector](Inspector). |
+ | **Open the panel after adding a point** | Off by default: adding a waypoint (a tap in add mode, a point inserted on a leg, or **Add to route**) leaves the panel closed and the chart clear; the new point is selected, so a tap on it opens its panel. Switch it on to have the panel open straight away. Remembered on this device only. |
+ | **Show the tour** | Plays the map tour again, then the in-flight tour (with Location off, its buttons are shown for the tour). |
+-- 
+2.43.0
+

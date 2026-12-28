@@ -8,6 +8,7 @@ import CoreMotion
 import CoreLocation
 import WebKit
 import WatchConnectivity
+import WidgetKit
 import ActivityKit
 
 @objc(XPlaneDiscoveryPlugin)
@@ -648,6 +649,7 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "publishNav", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "publishRoute", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "publishHome", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nodes", returnType: CAPPluginReturnPromise)
     ]
     private var context: [String: Any] = [:]
@@ -677,6 +679,14 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         call.resolve()
     }
 
+    // The home-base summary (docs/app/home-widget.js): the watch's complication shows it when
+    // there is no flight.
+    @objc func publishHome(_ call: CAPPluginCall) {
+        guard let json = call.getString("json") else { call.reject("json missing"); return }
+        send(["home": json])
+        call.resolve()
+    }
+
     // 1 when a paired watch has the NavAid watch app, else 0: wear.js sends nothing without one.
     @objc func nodes(_ call: CAPPluginCall) {
         call.resolve(["count": session == nil ? 0 : 1])
@@ -692,6 +702,16 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         if s.isReachable { s.sendMessage(part, replyHandler: nil, errorHandler: nil) }
     }
 
+    // A command from the watch (its Nearest page's "go direct"), as a message while the iPhone is
+    // reachable or as user info queued for later: handed to the page as a "command" event with
+    // the JSON (docs/app/wear.js).
+    public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { command(message) }
+    public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { command(userInfo) }
+    private func command(_ d: [String: Any]) {
+        guard let json = d["cmd"] as? String else { return }
+        DispatchQueue.main.async { self.notifyListeners("command", data: ["json": json]) }
+    }
+
     public func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
     public func sessionDidBecomeInactive(_ session: WCSession) {}
     // A switch to another paired watch: start again with the new one.
@@ -703,6 +723,23 @@ public class NavAidWearPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
 // every few seconds while a position shows, with the watch's nav message and the route, and
 // end() when it stops. iOS 16.2+ with Live Activities allowed; otherwise every call does nothing.
 @objc(NavAidLiveActivityPlugin)
+// The home-screen widget's data (#3226): docs/app/home-widget.js hands its snapshot here whenever
+// the app runs. Saved in the App Group (Shared/HomeWidgetModel.swift), then the widget is
+// reloaded to draw it.
+public class NavAidHomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NavAidHomeWidgetPlugin"
+    public let jsName = "HomeWidget"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func update(_ call: CAPPluginCall) {
+        HomeWidgetStore.write(call.getString("json") ?? "")
+        WidgetCenter.shared.reloadTimelines(ofKind: HomeWidgetStore.kind)
+        call.resolve()
+    }
+}
+
 public class NavAidLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NavAidLiveActivityPlugin"
     public let jsName = "NavAidLiveActivity"
@@ -839,6 +876,12 @@ class NavAidBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(CompassHeadingPlugin())
         bridge?.registerPluginInstance(NavAidWearPlugin())
         bridge?.registerPluginInstance(NavAidLiveActivityPlugin())
+        bridge?.registerPluginInstance(NavAidHomeWidgetPlugin())
+        // Siri's questions are put to this page (VoiceIntents.swift).
+        if #available(iOS 16.0, *) {
+            VoiceQuestion.webView = webView
+            NavAidShortcuts.updateAppShortcutParameters()
+        }
     }
 }
 
@@ -857,5 +900,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         BackgroundRunnerPlugin.registerBackgroundTask()
         BackgroundRunnerPlugin.handleApplicationDidFinishLaunching(launchOptions: launchOptions)
         return true
+    }
+
+    // Instant alerts (relay/push): APNs hands the device token to the app delegate, and
+    // @capacitor/push-notifications reads it from these notifications (push-alerts.js registers it).
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
 }

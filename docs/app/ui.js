@@ -145,21 +145,28 @@ function setMode(mode) {
     }
     mode = null;
   }
-  // One map tool at a time: arming Add or Note puts the ruler away (a tap cannot be both a
-  // waypoint and a measure point), and turning the ruler on leaves Add / Note (measureToggle).
+  // One map tool at a time: arming a map editor puts the ruler away (a tap cannot be both a
+  // waypoint and a measure point), and turning the ruler on leaves all map editors (measureToggle).
   if (mode && window.measure && window.measure.on) measureToggle(false);
+  if (typeof connectorDraft !== 'undefined') connectorDraft = null;
   state.mode = mode;
   const addBtn = document.getElementById('tool-add');
   const noteBtn = document.getElementById('tool-note');
+  const lineBtn = document.getElementById('tool-line');
+  const freqBtn = document.getElementById('tool-freq');
   addBtn.classList.toggle('active', mode === 'add');
   noteBtn.classList.toggle('active', mode === 'note');
+  lineBtn.classList.toggle('active', mode === 'line');
+  freqBtn.classList.toggle('active', mode === 'freq');
   // Accessibility: aria-pressed mirrors the .active class so screen
-  // readers announce the toggle state. The mode buttons are exclusive
-  // (only one of add / note can be active at once), so flipping both
-  // here keeps them in sync no matter which mode we entered or left.
+  // readers announce the toggle state. The mode buttons are exclusive, so
+  // updating each here keeps them in sync no matter which mode we entered or left.
   addBtn.setAttribute('aria-pressed', String(mode === 'add'));
   noteBtn.setAttribute('aria-pressed', String(mode === 'note'));
-  document.getElementById('map').classList.toggle('add', mode === 'add' || mode === 'note');
+  lineBtn.setAttribute('aria-pressed', String(mode === 'line'));
+  freqBtn.setAttribute('aria-pressed', String(mode === 'freq'));
+  document.getElementById('map').classList.toggle('add', mode === 'add' || mode === 'note' || mode === 'freq');
+  document.getElementById('map').classList.toggle('line', mode === 'line');
   if (typeof window.refreshEditColumn === 'function') window.refreshEditColumn();
   if (typeof refreshEmptyRouteHint === 'function') refreshEmptyRouteHint();
 }
@@ -197,7 +204,8 @@ dressLangQuick(document.getElementById('lang-quick'));
 // strings keep their glyphs (other surfaces read them), so the menu strips what it shows; an
 // entry that rewrites its own text later (counts, Dark/Light mode) is re-dressed by the observer.
 const MENU_ICONS = {
-  'tool-add': 'addWp', 'tool-note': 'addNote', 'search-trigger': 'search', reverse: 'reverse',
+  'tool-add': 'addWp', 'tool-note': 'addNote', 'tool-line': 'connector', 'tool-freq': 'freqArrow',
+  'search-trigger': 'search', reverse: 'reverse',
   undo: 'undo', clear: 'trash', fit: 'fit', 'tool-reset-all-markers': 'reset',
   'tool-reset-all-wp-names': 'reset', 'tool-magnifier': 'magnifier',
   'autoroute-btn': 'map', 'force-snap-btn': 'addWp', 'ret-btn': 'direct',
@@ -207,6 +215,7 @@ const MENU_ICONS = {
   'lsa-list-btn': 'list', 'mosaic-btn': 'mosaic', 'offline-tiles-btn': 'download',
   load: 'upload', 'route-library': 'folder', share: 'link', fly: 'plane', 'follow-me-new': 'key',
   'clear-store': 'trash', 'print-fit-screen': 'fit', 'print-fit': 'expand', print: 'print',
+  'tour-replay': 'map', 'storage-manage': 'storage', 'memory-status': 'memory', 'ble-gps-btn': 'broadcast',
 };
 // "+" and the full-width "＋" too: both are mapped to the plus icon (GLYPH_ICONS), and a label
 // that kept its own plus showed two ("+ + Add identification-point marker").
@@ -227,7 +236,14 @@ function dressMenuItem(btn) {
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const v = n.nodeValue.replace(LEADING_GLYPHS, '');
       if (v !== n.nodeValue) n.nodeValue = v;
-      if (v.trim()) break;
+      if (!v.trim()) continue;
+      // "Find (Ctrl-F)": the shortcut in a span of its own, which the phone's menu does not show.
+      const key = /\s*\((?:Ctrl-)?[A-Z]\)\s*$/.exec(v);
+      if (key && !n.parentElement.closest('.mi-key')) {
+        const k = document.createElement('span'); k.className = 'mi-key'; k.textContent = key[0];
+        n.nodeValue = v.slice(0, key.index); n.after(k);
+      }
+      break;
     }
     let ic = btn.querySelector(':scope > .mi-icon');
     if (!ic) { ic = document.createElement('span'); ic.className = 'mi-icon'; ic.setAttribute('aria-hidden', 'true'); btn.prepend(ic); }
@@ -250,7 +266,7 @@ const GLYPH_ICONS = { '🗑': 'trash', '↻': 'reset', '🔥': 'hotspot', '⏱':
   '🖨': 'print', '⊘': 'hide', '✓': 'check', '✔': 'check', '⚠': 'warn', '✅': 'check' };
 // Every button carries an icon ("every button should have an icon, new or existing"). The ones
 // whose label has no glyph to key on are named by their id or class instead.
-const BUTTON_ICONS = { 'insp-direct-to': 'direct', 'insp-add-to-route': 'plus', 'insp-add-rp': 'plus', 'insp-vor-use-ref': 'compass', 'insp-vor-use-ref-2': 'compass',
+const BUTTON_ICONS = { 'insp-direct-to': 'direct', 'insp-sim-place': 'plane', 'insp-add-to-route': 'plus', 'insp-add-rp': 'plus', 'insp-vor-use-ref': 'compass', 'insp-vor-use-ref-2': 'compass',
   'satellite-expand-hint': 'expand', 'insp-charts-btn': 'charts', 'add-freq-change-btn': 'antenna',
   'hours-toggle': 'list' };
 function buttonIconName(btn) {
@@ -340,10 +356,14 @@ if (typeof MutationObserver === 'function') {
 })();
 document.getElementById('tool-add').onclick = () => setMode('add');
 document.getElementById('tool-note').onclick = () => setMode('note');
+document.getElementById('tool-line').onclick = () => setMode('line');
+document.getElementById('tool-freq').onclick = () => setMode('freq');
 // Initial aria-pressed sync — both modes start off so each button is
 // explicitly "not pressed" in the a11y tree on first paint.
 document.getElementById('tool-add').setAttribute('aria-pressed', 'false');
 document.getElementById('tool-note').setAttribute('aria-pressed', 'false');
+document.getElementById('tool-line').setAttribute('aria-pressed', 'false');
+document.getElementById('tool-freq').setAttribute('aria-pressed', 'false');
 document.getElementById('app-version').textContent = 'v' + NavAid.version;
 // Mirror the version under the map legend (shown on the desktop layout, where
 // the menu bar hides #app-version).
@@ -362,6 +382,7 @@ async function showNativeAppVersion() {
   try {
     const info = await app.getInfo();
     if (!info || !info.version) return '';
+    NavAid.storeVersion = info.version;      // the Settings row says it too
     const kind = typeof cap.getPlatform === 'function' && cap.getPlatform() === 'ios' ? 'iOS' : 'APK';
     const text = 'v' + NavAid.version + ' · ' + kind + ' ' + info.version;
     for (const id of ['app-version', 'legend-version']) {
@@ -396,7 +417,10 @@ const appUpdate = (function () {
   // or "26 MB" comes out "MB 26" and "1.0-90a0542" breaks around its hyphen.
   const ltr = (t) => '\u2066' + t + '\u2069';
   function paint(st, busy) {
-    const version = (window.NavAid && NavAid.version) || '';
+    // 1.0-849107e: the web build's id, which the row called the app's version (reported). That is the
+    // store's number, 1.66, and an update over the air changes the one and not the other.
+    const build = String((window.NavAid && NavAid.version) || '').replace(/^[\d.]+-/, '');
+    const store = (window.NavAid && NavAid.storeVersion) || '';
     // A download under way, whether the automatic one on Wi-Fi or one asked for here: shown
     // with its progress, and nothing to press (reported: it was not shown, and Download could
     // start the same download again).
@@ -416,14 +440,14 @@ const appUpdate = (function () {
       action = 'download';
     } else if (st.state === 'pending') {
       line = st.wait === 'flight'
-        ? (S.appUpdatePendingFlight || 'Update ready: restart is offered when your position stops showing, or at the next start')
-        : (S.appUpdatePending || 'Update ready: installs the next time NavAid starts');
+        ? S.appUpdatePendingFlight
+        : S.appUpdatePending;
       action = 'restart';
     }
     else { line = S.appUpdateUnknown || 'Could not check for updates'; action = 'check'; }
     text.textContent = line;
     const sub = document.createElement('small');
-    sub.textContent = typeof S.appUpdateVersion === 'function' ? S.appUpdateVersion(ltr(version)) : 'App version ' + version;
+    sub.textContent = S.appUpdateVersion(store && ltr(store), ltr(build));
     text.appendChild(sub);
     if (bar) {
       bar.hidden = busy !== 'downloading';
@@ -966,6 +990,14 @@ const MAP_CONTROL_ORDER = ['atc-fab-control', 'voice-ctrl', 'orient-ctrl', 'foll
 function syncMapControlClearance() {
   const root = document.documentElement;
   const corner = document.querySelector('.leaflet-bottom.leaflet-right');
+  // Scrolling (placeRightColumn), any of its controls may stand beside the coordinates, the dial too.
+  if (corner && corner.classList.contains('right-col-scroll')) {
+    const clear = 'calc(' + (document.body.classList.contains('deck-on') ? 74 : 62) + 'px + env(safe-area-inset-right, 0px))';
+    root.style.setProperty('--navaid-map-ctrl-clear', clear);
+    root.style.setProperty('--navaid-map-ctrl-clear-low', clear);
+    root.style.removeProperty('--navaid-map-ctrl-wrapped');
+    return;
+  }
   if (!corner || !document.body.classList.contains('deck-on')) {
     root.style.removeProperty('--navaid-map-ctrl-clear');
     root.style.removeProperty('--navaid-map-ctrl-clear-low');
@@ -1004,9 +1036,85 @@ function syncMapControlClearance() {
     root.style.removeProperty('--navaid-map-ctrl-wrapped');
   }
 }
+// The right-hand column, as the left one (placeEditColumn): where the screen is too short for it, it
+// scrolls. A phone wrapped it into a second column and a short desktop window pushed its top buttons
+// off the screen (asked: "the left buttons scroll is great, do the same for the right side").
+// A scroller clips what hangs out of it, so what lies BESIDE the column -- the coordinates, the clock,
+// the VOR and wind lines, the credits -- moves to a corner of its own meanwhile (.map-readouts).
+function placeRightColumn() {
+  const all = document.querySelectorAll('.leaflet-control-container .leaflet-bottom.leaflet-right');
+  const corner = [...all].find(c => !c.classList.contains('map-readouts'));
+  if (!corner || typeof map === 'undefined' || !map) return;
+  const mapBox = map.getContainer().getBoundingClientRect(), deck = document.body.classList.contains('deck-on');
+  let side = document.querySelector('.map-readouts');
+  const beside = (el) => el.classList.contains('leaflet-control-attribution') || getComputedStyle(el).position === 'absolute';
+  // What the column needs, whether it scrolls now or not.
+  let tall = 0;
+  for (const el of corner.children) {
+    if (el.offsetParent === null || el.classList.contains('atc-fab-off') || beside(el)) continue;
+    const cs = getComputedStyle(el);
+    tall += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+  }
+  const bar = document.getElementById('deck-bar');
+  const foot = deck && bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : mapBox.bottom;
+  // Under the phone's strip; on a desktop under what reaches over this edge: the menu bar, or the search
+  // card in Hebrew.
+  let top = mapBox.top + 8;
+  const over = deck ? ['deck-strip'] : ['toolbar', 'search-overlay'];
+  for (const id of over) {
+    const el = document.getElementById(id), r = el && !el.classList.contains('hidden') && el.getClientRects().length ? el.getBoundingClientRect() : null;
+    if (r && r.right > mapBox.right - 60 && r.top < mapBox.top + 160) top = Math.max(top, r.bottom + 8);
+  }
+  const room = Math.floor(foot - top - (deck ? 0 : 20)), scroll = tall > room + 1, was = corner.classList.contains('right-col-scroll');
+  // A position being typed in the readout: moving it closes the keyboard and the typing with it (a phone's
+  // keyboard is what shortens the screen). It is placed when the typing ends (focusout).
+  const typing = document.activeElement;
+  if (scroll !== was && typing && typing.tagName === 'INPUT' && (corner.contains(typing) || (side && side.contains(typing)))) return;
+  if (scroll) {
+    if (!side) { side = document.createElement('div'); side.className = 'leaflet-bottom leaflet-right map-readouts'; corner.after(side); if (window.watchReadouts) watchReadouts(side); }
+    for (const el of [...corner.children]) if (beside(el)) side.appendChild(el);
+    const h = Math.max(100, room) + 'px';
+    if (corner.style.getPropertyValue('--right-col-h') !== h) corner.style.setProperty('--right-col-h', h);
+  }
+  if (scroll !== was) {
+    corner.classList.toggle('right-col-scroll', scroll);
+    if (!scroll && side) { corner.append(...side.children); side.remove(); orderMapControls(corner); }
+    corner._fromTop = 0;             // it opens at its top button, as the left column
+  }
+  if (!scroll) return;
+  if (!corner._moreWired) {
+    corner._moreWired = true;
+    corner.addEventListener('scroll', () => { corner._fromTop = rightColumnFromTop(corner); rightColumnMore(corner); }, { passive: true });
+    if (window.L && L.DomEvent) L.DomEvent.disableScrollPropagation(corner);
+  }
+  // Its place is kept, not reset: only a column that became longer or shorter is put back where it was.
+  // (Put to the top on every pass, it jumped back at each turn of the wheel: reported.)
+  const len = corner.scrollHeight - corner.clientHeight;
+  if (corner._len !== len || scroll !== was) { corner._len = len; keepRightColumnPlace(corner); }
+  rightColumnMore(corner);
+}
+// How far it is scrolled from its top. The phone's column is reversed (style.css): it counts from 0 at the
+// foot down to minus its length at the top.
+function rightColumnFromTop(corner) {
+  return getComputedStyle(corner).flexDirection === 'column-reverse' ? corner.scrollHeight - corner.clientHeight + corner.scrollTop : corner.scrollTop;
+}
+function keepRightColumnPlace(corner) {
+  if (!corner.classList.contains('right-col-scroll')) return;
+  const by = (corner._fromTop || 0) - rightColumnFromTop(corner);
+  if (Math.abs(by) > 1) corner.scrollTop += by;
+}
+// Faded at either end while there is more that way.
+function rightColumnMore(corner) {
+  const up = rightColumnFromTop(corner), down = corner.scrollHeight - corner.clientHeight - up;
+  for (const [k, more] of [['--more-up', up], ['--more-down', down]]) {
+    const v = more > 6 ? '24px' : '0px';
+    if (corner.style.getPropertyValue(k) !== v) corner.style.setProperty(k, v);
+  }
+}
+window.placeRightColumn = placeRightColumn;
 (function watchMapControlClearance() {
   let queued = false;
-  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; syncMapControlClearance(); }); } };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; placeRightColumn(); syncMapControlClearance(); }); } };
   addEventListener('resize', later);
   const start = () => {
     const corner = document.querySelector('.leaflet-bottom.leaflet-right');
@@ -1014,6 +1122,13 @@ function syncMapControlClearance() {
     if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(corner);
     new MutationObserver(later).observe(corner, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
     new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    corner.parentElement.addEventListener('focusout', () => setTimeout(later, 0));
+    // What it stands under on a desktop: the menu bar wraps, the search card opens and closes.
+    for (const el of [document.getElementById('toolbar'), document.getElementById('search-overlay')]) {
+      if (!el) continue;
+      if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(el);
+      new MutationObserver(later).observe(el, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    }
     later();
   };
   start();
@@ -1038,7 +1153,8 @@ function orderMapControls(corner) {
   sorted.forEach((el, i) => { el.style.order = String(sorted.length - i); });
   // Only touch the DOM when the order actually differs: this runs on every fix.
   for (let i = 0; i < sorted.length; i++) {
-    if (rows[i] !== sorted[i]) { sorted.forEach(el => corner.appendChild(el)); return; }
+    // Taking them out and in again loses a scrolled column's place.
+    if (rows[i] !== sorted[i]) { sorted.forEach(el => corner.appendChild(el)); keepRightColumnPlace(corner); return; }
   }
 }
 window.orderMapControls = orderMapControls;
@@ -1075,6 +1191,9 @@ const MAP_ICONS = {
     + ' fill="currentColor" fill-opacity=".18"/><path d="M12 7.3v6.4M8.8 10.5h6.4"/>',
   addNote: '<path d="M5 4.5h14v10l-5 5H5z" fill="currentColor" fill-opacity=".18"/>'
     + '<path d="M14 19.5v-5h5M8.5 8.5h7M8.5 12h4.5"/>',
+  connector: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
+  // Frequency arrow: the frequency-change callout's own lightning arrow.
+  freqArrow: '<path d="M20.5 5.5 11 10l3.5 4.5L6.5 18"/><path d="M9.6 14.2 3.5 19.5l8 .3z" fill="currentColor"/>',
   // Quick layers: the map's sheets, stacked -- the chart and what lies on it.
   layers: '<path d="M12 4 3.5 8.5 12 13l8.5-4.5z" fill="currentColor" fill-opacity=".18"/>'
     + '<path d="m3.5 12.2 8.5 4.5 8.5-4.5M3.5 15.9l8.5 4.6 8.5-4.6"/>',
@@ -1129,7 +1248,7 @@ voiceCtrl.addTo(map);
 const voiceBtn = document.getElementById('voice-toggle');
 // Why the voice button is dimmed, or '' when it is live. Every spoken alert follows the route --
 // the leg and next-leg calls, altitude, TOP, drift and off-route, the destination's ATIS, hours
-// and last light -- and is set off by the position, so both are needed (reported: "the voice
+// and the last landing -- and is set off by the position, so both are needed (reported: "the voice
 // button is enabled on my app even when no location"). No route first: it is the bigger gap.
 function voiceDimWhy() {
   if (!(state.waypoints && state.waypoints.length >= 2)) return S.whyVoiceNoRoute || 'Spoken alerts follow your route: draw a route first.';
@@ -1568,7 +1687,7 @@ function measureToggle(on, quiet) {
   if (want && !measureLiveFrom()) { refreshMeasureControl(); return; }      // dimmed: nothing to measure from
   m.on = want;
   m.from = null; m.to = null;
-  if (m.on && (state.mode === 'add' || state.mode === 'note')) setMode(null);   // one map tool at a time
+  if (m.on && state.mode) setMode(null);   // one map tool at a time
   measureSave();
   refreshMeasureControl();
   if (m.on && !quiet && typeof showToast === 'function') {
@@ -1630,7 +1749,7 @@ function refreshEditLockControl() {
   // next tap. Drop the tool with the lock -- including when the lock arrives on its own,
   // because a recording started.
   if (typeof routeEditLocked === 'function' && routeEditLocked() &&
-      typeof state !== 'undefined' && (state.mode === 'add' || state.mode === 'note')) {
+      typeof state !== 'undefined' && state.mode) {
     setMode(null);
     if (typeof draw === 'function') draw();
   }
@@ -1653,11 +1772,11 @@ function refreshEditLockControl() {
 window.refreshEditLockControl = refreshEditLockControl;
 refreshEditLockControl();
 // --- edit column (top left) -------------------------------------------------------------
-// The Build menu's first four commands, one tap away while the map is up: on a phone the menu
+// The Build menu's first five commands, one tap away while the map is up: on a phone the menu
 // covers the map, and adding a point meant opening it, choosing Add, and finding the map again;
 // on the desktop it saves the trip to the menubar. Their lit Add / Add note button is also the
 // mode cue and the way out (the blue "Adding waypoints" chip it replaced is gone).
-// Same order as the menu (Add waypoint, Add note, Undo, Clear map), same round buttons as the
+// Same order as the menu (Add waypoint, Add note, Connect spots with Frequency arrow, Undo, Clear map), same round buttons as the
 // in-flight column, on the other side of the screen from it. Each one presses the menu's own
 // control, so lock rules, the clear question and the undo stack stay in one place.
 const editColCtrl = L.control({ position: 'topleft' });
@@ -1671,6 +1790,9 @@ editColCtrl.onAdd = function () {
     ['edit-col-check', 'routeCheck', 'tbRouteCheckTitle', 'tbRouteCheck'],
     ['edit-col-add', 'addWp', 'tbAddWpTitle', 'tbAddWp'],
     ['edit-col-note', 'addNote', 'tbAddNoteTitle', 'tbAddNote'],
+    // One button for both things drawn on the chart, the line and the frequency arrow: the column
+    // has no room for another (asked). It opens the two beside it (toggleDrawTools).
+    ['edit-col-line', 'connector', 'tbDrawToolsTitle', 'tbDrawTools'],
     ['edit-col-undo', 'undo', 'tbUndoTitle', 'tbUndo'],
     ['edit-col-clear', 'clearMap', 'tbClearTitle', 'tbClear'],
     // Last, under Clear map: the F key's fit, for a phone that has no F key. The selected page
@@ -1692,6 +1814,7 @@ editColCtrl.onAdd = function () {
     'edit-col-check': () => document.getElementById('route-check-btn').click(),
     'edit-col-add': () => setMode('add'),
     'edit-col-note': () => setMode('note'),
+    'edit-col-line': () => toggleDrawTools(),
     'edit-col-undo': () => document.getElementById('undo').click(),
     'edit-col-clear': () => document.getElementById('clear').click(),
     'edit-col-fit': () => { if (typeof fitToScreen === 'function') fitToScreen(); },
@@ -1708,6 +1831,7 @@ editColCtrl.onAdd = function () {
     b.setAttribute('aria-label', name || S[titleKey] || id);
     b.title = S[titleKey] || name;
     if (id === 'edit-col-layers') { b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); }
+    if (id === 'edit-col-line') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
     wrap.appendChild(b);
   }
   L.DomEvent.disableClickPropagation(wrap);
@@ -1814,7 +1938,13 @@ else window.addEventListener('load', blinkPilotWhenReady, { once: true });
 // select, each layer's checkbox -- so the gist, the APK-only rules and each layer's own loading
 // stay in one place, and the popover reads them again each time it opens. A layer the gist has
 // taken away is not offered; one this device cannot show is dimmed, saying why.
-const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'airfield-ceiling-cb', 'traffic-cb', 'plate-enabled-cb'];
+const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'airfield-ceiling-cb', 'ims-pwx-cb', 'sigwx-ov-cb', 'traffic-cb', 'plate-enabled-cb'];
+// The IMS charts: which one is up (level, valid time) is part of the row, and until their list
+// has loaded the menu hides them -- here they are dimmed, saying so.
+const QUICK_WX = {
+  'ims-pwx-cb': { of: ['ims-pwx-level', 'ims-pwx-time'], none: 'pwxUnavailable' },
+  'sigwx-ov-cb': { of: ['sigwx-time'], none: 'sigwxUnavailable' },
+};
 function quickLayersOpen() { return !!document.getElementById('quick-layers'); }
 function closeQuickLayers() {
   const p = document.getElementById('quick-layers');
@@ -1903,11 +2033,13 @@ function renderQuickLayers(p) {
     // A feed's age (NOTAM, AIRMET, SIGMET): the menu card's own Updated line, under the name,
     // so turning a layer on from here says how old its data is too. Same text, same caution.
     const upd = document.getElementById(id.replace(/-cb$/, '-updated'));
-    const updTxt = upd && !upd.hidden ? (upd.textContent || '').trim() : '';
+    const wx = QUICK_WX[id], noWx = !!wx && !!cb.closest('.tb-group-box[hidden]');
+    const updTxt = wx ? (noWx ? '' : wx.of.map(s => { const o = document.getElementById(s).selectedOptions[0]; return o ? o.textContent.trim() : ''; }).filter(Boolean).join(' \u00b7 '))
+      : upd && !upd.hidden ? (upd.textContent || '').trim() : '';
     if (updTxt) {
       const col = document.createElement('span'); col.className = 'ql-name';
       const sub = document.createElement('span'); sub.className = 'ql-sub';
-      sub.classList.toggle('ql-stale', upd.classList.contains('notam-stale'));
+      sub.classList.toggle('ql-stale', !!upd && upd.classList.contains('notam-stale'));
       sub.textContent = updTxt;
       col.append(name, sub);
       t.append(col, knob);
@@ -1917,7 +2049,8 @@ function renderQuickLayers(p) {
     const label = cb.closest('label');
     // Dimmed as the menu dims it: disabled (not on this device), or idle (setLayerIdle: nothing in
     // force), each with the menu's own reason.
-    if (cb.disabled) setButtonWhy(t, (label && label.title) || S.whyUnavailableHere || 'Not available here');
+    if (noWx) setButtonWhy(t, S[wx.none]);
+    else if (cb.disabled) setButtonWhy(t, (label && label.title) || S.whyUnavailableHere || 'Not available here');
     else if (cb.getAttribute('aria-disabled') === 'true') setButtonWhy(t, cb.dataset.why || S.whyUnavailableHere || 'Not available here');
     t.addEventListener('click', () => {
       if (t.classList.contains('is-dim')) return;          // the shared handler says why
@@ -1968,20 +2101,91 @@ function toggleQuickLayers() {
   const first = p.querySelector('.ql-row[aria-checked="true"], .ql-row');
   if (first) first.focus();
 }
-// Mirrors of the menu's state: Add/Note lit while armed, Undo dim when there is nothing to
-// undo, Add/Note dim while the route is locked (they would only say so and refuse).
+// --- Line / frequency arrow -------------------------------------------------------------------
+// The column's draw button: a tap opens its two tools beside it, in the Quick layers popover's
+// look; choosing one arms it. While one is armed the button is lit, shows that tool's icon, and a
+// tap puts it away, like Add and Add note.
+function closeDrawTools() {
+  const p = document.getElementById('draw-tools');
+  if (!p) return false;
+  p.remove();
+  document.removeEventListener('pointerdown', drawToolsOutside, true);
+  document.removeEventListener('keydown', drawToolsKey, true);
+  window.removeEventListener('resize', closeDrawTools);
+  const b = document.getElementById('edit-col-line');
+  if (b) b.setAttribute('aria-expanded', 'false');
+  return true;
+}
+function drawToolsOutside(e) {
+  const p = document.getElementById('draw-tools');
+  const b = document.getElementById('edit-col-line');
+  if (p && !p.contains(e.target) && !(b && b.contains(e.target))) closeDrawTools();
+}
+function drawToolsKey(e) {
+  const p = document.getElementById('draw-tools');
+  if (!p) return;
+  const b = document.getElementById('edit-col-line');
+  if (e.key === 'Escape') {
+    closeDrawTools();
+    if (b) b.focus();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const rows = [...p.querySelectorAll('.ql-row')];
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    rows[(rows.indexOf(document.activeElement) + step + rows.length) % rows.length].focus();
+  } else return;
+  e.stopImmediatePropagation(); e.preventDefault();
+}
+function toggleDrawTools() {
+  const b = document.getElementById('edit-col-line');
+  if (!b || b.classList.contains('is-dim')) return;        // the shared handler says why
+  if (closeDrawTools()) return;
+  if (state.mode === 'line' || state.mode === 'freq') { setMode(state.mode); return; }   // again: off
+  const p = document.createElement('div');
+  p.id = 'draw-tools';
+  p.className = 'quick-layers draw-tools';
+  p.setAttribute('role', 'menu');
+  p.setAttribute('aria-label', S.tbDrawTools);
+  for (const [mode, icon, name, title] of [
+    ['line', 'connector', S.tbAddLine, S.tbAddLineTitle],
+    ['freq', 'freqArrow', S.tbAddFreqArrow, S.tbAddFreqArrowTitle],
+  ]) {
+    const r = document.createElement('button');
+    r.type = 'button'; r.className = 'ql-row'; r.dataset.mode = mode; r.title = title;
+    r.setAttribute('role', 'menuitem');
+    const i = document.createElement('span'); i.setAttribute('aria-hidden', 'true');
+    setMapIcon(i, icon);
+    const t = document.createElement('span'); t.textContent = name;
+    r.append(i, t);
+    r.addEventListener('click', () => { closeDrawTools(); setMode(mode); });
+    p.appendChild(r);
+  }
+  document.body.appendChild(p);
+  placeQuickLayers(p, b);
+  b.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', drawToolsOutside, true);
+  document.addEventListener('keydown', drawToolsKey, true);
+  window.addEventListener('resize', closeDrawTools);       // as Quick layers: the column moves
+  p.querySelector('.ql-row').focus();
+}
+// Mirrors of the menu's state: map tools lit while armed, Undo dim when there is nothing to
+// undo, and editing tools dim while the route is locked.
 function refreshEditColumn() {
   const add = document.getElementById('edit-col-add');
   if (!add) return;
   const note = document.getElementById('edit-col-note');
+  const line = document.getElementById('edit-col-line');
   const undoBtn = document.getElementById('edit-col-undo');
   const menuUndo = document.getElementById('undo');
   add.classList.toggle('edit-col-on', state.mode === 'add');
   note.classList.toggle('edit-col-on', state.mode === 'note');
+  const drawing = state.mode === 'line' || state.mode === 'freq';
+  line.classList.toggle('edit-col-on', drawing);
+  setMapIcon(line, state.mode === 'freq' ? 'freqArrow' : 'connector');
   add.setAttribute('aria-pressed', String(state.mode === 'add'));
   note.setAttribute('aria-pressed', String(state.mode === 'note'));
+  line.setAttribute('aria-pressed', String(drawing));
   const locked = typeof routeEditLocked === 'function' && routeEditLocked();
-  // A locked route (the padlock, or a live position) locks all four, with the one message the
+  // A locked route (the padlock, or a live position) locks all map-edit tools, with the message the
   // lock already uses; otherwise Undo / Clear say when there is nothing for them to do.
   const lockWhy = locked ? (S.editLockBlockedToast || 'Route is locked — unlock it to edit') : null;
   const empty = !(state.waypoints && state.waypoints.length) && !(state.notes && state.notes.length)
@@ -1998,6 +2202,7 @@ function refreshEditColumn() {
     && !(typeof vorRef === 'string' && vorRef) && !(typeof vorRef2 === 'string' && vorRef2);
   setButtonWhy(add, lockWhy);
   setButtonWhy(note, lockWhy);
+  setButtonWhy(line, lockWhy);
   setButtonWhy(undoBtn, lockWhy || ((menuUndo && menuUndo.disabled) ? (S.whyNothingToUndo || 'Nothing to undo') : null));
   setButtonWhy(document.getElementById('edit-col-clear'), lockWhy || (empty ? (S.whyNothingToClear || 'The map is already empty') : null));
   // The menu's Clear map is the same action: the same dim, the same reason.
@@ -2106,14 +2311,57 @@ document.addEventListener('change', e => {
 function placeEditColumn() {
   const wrap = document.querySelector('.edit-col-ctrl');
   if (!wrap) return;
-  if (document.body.classList.contains('deck-on')) { wrap.style.marginTop = ''; return; }
+  const count = wrap.querySelectorAll(':scope > button:not(#sim-ctl-map)').length;
+  const tall = count * 52 - 8;                                   // 44 px buttons, 8 px apart
+  if (document.body.classList.contains('deck-on')) {
+    // Under the strip (style.css); a phone too short for it, or held sideways, scrolls it above the tab
+    // bar, which hid half of the buttons.
+    const at = wrap.scrollTop;
+    wrap.style.marginTop = ''; wrap.style.maxHeight = '';
+    wrap.classList.remove('edit-col-scroll');
+    const tabs = document.getElementById('deck-bar'), tr = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect() : null;
+    const room = (tr ? tr.top : window.innerHeight) - wrap.getBoundingClientRect().top - 10;
+    if (room < tall) {
+      wrap.style.maxHeight = Math.max(100, room + 8) + 'px';
+      wrap.classList.add('edit-col-scroll');
+      wrap.scrollTop = at;
+    }
+    wireEditColumnScroll(wrap);
+    return;
+  }
   const search = document.getElementById('search-overlay');
   const mapBox = map.getContainer().getBoundingClientRect();
   const s = search && !search.classList.contains('hidden') && search.getClientRects().length
     ? search.getBoundingClientRect() : null;
   // Only a card that reaches over the left edge's first 70 px is in the column's way.
   const inWay = s && s.left < mapBox.left + 70;
-  wrap.style.marginTop = Math.max(150, inWay ? Math.ceil(s.bottom - mapBox.top + 12) : 0) + 'px';
+  const lowest = Math.max(150, inWay ? Math.ceil(s.bottom - mapBox.top + 12) : 0);
+  // A short window (reported: the last buttons lay under the Legend button and off the screen): first
+  // up into the room above, as far as the menu bar; still too tall, it scrolls.
+  const legend = document.querySelector('.legend-ctrl button');
+  const lr = legend && legend.getClientRects().length ? legend.getBoundingClientRect() : null;
+  const floor = (lr && lr.left < mapBox.left + 70 ? lr.top : mapBox.bottom) - mapBox.top - 10;
+  const bar = document.getElementById('toolbar');
+  const br = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
+  const under = br && br.left < mapBox.left + 70 && br.bottom < mapBox.top + 120 ? br.bottom - mapBox.top + 12 : 12;
+  const top = Math.max(inWay ? lowest : Math.ceil(under), Math.min(lowest, Math.floor(floor - tall)));
+  const scroll = floor - top < tall;
+  wrap.style.marginTop = top - (scroll ? 4 : 0) + 'px';
+  wrap.style.maxHeight = scroll ? Math.max(100, floor - top + 8) + 'px' : '';
+  wrap.classList.toggle('edit-col-scroll', scroll);
+  wireEditColumnScroll(wrap);
+}
+function wireEditColumnScroll(wrap) {
+  if (!wrap._moreWired) {
+    wrap._moreWired = true;
+    wrap.addEventListener('scroll', () => editColumnMore(wrap), { passive: true });
+    if (window.L && L.DomEvent) L.DomEvent.disableScrollPropagation(wrap);     // the wheel over it is its own
+  }
+  editColumnMore(wrap);
+}
+// The fade at the foot, while there is more below.
+function editColumnMore(wrap) {
+  wrap.style.setProperty('--more', wrap.scrollHeight - wrap.clientHeight - wrap.scrollTop > 6 ? '28px' : '0px');
 }
 window.placeEditColumn = placeEditColumn;
 placeEditColumn();
@@ -2703,7 +2951,9 @@ window.liftRouteSummaryClearOfReadouts = liftRouteSummaryClearOfReadouts;
     const pill = document.getElementById('route-summary');
     if (!corner || !pill) return false;
     const mo = new MutationObserver(later);
-    mo.observe(corner, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    // Beside a scrolling column the readouts stand in a corner of their own (placeRightColumn).
+    window.watchReadouts = (el) => mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    for (const el of [corner, ...document.querySelectorAll('.map-readouts')]) if (el) window.watchReadouts(el);
     mo.observe(pill, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(pill);
     addEventListener('resize', later);
@@ -3437,6 +3687,7 @@ async function buildRouteFromQuery(raw) {
   state.legs = [];
   state.notes = [];                       // fresh route: drop the previous route's freehand notes (seedCommChangeNotes re-adds comm notes)
   state.commChangeSuppressions = [];
+  state.vorCourses = [];
   state.wind = { dir: 270, speed: 0 };     // search-built route carries no wind — don't inherit the previous route's
   state.selected = null;
   syncLegs();
@@ -3468,6 +3719,7 @@ async function buildRouteFromQuery(raw) {
       }
       if (closed && typeof warnAutoRouteClosedCorridor === 'function') warnAutoRouteClosedCorridor();
       syncLegs();
+      for (let i = state.legs.length - 1; i >= 0; i--) insertLegBend(i);
       if (typeof seedCommChangeNotes === 'function') seedCommChangeNotes();
       draw();
       fitView();
@@ -3506,8 +3758,6 @@ function normalizeRouteTemplateData(data) {
     if (!Array.isArray(template.waypoints) || template.waypoints.length < 2) continue;
     const templateLegs = Array.isArray(template.legs) ? template.legs : null;
     if (templateLegs && templateLegs.length !== template.waypoints.length - 1) continue;
-    const defaultSpeed = Number(template.defaultSpeed);
-    if (!Number.isFinite(defaultSpeed) || defaultSpeed <= 0) continue;
     const waypoints = template.waypoints.map(code => String(code || '').trim().toUpperCase());
     let ok = waypoints.every(Boolean);
     if (templateLegs) {
@@ -3531,11 +3781,13 @@ function normalizeRouteTemplateData(data) {
           (note.shape === 'rect' || note.shape === 'oval')) ||
         (typeof note.cc === 'string' && note.cc.trim())
       )) : [];
-    const { legs: _templateLegs, ...templateRest } = template;
+    // A template carries no speed: the pilot's own Default speed (Settings) starts the chooser.
+    // An older file's `defaultSpeed` is dropped (asked: "why template keeps speed? its in input
+    // in the template chooser").
+    const { legs: _templateLegs, defaultSpeed: _templateSpeed, ...templateRest } = template;
     out.push({
       ...templateRest,
       waypoints,
-      defaultSpeed,
       ...(templateLegs ? { legs: templateLegs } : {}),
       notes,
     });
@@ -3720,6 +3972,62 @@ async function applyRouteTemplate(template, speed, closeModal, opts) {
     showToast(msg);
   }
   return true;
+}
+
+// Where the ready-made routes from this airfield go: [{ label, template }] by name, for its panel and its
+// right-click menu (asked: "a dest select to each airfield we have a source of"). Null until they are read.
+function routeTemplatesFrom(code) {
+  if (!Array.isArray(routeTemplates)) return null;
+  const he = (window.__navLang || document.documentElement.lang || '').toLowerCase().slice(0, 2) === 'he';
+  const pfx = typeof layerDataPrefix === 'function' ? layerDataPrefix() : 'cvfr';
+  // "Herzliya to Masada (via Beer Sheva)" -> "Masada (via Beer Sheva)"; the way round where two go there.
+  const name = (t) => routeTemplateLabel(t).split(he ? / ל(?=\S)/ : / to /).slice(1).join(he ? ' ל' : ' to ') || routeTemplateLabel(t);
+  const list = routeTemplates.filter(t => t.waypoints[0] === code && (!t.layer || t.layer === 'any' || t.layer === pfx))
+    .map(t => ({ template: t, label: name(t), to: t.waypoints[t.waypoints.length - 1] }));
+  for (const x of list) {
+    const via = he ? x.template.heVia : x.template.via;
+    if (via && !/\(/.test(x.label) && list.filter(y => y.to === x.to).length > 1) x.label += ' (' + via + ')';
+  }
+  return list.sort((x, y) => x.label.localeCompare(y.label, he ? 'he' : 'en'));
+}
+// A dropdown of them; null when no route starts here. Before the templates are read it is dimmed, and
+// fills itself when they come -- or takes its row away, where no route starts.
+function routeDestSelect(code) {
+  const list = routeTemplatesFrom(code);
+  if (list && !list.length) return null;
+  const sel = document.createElement('select');
+  sel.className = 'route-dest-select';
+  sel.setAttribute('aria-label', S.routeDest);
+  sel.add(new Option(S.routeDestPick, '', true, true));
+  const fill = (l) => { for (const x of l) sel.add(new Option(x.label, x.template.id)); };
+  if (list) fill(list);
+  else {
+    sel.disabled = true;
+    loadRouteTemplates().then(() => {
+      const l = routeTemplatesFrom(code) || [];
+      if (l.length) { fill(l); sel.disabled = false; } else (sel.closest('.ctx-choice, .row') || sel).remove();
+    });
+  }
+  browseThenChoose(sel);
+  return sel;
+}
+// For a dropdown that acts on the choice: on Windows and Linux an arrow or a letter on the closed list chooses
+// at once, so the first press acted. The key opens the list instead, as on a Mac, and Enter chooses.
+function browseThenChoose(sel) {
+  if (typeof sel.showPicker !== 'function') return;
+  sel.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !(/^(Arrow|Page|Home$|End$)/.test(e.key) || (e.key.length === 1 && e.key !== ' '))) return;
+    e.preventDefault();
+    try { sel.showPicker(); } catch (err) { /* open already, or no gesture */ }
+  });
+}
+async function buildRouteTo(id) {
+  const t = (routeTemplates || []).find(x => x.id === id);
+  if (!t) return false;
+  if (typeof routeEditLocked === 'function' && routeEditLocked()) { showToast(S.editLockBlockedToast); return false; }
+  try {
+    return await applyRouteTemplate(t, typeof _defaultLegSpeedKt === 'function' ? _defaultLegSpeedKt() : 90);
+  } catch (e) { refuse((S.routeTemplateLoadError || 'Could not load route templates.') + ' ' + (e && e.message || '')); return false; }
 }
 
 // The published return template for the route currently on the map, if that route is itself a
@@ -3950,7 +4258,7 @@ function showRouteTemplatesModal() {
       templates.find(template => template.id === select.value) || templates[0];
     const updateDetails = () => {
       const template = selectedTemplate();
-      speed.value = String(template.defaultSpeed || 90);
+      speed.value = String(Math.round(tune('defaultLegSpeedKt')));
       path.textContent = template.waypoints.join(' → ');
       desc.textContent = routeTemplateDescription(template);
       desc.hidden = !desc.textContent;
@@ -5680,7 +5988,7 @@ document.getElementById('reverse').onclick = () => {
   // fall through to the plain flip, which stays synchronous.
   const backTpl = reverseTemplateForRoute();
   if (backTpl) {
-    const speed = (state.legs[0] && state.legs[0].flightSpeed) || backTpl.defaultSpeed;
+    const speed = (state.legs[0] && state.legs[0].flightSpeed) || Math.round(tune('defaultLegSpeedKt'));
     const name = routeTemplateLabel(backTpl);
     const toast = typeof S.routeTemplateReturnLoaded === 'function'
       ? S.routeTemplateReturnLoaded(name) : null;
@@ -5874,6 +6182,7 @@ document.getElementById('clear').onclick = async () => {
   state.legs = [];
   state.notes = [];
   state.commChangeSuppressions = [];
+  state.vorCourses = [];
   state.wind = { dir: 270, speed: 0 };     // cleared route: reset wind so a new hand-built route doesn't inherit it
   state.selected = null;
   // The measurement goes with everything else: Clear map is "start again", and a dashed line
@@ -8925,6 +9234,7 @@ function refreshSettingsAircraft() {
   }
   const cs = acEl('ac-callsign');
   if (cs && document.activeElement !== cs) cs.value = prof ? prof.name : '';
+  if (NavAid.aircraftRegister) NavAid.aircraftRegister.showLine(prof ? prof.name : '');
   const model = acEl('ac-model');
   const icao = acEl('ac-icao');
   if (model) {
@@ -9026,7 +9336,11 @@ window.refreshSettingsAircraft = refreshSettingsAircraft;
       : null;
     const cs = aircraftCallSign(name);
     if (!cs) { refreshSettingsAircraft(); return; }        // cancelled: the picker shows what is in use
-    createAircraftProfile(cs, aircraft && aircraft.type);
+    const before = aircraftProfiles.length;
+    const made = createAircraftProfile(cs, aircraft && aircraft.type);
+    // A new one takes the type the register gives, where that is certain; the pilot can change it.
+    const known = NavAid.aircraftRegister && aircraftProfiles.length > before ? await NavAid.aircraftRegister.findSoon(cs) : null;
+    if (known && known.icao && made && activeAircraftProfile() === made) setAircraftProfileType(known.icao);
     pushToPlan();
     const fig = acEl('ac-custom');
     if (fig) fig.open = true;                                 // where its type is selected
@@ -9585,6 +9899,10 @@ if (typeof window !== 'undefined') {
 }
 
 function showNotamModal(only, opts) {
+  // Read once, before an open list closes and marks its own: the badges must not move while the pilot
+  // reads; marking happens on close.
+  const seenBefore = notamSeenRead();
+  const firstRun = Object.keys(seenBefore).length === 0;
   // Behave like every other chart modal: opening closes any other open chart
   // modal (and a prior NOTAM list, since it's tagged below) + the toolbar
   // dropdowns. One chart on screen at a time.
@@ -9625,21 +9943,21 @@ function showNotamModal(only, opts) {
   // A list opened while nothing is in force yet (the button is lit for NOTAMs later in the
   // look-ahead) opens on All, or it would show nothing at all.
   let timeFrame = (!clicked && opts && opts.timeFrame === 'all') ? 'all' : 'active';
-  let sortMode = 'relevance';
+  let sortMode = (opts && opts.sortMode) || 'relevance';
+  // From the phone widget: every chart's, as it counts them, new ones first.
+  const newFirst = !!(opts && opts.newFirst);
+  const displayed = new Set();
   const feedFor = (frame) => {
     let feed;
     if (clicked) feed = clicked;
     else if (frame === 'all') feed = Array.isArray(notams) ? notams.slice() : [];
-    else feed = (typeof activeNotams === 'function') ? activeNotams()
+    else feed = (typeof activeNotams === 'function') ? activeNotams(newFirst ? { allCharts: true, now: Date.now() } : undefined)
       : (Array.isArray(notams) ? notams : []);
-    return sortNotamsForFlight(feed, sortMode);
+    const sorted = sortNotamsForFlight(feed, sortMode), old = n => (notamIsNew(n, seenBefore, firstRun) ? 0 : 1);
+    return newFirst && sortMode === 'relevance' ? sorted.sort((a, b) => old(a) - old(b)) : sorted;
   };
   let shown = feedFor(timeFrame);
   const h = document.createElement('h3');
-  // Read once, for the life of this modal: the badges must not move while the pilot is
-  // reading, and marking happens on close.
-  const seenBefore = notamSeenRead();
-  const firstRun = Object.keys(seenBefore).length === 0;
   // Title scope: when the shown set is one airfield, name it; otherwise LLLL
   // (FIR-wide / mixed). Updates when the filter narrows the list.
   const updateTitle = (subset) => {
@@ -9680,14 +9998,14 @@ function showNotamModal(only, opts) {
   // (global); anything else is aerodrome-specific. Build a dropdown of the
   // codes present so the list can be narrowed to one airfield (or globals).
   let filterIcao = initialFilterIcao;
-  let filterText = '';
+  let filterText = (opts && opts.filterText) || '';
   // A normal list can start filtered to an airfield that currently has only
   // future entries. Build its choices from the full feed so that ICAO remains
   // selectable while the active view is empty; fixed map-click subsets still
   // expose only codes that were actually clicked.
   const codeFeed = clicked ? shown : (Array.isArray(notams) ? notams : shown);
-  const codes = Array.from(new Set(
-    codeFeed.map(n => String(n.icao || '').toUpperCase()).filter(Boolean)));
+  const codes = Array.from(new Set((newFirst ? [initialFilterIcao] : []).concat(   // the feed may have none there yet
+    codeFeed.map(n => String(n.icao || '').toUpperCase())).filter(Boolean)));
   const list = document.createElement('div');
   list.className = 'notam-list';
   // "Is there more?" has to be answerable without scrolling to find out. A card cut mid-way
@@ -9730,6 +10048,7 @@ function showNotamModal(only, opts) {
       (!filterIcao || String(n.icao || '').toUpperCase() === filterIcao) &&
       (!q || notamHay(n).indexOf(q) !== -1));
     updateTitle(subset);
+    for (const n of subset) displayed.add(n.id);
     if (!subset.length) {
       const e = document.createElement('div');
       e.className = 'notam-empty';
@@ -9765,7 +10084,7 @@ function showNotamModal(only, opts) {
       it.appendChild(id); it.appendChild(tx);
       // Clicking a NOTAM that has a map presence closes the modal, turns the
       // overlay on if needed, and blinks it on the map.
-      if (typeof notamMappable === 'function' && notamMappable(n)) {
+      if (typeof notamMappable === 'function' && notamMappable(n) && (!newFirst || activeNotams().includes(n))) {   // drawn on this chart
         it.classList.add('notam-item-clickable');
         it.title = S.notamShowOnMap || 'Show on map';
         it.onclick = () => {
@@ -9822,6 +10141,7 @@ function showNotamModal(only, opts) {
     option.textContent = label;
     sortSel.appendChild(option);
   }
+  sortSel.value = sortMode;
   sortSel.onchange = () => {
     sortMode = sortSel.value;
     shown = feedFor(timeFrame);
@@ -9838,6 +10158,7 @@ function showNotamModal(only, opts) {
     find.className = 'notam-find'; find.dir = 'auto';
     find.placeholder = S.notamSearchPh || 'Search NOTAM text…';
     find.setAttribute('aria-label', find.placeholder);
+    find.value = filterText;
     find.addEventListener('input', () => { filterText = find.value; renderList(); });
     fw.appendChild(find);
     if (!clicked) {
@@ -9894,6 +10215,16 @@ function showNotamModal(only, opts) {
     });
   };
   renderList();
+  // The feed came after the list was opened (the phone widget's tap on a slow link).
+  // Opened anew: the counts and the update time are the feed's too. Nothing is marked read by that.
+  if (opts && opts.fresh) opts.fresh.then(() => {
+    if (!list.isConnected) return;
+    displayed.clear();
+    const top = list.scrollTop;
+    showNotamModal(null, { filterIcao, newFirst: true, timeFrame, sortMode, filterText });
+    const now = document.querySelector('.notam-modal .notam-list');
+    if (now) now.scrollTop = top;
+  });
   box.appendChild(list);
   back.appendChild(box);
   document.body.appendChild(back);
@@ -9950,7 +10281,8 @@ function showNotamModal(only, opts) {
     // not been read, and marking on render would clear the very badges it was opened for.
     // Everything the pilot could see is marked, not only what the filter left showing --
     // scrolling past a card is reading it, and a filter is not a promise to come back.
-    try { notamSeenMark(shown.map(n => n && n.id).filter(Boolean)); } catch (e) { /* storage */ }
+    // From the widget, one airfield's: the others' were never there to see, and stay new.
+    try { notamSeenMark(newFirst ? [...displayed] : shown.map(n => n && n.id).filter(Boolean)); } catch (e) { /* storage */ }
     if (window.NavAid && NavAid.notamBadge) NavAid.notamBadge.refresh();   // the icon's count drops
     clearTimeout(sizeSaveTimer);
     saveSize();
@@ -9993,7 +10325,8 @@ if (notamCb) {
   // Load on boot so the list button can reveal (and the overlay restore) even
   // if the toggle is off — the JSON is small. refreshNotamListBtn() then grays
   // the toggle if the feed came back empty (source unavailable).
-  ensureNotams().then(() => { refreshNotamListBtn(); if (window.showNotam) draw(); });
+  // A frequency arrow shows a NOTAM's frequency with the layer off too.
+  ensureNotams().then(() => { refreshNotamListBtn(); if (window.showNotam || state.notes.some(isFreqArrow)) draw(); });
 }
 if (notamListBtn) notamListBtn.onclick = () => {
   ensureNotams().then(() => {
@@ -12233,9 +12566,21 @@ document.getElementById('aip-radio-cb').onchange = e => {
   if (cb) {
     try { cb.checked = localStorage.getItem('navaid.vorFixLines') !== '0'; } catch (e) { /* storage unavailable */ }
     const label = cb.closest('label');
-    if (label) label.hidden = typeof tune === 'function' && tune('featureVorFixLines') === false;
+    const gone = typeof tune === 'function' && tune('featureVorFixLines') === false;
+    if (label) label.hidden = gone;
+    // The arrow's colour goes with the switch: removed with it, dimmed (saying why) while it is off.
+    const color = document.getElementById('vor-fix-color');
+    const colorRow = color && color.closest('label');
+    const refreshColorRow = () => {
+      if (!colorRow) return;
+      colorRow.hidden = gone;
+      colorRow.classList.toggle('navtoggle-idle', !cb.checked);
+      if (typeof setButtonWhy === 'function') setButtonWhy(color, cb.checked ? null : (S.whyVorFixColorOff || 'Shown with Radial/DME at waypoints'));
+    };
+    refreshColorRow();
     cb.onchange = () => {
       try { localStorage.setItem('navaid.vorFixLines', cb.checked ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+      refreshColorRow();
       draw();
     };
   }
@@ -12627,37 +12972,61 @@ if (RPALPHA_EL) {
 // A swipe up or down that starts on a slider scrolls; it never changes the slider (asked: "When
 // scrolling in mobile, a slider moves with finger on a roll up down"). CSS gives vertical pans to
 // the page (touch-action: pan-y), but a browser may already have moved the thumb to where the
-// finger landed. Once the finger has gone mostly up or down, the slider is put back to the value
-// it had when the touch began, and its own handlers hear about it like any other change.
+// finger landed. So until the finger has gone one way or lifted, the slider's own handlers hear
+// nothing: putting the number back afterwards did not undo what they had done (one touch on the
+// brightness slider switches the phone's own brightness off). Up or down: the thumb goes back,
+// and nobody was told. Sideways, or a tap: they hear it then.
 (function sliderScrollGuard() {
-  const DECIDE_PX = 8;
-  let t = null;
-  const restore = () => {
-    if (!t || !t.vertical || t.el.value === t.v) return;
-    t.el.value = t.v;
-    t.el.dispatchEvent(new Event('input', { bubbles: true }));
-    t.el.dispatchEvent(new Event('change', { bubbles: true }));
+  const DECIDE_PX = 8, LATE_MS = 400;
+  let t = null;          // the touch on a slider: { el, x, y, v, way: null | 'side' | 'scroll', held }
+  let after = null;      // a scroll just ended: { el, v, until }, for a change the browser sends late
+  let own = false;       // our own event, let through
+  const quiet = e => {
+    if (own) return;
+    if (t && e.target === t.el && t.way !== 'side') {
+      t.held = true;
+      e.stopImmediatePropagation();
+      if (t.way === 'scroll') t.el.value = t.v;
+    } else if (after && e.target === after.el && Date.now() < after.until) {
+      e.stopImmediatePropagation();
+      after.el.value = after.v;
+    }
+  };
+  window.addEventListener('input', quiet, true);
+  window.addEventListener('change', quiet, true);
+  const tell = (el, type) => {
+    own = true;
+    try { el.dispatchEvent(new Event(type, { bubbles: true })); } finally { own = false; }
   };
   document.addEventListener('touchstart', e => {
     const el = e.target;
-    if (!(el instanceof HTMLInputElement) || el.type !== 'range' || e.touches.length !== 1) { t = null; return; }
+    after = null;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'range' || e.touches.length !== 1) { finish(true); return; }
     const p = e.touches[0];
-    t = { el, x: p.clientX, y: p.clientY, v: el.value, decided: false, vertical: false };
+    t = { el, x: p.clientX, y: p.clientY, v: el.value, way: null, held: false };
   }, { capture: true, passive: true });
   document.addEventListener('touchmove', e => {
     if (!t || !e.touches.length) return;
-    const p = e.touches[0];
-    if (!t.decided) {
-      const dx = p.clientX - t.x, dy = p.clientY - t.y;
+    if (t.way === null) {
+      const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
       if (Math.hypot(dx, dy) < DECIDE_PX) return;
-      t.decided = true;
-      t.vertical = Math.abs(dy) > Math.abs(dx);
+      t.way = Math.abs(dy) > Math.abs(dx) ? 'scroll' : 'side';
+      if (t.way === 'side' && t.held) tell(t.el, 'input');
     }
-    restore();
+    if (t.way === 'scroll' && t.el.value !== t.v) t.el.value = t.v;
   }, { capture: true, passive: true });
-  const end = () => { restore(); t = null; };
-  document.addEventListener('touchend', end, { capture: true, passive: true });
-  document.addEventListener('touchcancel', end, { capture: true, passive: true });
+  // cancelled: the browser took the touch for its own scroll before 8 px said so.
+  function finish(cancelled) {
+    if (!t) return;
+    const { el, v, way, held } = t;
+    t = null;
+    if (way === 'scroll' || (way === null && cancelled)) {
+      if (el.value !== v) el.value = v;
+      after = { el, v, until: Date.now() + LATE_MS };
+    } else if (way === null && held) { tell(el, 'input'); tell(el, 'change'); }
+  }
+  document.addEventListener('touchend', () => finish(false), { capture: true, passive: true });
+  document.addEventListener('touchcancel', () => finish(true), { capture: true, passive: true });
 })();
 
 // Colour pickers for the two fills a pilot actually tweaks: waypoint labels and the leg
@@ -12706,6 +13075,7 @@ wireColorPicker('return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFill
 wireColorPicker('minute-to-color', ['minuteMarkerToColor'], 'navaid.minuteToColor');
 wireColorPicker('minute-from-color', ['minuteMarkerFromColor'], 'navaid.minuteFromColor');
 wireColorPicker('rp-color', ['rpNoteFillColor'], 'navaid.rpColor');
+wireColorPicker('vor-fix-color', ['vorFixColor'], 'navaid.vorFixColor');
 // The way-back colours act only while the return path shows: dimmed otherwise, saying so
 // (dim, never hide -- the pilot still finds them where they belong).
 function refreshReturnColorRows() {
@@ -12946,6 +13316,24 @@ DRIFTLINEWIDTH_EL.oninput = e => {
   catch (err) { /* storage unavailable */ }
   draw();
 };
+// Outline width of the route's waypoints and of the identification points, as scales. The shipped
+// lines are thin (1 and 1.5 px), so there is far more room to thicken than to thin. A waypoint stops
+// at 3: thicker, the circle's line covers part of the name inside it.
+for (const [name, key, id, max] of [['wpLineWidth', 'navaid.wpLineWidth', 'wp-line-width', 3],
+  ['rpLineWidth', 'navaid.rpLineWidth', 'rp-line-width', 4]]) {
+  const el = document.getElementById(id);
+  el.min = '0.5'; el.max = String(max); el.step = '0.5';
+  window[name] = adoptRangedNumber(key, [], 0.5, max, window[name]);
+  el.value = window[name];
+  updateSliderVal(el, window[name].toFixed(1));
+  el.oninput = () => {
+    window[name] = parseFloat(el.value);
+    updateSliderVal(el, window[name].toFixed(1));
+    try { localStorage.setItem(key, String(window[name])); }
+    catch (err) { /* storage unavailable */ }
+    draw();
+  };
+}
 // Per-slider reset buttons for the Display section sliders + the magnifier
 // zoom and wind-field altitude sliders (each restores its HTML default value
 // and re-fires the slider's own input handler).
@@ -12984,7 +13372,7 @@ if (RPALPHA_EL) {
   RPALPHA_EL.parentElement.appendChild(btn);
 }
 ['yellow-alpha', 'map-opacity', 'wp-size', 'vor-text-size', 'map-text-size', 'leg-arrow-size', 'minute-size', 'leg-line-width', 'drift-line-width',
- 'mag-zoom', 'windfield-alt']
+ 'wp-line-width', 'rp-line-width', 'mag-zoom', 'windfield-alt']
   .forEach(id => addSliderReset(document.getElementById(id)));
 // Magnetic variation has its own control under the default speed (magvar-mode).
 
@@ -13300,6 +13688,18 @@ function clampInspToViewport() {
   }, { capture: true, passive: true });
 })();
 
+(function wireInspectorFold() {
+  const b = document.getElementById('insp-fold'), header = document.getElementById('insp-header');
+  if (!b || !header) return;
+  // Not the start of a panel drag (the header's own).
+  b.addEventListener('mousedown', e => e.stopPropagation());
+  b.onclick = (e) => { e.stopPropagation(); setInspFolded(b.getAttribute('aria-expanded') === 'true'); };
+  // On a phone the whole hidden bar shows the details again (a panel's header is its drag handle).
+  header.addEventListener('click', (e) => {
+    if (inspNarrow() && !e.target.closest('button') && b.getAttribute('aria-expanded') === 'false') setInspFolded(false);
+  });
+  setInspFolded(false);
+})();
 document.getElementById('insp-close').onclick = () => {
   if (typeof window.trafficClearFollow === 'function') window.trafficClearFollow();
   state.selected = null;
@@ -14641,6 +15041,7 @@ function backButtonStep() {
   // The tour sits over everything: Back ends it, as its own Skip does.
   if (document.getElementById('map-tour') && window.NavAid && NavAid.tour) { NavAid.tour.close(); return true; }
   if (typeof closeQuickLayers === 'function' && closeQuickLayers()) return true;
+  if (closeDrawTools()) return true;
   // A popover inside a panel closes before the panel (the flight plan's departure / Columns /
   // the aircraft's Figures).
   const pop = document.querySelector('details.fp-when[open], details.fp-columns[open], details.ac-custom[open]');
@@ -14686,7 +15087,7 @@ function backButtonStep() {
   // The search results list under the search bar (the bar itself stays).
   const results = document.getElementById('wp-results');
   if (shown(results) && typeof closeSearch === 'function') { closeSearch(); return true; }
-  if (typeof state !== 'undefined' && (state.mode === 'add' || state.mode === 'note')) {
+  if (typeof state !== 'undefined' && (state.mode === 'add' || state.mode === 'note' || state.mode === 'freq')) {
     setMode(null);
     if (typeof draw === 'function') draw();
     return true;
@@ -14879,7 +15280,7 @@ if (typeof loadRemoteConfig === "function") {
       ['leg-arrow-color', ['legKiteFillColor', 'cumKiteFillColor']],
       ['return-arrow-color', ['returnKiteFillColor', 'returnCumKiteFillColor']],
       ['minute-to-color', ['minuteMarkerToColor']], ['minute-from-color', ['minuteMarkerFromColor']],
-      ['rp-color', ['rpNoteFillColor']]]) {
+      ['rp-color', ['rpNoteFillColor']], ['vor-fix-color', ['vorFixColor']]]) {
       const el = document.getElementById(id);
       if (el) el.value = tune(keys[0]);
     }
@@ -15499,7 +15900,7 @@ const NavWxTime = (function () {
     if (inspStrip) inspStrip.hidden = !featureOn() || !timed;
     el.classList.toggle('idle', !timed);
     // The slider stays usable even with no Extra layer: the look-ahead also drives the route's
-    // leg status (a corridor a NOTAM closes, last light), so it is never truly idle with a route
+    // leg status (a corridor a NOTAM closes, the last landing), so it is never truly idle with a route
     // up (asked: do not disable it). The `.idle` class only dims it as a quiet cue.
     slider.disabled = false;
     if (inspSlider) inspSlider.disabled = false;

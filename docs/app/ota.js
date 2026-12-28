@@ -479,6 +479,49 @@
     return r;
   }
 
+  // --- Taking it quietly -----------------------------------------------------------------
+  // Asked: "can the app load new code without restart?". Swapping scripts under a running map is
+  // not safe, but the reload can come when it costs nothing: as the pilot comes back to NavAid
+  // after being away a while. No question then. The gist has the switch (featureOtaQuietReload)
+  // and the time (otaQuietReloadMinutes); off, the question below is asked as before.
+  const quietOn = () => typeof tune === 'function' && tune('featureOtaQuietReload') === true;
+  const RETURN_SETTLE_MS = 1000;
+  // What a reload would interrupt or lose. '' when there is nothing.
+  function busyWith() {
+    if (inFlight()) return 'position live';
+    if (window.NavAid.exporting) return 'exporting';
+    if (window.NavAid.homeWidget && NavAid.homeWidget.opening()) return 'opening a list';     // tapped on the phone widget
+    if (document.body.classList.contains('follow-me-viewing')) return 'following an aircraft';
+    if (window.fpOpen || document.body.classList.contains('disclaimer-open')
+      || document.querySelector('.modal-back, .sim-overlay:not(.hidden)')) return 'a window is open';
+    const a = document.activeElement;
+    if (a && (a.isContentEditable || a.matches('textarea, select, input:not([type="range"]):not([type="checkbox"]):not([type="button"])'))) return 'typing';
+    return '';
+  }
+  // Something the return itself brought: a tap, a key, a picked file, a file opened from elsewhere.
+  let lastTouch = 0;
+  async function reloadOnReturn(awayMs, opts) {
+    const o = opts || {};
+    const p = o.plugin || plugin();
+    if (!p || !quietOn()) return { installed: false, reason: 'off' };
+    if (!(awayMs >= tune('otaQuietReloadMinutes') * 60000)) return { installed: false, reason: 'not away long enough' };
+    const back = Date.now();
+    await new Promise((r) => setTimeout(r, o.settleMs !== undefined ? o.settleMs : RETURN_SETTLE_MS));
+    const why = document.hidden ? 'away again' : lastTouch >= back ? 'in use' : busyWith();
+    if (why) return { installed: false, reason: why };
+    // The route, the view and the selection come back by themselves; the undo steps are handed over.
+    if (typeof flushPersist === 'function') flushPersist();
+    if (typeof persistInspectorSelection === 'function') persistInspectorSelection();
+    let pending = null;
+    try { pending = await p.getNextBundle(); } catch (e) { /* nothing waiting */ }
+    if (!pending || !pending.id) return { installed: false, reason: 'no pending bundle' };
+    const hand = (steps) => { try { sessionStorage.setItem('navaid.quietReload', JSON.stringify(steps)); return true; } catch (e) { return false; } };
+    if (!hand(typeof undoStack !== 'undefined' ? undoStack : [])) hand([]);     // too big: without them
+    const r = await installPendingAtStartup({ plugin: p });
+    if (!r.installed) { try { sessionStorage.removeItem('navaid.quietReload'); } catch (e) { /* */ } }
+    return r;
+  }
+
   // Once per version, unless the pilot just asked for the download (`always`).
   async function offerRestart(version, opts) {
     const o = opts || {};
@@ -572,6 +615,8 @@
   // other platforms the plugin reports no update, so the installer check alone gates it).
   const PLAY_UPDATE_ASKED_KEY = 'navaid.playUpdateAskedVersion';
   const UPDATE_AVAILABLE = 2;     // AppUpdateAvailability.UPDATE_AVAILABLE
+  const UPDATE_IN_PROGRESS = 3;   // ...DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS: started from here before
+  const FETCHING = [1, 2, 3];     // AppUpdateInstallStatus PENDING, DOWNLOADING, INSTALLING
   const RESULT_OK = 0;            // AppUpdateResultCode.OK -- user accepted and the download finished
   const playFeatureOn = () => typeof tune !== 'function' || tune('featurePlayInAppUpdate') !== false;
   function appUpdatePlugin() {
@@ -591,10 +636,14 @@
     if (!plugin || typeof plugin.getAppUpdateInfo !== 'function') return { offered: false, reason: 'no plugin' };
     let info;
     try { info = await plugin.getAppUpdateInfo(); } catch (e) { return { offered: false, reason: 'no info' }; }
-    if (!info || info.updateAvailability !== UPDATE_AVAILABLE) return { offered: false, reason: 'up to date' };
-    if (!info.flexibleUpdateAllowed) return { offered: false, reason: 'flexible not allowed' };
+    if (!info || (info.updateAvailability !== UPDATE_AVAILABLE && info.updateAvailability !== UPDATE_IN_PROGRESS)) return { offered: false, reason: 'up to date' };
+    // From here on the answer carries `version`: Play has a newer one, whatever comes of it.
     const version = String(info.availableVersionCode || '');
-    if (version && lsGetSafe(PLAY_UPDATE_ASKED_KEY) === version) return { offered: false, reason: 'asked already' };
+    if (FETCHING.includes(Number(info.installStatus))) return { offered: false, reason: 'in progress', version, onItsWay: true };
+    // Fetched before and left for later: Play puts it in when it sees fit.
+    if (info.updateAvailability === UPDATE_IN_PROGRESS) return { offered: false, reason: 'asked already', version };
+    if (!info.flexibleUpdateAllowed) return { offered: false, reason: 'flexible not allowed', version };
+    if (version && lsGetSafe(PLAY_UPDATE_ASKED_KEY) === version) return { offered: false, reason: 'asked already', version };
     // Not in the air: Play's consent sheet and the restart both wait for the ground.
     await onTheGround(o.pollMs);
     lsSetSafe(PLAY_UPDATE_ASKED_KEY, version);
@@ -606,24 +655,43 @@
         : 'A new version of NavAid has been downloaded from Google Play. Restart now to use it? Your route and settings stay.',
       S.appUpdateRestart || 'Restart now', S.appUpdateLater || 'Later');
     if (yes) { try { await plugin.completeFlexibleUpdate(); } catch (e) { /* Play will finish it on next cold start */ } }
-    return { offered: true, accepted: yes, version };
+    return { offered: true, accepted: yes, version, onItsWay: true };
   }
 
-  // One native-update entry point: Play installs go through Play's in-app flow, everything else
-  // (sideloaded, or an APK too old to say who installed it) through the GitHub APK check. One
-  // installerPackage() call decides, shared by both so neither asks twice.
-  async function checkForApp(opts) {
+  // The automatic look for something newer. Installed from Google Play, Play comes first: its version
+  // brings the web app along, so downloading that over the air as well meant two downloads and two
+  // restarts (reported: "if there is a new play store version, it still downloads and offers to
+  // restart"). Play's on its way: nothing more this time. Play's declined, or asked before: the web
+  // app is still kept fresh, but with no question -- it goes in at the next start.
+  // Everywhere else: the web app, and only with nothing new there, the APK (when `apkToo`).
+  async function autoCheck(opts) {
     const o = opts || {};
     const installer = o.installer !== undefined ? o.installer : await installerPackage();
-    if (installer === PLAY_INSTALLER) return checkForPlayUpdate(Object.assign({}, o, { installer }));
-    return checkForNewApk(Object.assign({}, o, { installer }));
+    let quiet = false;
+    if (installer === PLAY_INSTALLER) {
+      const play = await checkForPlayUpdate({ installer, pollMs: o.pollMs });
+      if (play.onItsWay) return { play };
+      quiet = !!play.version;
+    }
+    const web = await checkForUpdate({ plugin: o.plugin });
+    // Downloaded now, or earlier and still waiting: it goes in when the pilot comes back to the app
+    // (reloadOnReturn), or with that switched off, on a question (once per version).
+    if (web && (web.updated || web.pending)) {
+      quiet = quiet || quietOn();
+      if (!quiet) await offerRestart(web.version || '', { plugin: o.plugin, pollMs: o.pollMs });
+      return { web, quiet };
+    }
+    // One question at a time, never both.
+    if (o.apkToo && installer !== PLAY_INSTALLER) return { web, apk: await checkForNewApk({ installer }) };
+    return { web };
   }
 
   window.NavAid = window.NavAid || {};
   NavAid.ota = {
+    autoCheck, reloadOnReturn, busyWith,
     notifyReady, checkForUpdate, readManifest, appIsUp, installPendingAtStartup, MANIFEST,
     status, downloadNow, downloading, onUnmeteredConnection, sameBuild, updateBytes,
-    restartNow, offerRestart, checkForNewApk, checkForPlayUpdate, checkForApp, newerVersion,
+    restartNow, offerRestart, checkForNewApk, checkForPlayUpdate, newerVersion,
   };
 
   async function boot() {
@@ -644,12 +712,7 @@
     const check = (apkToo) => {
       if (checking) return checking;
       lastCheck = Date.now();
-      checking = checkForUpdate({ plugin: p }).then((r) => {
-        // Downloaded now, or earlier and still waiting: offer it (once per version).
-        if (r && (r.updated || r.pending)) return offerRestart(r.version || '', { plugin: p });
-        // Nothing for the web app: is there a new APK? One question at a time, never both.
-        return apkToo ? checkForApp() : null;
-      }).catch(() => {}).finally(() => {
+      checking = autoCheck({ plugin: p, apkToo }).catch(() => {}).finally(() => {
         checking = null;
         // Settings -> App version shows what it is waiting for: say it again now.
         if (window.NavAid && NavAid.appUpdate && typeof NavAid.appUpdate.refresh === 'function') NavAid.appUpdate.refresh();
@@ -672,8 +735,16 @@
         });
       } catch (e) { /* no listener: the checks below still run */ }
     }
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && Date.now() - lastCheck > 30 * 60000) check(false);
+    const touched = () => { lastTouch = Date.now(); };
+    for (const k of ['pointerdown', 'keydown', 'change']) document.addEventListener(k, touched, true);
+    try { Capacitor.Plugins.App.addListener('appUrlOpen', touched); } catch (e) { /* no plugin */ }
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      if (away && (await reloadOnReturn(away, { plugin: p })).installed) return;
+      if (Date.now() - lastCheck > 30 * 60000) check(false);
     });
   }
 

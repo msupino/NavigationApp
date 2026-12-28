@@ -38,8 +38,10 @@ test('on open map: add to the route, a note, Direct to, point details, distance'
   await boot(page);
   const r = await rightClick(page, [32.05, 35.25]);
   expect(r.prevented).toBe(true);                       // no browser menu
-  expect(r.items).toEqual(['Add to route', '~Direct to', 'Add note here', 'Point details',
-    '~Distance from the aircraft']);
+  // VOR course: dimmed only until the stations have loaded (tests/vor-course-here.spec.js).
+  // With them it is dropdowns, no item to press.
+  expect(r.items.filter(s => s !== '~VOR course from here')).toEqual(['Add to route', '~Direct to',
+    'Add note here', 'What\'s here', '~Distance from the aircraft']);
   await press(page, 'Add note here');
   const notes = await page.evaluate(() => ({ n: state.notes.length, sel: state.selected && state.selected.type }));
   expect(notes).toEqual({ n: 1, sel: 'note' });

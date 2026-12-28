@@ -30,33 +30,49 @@ public struct MapView: View {
     let controlsShown: Bool
     let l: L10n
     let tileScale: Double
+    // The screen's safe area, from the app (whose pages ignore it); nil = read it here.
+    let safeInsets: EdgeInsets?
     var onTouch: () -> Void = {}
     var onPan: (LatLng) -> Void = { _ in }
     var onRecenter: () -> Void = {}
     var onCard: () -> Void = {}
+    // The next page (the card): a sideways drag here moves the map, not the pages.
+    var onNext: (() -> Void)?
     var onLayers: (() -> Void)?
     var onRange: (() -> Void)?
     var onZoomIn: (() -> Void)?
     var onToggleOrientation: (() -> Void)?
+    let magnetic: Bool
+    var onToggleMagnetic: (() -> Void)?
 
     @State private var lastDrag: CGSize = .zero
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    // The direction the pages (the app's TabView) go: the watch's own language. Read here, outside
+    // the map's own layout, which follows NavAid's language from the phone and can differ.
+    @Environment(\.layoutDirection) private var pageDirection
+
+    // The next-page arrow, in left-to-right terms: which way it points and on which edge it sits.
+    static func pageArrow(_ pages: LayoutDirection) -> (symbol: String, trailing: Bool) {
+        pages == .rightToLeft ? ("chevron.left", false) : ("chevron.right", true)
+    }
 
     // tileScale: screen points one tile pixel takes. 0.8 pt (1.6 px on a 2x screen) keeps the chart's
     // print readable, as the Pixel Watch app's density / 1.25.
     public init(view: WatchView, route: RouteState?, lastKnown: NavState? = nil, own: OwnFix? = nil, tiles: TileSource? = nil,
                 tilesVersion: Int = 0, rangeNm: Double? = nil, pan: LatLng? = nil, northUp: Bool = false,
-                layer: String? = nil, controlsShown: Bool = true, l10n: L10n = .device, tileScale: Double = 0.8,
+                layer: String? = nil, controlsShown: Bool = true, l10n: L10n = .device, tileScale: Double = 0.8, safeInsets: EdgeInsets? = nil,
                 onTouch: @escaping () -> Void = {}, onPan: @escaping (LatLng) -> Void = { _ in },
                 onRecenter: @escaping () -> Void = {}, onCard: @escaping () -> Void = {},
                 onLayers: (() -> Void)? = nil, onRange: (() -> Void)? = nil, onZoomIn: (() -> Void)? = nil,
-                onToggleOrientation: (() -> Void)? = nil) {
+                onToggleOrientation: (() -> Void)? = nil,
+                magnetic: Bool = true, onToggleMagnetic: (() -> Void)? = nil, onNext: (() -> Void)? = nil) {
         self.view = view; self.route = route; self.lastKnown = lastKnown; self.own = own; self.tiles = tiles
         self.tilesVersion = tilesVersion; self.rangeNm = rangeNm; self.pan = pan; self.northUp = northUp
         self.layer = layer ?? route?.layer ?? ChartLayer.defaultLayer
-        self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale
+        self.controlsShown = controlsShown; self.l = l10n; self.tileScale = tileScale; self.safeInsets = safeInsets
         self.onTouch = onTouch; self.onPan = onPan; self.onRecenter = onRecenter; self.onCard = onCard
         self.onLayers = onLayers; self.onRange = onRange; self.onZoomIn = onZoomIn; self.onToggleOrientation = onToggleOrientation
+        self.magnetic = magnetic; self.onToggleMagnetic = onToggleMagnetic; self.onNext = onNext
     }
 
     private var live: NavState? {
@@ -69,14 +85,18 @@ public struct MapView: View {
     }
 
     public var body: some View {
+        // The chart fills the whole screen, under the clock and the page dots; the labels and
+        // buttons stay inside the safe area, clear of them.
         GeometryReader { geo in
+            let inset = safeInsets ?? geo.safeAreaInsets
             let radius = min(geo.size.width, geo.size.height) / 2
             if let subject = mapSubject(live: live, own: own, lastKnown: lastKnown ?? liveOrLate, route: route, pan: pan) {
-                face(subject, size: geo.size, radius: radius)
+                face(subject, size: geo.size, radius: radius, inset: inset)
             } else {
-                CardView(view: view, l10n: l)
+                CardView(view: view, l10n: l).padding(inset)
             }
         }
+        .ignoresSafeArea()
         .background(Color.black)
         .environment(\.layoutDirection, l.he ? .rightToLeft : .leftToRight)
     }
@@ -91,7 +111,7 @@ public struct MapView: View {
     private var shown: Bool { controlsShown || voiceOver }
 
     @ViewBuilder
-    private func face(_ s: MapSubject, size: CGSize, radius: Double) -> some View {
+    private func face(_ s: MapSubject, size: CGSize, radius: Double, inset: EdgeInsets = EdgeInsets()) -> some View {
         let pxPerNm = MapProjection.pxPerNmForRange(range, radiusPx: radius)
         let proj = MapProjection(centerLat: s.lat, centerLng: s.lng, trackTrue: s.trackTrue, pxPerNm: pxPerNm,
                                  cx: size.width / 2, cy: size.height / 2, northUp: northUp)
@@ -117,15 +137,72 @@ public struct MapView: View {
                     onPan(proj.panned(dx: dx, dy: dy))
                 }
                 .onEnded { _ in lastDrag = .zero })
-            overlays(s, radius: radius)
+            topStrip(size: size, height: Self.stripPt(inset))
+            ZStack { overlays(s) }.padding(Self.labelInsets(inset))
         }
         .task(id: inView) { tiles?.want(inView.union(TileMath.fallbacks(inView))) }
     }
 
+    // The clock's strip along the top (at least as high as the smallest watch's).
+    static func stripPt(_ inset: EdgeInsets) -> CGFloat { max(inset.top, 31) }
+    // Where the bottom label and the buttons may go: below the clock's strip, and down to just above
+    // the page dots -- the system's own bottom inset leaves a wide empty band over them.
+    static func labelInsets(_ inset: EdgeInsets) -> EdgeInsets {
+        EdgeInsets(top: stripPt(inset), leading: inset.leading, bottom: min(inset.bottom, dotsPt), trailing: inset.trailing)
+    }
+    static let dotsPt: CGFloat = 20
+    // The clock and its margin, at the strip's far end; and the rounded corner at the near one.
+    static let clockPt: CGFloat = 72
+    static let stripEdgePt: CGFloat = 14
+
+    // The track and the time on this leg, up beside the clock, so the chart below stays clear
+    // (asked: "move text outside of center of screen"). At the end across from the clock, which
+    // follows the watch's own language, as the pages do. On one line, or on two where a small watch
+    // has no room. A tap switches magnetic / true, where both are known.
     @ViewBuilder
-    private func overlays(_ s: MapSubject, radius: Double) -> some View {
+    private func topStrip(size: CGSize, height: CGFloat) -> some View {
+        if let track = trackText {
+            let canSwitch = trackCanSwitch && onToggleMagnetic != nil
+            let words = [track, legText].compactMap { $0 }.joined(separator: "  ")
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    ViewThatFits(in: .horizontal) {
+                        plate { Text(words).font(.system(size: 12)).lineLimit(1).fixedSize() }
+                        plate {
+                            VStack(spacing: 0) {
+                                Text(track).lineLimit(1)
+                                if let legText { Text(legText).lineLimit(1) }
+                            }
+                            .font(.system(size: 10.5)).minimumScaleFactor(0.8)
+                        }
+                    }
+                    .frame(maxWidth: max(0, size.width - Self.stripEdgePt - Self.clockPt), alignment: .leading)
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, Self.stripEdgePt)
+                // Level with the clock, which sits a little below the strip's middle.
+                .padding(.top, height * 0.16)
+                .frame(height: height)
+                .contentShape(Rectangle())
+                .onTapGesture { onTouch(); if canSwitch { onToggleMagnetic?() } }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(words)
+                .accessibilityHint(canSwitch ? (magnetic ? l.trackToTrue : l.trackToMagnetic) : "")
+                .accessibilityAddTraits(canSwitch ? .isButton : [])
+                Spacer(minLength: 0)
+            }
+            .environment(\.layoutDirection, pageDirection)
+        }
+    }
+
+    private func plate<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        content().foregroundColor(.white).padding(.horizontal, 6).padding(.vertical, 1)
+            .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    @ViewBuilder
+    private func overlays(_ s: MapSubject) -> some View {
         VStack(spacing: 0) {
-            if let top = topText { plateText(top, size: 12).padding(.top, 6) }
             Spacer()
             plateText(bottomText.0, size: 13, color: bottomText.1 ? WatchColors.warn : .white, weight: .semibold)
                 .onTapGesture(perform: onCard)
@@ -135,31 +212,29 @@ public struct MapView: View {
             }
         }
         .padding(.bottom, 4)
-        HStack {
-            // Moved by hand: back to following. Never faded -- it is the only way back.
-            if pan != nil {
-                circleButton(l.recenter, action: onRecenter) {
-                    ZStack {
-                        Circle().stroke(Color.white, lineWidth: 2).frame(width: 14, height: 14)
-                        Circle().fill(Color.white).frame(width: 5, height: 5)
+        // The bottom corners, against the screen's edges and just above the label: the next page on
+        // the side the pages come from, the range on the other, and over it the way back to
+        // following. The middle of the chart stays clear (asked: "push them to the outer of the
+        // screen"). Laid out left to right so nothing mirrors the page arrow again.
+        let arrow = Self.pageArrow(pageDirection)
+        VStack {
+            Spacer()
+            HStack(alignment: .bottom, spacing: 0) {
+                if arrow.trailing { rangeCorner(leading: true); Spacer(minLength: 0) }
+                // On to the next page (the card), pointing the way the pages go (pageArrow): they
+                // follow the watch's language, not NavAid's. It fades with the other buttons, as on
+                // the Pixel Watch; a tap on the map brings them back, and the next-waypoint pill
+                // opens the card.
+                if let onNext, shown {
+                    circleButton(l.nextPage, action: { onTouch(); onNext() }) {
+                        Image(systemName: arrow.symbol).font(.system(size: 14, weight: .bold)).foregroundColor(.white)
                     }
                 }
+                if !arrow.trailing { Spacer(minLength: 0); rangeCorner(leading: false) }
             }
-            Spacer()
-            if let onRange, shown {
-                Button(action: { onTouch(); onRange() }) {
-                    Text(rangeText).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
-                        .padding(.horizontal, 7).padding(.vertical, 5)
-                        .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 12))
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(l.rangeDesc(rangeText))
-            } else if rangeNm != nil {
-                plateText(rangeText, size: 11)
-            }
+            .padding(.bottom, Self.labelRowPt)
         }
-        .padding(.horizontal, 2)
+        .environment(\.layoutDirection, .leftToRight)
         .animation(.easeInOut(duration: 0.25), value: shown)
         VStack {
             HStack {
@@ -179,23 +254,63 @@ public struct MapView: View {
                     circleButton(l.layers, action: { onTouch(); onLayers() }) { LayersIcon().frame(width: 18, height: 18) }
                 }
             }
-            .padding(.horizontal, radius * 0.16)
-            .padding(.top, radius * 0.26)
             Spacer()
         }
         .animation(.easeInOut(duration: 0.25), value: shown)
+    }
+
+    // The label at the bottom (and the chart's credit under it): the corner buttons sit above it.
+    static let labelRowPt: CGFloat = 24
+
+    // The range, and over it the way back to following.
+    private func rangeCorner(leading: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .trailing, spacing: 0) {
+            // Moved by hand: back to following. Never faded -- it is the only way back.
+            if pan != nil {
+                circleButton(l.recenter, action: onRecenter) {
+                    ZStack {
+                        Circle().stroke(Color.white, lineWidth: 2).frame(width: 14, height: 14)
+                        Circle().fill(Color.white).frame(width: 5, height: 5)
+                    }
+                }
+            }
+            if let onRange, shown {
+                Button(action: { onTouch(); onRange() }) {
+                    // Always one line ("5.0 NM" / "1.5 NM" wrapped on the Pixel Watch while zooming).
+                    Text(rangeText).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 7).padding(.vertical, 5)
+                        .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 12))
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(l.rangeDesc(rangeText))
+            } else if rangeNm != nil {
+                plateText(rangeText, size: 11).frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .padding(.horizontal, 4)
     }
 
     private var rangeText: String {
         MapProjection.rangeFor(rangeNm, layer: layer).map { Fmt.name(Fmt.distNm($0) + " " + l.nm) } ?? l.rangeAuto
     }
 
-    // Top: the track (and the time on this leg); the watch's own GPS gives a true track; browsing, nothing.
-    private var topText: String? {
-        guard let n = live else { return own.map { Fmt.name(Fmt.heading($0.trkTrue) + "°T") } }
-        var s = Fmt.name(Fmt.heading(n.trkMag) + "°")
-        if let start = n.legStartAt { s += "   " + l.leg + " " + Fmt.ete(Int(max(0, (now - start) / 1000))) }
-        return s
+    // Top: the track (and the time on this leg), magnetic or true and labelled; the watch's own
+    // GPS gives a true track, made magnetic with the phone's last variation; browsing, nothing.
+    private var trackLabel: (text: String, canSwitch: Bool)? {
+        let v = live?.magVar ?? lastKnown?.magVar
+        if let n = live { return Fmt.track(n.trkTrue, mag: n.trkMag, magVar: v, magnetic: magnetic) }
+        if let o = own { return Fmt.track(o.trkTrue, mag: nil, magVar: v, magnetic: magnetic) }
+        return nil
+    }
+    private var trackCanSwitch: Bool { trackLabel?.canSwitch == true }
+    private var trackText: String? {
+        if live != nil { return Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°")) }
+        return own.map { _ in Fmt.name(trackLabel?.text ?? (Fmt.heading(nil) + "°T")) }
+    }
+    private var legText: String? {
+        live?.legStartAt.map { l.leg + " " + Fmt.ete(Int(max(0, (now - $0) / 1000))) }
     }
 
     // Bottom: the next waypoint (or off route / no route / no position); tap for the card.
@@ -213,7 +328,7 @@ public struct MapView: View {
     }
 
     private func plateText(_ s: String, size: CGFloat, color: Color = .white, weight: Font.Weight = .regular) -> some View {
-        Text(s).font(.system(size: size, weight: weight)).foregroundColor(color).lineLimit(1)
+        Text(s).font(.system(size: size, weight: weight)).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.75)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background(WatchColors.plate, in: RoundedRectangle(cornerRadius: 8))
     }

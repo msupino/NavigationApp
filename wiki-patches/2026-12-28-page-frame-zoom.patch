@@ -1,0 +1,40 @@
+From 35ecf00d719cd54c5b2e3b70d33e036693fc644e Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 28 Dec 2026 08:22:39 +0000
+Subject: [PATCH] Print page: zooming keeps the page on the same ground
+
+---
+ Print-and-Export-he.md | 3 ++-
+ Print-and-Export.md    | 2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/Print-and-Export-he.md b/Print-and-Export-he.md
+index c828e6d..e7961b2 100644
+--- a/Print-and-Export-he.md
++++ b/Print-and-Export-he.md
+@@ -72,7 +72,8 @@ NavAid מציע מספר אפשרויות להדפסה וייצוא של המס
+ 1. לחצו על **A4**, **A3** או **A4×2** בקטע **הדפסה** בסרגל הכלים.
+ 2. הכיוון נקבע במתג **▭/▯** שליד A3 / A4 — לחיצה מחליפה בין לרוחב לאורך. ברירת המחדל היא
+    **לרוחב**, והבחירה נשמרת בין טעינות.
+-3. מלבן מקווקו של גודל הדף מופיע על המפה. **גררו** אותו כדי למקם את המסלול בתוכו.
++3. מלבן מקווקו של גודל הדף מופיע במרכז המפה. **גררו את המפה** כדי למקם את המסלול בתוכו. **שינוי זום משאיר את הדף על אותו שטח**:
++   כשיש דף, הגלגלת, לחיצה כפולה וצביטה משנות את הזום סביב מרכז הדף.
+ 4. לחיצה נוספת על אותו כפתור גודל מנקה את המסגרת.
+ 
+ התמונה כוללת:
+diff --git a/Print-and-Export.md b/Print-and-Export.md
+index d8ae7ef..0fc6fe6 100644
+--- a/Print-and-Export.md
++++ b/Print-and-Export.md
+@@ -22,7 +22,7 @@ NavAid produces five things you might want to save or print:
+ 
+ 1. Click **A4**, **A3** or **A4×2** in the **Print** section of the toolbar.
+ 2. Orientation comes from the inline **▭/▯** toggle next to A3 / A4 — click it to flip between landscape and portrait. Default is **landscape** and the choice persists across reloads.
+-3. A dashed page-frame rectangle appears on the map. **Drag** it to position your route inside it.
++3. A dashed page-frame rectangle appears in the middle of the map. **Drag the map** to position your route inside it. **Zooming keeps the page on the same ground**: with a page on, the wheel, a double-click and a pinch all zoom about the page's centre.
+ 4. Tap the same size button again to clear the frame.
+ 
+ Or skip steps 1-3: with a route drawn, **Fit page to route** in the print panel
+-- 
+2.43.0
+

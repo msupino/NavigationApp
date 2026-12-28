@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import org.supino.navaid.wear.ChartLayer
@@ -42,6 +44,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -55,7 +58,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.wear.compose.foundation.CurvedLayout
+import androidx.wear.compose.foundation.CurvedModifier
+import androidx.wear.compose.foundation.background
+import androidx.wear.compose.foundation.padding
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.curvedText
 import org.supino.navaid.wear.Fmt
 import org.supino.navaid.wear.MapProjection
 import org.supino.navaid.wear.NavState
@@ -81,9 +91,14 @@ internal fun MapPage(
     pan: Pair<Double, Double>? = null,
     northUp: Boolean = false,
     onToggleOrientation: (() -> Unit)? = null,
+    // The track at the top in magnetic (default, as the phone shows it) or true; a tap switches.
+    magnetic: Boolean = true,
+    onToggleMagnetic: (() -> Unit)? = null,
     onPan: (Pair<Double, Double>) -> Unit = {},
     onRecenter: () -> Unit = {},
     onCard: () -> Unit = {},
+    // The next page (the card): a sideways drag here moves the map, not the pages.
+    onNext: (() -> Unit)? = null,
     layer: String = route?.layer ?: ChartLayer.DEFAULT,
     onLayers: (() -> Unit)? = null,
     onRange: (() -> Unit)? = null,
@@ -152,15 +167,31 @@ internal fun MapPage(
             drawMap(subject, route, live?.next?.idx ?: -1, tiles, inView, range, northUp)
         }
         // Top: the track (and the time on this leg), where it points -- or, browsing, nothing.
+        // Magnetic or true, labelled; a tap switches (asked: "pressing on the direction number
+        // should switch to magnetic north"). The watch's own GPS gives a true track: it is made
+        // magnetic with the phone's last variation, else this watch's own magnetic model.
+        val ctx = LocalContext.current
+        val magVar = live?.magVar ?: lastKnown?.magVar ?: own?.let { ownMagVar(it) }
+        val track = when {
+            live != null -> Fmt.track(live.trkTrue, live.trkMag, magVar, magnetic)
+            own != null -> Fmt.track(own.trkTrue, null, magVar, magnetic)
+            else -> null
+        }
         val top = when {
-            live != null -> Fmt.name(Fmt.heading(live.trkMag) + "°") +
-                (live.legStartAt?.let { "   " + stringResource(R.string.leg) + " " + Fmt.ete(((view as View.Live).now - it).div(1000).toInt().coerceAtLeast(0)) } ?: "")
-            own != null -> Fmt.name(Fmt.heading(own.trkTrue) + "°T")
+            live != null -> Fmt.name(track?.first ?: (Fmt.heading(null) + "°")) +
+                (live.legStartAt?.let { "  " + stringResource(R.string.leg) + " " + Fmt.ete(((view as View.Live).now - it).div(1000).toInt().coerceAtLeast(0)) } ?: "")
+            own != null -> Fmt.name(track?.first ?: (Fmt.heading(null) + "°T"))
             else -> null
         }
         top?.let {
-            Text(it, color = Color.White, fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).plate())
+            val canSwitch = track?.second == true && onToggleMagnetic != null
+            val switchDesc = ctx.getString(if (magnetic) R.string.track_to_true else R.string.track_to_magnetic)
+            Box(
+                Modifier.align(Alignment.TopCenter).size(width = 140.dp, height = 48.dp)
+                    .then(if (canSwitch) Modifier.clickable { poke(); onToggleMagnetic?.invoke() }
+                        .semantics { contentDescription = "$it, $switchDesc" } else Modifier.semantics { contentDescription = it }),
+            )
+            TopRim(it)
         }
         // The range: the ring's distance ("Auto" = the next waypoint on the ring). A tap steps
         // 5 / 10 / 20 NM / Auto -- easier with gloves than the crown. Without a handler (or with
@@ -169,39 +200,43 @@ internal fun MapPage(
             else stringResource(R.string.range_auto)
         if (onRange != null) {
             val rangeDesc = stringResource(R.string.range_desc, rangeText)
-            AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(shown, Modifier.align(RANGE_AT), enter = fadeIn(), exit = fadeOut()) {
                 Box(
-                    Modifier.padding(end = 2.dp).size(width = 60.dp, height = 48.dp)
+                    // At least 60 dp to tap, wider when the words need it: a fixed 60 dp wrapped
+                    // "1.5 NM" onto two lines while zooming at the watch's font size (reported:
+                    // "keep it always one").
+                    Modifier.widthIn(min = 60.dp).height(48.dp)
                         .clickable { poke(); onRange() }.semantics { contentDescription = rangeDesc },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(rangeText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.background(Color(0xCC000000), RoundedCornerShape(12.dp))
+                        maxLines = 1, softWrap = false,
+                        modifier = Modifier.fitRound(fade = false).background(Color(0xCC000000), RoundedCornerShape(12.dp))
                             .padding(horizontal = 7.dp, vertical = 5.dp))
                 }
             }
         }
         if (rangeNm != null && (onRange == null || !shown)) {
-            Text(rangeText, color = Color.White, fontSize = 11.sp,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).plate())
+            Box(Modifier.align(RANGE_AT).widthIn(min = 60.dp).height(48.dp), contentAlignment = Alignment.Center) {
+                Text(rangeText, color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.fitRound(fade = false).plate())
+            }
         }
         // The chart: which layer the watch draws (LayerPicker).
-        if (onLayers != null) AnimatedVisibility(shown, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
+        if (onLayers != null) AnimatedVisibility(shown, Modifier.align(LAYERS_AT), enter = fadeIn(), exit = fadeOut()) {
             val layersDesc = stringResource(R.string.layers)
             Box(
-                Modifier.padding(top = 34.dp, end = 20.dp).size(48.dp)
+                Modifier.size(48.dp)
                     .clickable { poke(); onLayers() }.semantics { contentDescription = layersDesc },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(34.dp)) { drawLayersIcon() }
             }
         }
-        // North-up / track-up, opposite the layers button (the crown's range label owns the right
-        // edge, the centre button the left). North-up shows an "N" on the selected blue.
-        if (onToggleOrientation != null) AnimatedVisibility(shown, Modifier.align(Alignment.TopStart), enter = fadeIn(), exit = fadeOut()) {
+        // North-up / track-up, opposite the layers button. North-up shows an "N" on the selected blue.
+        if (onToggleOrientation != null) AnimatedVisibility(shown, Modifier.align(ORIENTATION_AT), enter = fadeIn(), exit = fadeOut()) {
             val orientationDesc = stringResource(if (northUp) R.string.track_up else R.string.north_up)
             Box(
-                Modifier.padding(top = 34.dp, start = 20.dp).size(48.dp)
+                Modifier.size(48.dp)
                     .clickable { poke(); onToggleOrientation() }
                     .semantics { contentDescription = orientationDesc },
                 contentAlignment = Alignment.Center,
@@ -220,7 +255,7 @@ internal fun MapPage(
         if (pan != null) {
             val recenterDesc = stringResource(R.string.recenter)
             Box(
-                Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(48.dp)
+                Modifier.align(RECENTER_AT).size(48.dp)
                     .clickable(onClick = onRecenter).semantics { contentDescription = recenterDesc },
                 contentAlignment = Alignment.Center,
             ) {
@@ -231,6 +266,15 @@ internal fun MapPage(
                     drawCircle(Color.White, radius = 3.5f, center = c)
                 }
             }
+        }
+        // On to the next page (the card), at the bottom corner (the left in Hebrew, where the pages
+        // run the other way). It fades with the other buttons (asked: "hide the > button like
+        // others are hidden"); a tap on the map brings them all back, and the next-waypoint pill
+        // below also opens the card.
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        if (onNext != null) AnimatedVisibility(shown, Modifier.align(NEXT_AT), enter = fadeIn(), exit = fadeOut()) {
+            PageChevron(forward = true, rtl = rtl, desc = stringResource(R.string.next_page),
+                modifier = Modifier) { poke(); onNext() }
         }
         // Bottom: the next waypoint (or off route / no position, or the watch's own GS and
         // altitude); tap for the card.
@@ -243,13 +287,62 @@ internal fun MapPage(
             else -> stringResource(R.string.no_fix) to true
         }
         Text(
-            bottom, color = if (warn) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).clickable(onClick = onCard).plate(),
+            bottom, color = if (warn) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).fitRound(fade = false).clickable(onClick = onCard).plate().fitWidth(),
         )
         // The credit the tile server's terms ask for (OpenStreetMap, Esri), under the label.
         if (tiles != null) ChartLayer.credit(layer)?.let {
             Text(it, color = Color(0xCCFFFFFF), fontSize = 8.sp,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp))
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp).fitRound(fade = false))
+        }
+    }
+}
+
+// The track and the time on this leg, curved along the top of the glass, so the chart under it stays
+// clear (asked: "move text outside of center of screen"). Between the two top buttons, which leave
+// it TOP_SWEEP degrees.
+@Composable
+private fun TopRim(text: String) {
+    // Smaller where the words are longer than their arc (a large font, a long leg), not cut.
+    val width = androidx.compose.ui.text.rememberTextMeasurer().measure(text,
+        androidx.wear.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(fontSize = 11.sp)), maxLines = 1).size
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current
+    val radius = with(androidx.compose.ui.platform.LocalDensity.current) { minOf(screen.screenWidthDp, screen.screenHeightDp).dp.toPx() / 2 - 3.dp.toPx() }
+    val size = 11.sp * rimTextScale(width.width.toFloat(), width.height.toFloat(), radius)
+    CurvedLayout(Modifier.fillMaxSize().padding(2.dp).clearAndSetSemantics {}, anchor = 270f) {
+        curvedText(text, color = Color.White, fontSize = size, maxSweepAngle = TOP_SWEEP, overflow = TextOverflow.Ellipsis,
+            modifier = CurvedModifier.background(Color(0xCC000000), StrokeCap.Round).padding(1.dp))
+    }
+}
+
+// Where the buttons sit: out at the round screen's rim, so the middle of the chart stays clear
+// (asked: "push them to the outer of the screen"). Biases, not paddings, so a 34-dp disc in its
+// 48-dp tap box just clears the rim on a 192-dp and a 228-dp watch alike; the bottom pair stays
+// above the label. Start and end swap in Hebrew, with the pages.
+private val ORIENTATION_AT = BiasAlignment(-0.83f, -0.66f)
+private val LAYERS_AT = BiasAlignment(0.83f, -0.66f)
+private val NEXT_AT = BiasAlignment(0.92f, 0.45f)
+private val RANGE_AT = BiasAlignment(-0.76f, 0.45f)
+private val RECENTER_AT = BiasAlignment(-1f, -0.07f)
+
+// A chevron on a dark disc: forward points the way the pages run (right; left in Hebrew).
+@Composable
+private fun PageChevron(forward: Boolean, rtl: Boolean, desc: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.size(48.dp).clickable(onClick = onClick).semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(34.dp)) {
+            drawCircle(Color(0xCC000000), radius = size.minDimension / 2)
+            val w = size.width; val h = size.height
+            val dir = if (forward != rtl) 1f else -1f
+            val p = Path().apply {
+                moveTo(w / 2 - dir * w * 0.1f, h * 0.3f)
+                lineTo(w / 2 + dir * w * 0.12f, h / 2)
+                lineTo(w / 2 - dir * w * 0.1f, h * 0.7f)
+            }
+            drawPath(p, Color.White, style = Stroke(width = 4f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
     }
 }
@@ -392,3 +485,12 @@ private fun DrawScope.drawMap(subject: MapSubject, route: RouteState?, nextIdx: 
     }
 }
 
+// This watch's own magnetic variation at a fix (M = T + magVar, so east declination is negative),
+// for a true track from its GPS when the phone has never sent one. null if the model is not
+// available: the track then stays true rather than showing a guessed magnetic figure.
+internal fun ownMagVar(f: org.supino.navaid.wear.OwnFix): Double? = try {
+    -android.hardware.GeomagneticField(f.lat.toFloat(), f.lng.toFloat(),
+        ((f.alt ?: 0) / 3.28084).toFloat(), f.at).declination.toDouble()
+} catch (e: RuntimeException) {
+    null
+}

@@ -1,0 +1,79 @@
+From dd96dbe75edaff400d1cab3bc0d939db57568cf7 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 22 Dec 2026 10:00:43 +0000
+Subject: [PATCH] Watch App: opening screen, logo on complications and tile,
+ NavAid watch face (Wear OS)
+
+---
+ Watch-App-he.md | 14 ++++++++++++++
+ Watch-App.md    | 15 +++++++++++++++
+ 2 files changed, 29 insertions(+)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 5e2d835..4e5d04c 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -10,6 +10,9 @@
+ 
+ העמודים, בהחלקה לצדדים: **המפה** קודם, אחריה הכרטיס, מחוון המסלול, תדר / מזג אוויר / זמנים, והסטה.
+ 
++האפליקציה נפתחת על הלוגו של NavAid עם מטוס קטן שמקיף אותו, כשנייה (ב-<span dir="ltr">Wear OS</span> עד שהנתונים
++מהטלפון נטענו, לכל היותר 2.5 שניות), ואז מתחלפת למפה.
++
+ ## מה הטלפון שולח
+ 
+ - **המסלול** נשלח מיד כשהוא נוצר, משתנה או נמחק, בהפעלת האפליקציה וכשהמפה על המסך מתחלפת — גם
+@@ -79,6 +82,17 @@
+ 
+ הסיכום של שדה הבית הוא זה שב[ווידג'ט במסך הבית](Phone-Layout-he#וידג'ט-במסך-הבית) של הטלפון: האפליקציה
+ שולחת אותו לשעון בכל פעם שהיא פועלת, בשפת האפליקציה. הקשה פותחת את אפליקציית השעון.
++הסיבוכים נושאים את הלוגו של NavAid בצבע של פני השעון (ב-<span dir="ltr">Apple Watch</span> העגול והמלבני; בשורה יש מקום
++לטקסט בלבד), והאריח מציג אותו למעלה.
++
++### פני השעון של NavAid <span dir="ltr">(Wear OS)</span>
++
++**פני שעון NavAid** הם פני שעון בפני עצמם, שמותקנים מ-<span dir="ltr">Google Play</span> (רישום נפרד, כפי ש-<span dir="ltr">Google Play</span>
++דורש לפני שעון). מסלול מקווקו עובר לאורך השוליים ומטוס קטן טס עליו כמחוג השניות; החלק שנטס בדקה
++הזו מצויר רציף. במרכז: הלוגו, התאריך, השעה המקומית בגדול ושעת **<span dir="ltr">Zulu</span>** <span dir="ltr">(UTC)</span> מתחתיה, בכחול
++עם <span dir="ltr">Z</span>. שלושה מקומות לסיבוכים: שמאל ולמטה מתחילים בסיבוך של NavAid (שדה הבית או נקודת הציון
++הבאה; התחתון בשורה אחת), ימין בסוללה. לחיצה ארוכה על פני השעון מחליפה כל אחד מהם. במצב תמיד-פועל
++מצוירים רק קווי המתאר והשעה, בלי המטוס.
+ 
+ ## התראות
+ 
+diff --git a/Watch-App.md b/Watch-App.md
+index f9c5958..7fc0385 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -10,6 +10,9 @@ background), the watch navigates on its own GPS from the route the phone sent (b
+ The pages, swiped sideways: **the map** first, then the card, the course needle, radio / weather /
+ times, and Divert.
+ 
++The app opens on NavAid's logo with a small plane circling it, for about a second (on Wear OS until
++the phone's data has loaded, at most 2.5 seconds), then fades to the map.
++
+ ## What the phone sends
+ 
+ - **The route** is sent as soon as it is made, changed or deleted, when the app starts and when the
+@@ -87,6 +90,18 @@ always win when it sends them.
+ 
+ The home-base summary is the one on the phone's [home-screen widget](Phone-Layout#home-screen-widget):
+ the app sends it to the watch whenever it runs, in the app's language. A tap opens the watch app.
++The complications carry NavAid's logo in the watch face's colour (on Apple Watch the round and
++rectangular ones; inline has room only for text), and the tile shows it on top.
++
++### The NavAid watch face (Wear OS)
++
++**NavAid watch face** is a watch face of its own, installed from Google Play (it is a separate
++listing, as Google Play requires for watch faces). A dashed route runs round the edge and a small
++plane flies it as the seconds hand, the part flown this minute drawn solid. In the middle: the logo,
++the date, the local time large and the **Zulu** (UTC) time under it, in blue with a *Z*.
++Three complication slots: left and bottom start on NavAid's complication (home base or next
++waypoint; the bottom one as a single line), right on the battery. Touch and hold the face to change
++any of them. Always-on draws only the outlines and the time, without the plane.
+ 
+ ## Alerts
+ 
+-- 
+2.43.0
+

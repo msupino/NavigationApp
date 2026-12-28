@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-cvfr-bridge / fake (dev simulator).
+navaid-sim-bridge / fake (dev simulator).
 
-A schema-driven dev backend that serves the cvfr-bridge JSON shape on
+A schema-driven dev backend that serves the navaid-sim-bridge JSON shape on
 the same port as the real backends, using a synthetic in-flight
 aircraft. Use it to develop, tweak, and demo the cvfr-map web UI when
 X-Plane (and the real Python/C bridges) aren't available -- or to feed
 NavAid's own "Connect to simulator" (it polls this exact port/shape
 too), for testing in-flight features without a real flight or X-Plane.
 
-Like python/cvfrmap-bridge.py, this script reads its schema (here
+Like python/navaid-sim-bridge.py, this script reads its schema (here
 scripts/fake-sim-bridge-schema.json, the bridge repo's schema.json) at
 startup as the single source of truth: port, endpoint, field order,
 and per-field fallback values all come from there. Adding a field to
@@ -87,7 +87,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
-# Copied into NavigationApp from msupino/cvfr-bridge (tools/cvfrmap-fake.py @ 5eaddf8) as
+# Copied into NavigationApp from msupino/navaid-sim-bridge, formerly navaid-sim-bridge (tools/navaid-sim-fake.py, then navaid-sim-fake.py @ 5eaddf8) as
 # fake-sim-bridge.py; its schema.json sits beside it as fake-sim-bridge-schema.json. The bridge repo stays the source of truth:
 # when its schema or this script change there, copy both again.
 DEFAULT_SCHEMA = Path(__file__).resolve().parent / "fake-sim-bridge-schema.json"
@@ -438,9 +438,87 @@ class _QuietServer(socketserver.TCPServer):
         super().handle_error(request, client_address)
 
 
+CONTROL_FAILS = ["engine", "vacuum", "pitot", "static", "gps", "radios", "electrical"]
+
+
+def control_command(ctl: dict, cmd: dict, now: float) -> "tuple[int, dict]":
+    """The instructor control (README "Control API"), acted out by the fake: a
+    placement makes it fly straight on from that point, the weather sets the wind
+    and QNH it reports, time and failures are remembered. Returns (status, body)."""
+    if not ctl["allow"]:
+        return 403, {"error": "control-off"}
+    op = cmd.get("op")
+    num = lambda k: isinstance(cmd.get(k), (int, float)) and not isinstance(cmd.get(k), bool)
+    if op == "place":
+        if not all(num(k) for k in ("lat", "lon", "alt_ft", "hdg_true")) or \
+                not (-90 <= cmd["lat"] <= 90 and -180 <= cmd["lon"] <= 180):
+            return 400, {"error": "bad-request"}
+        ctl["place"] = {"lat": float(cmd["lat"]), "lon": float(cmd["lon"]), "alt_ft": float(cmd["alt_ft"]),
+                        "hdg_true": float(cmd["hdg_true"]), "kt": float(cmd["kt"]) if num("kt") else 90.0,
+                        "t": now}
+    elif op == "airport":
+        if not isinstance(cmd.get("icao"), str) or not cmd["icao"]:
+            return 400, {"error": "bad-request"}
+        ctl["airport"] = cmd["icao"]          # the fake has no airports: noted, not flown to
+    elif op == "weather":
+        q = cmd.get("qnh_hpa", 1013.25)
+        if not isinstance(q, (int, float)) or not 850 <= q <= 1100:
+            return 400, {"error": "bad-request"}
+        ctl["weather"] = {k: cmd[k] for k in ("wind_dir_true", "wind_kt", "gust_kt", "vis_m", "qnh_hpa",
+                                               "temp_c", "cloud_cover", "cloud_base_ft", "cloud_top_ft")
+                          if k in cmd}
+    elif op == "time":
+        if not num("zulu_sec") or not 0 <= cmd["zulu_sec"] < 86400:
+            return 400, {"error": "bad-request"}
+        ctl["zulu_sec"] = float(cmd["zulu_sec"])
+    elif op == "fail":
+        if cmd.get("item") not in CONTROL_FAILS or not isinstance(cmd.get("on"), bool):
+            return 400, {"error": "bad-request"}
+        (ctl["failed"].add if cmd["on"] else ctl["failed"].discard)(cmd["item"])
+    elif op == "reset":
+        ctl["failed"].clear()
+        ctl["weather"] = None
+    else:
+        return 400, {"error": "bad-request"}
+    ctl["log"].append(cmd)
+    del ctl["log"][:-50]
+    return 200, {"ok": True}
+
+
+def control_status(ctl: dict) -> dict:
+    return {"control": ctl["allow"], "api": 1, "backend": "fake",
+            "caps": {"place": True, "airport": True, "weather": True, "time": True, "fail": CONTROL_FAILS},
+            "failed": sorted(ctl["failed"]), "weather": ctl["weather"] is not None,
+            "zulu_sec": ctl["zulu_sec"], "log": ctl["log"][-10:]}
+
+
+def apply_control(snap: dict, ctl: dict, now: float, variation_deg: float, speed_factor: float) -> None:
+    """What the commands change in the pose the fake reports."""
+    pl = ctl.get("place")
+    if pl:
+        nm = pl["kt"] * (now - pl["t"]) * speed_factor / 3600.0
+        h = math.radians(pl["hdg_true"])
+        lat = pl["lat"] + nm * math.cos(h) / 60.0
+        lon = pl["lon"] + nm * math.sin(h) / (60.0 * max(0.01, math.cos(math.radians(pl["lat"]))))
+        for k, v in (("latitude", round(lat, 6)), ("longitude", round(lon, 6)), ("altitude", int(round(pl["alt_ft"]))),
+                     ("heading", round((pl["hdg_true"] - variation_deg) % 360.0, 1)), ("ias", round(pl["kt"], 1)),
+                     ("roll", 0.0), ("pitch", 0.0), ("vsi", 0)):
+            if k in snap:
+                snap[k] = v
+    wx = ctl.get("weather")
+    if wx:
+        if "wind_dir_true" in wx and "wind_dir" in snap:
+            snap["wind_dir"] = round((float(wx["wind_dir_true"]) - variation_deg) % 360.0)
+        if "wind_kt" in wx and "wind_speed" in snap:
+            snap["wind_speed"] = float(wx["wind_kt"])
+        if "qnh_hpa" in wx and "qnh" in snap:
+            snap["qnh"] = round(float(wx["qnh_hpa"]) / 33.8639, 2)
+
+
 def make_handler(schema: dict, t0: float, route: "Route | None",
                   variation_deg: float, wind_dir: "float | None" = None,
-                  wind_speed: "float | None" = None, speed_factor: float = 1.0) -> type:
+                  wind_speed: "float | None" = None, speed_factor: float = 1.0,
+                  allow_control: bool = True) -> type:
     """Build a request-handler class closed over the loaded schema, a single shared
     start time, and (route mode) the parsed route + magnetic variation. Every GET
     re-derives the snapshot from schema.json + the elapsed time since t0 - no
@@ -450,9 +528,53 @@ def make_handler(schema: dict, t0: float, route: "Route | None",
     by_name = {f["name"]: f for f in fields}
     lat0 = float(by_name["latitude"]["fallback"]) if "latitude" in by_name else 0.0
     lon0 = float(by_name["longitude"]["fallback"]) if "longitude" in by_name else 0.0
+    ctl = {"allow": allow_control, "place": None, "airport": None, "weather": None,
+           "zulu_sec": 12 * 3600.0, "failed": set(), "log": []}
 
     class Handler(BaseHTTPRequestHandler):
+        def _cors(self) -> None:
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+
+        def _json(self, status: int, obj: dict) -> None:
+            body = json.dumps(obj).encode()
+            try:
+                self.send_response(status)
+                self._cors()
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(204)
+            self._cors()
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_POST(self) -> None:
+            if self.path.split("?")[0] != "/control":
+                self._json(404, {"error": "not-found"})
+                return
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                cmd = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+                if not isinstance(cmd, dict):
+                    raise ValueError
+            except ValueError:
+                self._json(400, {"error": "bad-request"})
+                return
+            self._json(*control_command(ctl, cmd, time.monotonic()))
+
         def do_GET(self) -> None:
+            if self.path.split("?")[0] == "/control":
+                self._json(200, control_status(ctl))
+                return
             if self.path != endpoint:
                 self.send_response(404)
                 self.send_header("Content-Length", "0")
@@ -479,11 +601,12 @@ def make_handler(schema: dict, t0: float, route: "Route | None",
             # a client can always trust this field instead of needing to assume 1 when absent.
             if "speed_factor" in snap:
                 snap["speed_factor"] = speed_factor
+            apply_control(snap, ctl, time.monotonic(), variation_deg, speed_factor)
             body = json.dumps(snap).encode()
             try:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self._cors()
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -511,7 +634,7 @@ def banner(schema: dict, host: str, port: int, route: "Route | None",
            wind_speed: "float | None" = None, speed_factor: float = 1.0) -> None:
     version = schema.get("version", "0.0.0")
     by_name = {f["name"]: f for f in schema["fields"]}
-    print("cvfr-bridge / fake (dev simulator)")
+    print("navaid-sim-bridge / fake (dev simulator)")
     print(f"  schema  : schema.json v{version}")
     print(f"  serving : http://{host}:{port}/")
     if wind_dir is not None or wind_speed is not None:
@@ -588,6 +711,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="Override the schema's port")
     p.add_argument("--bind", default="0.0.0.0",
                    help="Bind address (default: 0.0.0.0)")
+    p.add_argument("--deny-control", action="store_true",
+                   help="Refuse the instructor control (POST /control answers 403), as a "
+                        "real bridge does until control is allowed")
     p.add_argument("--quiet", action="store_true",
                    help="Suppress the startup banner")
     args = p.parse_args(argv)
@@ -621,7 +747,8 @@ def main(argv: list[str] | None = None) -> int:
     socketserver.TCPServer.allow_reuse_address = True
     handler_cls = make_handler(schema, t0=time.monotonic(), route=route,
                                 variation_deg=variation_deg, wind_dir=args.wind_dir,
-                                wind_speed=args.wind_speed, speed_factor=args.speed_factor)
+                                wind_speed=args.wind_speed, speed_factor=args.speed_factor,
+                                allow_control=not args.deny_control)
     server = _QuietServer((args.bind, port), handler_cls)
 
     def _shutdown(_sig: int, _frame: Any) -> None:

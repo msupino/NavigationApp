@@ -1,0 +1,43 @@
+From 5c33aaa843389ae545d597c0e28370a159a2bef4 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 26 Dec 2026 12:54:12 +0000
+Subject: [PATCH] Watch app: what it says while its own GPS looks for a
+ position, EN and HE
+
+---
+ Watch-App-he.md | 3 ++-
+ Watch-App.md    | 4 +++-
+ 2 files changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 702704b..c7695ed 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -24,7 +24,8 @@
+ 
+ השעון נפתח תמיד על המפה, בין שהטלפון שולח ובין שלא; החליקו לכרטיס. הכרטיס: חץ לנקודת הציון הבאה ביחס למסלול הטיסה, שמה ו-n מתוך m, המרחק והכיוון, הזמן אליה
+ (סופר לאחור בעצמו) וה-ETA (Z), GS וגובה מול התוכנית, והיעד. נתונים בני יותר מ-20 שניות מעומעמים עם
+-גילם; אחרי 60 שניות הכרטיס מציג **אין נתונים מהטלפון**. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
++גילם; אחרי 60 שניות השעון עובר ל-GPS שלו: **מאתר מיקום…** בזמן החיפוש, ואז שוב הנתונים, או **אין מסלול** על
++הקרקע כשאין לאן לטוס. **אין נתונים מהטלפון** מוצג רק כשל-NavAid אין הרשאה למיקום בשעון. מחוץ למסלול — הוא אומר זאת. אנגלית ועברית.
+ 
+ ## המפה
+ 
+diff --git a/Watch-App.md b/Watch-App.md
+index c49bbbb..d18193e 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -26,7 +26,9 @@ the phone's data has loaded, at most 2.5 seconds), then fades to the map.
+ The watch always opens on the map, whether or not the phone is sending; swipe to the card. The card: an arrow to the next waypoint relative to your track, its name and n of m, the
+ distance and bearing, the time to go (it counts down by itself) and the ETA (Z), GS and altitude
+ against the plan, and the destination. Data more than 20 s old is dimmed with its age; after 60 s
+-the card says **No data from phone**. Off the route, it says so. English and Hebrew.
++the watch goes over to its own GPS: **Getting position…** while it looks, then the figures again, or
++**No route** on the ground with nothing to fly. **No data from phone** is shown only when NavAid may not use
++the watch's location. Off the route, it says so. English and Hebrew.
+ 
+ ## The map
+ 
+-- 
+2.43.0
+

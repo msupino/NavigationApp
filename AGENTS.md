@@ -155,6 +155,10 @@ preview host.
 
 ## Pull requests: from branch to production
 
+GitHub access for an agent (fork + `gh auth login`, or a fine-grained token's exact
+permissions) is in [`CONTRIBUTING.md`](CONTRIBUTING.md#giving-the-agent-github-access-to-open-pull-requests).
+Never read, print or commit the token; it lives in `GH_TOKEN` or the `gh` credential store.
+
 1. **Branch from a fresh `dev`** (see above) and open the PR as a **draft** targeting
    `dev`, with the body written to a file (`--body-file`).
 2. **Review the PR's current head before it leaves draft.** Marking a PR ready arms

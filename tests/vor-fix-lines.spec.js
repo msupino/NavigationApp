@@ -47,12 +47,12 @@ test('with the default heading off (-1), the line comes from the station: its fa
     const ang = (x, y) => Math.atan2(y, x);
     return { tail: ang(g.tail.x - c.x, g.tail.y - c.y), vor: ang(v.x - c.x, v.y - c.y),
       tipFromCentre: Math.hypot(g.tip.x - c.x, g.tip.y - c.y),
-      r: waypointGeom(0).r + tune('waypointStrokeWidthPx') / 2, gap: tune('vorFixTipGapPx') };
+      r: waypointGeom(0).r + tune('waypointStrokeWidthPx') / 2, gap: tune('vorFixTipGapPx'), k: routeMarkScale() };
   }, { a: WP, b: WP2 });
   expect(Math.abs(r.tail - r.vor)).toBeLessThan(0.02);
   // The arrowhead stops a little short of the disc ("a bit off"): the gist's vorFixTipGapPx.
   expect(r.gap).toBe(12);
-  expect(r.tipFromCentre).toBeCloseTo(r.r + r.gap, 1);
+  expect(r.tipFromCentre).toBeCloseTo(r.r + r.gap * r.k, 1);   // the gap shrinks with the arrow
 });
 
 test('the far end drags, and is kept with the route', async ({ page }) => {
@@ -447,21 +447,158 @@ test("an identification point's arrow selects the identification point", async (
   expect(sel).toEqual({ type: 'note', index: p.ni });
 });
 
-test('a selected waypoint draws its radial/DME arrow in the selection colour', async ({ page }) => {
+test('a selected waypoint keeps its radial/DME arrow colour, with the frequency arrow\'s glow under it', async ({ page }) => {
   await boot(page);
   await setup(page, 'NAT');
   const r = await page.evaluate(() => {
-    const seen = [];
-    const orig = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (txt, ...rest) {
-      if (/^D-/.test(String(txt))) seen.push(this.fillStyle);
-      return orig.call(this, txt, ...rest);
-    };
-    state.selected = { type: 'wp', index: 1 }; draw();
-    CanvasRenderingContext2D.prototype.fillText = orig;
+    const texts = [];
+    const strokes = [];
+    const P = CanvasRenderingContext2D.prototype;
+    const ft = P.fillText, st = P.stroke;
+    P.fillText = function (txt, ...rest) { if (/^D-/.test(String(txt))) texts.push(this.fillStyle); return ft.call(this, txt, ...rest); };
+    P.stroke = function (...a) { strokes.push({ c: String(this.strokeStyle), w: this.lineWidth, a: this.globalAlpha }); return st.apply(this, a); };
+    state.selected = { type: 'wp', index: 1 };
+    drawVorFixLines();
+    P.fillText = ft; P.stroke = st;
     const hex = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; return x.fillStyle; };
-    return { seen, sel: hex(tune('selectedColor')), ink: hex(tune('inkColor')) };
+    return { texts, strokes, ink: hex(tune('vorFixColor')), glow: hex(tune('commChangeSelectedColor')),
+      alpha: tune('commChangeSelectedAlpha'), add: tune('commChangeSelectedWidthAddPx') * routeMarkScale(), w: tune('vorFixLineWidthPx') * routeMarkScale() };
   });
-  expect(r.seen).toContain(r.sel);
-  expect(r.seen).toContain(r.ink);    // the other waypoint's arrow stays in ink
+  expect(r.texts.every(c => c === r.ink)).toBe(true);        // every label stays in the arrow's colour
+  const glow = r.strokes.filter(s => s.c === r.glow);
+  expect(glow.length).toBeGreaterThan(0);                     // only the selected one glows
+  expect(glow.every(s => Math.abs(s.a - r.alpha) < 1e-6)).toBe(true);   // the callout's opacity
+  expect(glow.some(s => s.w >= r.w + r.add - 1e-6)).toBe(true);           // the shaft, wider by its add
+  expect(r.strokes.some(s => s.c === r.ink && s.a === 1)).toBe(true);
+});
+
+// Asked: "Add color selector in display for vor arrow". Display -> under "Radial/DME at
+// waypoints": a colour for the arrow and its labels, kept on this device and synced; ↻ resets.
+test('the Display menu colours the radial/DME arrow', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const r = await page.evaluate(() => {
+    const el = document.getElementById('vor-fix-color');
+    if (!el) return { missing: true };
+    const before = el.value;
+    el.value = '#cc2244'; el.dispatchEvent(new Event('input', { bubbles: true }));
+    const styles = [];
+    const keep = drawVorFixLines;
+    const proto = CanvasRenderingContext2D.prototype;
+    const d = Object.getOwnPropertyDescriptor(proto, 'strokeStyle');
+    Object.defineProperty(octx, 'strokeStyle', { configurable: true,
+      get() { return d.get.call(this); }, set(v) { styles.push(String(v)); d.set.call(this, v); } });
+    keep();
+    delete octx.strokeStyle;
+    const row = el.closest('label');
+    const reset = row && row.querySelector('.slider-reset');
+    const stored = localStorage.getItem('navaid.vorFixColor');
+    reset && reset.click();
+    return { before, styles, tuned: tune('vorFixColor'), stored, afterReset: el.value,
+      synced: typeof DRIVE_SYNC_KEYS !== 'undefined' ? DRIVE_SYNC_KEYS.includes('navaid.vorFixColor') : null };
+  });
+  expect(r.missing).toBeUndefined();
+  expect(r.before).toBe('#161412');
+  expect(r.styles).toContain('#cc2244');
+  expect(r.stored).toBe('#cc2244');
+  expect(r.afterReset).toBe('#161412');
+});
+
+test('black-and-white printing draws the radial/DME arrow black whatever its colour', async ({ page }) => {
+  await boot(page);
+  const v = await page.evaluate(() => PRINT_BW_TUNES.vorFixColor);
+  expect(v).toBe('#000000');
+});
+
+test('the arrow colour is dimmed, saying why, while the radial/DME arrows are off', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const cb = document.getElementById('vor-fix-cb');
+    const row = document.getElementById('vor-fix-color').closest('label');
+    const on = row.classList.contains('navtoggle-idle');
+    cb.checked = false; cb.dispatchEvent(new Event('change'));
+    const off = row.classList.contains('navtoggle-idle');
+    cb.checked = true; cb.dispatchEvent(new Event('change'));
+    return { on, off, back: row.classList.contains('navtoggle-idle'), hidden: row.hidden };
+  });
+  expect(r).toEqual({ on: false, off: true, back: false, hidden: false });
+});
+
+// Asked: "VOR text should rotate like freq arrow". With "Turn names with the kites" the labels
+// read the way the leg's kite does (the frequency callout's rule), not upright on the screen.
+test('with names turned with the kites, the arrow text turns the way the leg reads', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    window.vorRef = 'NAT';
+    // Flown north to south: the kite's text is turned round on a north-up chart.
+    state.waypoints = [{ name: 'A', lat: 32.5, lng: 34.9 }, { name: 'B', lat: 32.2, lng: 34.9 }];
+    state.legs = []; syncLegs();
+    map.setView([32.35, 34.95], 10, { animate: false });
+    setVorFixTail(1, 32.2, 35.05);                  // the arrow out to the east, level
+    const l = vorFixLines().find(x => x.i === 1);
+    window.autoWpNameAngle = false; draw();
+    const upright = Math.cos(vorFixGeom(l).ang);
+    window.autoWpNameAngle = true; draw();
+    const turned = Math.cos(vorFixGeom(l).ang);
+    window.autoWpNameAngle = false;
+    return { upright, turned };
+  });
+  expect(r.upright).toBeGreaterThan(0.9);   // reads left to right on the screen
+  expect(r.turned).toBeLessThan(-0.9);      // turned round with the kite of the leg flown south
+});
+
+// "dim if VOR 1 is not defined, either global or personal; dim and uncheck".
+test('with no VOR 1 the switch is dimmed and unticked, and comes back with a station', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const sw = () => page.evaluate(() => {
+    const cb = document.querySelector('#inspector .insp-vor-fix-cb');
+    return [cb.disabled, cb.checked, cb.closest('label').classList.contains('navtoggle-disabled'), vorFixLines().some(x => x.i === 0)];
+  });
+  const open = () => page.evaluate(() => { state.selected = { type: 'wp', index: 0 }; showInspector(); });
+  await open();
+  expect(await sw()).toEqual([false, true, false, true]);             // VOR 1 for all points
+  await page.locator('#inspector select.insp-vor-ref').selectOption('');
+  expect(await sw()).toEqual([true, false, true, false]);             // none for this one, at once
+  await page.evaluate(() => { vorRef = null; delete state.waypoints[0].vorRef; });
+  await open();
+  expect(await sw()).toEqual([true, false, true, false]);             // none for any
+  expect(await page.evaluate(() => state.waypoints[0].vorFixHide)).toBeUndefined();   // the choice is not touched
+  await page.locator('#inspector select.insp-vor-ref').selectOption('BGN');
+  expect(await sw()).toEqual([false, true, false, true]);             // its own
+  await page.locator('#inspector .insp-vor-fix-cb').uncheck();
+  await page.locator('#inspector select.insp-vor-ref').selectOption('');
+  await page.locator('#inspector select.insp-vor-ref').selectOption('BGN');
+  expect(await sw()).toEqual([false, false, false, false]);           // switched off by the pilot stays off
+});
+
+// Reported: "it scales too much" -- one size on the screen, so zoomed out the arrows, the frequency
+// callouts and the minute numbers piled up over the route, whose kites shrink with the ground. All
+// of them now shrink with the kites, and never grow past their own size.
+test('zoomed out, the arrow, the frequency callout and the minute marks shrink with the kites', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const at = (z) => page.evaluate((z) => {
+    map.setView([32.2, 35.0], z, { animate: false }); draw();
+    const g = vorFixGeom(vorFixLines()[0]);
+    const f = freqArrowGeom({ type: 'freq', lat: 32.2, lng: 35.0, text: 'A\n118.40' });
+    const fonts = [], set = octx.fillText;
+    octx.fillText = function () { fonts.push(parseFloat(octx.font.replace('bold ', ''))); };
+    drawMinuteMarkers({ x: 0, y: 0 }, { x: 200, y: 0 }, 0.1);
+    octx.fillText = set;
+    return { arrow: g.fontPx, len: Math.hypot(g.tail.x - g.tip.x, g.tail.y - g.tip.y), freq: f.text.freqPx, width: f.width, minute: fonts[0], kite: kiteDrawScale() };
+  }, z);
+  const near = await at(12), out = await at(9), far = await at(8);
+  expect(near).toMatchObject({ arrow: 12, freq: 12 });
+  expect(await at(14)).toMatchObject({ arrow: 12, freq: 12, minute: near.minute });
+  for (const o of [out, far]) {
+    expect(o.kite).toBeLessThan(0.5);
+    for (const k of ['arrow', 'freq', 'width', 'minute']) expect(o[k] / near[k], k).toBeCloseTo(o.kite, 2);
+    expect(o.len / near.len).toBeLessThan(o.kite + 0.06);
+  }
+  // The black-and-white print is the screen's copy too, and the kites' size slider is their own.
+  const same = await page.evaluate(() => { NavAid.printOverride = { on: true }; const a = routeMarkScale(); NavAid.printOverride = null;
+    legArrowSize = 2; const b = routeMarkScale(); legArrowSize = 1; return [a, b, routeMarkScale()]; });
+  expect(same[0]).toBeCloseTo(same[2], 6);
+  expect(same[1]).toBeCloseTo(same[2], 6);
 });

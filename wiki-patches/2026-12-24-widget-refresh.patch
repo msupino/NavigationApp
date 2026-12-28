@@ -1,0 +1,58 @@
+From 666f18fa68deadc157438378d13929cb6c9c0cb9 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 24 Dec 2026 08:53:36 +0000
+Subject: [PATCH] Phone layout: the home-screen widget keeps itself current
+ with the app closed, EN and HE
+
+---
+ Phone-Layout-he.md | 10 ++++++++--
+ Phone-Layout.md    | 10 ++++++++--
+ 2 files changed, 16 insertions(+), 4 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index c1a6ded..69b9c9d 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -159,9 +159,15 @@
+ - הרוח והתקרה בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
+ - הודעות <span dir="ltr">NOTAM</span> חדשות בשדה הבית, שעוד לא קראתם;
+ - את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
+-- **עודכן HH:MM**: מתי האפליקציה רעננה אותו לאחרונה.
++- **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום.
+ 
+-הווידג'ט לא מריץ קוד של האפליקציה. האפליקציה מרעננת אותו בכל פעם שהיא פועלת: מיד כשמשהו משתנה, ולפחות כל 15 דקות. בלי שדה בית הוא מבקש להגדיר אחד בפרטי טייס. הוא כתוב בשפת האפליקציה, לא בשפת הטלפון. הקשה פותחת את האפליקציה.
++האפליקציה מרעננת אותו בכל פעם שהיא פועלת: מיד כשמשהו משתנה, ולפחות כל 15 דקות. כשהאפליקציה סגורה הווידג'ט מתעדכן בעצמו:
++
++- הוא עובר מפתוח לסגור ובחזרה לפי שעות הפעילות המפורסמות, עד שלושה ימים בלי האפליקציה; אחר כך הוא מציג *שעות הפעילות לא ידועות*;
++- בערך כל חצי שעה הוא קורא את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (הטלפון קובע מתי בדיוק, ונדרש חיבור לרשת);
++- מזג אוויר ישן מדי לא מוצג: כתוב *אין מזג אוויר עדכני*.
++
++מספר הודעות ה-<span dir="ltr">NOTAM</span> במסלול מתעדכן רק כשהאפליקציה פועלת. בלי שדה בית הוא מבקש להגדיר אחד בפרטי טייס. הוא כתוב בשפת האפליקציה, לא בשפת הטלפון. הקשה פותחת את האפליקציה.
+ 
+ ## כוונונים
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index ce404b4..8efafe8 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -174,9 +174,15 @@ and sides, the deck at the bottom and sides, the map controls in their corners.
+ - the home base's wind and ceiling from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
+ - the home base's new NOTAMs, the ones you haven't read yet;
+ - the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
+-- **Updated HH:MM**: when the app last refreshed it.
++- **Updated HH:MM**: when it was last refreshed, with the day if that was not today.
+ 
+-The widget runs no app code. The app refreshes it whenever it runs: at once when something changes, and at least every 15 minutes. With no home base set, it asks you to set one in Pilot details. It reads in the app's language, not the phone's. A tap opens the app.
++The app refreshes it whenever it runs: at once when something changes, and at least every 15 minutes. With the app closed, the widget keeps itself current:
++
++- it goes from open to closed, and back, by the published hours, for up to three days without the app; after that it says *Hours not known*;
++- about every half hour it reads the home base's weather and NOTAMs (the phone decides exactly when, and it needs a connection);
++- weather too old to be current is not shown: it says *No current weather*.
++
++The route's NOTAM count is updated only when the app runs. With no home base set, it asks you to set one in Pilot details. It reads in the app's language, not the phone's. A tap opens the app.
+ 
+ ## Tunables
+ 
+-- 
+2.43.0
+

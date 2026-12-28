@@ -24,7 +24,8 @@
       "@capacitor/device",
       "@capacitor/haptics",
       "@capacitor/inappbrowser",
-      "@capacitor/background-runner"
+      "@capacitor/background-runner",
+      "@capacitor/push-notifications"
     ]
   },
   "plugins": {
