@@ -46,7 +46,7 @@ window.loadAirways = loadAirways;
 
 // "6000–FL370", the way the AIP prints a segment's band; MEA added only where it is printed.
 function airwayLimitText(s) {
-  return s.lower + '–' + s.upper + (s.mea != null ? ' MEA ' + s.mea : '');
+  return ltrRun(s.lower + '–' + s.upper) + (s.mea != null ? ' MEA ' + s.mea : '');
 }
 const airwayConditional = (s) => [s.forward, s.backward].some(d => d && d.when && d.when !== 'H24');
 
@@ -138,7 +138,7 @@ function airwayInspectorRows(s, outer) {
   if (s.backward) way(s.to, s.from, s.reverseTrackMag, s.backward);
   if (s.oneWay) body.appendChild(textRow(S.airwayOneWay || 'One way', s.from + ' → ' + s.to));
   body.appendChild(textRow(S.airwayDistance || 'Distance', fsi(s.distanceNm) + ' NM'));
-  body.appendChild(textRow(S.airwayLimits || 'Limits', fsi(s.lower) + ' – ' + fsi(s.upper)));
+  body.appendChild(textRow(S.airwayLimits || 'Limits', ltrRun(s.lower + ' – ' + s.upper)));
   body.appendChild(textRow(S.airwayMea || 'Minimum en-route altitude',
     s.mea != null ? fsi(s.mea) : (S.airwayMeaNone || 'not published')));
   if (s.lateralNm != null) body.appendChild(textRow(S.airwayLateral || 'Lateral limits', fsi(s.lateralNm) + ' NM'));

@@ -8,7 +8,8 @@ const SIGMET = 'LCCC SIGMET T05 VALID 021700/022100 LCLK- LCCC NICOSIA FIR EMBD 
 
 for (const [lang, want] of [
   ['en', { phenomenon: 'Moderate turbulence', levels: 'FL040–FL240', change: 'no change', valid: '02 16:26Z → 02 19:00Z' }],
-  ['he', { phenomenon: 'מערבולות בינוניות', levels: 'FL040–FL240', change: 'ללא שינוי' }],
+  // The range is one left-to-right run in Hebrew (ltrRun), so its two levels keep their order.
+  ['he', { phenomenon: 'מערבולות בינוניות', levels: '\u2066FL040–FL240\u2069', change: 'ללא שינוי' }],
 ]) test(`an AIRMET decodes into its fields (${lang})`, async ({ page }) => {
   await page.goto('?lang=' + lang + '&nogist');
   await page.waitForFunction(() => typeof decodeMetText === 'function');

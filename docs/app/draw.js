@@ -3186,7 +3186,7 @@ function airspaceLimitText(a) {
     ? (S.airspaceGnd || 'GND') : String(a.lowerFt);
   const hi = a.upperFt === null || a.upperFt === undefined
     ? (S.airspaceUnl || 'UNL') : String(a.upperFt);
-  return typeof S.airspaceLimits === 'function' ? S.airspaceLimits(hi, lo) : (lo + ' - ' + hi);
+  return ltrRun(typeof S.airspaceLimits === 'function' ? S.airspaceLimits(hi, lo) : (lo + ' - ' + hi));
 }
 
 // Is this point inside this area? Geometry only -- no toggle, no visibility. The route

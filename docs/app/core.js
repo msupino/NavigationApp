@@ -6036,7 +6036,7 @@ function decodeSigmet(s) {
   const hz = HAZ[String(s.hazard || '').toUpperCase()] || s.hazard || 'Hazard';
   parts.push((q ? q + ' ' : '') + hz);
   const base = lvl(s.base), top = lvl(s.top);
-  if (base || top) parts.push((base || 'SFC') + '–' + (top || '—'));
+  if (base || top) parts.push(ltrRun((base || 'SFC') + '–' + (top || '—')));
   const dir = (s.dir === 0 || s.dir) ? String(s.dir) : '';
   if (Number.isFinite(s.spd) && s.spd > 0) parts.push('moving ' + (dir ? dir + ' ' : '') + s.spd + ' kt');
   else if (s.spd === 0 || (dir === '' && s.spd == null)) parts.push('stationary');
@@ -6077,6 +6077,8 @@ const MET_WORDS = {
 const MET_DIRS = { N: ['north', 'צפון'], NE: ['north-east', 'צפון-מזרח'], E: ['east', 'מזרח'],
   SE: ['south-east', 'דרום-מזרח'], S: ['south', 'דרום'], SW: ['south-west', 'דרום-מערב'],
   W: ['west', 'מערב'], NW: ['north-west', 'צפון-מערב'] };
+// A range that reads low to high from the left ("2500 – 8000"): a Hebrew line swaps its two numbers.
+function ltrRun(s) { return metIsHe() ? '\u2066' + s + '\u2069' : s; }
 function metIsHe() {
   return typeof document !== 'undefined' && document.documentElement.lang === 'he';
 }
@@ -6143,7 +6145,7 @@ function decodeMetText(raw) {
     } else if ((m = p.match(/^(BKN|OVC) CLD (\d+|SFC)\/(\d+)(FT|M)$/))) {
       const unit = m[4] === 'FT' ? 'ft' : 'm';
       const n = x => Number(x).toLocaleString('en-US');
-      const band = (m[2] === 'SFC' ? metWord('SFC') : n(m[2])) + '–' + n(m[3]) + ' ' + unit;
+      const band = ltrRun((m[2] === 'SFC' ? metWord('SFC') : n(m[2])) + '–' + n(m[3]) + ' ' + unit);
       v = (metIsHe() ? metWord('CLD') + ' ' + metWord(m[1]) : metWord(m[1]) + ' ' + metWord('CLD')) + ', ' + band;
     } else {
       const tr = phenomenon.map(w => metWord(w));
@@ -6168,7 +6170,7 @@ function decodeMetText(raw) {
     }
   }
   let m;
-  if ((m = body.match(/\b(SFC|FL\d{3}|\d{3,5}(?:FT|M))\/(FL\d{3}|\d{3}|\d{3,5}(?:FT|M))\b/))) row('levels', metLevel(m[1]) + '–' + metLevel(m[2]));
+  if ((m = body.match(/\b(SFC|FL\d{3}|\d{3,5}(?:FT|M))\/(FL\d{3}|\d{3}|\d{3,5}(?:FT|M))\b/))) row('levels', ltrRun(metLevel(m[1]) + '–' + metLevel(m[2])));
   else if ((m = body.match(/\bTOP (?:ABV )?(FL\d{3})/))) row('levels', L('topsTo', 'tops') + ' ' + m[1]);
   else if ((m = body.match(/\bABV (FL\d{3})/))) row('levels', L('above', 'above') + ' ' + m[1]);
   else if ((m = body.match(/\bBLW (FL\d{3})/))) row('levels', L('below', 'below') + ' ' + m[1]);
