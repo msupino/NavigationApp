@@ -106,6 +106,8 @@ internal fun MapPage(
     onZoomIn: (() -> Unit)? = null,
     // Screenshots: start with the buttons faded (as a few seconds after the last touch).
     controlsAtStart: Boolean = true,
+    // The map stays built while the card is showing; coming back to it shows the buttons again.
+    onScreen: Boolean = true,
 ) {
     val live = (view as? View.Live)?.nav
     val subject = mapSubject(live, own, lastKnown, route, pan)
@@ -145,15 +147,18 @@ internal fun MapPage(
     // The crown zooming counts as a touch (its range shows on the range button); not on opening.
     val firstRange = remember { mutableStateOf(true) }
     LaunchedEffect(rangeNm) { if (firstRange.value) firstRange.value = false else poke() }
+    val wasOnScreen = remember { mutableStateOf(onScreen) }
+    LaunchedEffect(onScreen) { if (onScreen && !wasOnScreen.value) poke(); wasOnScreen.value = onScreen }
     val shown = MapProjection.controlsShown(lastTouch, clock, talkBack)
     val zoomIn = androidx.compose.runtime.rememberUpdatedState(onZoomIn)
     Box(Modifier.fillMaxSize()) {
         Canvas(
             Modifier.fillMaxSize()
                 .semantics { contentDescription = desc }
-                // A tap shows the buttons; a double tap also zooms in one step.
+                // A touch shows the buttons, at once: waiting to see whether a second tap follows kept
+                // the way to the card hidden a moment longer. A double tap also zooms in one step.
                 .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { poke(); zoomIn.value?.invoke() }, onTap = { poke() })
+                    detectTapGestures(onPress = { poke() }, onDoubleTap = { zoomIn.value?.invoke() })
                 }
                 .pointerInput(Unit) {
                     detectDragGestures { change, drag ->
