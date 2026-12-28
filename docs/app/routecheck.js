@@ -246,7 +246,7 @@
     const S2 = window.S || {};
     const lo = Number.isFinite(lower) && lower > 0 ? ft(lower) : (S2.routeCheckSfc || 'SFC');
     const hi = Number.isFinite(upper) ? ft(upper) : (S2.routeCheckUnl || 'unlimited');
-    return lo + '–' + hi;
+    return ltrRun(lo + '–' + hi);
   }
   const legName = (i) => {
     const wps = (state && state.waypoints) || [];
