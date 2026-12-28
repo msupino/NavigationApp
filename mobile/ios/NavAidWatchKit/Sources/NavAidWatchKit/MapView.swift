@@ -127,6 +127,10 @@ public struct MapView: View {
             // so a single tap still shows the buttons.
             .onTapGesture(count: 2) { onTouch(); onZoomIn?() }
             .onTapGesture { onTouch() }
+            // The buttons show as the finger lands: the single tap above waits to see whether a second
+            // one follows, which kept the way to the card hidden a moment longer.
+            .simultaneousGesture(DragGesture(minimumDistance: 0)
+                .onChanged { v in if v.translation == .zero { onTouch() } })
             // Ahead of the page swipe: on the map a sideways drag moves the map (as on the Pixel
             // Watch); the bottom label goes back to the card.
             .highPriorityGesture(DragGesture(minimumDistance: 4)
