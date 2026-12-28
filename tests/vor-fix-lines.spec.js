@@ -47,12 +47,12 @@ test('with the default heading off (-1), the line comes from the station: its fa
     const ang = (x, y) => Math.atan2(y, x);
     return { tail: ang(g.tail.x - c.x, g.tail.y - c.y), vor: ang(v.x - c.x, v.y - c.y),
       tipFromCentre: Math.hypot(g.tip.x - c.x, g.tip.y - c.y),
-      r: waypointGeom(0).r + tune('waypointStrokeWidthPx') / 2, gap: tune('vorFixTipGapPx') };
+      r: waypointGeom(0).r + tune('waypointStrokeWidthPx') / 2, gap: tune('vorFixTipGapPx'), k: chartZoomOutScale() };
   }, { a: WP, b: WP2 });
   expect(Math.abs(r.tail - r.vor)).toBeLessThan(0.02);
   // The arrowhead stops a little short of the disc ("a bit off"): the gist's vorFixTipGapPx.
   expect(r.gap).toBe(12);
-  expect(r.tipFromCentre).toBeCloseTo(r.r + r.gap, 1);
+  expect(r.tipFromCentre).toBeCloseTo(r.r + r.gap * r.k, 1);   // the gap shrinks with the arrow
 });
 
 test('the far end drags, and is kept with the route', async ({ page }) => {
@@ -570,4 +570,27 @@ test('with no VOR 1 the switch is dimmed and unticked, and comes back with a sta
   await page.locator('#inspector select.insp-vor-ref').selectOption('');
   await page.locator('#inspector select.insp-vor-ref').selectOption('BGN');
   expect(await sw()).toEqual([false, false, false, false]);           // switched off by the pilot stays off
+});
+
+// Reported: "it scales too much" -- one size on the screen, so zoomed out it towered over the kites,
+// which shrink with the ground. The whole arrow now shrinks as the airfields do; a black-and-white print is the screen's copy, as a colour one.
+test('the arrow shrinks as the map zooms out, text and length together', async ({ page }) => {
+  await boot(page);
+  await setup(page, 'NAT');
+  const at = (z) => page.evaluate((z) => {
+    map.setView([32.2, 35.0], z, { animate: false }); draw();
+    const g = vorFixGeom(vorFixLines()[0]);
+    return { font: g.fontPx, len: Math.hypot(g.tail.x - g.tip.x, g.tail.y - g.tip.y) };
+  }, z);
+  const near = await at(12), out = await at(9);
+  const smallest = await page.evaluate(() => tune('chartShrinkSmallest'));
+  expect(near.font).toBe(12);
+  expect(smallest).toBeLessThan(0.8);
+  expect(out.font).toBeCloseTo(12 * smallest, 5);
+  expect(out.len / near.len).toBeLessThan(smallest + 0.05);
+  // Close in it does not grow past its size.
+  expect((await at(14)).font).toBe(12);
+  await page.evaluate(() => { NavAid.printOverride = { on: true }; });
+  expect((await at(9)).font).toBeCloseTo(12 * smallest, 5);
+  await page.evaluate(() => { NavAid.printOverride = null; });
 });

@@ -6565,6 +6565,10 @@ window.vorFixLines = vorFixLines;
 // Screen geometry: tip at the disc's edge, tail out along the station's direction (or where it
 // was dragged), and the text frame -- along the line, turned to read upright.
 // The three labels laid end to end (IDENT/FREQ, radial, D-) with their gaps, plus the arrowhead.
+// It shrinks as the map zooms out, as the airfields do (reported: "it scales too much": one size on
+// the screen, it towered over the kites, which shrink with the ground). A print, in colour or not, is a
+// copy of the screen: the same there.
+function vorFixScale() { return symbolZoomScale() * chartZoomOutScale(true); }
 function vorFixFontPx(sc) {
   const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
   return Math.max(6, tune('vorFixFontPx') * sc * k);
@@ -6590,8 +6594,7 @@ function vorFixSlot(fontPx) {
 // longer drag widens the two gaps, evenly, and nothing else.
 // D-88.8 is the widest there is ("no VOR is more than two digits and one ."), so every label fits.
 function vorFixArrowLen(slot, sc) {
-  const k = Math.max(1, sc);
-  return slot.dme + 2 * Math.max(0, tune('vorFixArrowPadPx')) * k + tune('vorFixArrowPx') * k;
+  return slot.dme + 2 * Math.max(0, tune('vorFixArrowPadPx')) * sc + tune('vorFixArrowPx') * sc;
 }
 function vorFixTextRun(_l, sc) {
   const slot = vorFixSlot(vorFixFontPx(sc));
@@ -6600,7 +6603,7 @@ function vorFixTextRun(_l, sc) {
 // How far from the owner's centre the arrowhead stops, along (ux, uy): past the waypoint's disc,
 // or past the identification point's oval -- an ellipse turned with the oval.
 function vorFixStopPx(l, ux, uy) {
-  const gap = Math.max(0, tune('vorFixTipGapPx'));
+  const gap = Math.max(0, tune('vorFixTipGapPx')) * vorFixScale();
   if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + waypointStrokePx() / 2 + gap;
   const n = state.notes[l.ni];
   const at = vorFixAnchor(l);
@@ -6615,7 +6618,7 @@ function vorFixGeom(l) {
   const wp = vorFixAnchor(l);
   if (!wp) return null;
   const c = proj(wp);
-  const sc = typeof symbolZoomScale === 'function' ? symbolZoomScale() : 1;
+  const sc = vorFixScale();
   let tail;
   if (l.tail) {
     tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
@@ -6700,7 +6703,7 @@ function drawVorFixLines() {
     const s0 = Math.max(0, g.len - vorFixArrowLen(slot, g.sc));
     const pt = (s) => ({ x: g.tail.x - g.ux * s, y: g.tail.y - g.uy * s });
     const a1 = pt(Math.min(s0, g.len));
-    const ah = tune('vorFixArrowPx') * Math.max(1, g.sc);
+    const ah = tune('vorFixArrowPx') * g.sc;
     const bx = -g.ux, by = -g.uy, nx = -by, ny = bx;
     const shaft = () => { octx.beginPath(); octx.moveTo(a1.x, a1.y); octx.lineTo(g.tip.x, g.tip.y); };
     // Arrowhead at the disc, pointing in.

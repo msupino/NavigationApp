@@ -436,9 +436,9 @@ NavAid.tuningDefaults = {
   // Zooming out, the chart shrinks under the airfields and reporting points; they shrink with it,
   // part of the way (reported: "should not grow when zooming out"). Below chartShrinkFromZoom
   // the scale is 2^((zoom - from) * rate): rate 1 follows the chart exactly, 0 turns it off.
-  chartShrinkFromZoom: { value: 12, min: 6, max: 16, step: 0.25, label: 'Airfields and reporting points: zoom below which they shrink with the chart' },
-  chartShrinkRate: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Airfields and reporting points: how much they follow the chart when zooming out (0 = never, 1 = fully)' },
-  chartShrinkSmallest: { value: 0.7, min: 0.3, max: 1, step: 0.05, label: 'Airfields and reporting points: smallest size when zoomed out (x)' },
+  chartShrinkFromZoom: { value: 12, min: 6, max: 16, step: 0.25, label: 'Airfields, reporting points and radial/DME arrows: zoom below which they shrink with the chart' },
+  chartShrinkRate: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Airfields, reporting points and radial/DME arrows: how much they follow the chart when zooming out (0 = never, 1 = fully)' },
+  chartShrinkSmallest: { value: 0.7, min: 0.3, max: 1, step: 0.05, label: 'Airfields, reporting points and radial/DME arrows: smallest size when zoomed out (x)' },
   chartShrinkMinTextPx: { value: 9, min: 5, max: 14, step: 0.5, label: 'Airfields and reporting points: smallest name size (px)' },
   symbolScaleSmallest: { value: 1, min: 0.3, max: 1, step: 0.05, label: 'Chart symbols: size when zoomed out (1 = always full size)' },
   symbolScaleMinZoom: { value: 8, min: 4, max: 14, step: 1, label: 'Chart symbols: zoom at or below which they are smallest' },
@@ -5460,8 +5460,9 @@ function layerShownAtZoom(key) {
 }
 // The airfields' and reporting points' scale as the map zooms out: 1 from chartShrinkFromZoom up,
 // then 2^((zoom - from) * rate) down to chartShrinkSmallest. A print keeps 1 -- it is drawn at its own scale.
-function chartZoomOutScale() {
-  if (typeof NavAid !== 'undefined' && NavAid.printOverride) return 1;
+// `asOnScreen`: the screen's scale in a print too.
+function chartZoomOutScale(asOnScreen) {
+  if (!asOnScreen && typeof NavAid !== 'undefined' && NavAid.printOverride) return 1;
   if (typeof tune !== 'function' || typeof map !== 'object' || !map || !map.getZoom) return 1;
   const rate = Number(tune('chartShrinkRate')), from = Number(tune('chartShrinkFromZoom'));
   const min = Math.max(0.3, Math.min(1, Number(tune('chartShrinkSmallest')) || 1));
