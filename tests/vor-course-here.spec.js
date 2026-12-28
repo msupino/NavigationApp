@@ -346,3 +346,20 @@ test('the course is written beside the spot, on the screen, however far the stat
   for (const k of ['east', 'west', 'north', 'south-west', 'by the edge']) expect(r[k], k).toMatchObject({ near: 10, on: true, upright: true });
   expect(r.short.align).toBe('center');
 });
+
+// Reported, with VOR 1 and VOR 2 saying "none" above a course to NAT: "VOR from here on right click
+// shouldnt show it also in inspector ?". The course is the spot's one VOR choice.
+test('What\'s here has one VOR choice, the course; a chart point keeps VOR 1 and VOR 2', async ({ page }) => {
+  await boot(page);
+  await rightClick(page, SPOT);
+  await page.selectOption('.ctx-menu select.ctx-vor-crs-vor', 'NAT');
+  const rows = () => page.evaluate(() => ['.vor-crs-here-row', '.vor-radial-row', '.vor-radial-row-2']
+    .map(q => document.querySelectorAll('#inspector ' + q).length));
+  expect(await rows()).toEqual([1, 0, 0]);
+  await expect(page.locator('#inspector select.insp-vor-crs-vor')).toHaveValue('NAT');
+  // The same for a position typed into the search box.
+  await page.evaluate((ll) => { state.selected = { type: 'coord', lat: ll[0], lng: ll[1] }; showInspector(); }, SPOT);
+  expect(await rows()).toEqual([1, 0, 0]);
+  await page.evaluate(() => { state.selected = { type: 'navwp', index: 0 }; showInspector(); });
+  expect(await rows()).toEqual([0, 1, 1]);
+});
