@@ -36,7 +36,7 @@ export function findRelease(track, version) {
 
 // The track's releases after adding `mine`: drafts go (one draft per track); a completed release
 // replaces everything; a staged one keeps the completed base.
-function nextReleases(track, mine) {
+export function nextReleases(track, mine) {
   const rels = ((track && track.releases) || []).filter((r) => r.status !== 'draft' && r.name !== mine.name);
   if (mine.status === 'completed') return [mine];
   if (mine.status === 'inProgress') return [...rels.filter((r) => r.status === 'completed'), mine];

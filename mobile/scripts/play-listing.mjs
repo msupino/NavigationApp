@@ -11,18 +11,28 @@
 // Google's default, when something is already in review, is to CANCEL that review and send everything
 // again. Not here: the commit asks for an error instead, and the edit is dropped. Only --resubmit
 // lets it cancel. That run also gives the production releases of release.json's version their What's
-// New in every listing language; version codes, status and rollout stay as they are.
+// New in every listing language. Play reports a release that is in review as a draft, and saving it
+// as one takes it out of the review: a draft is sent as a full release; a staged one stays staged.
 // Run by .github/workflows/store-submit.yml ("listing"). No dependencies.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { connectPlay, findRelease } from './play-promote.mjs';
+import { connectPlay, findRelease, nextReleases } from './play-promote.mjs';
 
 export const MAX = { title: 30, shortDescription: 80, fullDescription: 4000 };
 
 export async function readListing({ api }) {
   const edit = await api('POST', '/edits');
-  try { return (await api('GET', `/edits/${edit.id}/listings`)).listings || []; }
+  try {
+    const listings = (await api('GET', `/edits/${edit.id}/listings`)).listings || [];
+    const production = [];
+    for (const t of ['production', 'wear:production']) {
+      for (const r of (await api('GET', `/edits/${edit.id}/tracks/${encodeURIComponent(t)}`)).releases || []) {
+        production.push(`${t}: ${r.name} (${r.versionCodes}) ${r.status}, notes ${(r.releaseNotes || []).map((n) => n.language)}`);
+      }
+    }
+    return { listings, production };
+  }
   finally { await api('DELETE', `/edits/${edit.id}`).catch(() => {}); }
 }
 
@@ -55,9 +65,11 @@ export async function uploadListing({ api, listing, release = null, resubmit = f
         const t = await api('GET', `${E}/tracks/${encodeURIComponent(track)}`);
         const mine = findRelease(t, release.version);
         if (!mine) throw new Error(`${track} has no ${release.version}: nothing was changed`);
-        await api('PUT', `${E}/tracks/${encodeURIComponent(track)}`, { track, releases: t.releases.map((r) => (r === mine ? { ...r, releaseNotes } : r)) });
+        const next = { ...mine, releaseNotes, status: mine.status === 'draft' ? 'completed' : mine.status };
+        const releases = next.status === 'completed' ? nextReleases(t, next) : t.releases.map((r) => (r === mine ? next : r));
+        await api('PUT', `${E}/tracks/${encodeURIComponent(track)}`, { track, releases });
         changed.push(track);
-        log(`${track}: ${release.version} (${mine.versionCodes}), ${mine.status}, What's New in ${releaseNotes.map((n) => n.language).join(', ')}.`);
+        log(`${track}: ${release.version} (${mine.versionCodes}), was ${mine.status}, now ${next.status}, What's New in ${releaseNotes.map((n) => n.language).join(', ')}.`);
       }
     }
     if (!changed.length) { await api('DELETE', E).catch(() => {}); return { changed, sentForReview: false }; }

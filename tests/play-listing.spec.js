@@ -47,6 +47,13 @@ test('resubmit cancels the review, and only What\'s New changes on the releases'
   const notes = [{ language: 'iw-IL', text: 'חדש' }, { language: 'en-US', text: 'New' }];
   expect(s.puts['tracks/production'].releases).toEqual([{ name: '1.50', versionCodes: ['50'], status: 'completed', releaseNotes: notes }]);
   expect(s.puts['tracks/wear:production'].releases).toEqual([{ name: '1.50', versionCodes: ['100050'], status: 'completed', releaseNotes: notes }]);
+  // Play shows a release in review as a draft: it goes back as a full release, never as a draft.
+  const live = { name: '1.49', versionCodes: ['49'], status: 'completed' };
+  const d = (c) => ({ releases: [live, { name: '1.50', versionCodes: [c], status: 'draft' }] });
+  const draft = fake({ tracks: { production: d('50'), 'wear:production': d('100050') } });
+  await up(draft, { resubmit: true });
+  expect(draft.puts['tracks/production'].releases).toEqual([{ name: '1.50', versionCodes: ['50'], status: 'completed', releaseNotes: notes }]);
+  expect(draft.puts['tracks/wear:production'].releases[0].status).toBe('completed');
   const none = fake({ tracks: { production: { releases: [] }, 'wear:production': { releases: [] } } });
   await expect(up(none, { resubmit: true })).rejects.toThrow(/no 1\.50/);
   expect(none.commits).toEqual([]);
