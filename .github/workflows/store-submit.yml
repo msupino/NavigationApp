@@ -253,7 +253,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           run=''
-          for b in "$BRANCH" dev; do
+          for b in "$BRANCH" store-screenshots dev; do
             run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow apple-watch.yml --branch "$b" --status success --limit 1 --json databaseId -q '.[0].databaseId // empty')
             [ -n "$run" ] && break
           done

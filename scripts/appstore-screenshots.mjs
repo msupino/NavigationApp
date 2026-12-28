@@ -61,7 +61,7 @@ export const SHOTS = [
   { name: '3-flight', what: 'in flight: live position and the data strip' },
   { name: '4-inspector', what: 'a waypoint\'s panel' },
   { name: '5-layers', what: 'the charts and layers' },
-  { name: '6-weather', what: 'NOTAM and wind on the chart' },
+  { name: '6-notam', what: 'NOTAM, airspace and airfield wind on the chart' },
 ];
 
 function arg(name, fallback) {
@@ -172,16 +172,15 @@ async function shoot(browser, deviceKey, lang, base, outDir, flight) {
     await page.locator('#edit-col-layers').tap();
 
     await page.evaluate(() => {
-      for (const id of ['notam-cb', 'airfield-wind-cb', 'windfield-cb']) {
+      for (const id of ['notam-cb', 'airfield-wind-cb', 'airspace-cb']) {
         const cb = /** @type {HTMLInputElement} */ (document.getElementById(id));
         if (cb && !cb.checked) cb.click();
       }
     });
-    await page.evaluate(() => map.setZoom(map.getZoom() - 1, { animate: false }));
-    // The wind is drawn by a library that loads when it is first asked for.
-    await page.waitForSelector('canvas.velocity-overlay', { state: 'attached', timeout: 30000 });
-    await settle(6000);
-    await save('6-weather');
+    // Our own feeds only. The wind field is Open-Meteo's, which turns GitHub's shared addresses away.
+    await page.evaluate(() => map.setZoom(map.getZoom() - 0.5, { animate: false }));
+    await settle(3000);
+    await save('6-notam');
   }
   await context.close();
   return dir;
