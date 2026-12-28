@@ -22,4 +22,12 @@ class RoundFitScaleTest {
     }
 
     @Test fun anEmptyRowIsLeftAlone() = assertEquals(1f, roundFitScale(0f, 0f, 10f, 94f), 0f)
+
+    // "053°M  Leg 1:07h" at the largest font: longer than the arc between the map's top buttons.
+    @Test fun theTopLineFitsItsArc() {
+        assertEquals(1f, rimTextScale(100f, 30f, 186f), 0f)
+        val s = rimTextScale(260f, 36f, 186f)
+        assertTrue(s < 1f)
+        assertTrue(s * 260f <= Math.toRadians(76.0) * (186f - s * 36f))
+    }
 }
