@@ -283,3 +283,23 @@ test('the printed nav log lists the AIP frequency at its place on the route', as
   expect(list).toContain('Kedem');
   expect(list).toContain('134.70 MHz');
 });
+
+// The two frequencies made the table wider than its window (CI, Dec 28): with no room they take two
+// lines, the arrow staying with the first.
+for (const lang of ['en', 'he']) test(`the plan table fits at 1280 with both VORs, two lines at most (${lang})`, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await boot(page, { lang });
+  await page.waitForFunction(() => typeof vors !== 'undefined' && vors && vors.length && typeof showFlightPlan === 'function'
+    && typeof airfieldAtWaypoint === 'function' && !!airfieldAtWaypoint({ name: 'LLBS', icao: 'LLBS', lat: 31.28694, lng: 34.72278 }));
+  const r = await page.evaluate(([a, b, c]) => {
+    state.waypoints = [{ icao: 'LLBS', ...a }, { ...b }, { icao: 'LLHZ', ...c }]; syncLegs();
+    setReferenceVor('ROP'); setReferenceVor2('NAT'); showFlightPlan();
+    const sc = document.querySelector('.modal-back.flight-plan .fp-scroll'), td = sc.querySelector('tbody td.fp-freq-col');
+    const range = document.createRange(); range.selectNodeContents(td);
+    return { over: sc.scrollWidth - sc.clientWidth, text: td.textContent.replace(/\u00a0/g, ' '),
+      lines: new Set([...range.getClientRects()].map(x => Math.round(x.top))).size };
+  }, [LLBS, NASIH, LLHZ]);
+  expect(r.text).toBe('122.50 → 134.70');
+  expect(r.over).toBeLessThanOrEqual(1);
+  expect(r.lines).toBeLessThanOrEqual(2);
+});

@@ -4824,7 +4824,7 @@ function showFlightPlan() {
   const freqActive = freqSources.length > 0 || depIsAirfield;
   const freqCells = [];        // forward leg index -> freq cell
   const rFreqCells = [];       // return rows -> { cell, ri }
-  const legFreqs = i => (typeof legFreqText === 'function' ? legFreqText(i, freqSources) : '');
+  const legFreqs = i => (typeof legFreqText === 'function' ? legFreqText(i, freqSources) : '').replace(/ →/g, '\u00a0→');   // the arrow never on a line of its own
   const retLegFreq = i => (typeof legActiveFreq === 'function' ? legActiveFreq(i, freqSources) : '');
 
   // Flight-plan columns are tagged once so the selector, CSV export, print
@@ -5262,6 +5262,7 @@ function showFlightPlan() {
     if (freqActive) {
       const freqCell = planCell(legFreqs(i));
       freqCell.style.unicodeBidi = 'plaintext';   // "122.50 → 134.70", in that order in Hebrew too
+      freqCell.style.whiteSpace = 'normal';       // on two lines where the table has no room for it
       freqCell.classList.add('fp-freq-col');
       freqCells[i] = freqCell;
       tr.appendChild(fpCell('freq', freqCell));
