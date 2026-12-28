@@ -654,7 +654,7 @@
   // The press under way is holding something the route can drag (interact.js's touchDrag /
   // drag, both top-level script bindings).
   function grabPending() {
-    const kinds = ['wp', 'note', 'label', 'cumlabel', 'cumlabelret'];
+    const kinds = ['wp', 'note', 'vorcrs', 'label', 'cumlabel', 'cumlabelret'];
     const t = (typeof touchDrag !== 'undefined') ? touchDrag : null;
     const m = (typeof drag !== 'undefined') ? drag : null;
     return !!((t && kinds.indexOf(t.kind) !== -1) || (m && kinds.indexOf(m.kind) !== -1));

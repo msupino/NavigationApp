@@ -4645,13 +4645,14 @@ function drawVorCourseHere() {
   octx.restore();
 }
 window.drawVorCourseHere = drawVorCourseHere;
-// The spot's circle under a screen point (a little larger than drawn, to grab with a mouse).
-function hitVorCourseSpot(x, y) {
+// The spot's circle under a screen point (a little larger than drawn, to grab with a mouse;
+// `reach` px more for a finger).
+function hitVorCourseSpot(x, y, reach) {
   const spot = pointDetailsSpot();
   if (!spot) return false;
   const sp = proj(spot);
   const sc = typeof symbolZoomScale === 'function' ? Math.max(1, symbolZoomScale()) : 1;
-  const r = vorCourseSpotRadius(sc) + 5;
+  const r = vorCourseSpotRadius(sc) + 5 + (reach || 0);
   return Math.hypot(sp.x - x, sp.y - y) <= r;
 }
 window.hitVorCourseSpot = hitVorCourseSpot;

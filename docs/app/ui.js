@@ -1937,7 +1937,13 @@ else window.addEventListener('load', blinkPilotWhenReady, { once: true });
 // select, each layer's checkbox -- so the gist, the APK-only rules and each layer's own loading
 // stay in one place, and the popover reads them again each time it opens. A layer the gist has
 // taken away is not offered; one this device cannot show is dimmed, saying why.
-const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'airfield-ceiling-cb', 'traffic-cb', 'plate-enabled-cb'];
+const QUICK_LAYERS = ['notam-cb', 'airspace-cb', 'airways-cb', 'sigmet-cb', 'airmet-cb', 'show-wind-cb', 'surface-wx-cb', 'airfield-ceiling-cb', 'ims-pwx-cb', 'sigwx-ov-cb', 'traffic-cb', 'plate-enabled-cb'];
+// The IMS charts: which one is up (level, valid time) is part of the row, and until their list
+// has loaded the menu hides them -- here they are dimmed, saying so.
+const QUICK_WX = {
+  'ims-pwx-cb': { of: ['ims-pwx-level', 'ims-pwx-time'], none: 'pwxUnavailable' },
+  'sigwx-ov-cb': { of: ['sigwx-time'], none: 'sigwxUnavailable' },
+};
 function quickLayersOpen() { return !!document.getElementById('quick-layers'); }
 function closeQuickLayers() {
   const p = document.getElementById('quick-layers');
@@ -2026,11 +2032,13 @@ function renderQuickLayers(p) {
     // A feed's age (NOTAM, AIRMET, SIGMET): the menu card's own Updated line, under the name,
     // so turning a layer on from here says how old its data is too. Same text, same caution.
     const upd = document.getElementById(id.replace(/-cb$/, '-updated'));
-    const updTxt = upd && !upd.hidden ? (upd.textContent || '').trim() : '';
+    const wx = QUICK_WX[id], noWx = !!wx && !!cb.closest('.tb-group-box[hidden]');
+    const updTxt = wx ? (noWx ? '' : wx.of.map(s => { const o = document.getElementById(s).selectedOptions[0]; return o ? o.textContent.trim() : ''; }).filter(Boolean).join(' \u00b7 '))
+      : upd && !upd.hidden ? (upd.textContent || '').trim() : '';
     if (updTxt) {
       const col = document.createElement('span'); col.className = 'ql-name';
       const sub = document.createElement('span'); sub.className = 'ql-sub';
-      sub.classList.toggle('ql-stale', upd.classList.contains('notam-stale'));
+      sub.classList.toggle('ql-stale', !!upd && upd.classList.contains('notam-stale'));
       sub.textContent = updTxt;
       col.append(name, sub);
       t.append(col, knob);
@@ -2040,7 +2048,8 @@ function renderQuickLayers(p) {
     const label = cb.closest('label');
     // Dimmed as the menu dims it: disabled (not on this device), or idle (setLayerIdle: nothing in
     // force), each with the menu's own reason.
-    if (cb.disabled) setButtonWhy(t, (label && label.title) || S.whyUnavailableHere || 'Not available here');
+    if (noWx) setButtonWhy(t, S[wx.none]);
+    else if (cb.disabled) setButtonWhy(t, (label && label.title) || S.whyUnavailableHere || 'Not available here');
     else if (cb.getAttribute('aria-disabled') === 'true') setButtonWhy(t, cb.dataset.why || S.whyUnavailableHere || 'Not available here');
     t.addEventListener('click', () => {
       if (t.classList.contains('is-dim')) return;          // the shared handler says why
@@ -13655,6 +13664,18 @@ function clampInspToViewport() {
   }, { capture: true, passive: true });
 })();
 
+(function wireInspectorFold() {
+  const b = document.getElementById('insp-fold'), header = document.getElementById('insp-header');
+  if (!b || !header) return;
+  // Not the start of a panel drag (the header's own).
+  b.addEventListener('mousedown', e => e.stopPropagation());
+  b.onclick = (e) => { e.stopPropagation(); setInspFolded(b.getAttribute('aria-expanded') === 'true'); };
+  // On a phone the whole hidden bar shows the details again (a panel's header is its drag handle).
+  header.addEventListener('click', (e) => {
+    if (inspNarrow() && !e.target.closest('button') && b.getAttribute('aria-expanded') === 'false') setInspFolded(false);
+  });
+  setInspFolded(false);
+})();
 document.getElementById('insp-close').onclick = () => {
   if (typeof window.trafficClearFollow === 'function') window.trafficClearFollow();
   state.selected = null;

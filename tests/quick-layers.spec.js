@@ -128,3 +128,41 @@ test('a layer the gist withdrew row by row (surface weather) is not offered', as
   await page.locator('#edit-col-layers').click();
   await expect(page.locator('#quick-layers .ql-switch[data-for="surface-wx-cb"]')).toHaveCount(0);
 });
+
+// Asked: add "to the on map layer selector the wind temp and sigwx layers". The two IMS charts,
+// each saying which one is up; dimmed, not missing, until their list has loaded.
+const WX = [['ims-pwx-cb', 'ims-pwx', 'pwxUnavailable'], ['sigwx-ov-cb', 'sigwx-ov', 'sigwxUnavailable']];
+const wxRow = (page, id) => page.locator(`#quick-layers .ql-switch[data-for="${id}"]`);
+async function wxFeeds(page, pwx, sigwx) {
+  for (const [re, json] of [[/ims-data\/ims\/pwx\.json/, pwx], [/ims-data\/ims\/sigwx\.json/, sigwx]]) {
+    await page.route(re, r => (json ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json) }) : r.fulfill({ status: 404, body: '' })));
+  }
+}
+
+test('wind/temp and significant weather: dimmed, saying why, until their charts have loaded', async ({ page }) => {
+  await wxFeeds(page, null, null);
+  await boot(page);
+  await page.locator('#edit-col-layers').click();
+  for (const [id, , why] of WX) {
+    await expect(wxRow(page, id)).toHaveClass(/is-dim/);
+    await expect(wxRow(page, id)).toHaveAttribute('data-why', await page.evaluate((k) => S[k], why));
+  }
+});
+
+test('wind/temp and significant weather switch from the list, with their level and time', async ({ page }) => {
+  const at = (h) => ({ valid: h, day: '21/06/2026', png: 'ims/x/' + h.slice(0, 2) + '.png' });
+  await wxFeeds(page, { generatedAt: '2026-06-21T09:12:00Z', bounds: { s: 29.88, n: 33.82, w: 33.31, e: 36.69 }, levels: [{ level: '950', label: 'FL020', times: [at('12:00')] }] },
+    { generatedAt: '2026-06-21T09:12:00Z', times: [at('18:00')] });
+  await boot(page);
+  for (const [, box] of WX) await page.waitForFunction((b) => !document.getElementById(b).hidden, box);
+  await page.locator('#edit-col-layers').click();
+  await expect(wxRow(page, 'ims-pwx-cb')).toContainText('Wind/temp');
+  await expect(wxRow(page, 'ims-pwx-cb').locator('.ql-sub')).toHaveText(/FL020 · .*12:00Z/);
+  await expect(wxRow(page, 'sigwx-ov-cb')).toContainText('Significant weather');
+  await expect(wxRow(page, 'sigwx-ov-cb').locator('.ql-sub')).toHaveText(/18:00Z/);
+  for (const [id] of WX) {
+    await wxRow(page, id).click();
+    await expect(wxRow(page, id)).toHaveAttribute('aria-checked', 'true');
+    expect(await page.evaluate((i) => document.getElementById(i).checked, id)).toBe(true);
+  }
+});
