@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.ScrollIndicator
@@ -87,7 +86,7 @@ internal fun CdiPage(view: View) = LiveOnly(view, R.string.with_route_cdi) { liv
         val dev = if (nav.alt != null && nav.altPlan != null) nav.alt - nav.altPlan else null
         Text(stringResource(R.string.trk) + " " + Fmt.ltr(Fmt.heading(nav.trkMag) + "°") + " · " + stringResource(R.string.alt) + " " +
             Fmt.ltr(dev?.let { (if (it >= 0) "+" else "") + it } ?: (nav.alt?.toString() ?: "--")),
-            color = Dim, fontSize = 13.sp, maxLines = 1)
+            color = Dim, fontSize = 13.sp, maxLines = 1, modifier = Modifier.fitWidth())
         AirspaceLine(nav)
     }
 }
@@ -99,8 +98,8 @@ private fun AirspaceLine(nav: NavState) {
     Text(
         if (a.inSec <= 0) stringResource(R.string.alert_airspace_inside, Fmt.name(a.name))
         else stringResource(R.string.alert_airspace_ahead, Fmt.name(a.name), Fmt.ltr(Fmt.ete(a.inSec))),
-        color = Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fitRound(fade = false),
+        color = Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.fitRound(fade = false).fitWidth(),
     )
 }
 
@@ -202,7 +201,7 @@ private fun InfoBody(live: View.Live, scroll: ScrollState) {
             for (e in nav.log) {
                 Text(
                     Fmt.ltr(e.from.ifEmpty { "?" } + "→" + e.to.ifEmpty { "?" } + "  " + Fmt.zulu(e.offAt) + "  " + Fmt.hm(e.onAt - e.offAt)),
-                    color = Color.White, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fitRound(),
+                    color = Color.White, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fitRound().fitWidth(),
                 )
             }
         }
@@ -236,9 +235,10 @@ private fun NearestBody(live: View.Live, scroll: ScrollState, onPick: (NavState.
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     Text(Fmt.name(f.icao) + (if (f.name.isNotEmpty() && f.name != f.icao) " " + Fmt.name(f.name) else ""),
-                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.fitWidth())
                     Text(Fmt.ltr(Fmt.heading(f.brgMag) + "° · " + Fmt.distNm(f.distNm) + " " + stringResource(R.string.unit_nm) +
-                        (f.eteSec?.let { " · " + Fmt.ete(it) } ?: "")), color = Dim, fontSize = 12.sp)
+                        (f.eteSec?.let { " · " + Fmt.ete(it) } ?: "")), color = Dim, fontSize = 12.sp,
+                        maxLines = 1, modifier = Modifier.fitWidth())
                 }
             }
         }
@@ -254,7 +254,7 @@ internal fun AlertBanner(a: NavState.Alert, modifier: Modifier = Modifier) {
         .background(if (Alerts.urgent(a)) Warn else Color(0xFF2E7D32), RoundedCornerShape(12.dp))
         .padding(horizontal = 10.dp, vertical = 6.dp)) {
         Text(text, color = if (Alerts.urgent(a)) Color.Black else Color.White, fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 }
 
@@ -267,19 +267,21 @@ internal fun DivertConfirm(field: NavState.Field, onGo: () -> Unit, onCancel: ()
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
             Row {
-                Pill(stringResource(R.string.cancel), Color(0xFF37474F), onCancel)
+                // Half the row each at most, so neither pushes the other off the screen.
+                Pill(stringResource(R.string.cancel), Color(0xFF37474F), Modifier.weight(1f, fill = false), onCancel)
                 Spacer(Modifier.width(8.dp))
-                Pill(stringResource(R.string.divert_go), SelectedBlue, onGo)
+                Pill(stringResource(R.string.divert_go), SelectedBlue, Modifier.weight(1f, fill = false), onGo)
             }
         }
     }
 }
 
 @Composable
-private fun Pill(label: String, color: Color, onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 48.dp).widthIn(min = 72.dp).background(color, RoundedCornerShape(24.dp)).clickable(onClick = onClick)
+private fun Pill(label: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.heightIn(min = 48.dp).widthIn(min = 72.dp).background(color, RoundedCornerShape(24.dp)).clickable(onClick = onClick)
         .padding(horizontal = 10.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+            modifier = Modifier.fitWidth())
     }
 }
 

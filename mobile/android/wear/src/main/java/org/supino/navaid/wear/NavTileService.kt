@@ -98,11 +98,17 @@ class NavTileService : TileService() {
         col.addContent(LayoutElementBuilders.Image.Builder()
             .setResourceId(LOGO).setWidth(dp(24f)).setHeight(dp(24f)).build())
         col.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(4f)).build())
-        rows.forEach { (text, size, color) ->
+        val screen = resources.configuration
+        val paint = android.graphics.Paint()
+        val sizes = TileFit.sizes(rows.map { it.second }, 28f, screen.fontScale, minOf(screen.screenWidthDp, screen.screenHeightDp).toFloat()) { i, dp ->
+            paint.textSize = dp
+            paint.measureText(rows[i].first) * 1.05f // the tile's own font may run a little wider
+        }
+        rows.forEachIndexed { i, (text, _, color) ->
             col.addContent(LayoutElementBuilders.Text.Builder()
                 .setText(text)
                 .setMaxLines(1)
-                .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(size)).setColor(argb(color)).build())
+                .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(sizes[i])).setColor(argb(color)).build())
                 .build())
         }
         return LayoutElementBuilders.Box.Builder()

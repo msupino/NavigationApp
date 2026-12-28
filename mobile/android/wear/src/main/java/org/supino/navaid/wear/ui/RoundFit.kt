@@ -4,9 +4,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 // Kept clear between a row's corners and the edge of the glass.
@@ -49,4 +52,32 @@ internal fun Modifier.fitRound(fade: Boolean = true): Modifier = layout { measur
             if (fade) alpha = ((s - FADE_TO) / (FADE_FROM - FADE_TO)).coerceIn(0f, 1f)
         }
     }
+}
+
+// One line of text, whole at any font size: wider than its room, it shrinks to it instead of being
+// cut. (Google Play rejected the watch app on Dec 28: "Texts are cut off when a large font size is
+// selected".) For a Text with maxLines = 1; it is measured with all the width it asks for.
+internal fun Modifier.fitWidth(): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+    val s = if (constraints.hasBoundedWidth && p.width > constraints.maxWidth) constraints.maxWidth / p.width.toFloat() else 1f
+    val w = ceil(p.width * s).toInt().coerceIn(constraints.minWidth, constraints.maxWidth)
+    val h = ceil(p.height * s).toInt().coerceIn(constraints.minHeight, constraints.maxHeight)
+    layout(w, h) {
+        // Scaled about its centre, so centred in the room it was given.
+        p.placeWithLayer(((w - p.width) / 2f).roundToInt(), ((h - p.height) / 2f).roundToInt()) {
+            scaleX = s
+            scaleY = s
+        }
+    }
+}
+
+// The map's top line: the degrees the two top buttons leave it.
+internal const val TOP_SWEEP = 76f
+
+// How much text w x h px must shrink to fit the top arc of a rim of this radius: its letters stand on
+// a circle a line's height further in. A little is kept spare for the ends of the band.
+internal fun rimTextScale(w: Float, h: Float, radius: Float): Float {
+    if (w <= 0f) return 1f
+    val a = Math.toRadians(TOP_SWEEP.toDouble()).toFloat() * 0.94f
+    return (a * radius / (w + a * h)).coerceAtMost(1f)
 }

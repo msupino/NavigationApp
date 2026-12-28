@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -28,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Text
@@ -69,7 +69,9 @@ internal fun SetRoute() =
 @Composable
 internal fun Message(text: String, color: Color = Dim, hint: String? = null) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // Measured at its full height, then shrunk as one if that is more than the glass holds: at
+        // the watch's largest font the longer hints lost their last lines.
+        Column(Modifier.wrapContentHeight(unbounded = true).fitRound(fade = false), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text, color = color, fontSize = 16.sp, textAlign = TextAlign.Center)
             // What to do about it: the pages fill once the phone sends a position.
             if (hint != null) Text(hint, color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center,
@@ -134,7 +136,7 @@ private fun LiveCardBody(nav: NavState, now: Long, magnetic: Boolean, onToggleMa
         Text(
             Fmt.name(next.name) + (if (next.idx != null && nav.count != null) "  " + Fmt.name("${next.idx}/${nav.count}") else ""),
             color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            maxLines = 1, modifier = Modifier.fitWidth(),
         )
         // The bearing, magnetic or true as on the map (one choice for both); a tap on the
         // distance and bearing switches (asked: "And pressing the azimuth changes it to true and
@@ -199,8 +201,8 @@ private fun Figures(nav: NavState, now: Long) {
         Text(
             stringResource(R.string.dest) + " " + Fmt.name(d.name) + " " + Fmt.distNm(d.distNm) + " · " +
                 Fmt.ete(Fmt.eteNow(d.etaUtc, now) ?: d.eteSec),
-            color = Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fitRound(fade = false),
+            color = Dim, fontSize = 12.sp, maxLines = 1,
+            modifier = Modifier.fitRound(fade = false).fitWidth(),
         )
     }
 }
