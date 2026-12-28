@@ -24,6 +24,15 @@ function kiteDrawScale() {
     ? (tune('kitePrintHeightMm') * ppm / tune('legKiteHeightPx')) * sel
     : ((typeof legZoomScale === 'function') ? legZoomScale() : 1);
 }
+// The marks beside the kites (radial/DME arrows, frequency callouts, minute marks): their full size
+// where a kite has it, and from there out they shrink with the ground as the kites do (reported: "it
+// scales too much": one size on the screen, zoomed out they piled up over the route). Without the
+// "Leg arrow size" slider; a print is the screen's copy.
+function routeMarkScale() {
+  const sel = (typeof legArrowSize === 'number' && legArrowSize > 0) ? legArrowSize : 1;
+  return symbolZoomScale() * Math.min(1, kiteDrawScale() / sel);
+}
+window.routeMarkScale = routeMarkScale;
 function legDefaultLabelPerp(legLenPx) {
   // Nav (direction) kite sits just OUTSIDE the drift lines so it never hides
   // them. The drift line reaches `legLen * driftLengthFactor` at the drift
@@ -6565,13 +6574,9 @@ window.vorFixLines = vorFixLines;
 // Screen geometry: tip at the disc's edge, tail out along the station's direction (or where it
 // was dragged), and the text frame -- along the line, turned to read upright.
 // The three labels laid end to end (IDENT/FREQ, radial, D-) with their gaps, plus the arrowhead.
-// It shrinks as the map zooms out, as the airfields do (reported: "it scales too much": one size on
-// the screen, it towered over the kites, which shrink with the ground). A print, in colour or not, is a
-// copy of the screen: the same there.
-function vorFixScale() { return symbolZoomScale() * chartZoomOutScale(true); }
 function vorFixFontPx(sc) {
   const k = (typeof vorTextScale === 'number' && vorTextScale > 0) ? vorTextScale : 1;
-  return Math.max(6, tune('vorFixFontPx') * sc * k);
+  return Math.max(1, tune('vorFixFontPx') * sc * k);
 }
 // The labels' columns, ONE fixed size for every arrow ("a static size ... something to match all"),
 // measured from the widest labels there can be -- a three-letter ident over a 888.88 frequency, a
@@ -6603,7 +6608,7 @@ function vorFixTextRun(_l, sc) {
 // How far from the owner's centre the arrowhead stops, along (ux, uy): past the waypoint's disc,
 // or past the identification point's oval -- an ellipse turned with the oval.
 function vorFixStopPx(l, ux, uy) {
-  const gap = Math.max(0, tune('vorFixTipGapPx')) * vorFixScale();
+  const gap = Math.max(0, tune('vorFixTipGapPx')) * routeMarkScale();
   if (!Number.isInteger(l.ni)) return waypointGeom(l.i).r + waypointStrokePx() / 2 + gap;
   const n = state.notes[l.ni];
   const at = vorFixAnchor(l);
@@ -6618,7 +6623,7 @@ function vorFixGeom(l) {
   const wp = vorFixAnchor(l);
   if (!wp) return null;
   const c = proj(wp);
-  const sc = vorFixScale();
+  const sc = routeMarkScale();
   let tail;
   if (l.tail) {
     tail = proj({ lat: wp.lat + l.tail.dLat, lng: wp.lng + l.tail.dLng });
@@ -6694,7 +6699,7 @@ function drawVorFixLines() {
     // freq arrow").
     octx.strokeStyle = ink;
     octx.fillStyle = ink;
-    octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc);
+    octx.lineWidth = tune('vorFixLineWidthPx') * g.sc;
     octx.lineCap = 'round';
     // The CAAI drawing ("Distance should be above a line, the extended line of the right is not
     // like the standard"): the only long line is the arrow, from past the radial to the disc.
@@ -6715,12 +6720,12 @@ function drawVorFixLines() {
       octx.closePath();
     };
     if (sel) {
-      const add = tune('commChangeSelectedWidthAddPx');
+      const add = tune('commChangeSelectedWidthAddPx') * g.sc;
       octx.save();
       octx.globalAlpha = tune('commChangeSelectedAlpha');
       octx.strokeStyle = tune('commChangeSelectedColor');
       octx.lineJoin = 'round';
-      octx.lineWidth = tune('vorFixLineWidthPx') * Math.max(1, g.sc) + add;
+      octx.lineWidth = tune('vorFixLineWidthPx') * g.sc + add;
       shaft(); octx.stroke();
       octx.lineWidth = add;
       head(); octx.stroke();
@@ -6742,12 +6747,12 @@ function drawVorFixLines() {
     const put = (txt, s, where) => {
       if (!txt) return;
       const p = at(s);
-      const dy = where === 'above' ? -2 : where === 'below' ? 2 : 0;
+      const dy = (where === 'above' ? -2 : where === 'below' ? 2 : 0) * g.sc;
       octx.save();
       octx.translate(p.x, p.y);
       octx.rotate(g.ang);
       octx.textBaseline = where === 'above' ? 'bottom' : where === 'below' ? 'top' : 'middle';
-      octx.lineWidth = Math.max(2, g.fontPx / 4);
+      octx.lineWidth = g.fontPx / 4;
       octx.strokeStyle = tune('vorFixHaloColor');
       octx.strokeText(txt, 0, dy);
       octx.fillText(txt, 0, dy);
@@ -6823,7 +6828,7 @@ function drawMinuteMarkers(sa, sb, durH, color, flip) {
   const len = Math.hypot(dx, dy) || 1;
   dx /= len; dy /= len;
   const nx = -dy, ny = dx;
-  const k = (typeof minuteMarkerSize === 'number' && minuteMarkerSize > 0) ? minuteMarkerSize : 1;
+  const k = ((typeof minuteMarkerSize === 'number' && minuteMarkerSize > 0) ? minuteMarkerSize : 1) * routeMarkScale();
   const ink = color || tune('inkColor');
   const fontPx = tune('minuteMarkerFontPx') * k;
   octx.font = `bold ${fontPx}px sans-serif`;
@@ -7318,9 +7323,9 @@ function noteRect(i) {
 function commCalloutTextMetrics(lines) {
   const name = lines[0] || '';
   const freq = lines[1] || '';
-  const sc = symbolZoomScale();
-  const namePx = Math.max(6, Math.round(tune('commChangeNameFontPx') * sc));
-  const freqPx = Math.max(6, Math.round(tune('commChangeFreqFontPx') * sc));
+  const sc = routeMarkScale();
+  const namePx = Math.max(1, tune('commChangeNameFontPx') * sc);
+  const freqPx = Math.max(1, tune('commChangeFreqFontPx') * sc);
   const oldFont = octx.font;
   octx.font = `bold ${namePx}px sans-serif`;
   const nameW = octx.measureText(name || ' ').width;
@@ -7349,7 +7354,7 @@ function freqArrowScreenAngle(n) {
   return Math.atan2(b.y - a.y, b.x - a.x);
 }
 function freqArrowGeom(n) {
-  const sc = symbolZoomScale();
+  const sc = routeMarkScale();
   const lines = noteLines(n);
   const ang = freqArrowScreenAngle(n) + (Number.isFinite(n.rot) ? n.rot : 0) * Math.PI / 180;
   const ux = Math.cos(ang), uy = Math.sin(ang);
@@ -7426,8 +7431,8 @@ function commCalloutGeom(n) {
   const targetRadius = routeIdx >= 0
     ? waypointGeom(routeIdx).r + waypointStrokePx() / 2
     : tune('commChangeRingRadiusPx') * symbolZoomScale() + tune('commChangeRingWidthPx') / 2;
-  const startGap = Math.max(0, tune('commChangeArrowStartGapPx'));
-  const sc = symbolZoomScale();
+  const sc = routeMarkScale();
+  const startGap = Math.max(0, tune('commChangeArrowStartGapPx')) * sc;
   const startClear = Math.min(Math.max(0, len - 4), targetRadius + startGap);
   const tp = {
     x: targetCenter.x + ux * startClear,
@@ -7493,7 +7498,7 @@ function commArrowShape(tp, fp, ux, uy, sc) {
   const ty = textSeg ? textSeg.a.y + (textSeg.b.y - textSeg.a.y) * textT : fp.y;
   const textAngle = textSeg ? Math.atan2(textSeg.b.y - textSeg.a.y, textSeg.b.x - textSeg.a.x)
                           : Math.atan2(uy, ux);
-  const textGap = tune('commChangeTextGapPx');
+  const textGap = tune('commChangeTextGapPx') * sc;
   // "add a pointy arrow": a filled head at the circle end, aimed along the first stretch of line
   // (target <- bend1); the line starts at its base so the cap cannot blunt the point.
   let head = null;
@@ -7509,7 +7514,7 @@ function commArrowShape(tp, fp, ux, uy, sc) {
   return {
     target: tp, head, tail: fp, bends, bend1, bend2,
     ux, uy, nx, ny, len: pathLen, width, halo, textGap,
-    textX: tx, textY: ty, textAngle,
+    textX: tx, textY: ty, textAngle, sc,
   };
 }
 
@@ -7581,7 +7586,7 @@ function drawCommCalloutText(g) {
     octx.font = `bold ${g.text.namePx}px sans-serif`;
     octx.textBaseline = 'bottom';
     const y = -g.width / 2 - g.textGap;
-    octx.lineWidth = tune('commChangeNameHaloWidthPx');
+    octx.lineWidth = tune('commChangeNameHaloWidthPx') * g.sc;
     octx.strokeStyle = halo;
     octx.strokeText(name, 0, y);
     octx.fillStyle = textColor;
@@ -7592,7 +7597,7 @@ function drawCommCalloutText(g) {
     octx.font = `bold ${g.text.freqPx}px sans-serif`;
     octx.textBaseline = 'top';
     const y = g.width / 2 + g.textGap;
-    octx.lineWidth = tune('commChangeFreqHaloWidthPx');
+    octx.lineWidth = tune('commChangeFreqHaloWidthPx') * g.sc;
     octx.strokeStyle = halo;
     octx.strokeText(freq, 0, y);
     octx.fillStyle = textColor;
@@ -7606,7 +7611,7 @@ function drawCommCallout(n, selected, arrowColor) {
   if (!g) return;
   octx.save();
   if (selected) {
-    strokeCommCalloutShape(g, g.width + tune('commChangeSelectedWidthAddPx'),
+    strokeCommCalloutShape(g, g.width + tune('commChangeSelectedWidthAddPx') * g.sc,
       tune('commChangeSelectedColor'), tune('commChangeSelectedAlpha'));
   }
   if (g.halo > 0) {

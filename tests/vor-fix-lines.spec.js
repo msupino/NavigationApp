@@ -47,7 +47,7 @@ test('with the default heading off (-1), the line comes from the station: its fa
     const ang = (x, y) => Math.atan2(y, x);
     return { tail: ang(g.tail.x - c.x, g.tail.y - c.y), vor: ang(v.x - c.x, v.y - c.y),
       tipFromCentre: Math.hypot(g.tip.x - c.x, g.tip.y - c.y),
-      r: waypointGeom(0).r + tune('waypointStrokeWidthPx') / 2, gap: tune('vorFixTipGapPx'), k: chartZoomOutScale() };
+      r: waypointGeom(0).r + tune('waypointStrokeWidthPx') / 2, gap: tune('vorFixTipGapPx'), k: routeMarkScale() };
   }, { a: WP, b: WP2 });
   expect(Math.abs(r.tail - r.vor)).toBeLessThan(0.02);
   // The arrowhead stops a little short of the disc ("a bit off"): the gist's vorFixTipGapPx.
@@ -572,25 +572,33 @@ test('with no VOR 1 the switch is dimmed and unticked, and comes back with a sta
   expect(await sw()).toEqual([false, false, false, false]);           // switched off by the pilot stays off
 });
 
-// Reported: "it scales too much" -- one size on the screen, so zoomed out it towered over the kites,
-// which shrink with the ground. The whole arrow now shrinks as the airfields do; a black-and-white print is the screen's copy, as a colour one.
-test('the arrow shrinks as the map zooms out, text and length together', async ({ page }) => {
+// Reported: "it scales too much" -- one size on the screen, so zoomed out the arrows, the frequency
+// callouts and the minute numbers piled up over the route, whose kites shrink with the ground. All
+// of them now shrink with the kites, and never grow past their own size.
+test('zoomed out, the arrow, the frequency callout and the minute marks shrink with the kites', async ({ page }) => {
   await boot(page);
   await setup(page, 'NAT');
   const at = (z) => page.evaluate((z) => {
     map.setView([32.2, 35.0], z, { animate: false }); draw();
     const g = vorFixGeom(vorFixLines()[0]);
-    return { font: g.fontPx, len: Math.hypot(g.tail.x - g.tip.x, g.tail.y - g.tip.y) };
+    const f = freqArrowGeom({ type: 'freq', lat: 32.2, lng: 35.0, text: 'A\n118.40' });
+    const fonts = [], set = octx.fillText;
+    octx.fillText = function () { fonts.push(parseFloat(octx.font.replace('bold ', ''))); };
+    drawMinuteMarkers({ x: 0, y: 0 }, { x: 200, y: 0 }, 0.1);
+    octx.fillText = set;
+    return { arrow: g.fontPx, len: Math.hypot(g.tail.x - g.tip.x, g.tail.y - g.tip.y), freq: f.text.freqPx, width: f.width, minute: fonts[0], kite: kiteDrawScale() };
   }, z);
-  const near = await at(12), out = await at(9);
-  const smallest = await page.evaluate(() => tune('chartShrinkSmallest'));
-  expect(near.font).toBe(12);
-  expect(smallest).toBeLessThan(0.8);
-  expect(out.font).toBeCloseTo(12 * smallest, 5);
-  expect(out.len / near.len).toBeLessThan(smallest + 0.05);
-  // Close in it does not grow past its size.
-  expect((await at(14)).font).toBe(12);
-  await page.evaluate(() => { NavAid.printOverride = { on: true }; });
-  expect((await at(9)).font).toBeCloseTo(12 * smallest, 5);
-  await page.evaluate(() => { NavAid.printOverride = null; });
+  const near = await at(12), out = await at(9), far = await at(8);
+  expect(near).toMatchObject({ arrow: 12, freq: 12 });
+  expect(await at(14)).toMatchObject({ arrow: 12, freq: 12, minute: near.minute });
+  for (const o of [out, far]) {
+    expect(o.kite).toBeLessThan(0.5);
+    for (const k of ['arrow', 'freq', 'width', 'minute']) expect(o[k] / near[k], k).toBeCloseTo(o.kite, 2);
+    expect(o.len / near.len).toBeLessThan(o.kite + 0.06);
+  }
+  // The black-and-white print is the screen's copy too, and the kites' size slider is their own.
+  const same = await page.evaluate(() => { NavAid.printOverride = { on: true }; const a = routeMarkScale(); NavAid.printOverride = null;
+    legArrowSize = 2; const b = routeMarkScale(); legArrowSize = 1; return [a, b, routeMarkScale()]; });
+  expect(same[0]).toBeCloseTo(same[2], 6);
+  expect(same[1]).toBeCloseTo(same[2], 6);
 });
