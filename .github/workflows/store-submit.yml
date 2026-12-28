@@ -278,6 +278,7 @@ jobs:
 
       - name: Check them as the upload will
         run: |
+          set -o pipefail
           node -e "import('./mobile/scripts/store-pictures.mjs').then((m) => { const d = process.env.RUNNER_TEMP + '/pictures';
             for (const s of [...m.applePictures(d), ...m.playPictures(d)]) console.log(s.dir, s.en.length, s.he.length); })" | tee -a "$GITHUB_STEP_SUMMARY"
 
