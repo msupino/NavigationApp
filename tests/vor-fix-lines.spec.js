@@ -462,7 +462,7 @@ test('a selected waypoint keeps its radial/DME arrow colour, with the frequency 
     P.fillText = ft; P.stroke = st;
     const hex = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; return x.fillStyle; };
     return { texts, strokes, ink: hex(tune('vorFixColor')), glow: hex(tune('commChangeSelectedColor')),
-      alpha: tune('commChangeSelectedAlpha'), add: tune('commChangeSelectedWidthAddPx'), w: tune('vorFixLineWidthPx') };
+      alpha: tune('commChangeSelectedAlpha'), add: tune('commChangeSelectedWidthAddPx') * routeMarkScale(), w: tune('vorFixLineWidthPx') * routeMarkScale() };
   });
   expect(r.texts.every(c => c === r.ink)).toBe(true);        // every label stays in the arrow's colour
   const glow = r.strokes.filter(s => s.c === r.glow);
