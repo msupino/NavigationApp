@@ -1353,6 +1353,7 @@ NavAid.tuningDefaults = {
   defaultShowCumTime: { value: true, type: 'bool', label: 'Default: show cumulative time' },
   defaultShowDrift: { value: true, type: 'bool', label: 'Default: show drift lines' },
   defaultShowCommChange: { value: true, type: 'bool', label: 'Default: show comm-change rings' },
+  featureAipRadio: { value: true, type: 'bool', label: 'Feature: the ATC unit the AIP names for the climb-out at fields without a tower, as a callout (Map menu switch)' },
   featureVorFixLines: { value: true, type: 'bool', label: 'Feature: radial/DME arrow at each waypoint when a VOR is set (Chart menu switch)' },
   vorFixLineLenPx: { value: 110, min: 30, max: 300, step: 5, label: 'Radial/DME arrow length (px)' },
   vorFixFontPx: { value: 12, min: 6, max: 30, step: 1, label: 'Radial/DME arrow text size (px)' },
@@ -1601,7 +1602,7 @@ NavAid.tuningGroups = [
     'defaultViewZoom', 'defaultViewLat', 'defaultViewLng'] },
   { name: 'Export', keys: ['exportBgColor', 'fpTableBorderWidthPx', 'fpTableGridWidthPx'] },
   { name: 'Global palette', keys: ['inkColor', 'selectedColor', 'labelFillColor', 'kiteTextColor', 'legKiteHaloColor', 'kiteNoteAlpha', 'rpNoteAlpha', 'rpNoteFillColor'] },
-  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureNotamAlertsOffer', 'pushWorkerUrl', 'featureSpeechInput', 'featureVoiceQuestions', 'featureCorrections', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'watchAlertWpAheadSec', 'watchAlertAltDevFt', 'watchAlertAltDevSec', 'watchFuelReminderMin', 'watchAirspaceLookaheadSec', 'watchMinCeilingFt', 'watchMinVisKm', 'watchMaxCrosswindKt', 'watchTakeoffKt', 'watchLandingKt', 'watchLandingSec', 'watchLogFieldNm', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featureOtaQuietReload', 'otaQuietReloadMinutes', 'featureDataRefresh', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'pilotNudgeMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
+  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureAipRadio', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureNotamAlertsOffer', 'pushWorkerUrl', 'featureSpeechInput', 'featureVoiceQuestions', 'featureCorrections', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'watchAlertWpAheadSec', 'watchAlertAltDevFt', 'watchAlertAltDevSec', 'watchFuelReminderMin', 'watchAirspaceLookaheadSec', 'watchMinCeilingFt', 'watchMinVisKm', 'watchMaxCrosswindKt', 'watchTakeoffKt', 'watchLandingKt', 'watchLandingSec', 'watchLogFieldNm', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featureOtaQuietReload', 'otaQuietReloadMinutes', 'featureDataRefresh', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'pilotNudgeMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
 ];
 // Padding pair + maxZoom for a fitBounds call, from the tuning registry. Every "frame the
 // map on X" call goes through this instead of carrying its own literals.
@@ -3908,6 +3909,11 @@ window.S = Object.assign({
   tbForceSnapTitle: 'Always snap clicks to the nearest airfield or nav-waypoint (otherwise: 18 px radius)',
   tbShowCommChange: 'Show/add freq changes',
   tbShowCommChangeTitle: 'Mark CVFR reporting points where pilots must change ATC frequency',
+  tbAipRadio: 'Departure and arrival ATC unit (AIP)',
+  tbAipRadioTitle: 'At fields without a tower, the ATC unit the AIP names for the climb-out (and at Teyman the descent): Kedem, Hagav South, Pluto East or West -- a callout midway on the first leg (near the field on a long one), or at the field where the call is made before takeoff. Shown with the freq changes.',
+  aipRadioBefore: 'before takeoff',
+  aipRadioDescent: 'descent',
+  aipRadioRowLabel: 'AIP frequency',
   tbVorFix: 'Radial/DME at waypoints',
   tbVorFixTitle: 'With VOR 1 set, an arrow at each waypoint from the station: its ident and frequency, the radial, and D- the distance. A waypoint\'s own station is picked in its inspector. Drag the far end to move it.',
   legendTitle: 'Legend',
@@ -4862,6 +4868,8 @@ var commChangeMap = null;   // null = not loaded yet (or last fetch failed —
                             // `{commChange, callSigns, from, to, note, ...}`.
 var commChangeCallSigns = {}; // Frequency catalog keyed by call-sign id
                               // (the route graph's `callSigns` dictionary).
+var commAipRadio = {};        // Fields without a tower whose AIP names the ATC unit for the
+                              // climb-out / descent (the graph's `aipRadio`; aipRadioCallouts).
 var legAltitudeMap = null; // null = not loaded yet (or last fetch failed —
                                 // retry on next call); {} or populated =
                                 // the route graph's segments keyed as
@@ -6790,17 +6798,31 @@ function routeFreqSources() {
   // sort below let the destination (pushed second) win it. A local hop then printed the
   // ARRIVAL field's frequency from the moment of departure, which is the one leg where the
   // pilot is certainly still on the departure field's.
-  if (legCount > 1) {
+  // Nor where the AIP's unit from the departure is still the one in use there: it stays, and the
+  // destination's comes after it (legFreqText).
+  const aip = typeof aipRadioCallouts === 'function' ? aipRadioCallouts() : [];
+  const noteAt = n => (n && n.cc && !n.ret && typeof commCalloutWaypointIndex === 'function' ? commCalloutWaypointIndex(n) : -1);
+  const unitStays = aip.some(c => c.kind === 'dep') && !(state.notes || []).some(n => { const w = noteAt(n); return w > 0 && w < legCount; });
+  if (legCount > 1 && !unitStays) {
     const af = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wps[wps.length - 1]) : null;
     const f = af && typeof airfieldPrimaryText === 'function' ? freqClean(airfieldPrimaryText(af)) : '';
     if (f) out.push({ wpi: legCount - 1, freq: f });
   }
+  // The AIP's unit at a field without a tower (draw.js aipRadioCallouts): the descent's is
+  // pushed before the stored callouts, so a point's own change on the last leg still wins it --
+  // and, as the destination's above, not on a single leg, where it would be the frequency from
+  // takeoff on; the departure's after them, so it is the frequency the first leg goes on with.
+  const pushAip = kind => {
+    for (const c of aip) if (c.kind === kind && c.freq) out.push({ wpi: c.wpi, freq: freqClean(c.freq) });
+  };
+  if (legCount > 1) pushAip('arr');
   for (const n of (state.notes || [])) {
     if (!n || !n.cc || n.ret) continue;   // the way back's callouts are not this route's
     const wpi = typeof commCalloutWaypointIndex === 'function' ? commCalloutWaypointIndex(n) : -1;
     const f = typeof commNoteFreq === 'function' ? commNoteFreq(n) : (n.freq || '');
     if (wpi >= 0 && f) out.push({ wpi, freq: freqClean(f) });
   }
+  pushAip('dep');
   // Sort by waypoint; comm-change notes are pushed after airfields so a note at
   // the same waypoint sorts last and wins the carry-forward.
   out.sort((a, b) => a.wpi - b.wpi);
@@ -6812,6 +6834,27 @@ function legActiveFreq(i, sources) {
   let f = '';
   for (const c of src) { if (c.wpi <= i) f = c.freq; else break; }
   return f;
+}
+
+// Leg i's frequencies in the order they are used, "122.50 \u2192 134.70": one, except where the AIP
+// names an ATC unit at a field without a tower (aipRadioCallouts) -- that field's own frequency and
+// the unit's are both needed on its leg.
+function legFreqText(i, sources) {
+  const seq = [];
+  const add = f => { f = freqClean(f); if (f && seq[seq.length - 1] !== f) seq.push(f); };
+  const wps = state.waypoints || [], last = (state.legs || []).length - 1;
+  const aip = typeof aipRadioCallouts === 'function' ? aipRadioCallouts() : [];
+  const field = wp => {
+    const af = typeof airfieldAtWaypoint === 'function' ? airfieldAtWaypoint(wp) : null;
+    return af && typeof airfieldPrimaryText === 'function' ? airfieldPrimaryText(af) : '';
+  };
+  const dep = aip.find(c => c.kind === 'dep'), now = freqClean(legActiveFreq(i, sources));
+  if (i === 0 && dep) add(field(wps[0]));
+  add(now);
+  const arr = i === last && aip.find(c => c.kind === 'arr');
+  if (arr) add(arr.freq);
+  if (arr || (dep && i === last && i > 0 && now === freqClean(dep.freq))) add(field(wps[last + 1]));
+  return seq.join(' \u2192 ');
 }
 
 // --- editable airfield clearance / ATIS frequencies -------------------

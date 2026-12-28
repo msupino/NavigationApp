@@ -1658,6 +1658,7 @@ function draw() {
     // field doesn't cover them (and they stay clickable).
     if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
     drawNotes();
+    drawAipRadioCallouts();
     if (typeof refreshFreqArrowPanel === 'function') refreshFreqArrowPanel();
     drawConnectorHandles();   // over the waypoint discs an end may sit on
   }
@@ -3509,7 +3510,7 @@ async function loadCommChange() {
     const verr = validateCommChange(d);
     if (verr) {
       console.warn('comm-change schema error:', verr);
-      if (gen === _layerGen) { commChangeMap = {}; commChangeCallSigns = {}; }
+      if (gen === _layerGen) { commChangeMap = {}; commChangeCallSigns = {}; commAipRadio = {}; }
       return commChangeMap;
     }
     const callSigns = (d.callSigns && typeof d.callSigns === 'object' &&
@@ -3520,6 +3521,7 @@ async function loadCommChange() {
     }
     if (gen !== _layerGen) return loadCommChange();   // superseded — don't stomp; re-enter (joins via memo)
     commChangeCallSigns = callSigns;
+    commAipRadio = (d.aipRadio && typeof d.aipRadio === 'object' && !Array.isArray(d.aipRadio)) ? d.aipRadio : {};
     commChangeMap = m;
     return commChangeMap;
   } catch (e) {
@@ -5591,6 +5593,7 @@ function ensureFreqArrowCatalog() {
   Promise.resolve(loadCommChange()).then(() => draw());
 }
 function noteLines(n) {
+  if (n && n.aip) return [String(n.freqName || '').toUpperCase(), n.freq || ''].filter(Boolean);
   if (isFreqArrow(n)) {
     const v = freqArrowValues(n);
     return [v.name || FREQ_ARROW_NO_NAME, v.freq || FREQ_ARROW_NO_FREQ];
@@ -5608,6 +5611,7 @@ function noteLines(n) {
   return (n.text || '').split('\n');
 }
 function commCalloutTarget(n) {
+  if (n && n.aip) return n.target || null;
   if (!n || !n.cc) return null;
   const key = canonicalNavWaypointName(n.cc);
   if (!key) return null;
@@ -6043,6 +6047,154 @@ function seedCommChangeNotesOneWay() {
   return changed;
 }
 window.seedCommChangeNotes = seedCommChangeNotes;
+
+// The ATC unit the AIP names at fields without a tower (#3225 follow-up, asked: "a freq arrow
+// mid leg when going out of these non towered fields"). Teyman's climb-out is with "Kedem",
+// Masada's with "Hagav South", Kiryat Shmona's with "Pluto East"... none of them a CVFR
+// reporting point, so the comm-change callouts never said so. A route that STARTS at one of
+// them gets the same lightning-bolt callout on its first leg -- or, where the AIP
+// wants the call BEFORE takeoff, pointing at the field and saying so; one that ENDS at a field
+// whose AIP names the unit for the descent (Teyman) gets it on the middle of its last leg.
+// Data: the CVFR graph's `aipRadio` (commAipRadio), read from each field's AIP chart.
+// Drawn, not stored: it follows the route as it is edited, and the Map menu switch (with the
+// freq changes shown) or the gist's featureAipRadio turns it off. Way-back legs are not covered.
+const AIP_RADIO_KEY = 'navaid.aipRadio';
+const AIP_RADIO_AFTER_NM = 3;        // a call right after takeoff: mid first leg, but no further out than this
+const AIP_RADIO_MATCH_KM = 1.5;      // a waypoint this close to the field is the field
+function aipRadioOn() {
+  if (typeof tune === 'function' && tune('featureAipRadio') === false) return false;
+  if (!window.showCommChange) return false;
+  try { return localStorage.getItem(AIP_RADIO_KEY) !== '0'; } catch (e) { return true; }
+}
+function aipRadioField(wp) {
+  if (!wp || !commAipRadio) return null;
+  for (const v of [wp.icao, wp.name]) {
+    const k = String(v || '').trim().toUpperCase();
+    if (k && commAipRadio[k]) return k;
+  }
+  if (!Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) return null;
+  for (const [k, f] of Object.entries(commAipRadio)) {
+    if (!f || !Number.isFinite(f.lat) || !Number.isFinite(f.lng)) continue;
+    const dy = (wp.lat - f.lat) * 110.57;
+    const dx = (wp.lng - f.lng) * 111.32 * Math.cos(f.lat * Math.PI / 180);
+    if (Math.hypot(dx, dy) <= AIP_RADIO_MATCH_KM) return k;
+  }
+  return null;
+}
+function aipRadioStation(id, suffix) {
+  const row = (commChangeCallSigns && commChangeCallSigns[id]) || null;
+  if (!row) return null;
+  const label = commCallSignLabel(id, row);
+  return { freqName: suffix ? label + ' \u00b7 ' + suffix : label, freq: commCallSignEffectiveFreq(id, row) };
+}
+// Where the pilot dragged a callout's end: kept on the leg it marks (the first leg's
+// aipTailDep, the last leg's aipTailArr) as an offset from the point it marks, in degrees, so
+// it moves with the leg. Anything that is not two small finite numbers is no offset at all.
+function sanitizeAipTail(v) {
+  if (!v || typeof v !== 'object') return null;
+  const dLat = Number(v.dLat), dLng = Number(v.dLng);
+  if (!Number.isFinite(dLat) || !Number.isFinite(dLng) || Math.abs(dLat) > 1 || Math.abs(dLng) > 1) return null;
+  return { dLat: Math.round(dLat * 1e5) / 1e5, dLng: Math.round(dLng * 1e5) / 1e5 };
+}
+window.sanitizeAipTail = sanitizeAipTail;
+function aipRadioTailProp(kind) { return kind === 'arr' ? 'aipTailArr' : 'aipTailDep'; }
+function aipRadioCallouts() {
+  const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints.filter(Boolean) : [];
+  if (wps.length < 2 || !aipRadioOn()) return [];
+  const T = typeof S !== 'undefined' ? S : {};
+  const mid = (a, b) => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
+  const out = [];
+  const first = aipRadioField(wps[0]);
+  const dep = first && commAipRadio[first].departure;
+  if (dep) {
+    const before = dep.when === 'before';
+    const st = aipRadioStation(dep.callSign, before ? (T.aipRadioBefore || 'before takeoff') : '');
+    if (st) {
+      let target, tail, atWp = -1;
+      if (before) {
+        // At the field -- where the call is made. Its own comm-change callout (the field's
+        // frequency) takes the default side; this one goes on the other.
+        target = { lat: wps[0].lat, lng: wps[0].lng };
+        atWp = 0;
+        const t = commCalloutDefaultTail(wps[0], 0, wps);
+        tail = { lat: 2 * target.lat - t.lat, lng: 2 * target.lng - t.lng };
+      } else {
+        // A call made right after takeoff: midway on the first leg (asked: "arrow can also be in
+        // midway"), and near the field on a long one, so never on the field's own callout nor on
+        // the next waypoint, where it is read too late. On the other side of the leg from the field's.
+        const nm = geo(wps[0], wps[1]).dist;
+        const f = nm > 0 ? Math.min(0.5, AIP_RADIO_AFTER_NM / nm) : 0;
+        target = { lat: wps[0].lat + (wps[1].lat - wps[0].lat) * f, lng: wps[0].lng + (wps[1].lng - wps[0].lng) * f };
+        const t = commCalloutDefaultTail(wps[0], 0, wps);
+        tail = { lat: target.lat + wps[0].lat - t.lat, lng: target.lng + wps[0].lng - t.lng };
+      }
+      const own = sanitizeAipTail(state.legs && state.legs[0] && state.legs[0].aipTailDep);
+      if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
+      // atWp: the waypoint it marks (-1: the middle of its leg). wpi: from which waypoint on it is
+      // the frequency, for the legs' frequency (routeFreqSources): a mid-leg change is its leg's.
+      out.push({ aip: true, field: first, kind: 'dep', leg: 0, atWp, wpi: 0, when: before ? 'before' : 'after', target, lat: tail.lat, lng: tail.lng, ...st });
+    }
+  }
+  const last = aipRadioField(wps[wps.length - 1]);
+  const arr = last && commAipRadio[last].arrival;
+  if (arr) {
+    const st = aipRadioStation(arr.callSign, T.aipRadioDescent || 'descent');
+    if (st) {
+      const a = wps[wps.length - 2], b = wps[wps.length - 1];
+      const target = mid(a, b);
+      let tail = commCalloutDefaultTail(target, 1, [a, target]);
+      const li = wps.length - 2;
+      const own = sanitizeAipTail(state.legs && state.legs[li] && state.legs[li].aipTailArr);
+      if (own) tail = { lat: target.lat + own.dLat, lng: target.lng + own.dLng };
+      out.push({ aip: true, field: last, kind: 'arr', leg: li, atWp: -1, wpi: li, when: 'descent', target, lat: tail.lat, lng: tail.lng, ...st });
+    }
+  }
+  return out;
+}
+// The AIP callouts as frequencies of the route, for the flight plan's list and the panels
+// (asked: "change of freq not reflected in flight plan ... not reflected on waypoint"): where
+// (the waypoint it marks, or "A → B" for its leg), the unit and the frequency.
+function aipRadioRouteFreqs() {
+  const wps = (state && Array.isArray(state.waypoints)) ? state.waypoints.filter(Boolean) : [];
+  const label = (w, i) => (w && (w.name || w.icao)) || ('WP' + (i + 1));
+  return aipRadioCallouts().map(c => ({
+    kind: c.kind, wpi: c.wpi, atWp: c.atWp, leg: c.leg,
+    where: c.atWp >= 0 ? label(wps[c.atWp], c.atWp)
+      : label(wps[c.leg], c.leg) + ' → ' + label(wps[c.leg + 1], c.leg + 1),
+    freqName: c.freqName, freq: c.freq,
+  }));
+}
+window.aipRadioRouteFreqs = aipRadioRouteFreqs;
+function drawAipRadioCallouts() {
+  if (typeof layerShownAtZoom === 'function' && !layerShownAtZoom('commChangeMinZoom')) return;
+  const dragging = (typeof drag !== 'undefined' && drag && drag.kind === 'aip') ? drag
+    : (typeof touchDrag !== 'undefined' && touchDrag && touchDrag.kind === 'aip') ? touchDrag : null;
+  for (const n of aipRadioCallouts()) {
+    drawCommCallout(n, !!dragging && dragging.key === n.kind);
+    if (typeof window.__aipDrawn === 'number') window.__aipDrawn++;
+  }
+}
+window.aipRadioCallouts = aipRadioCallouts;
+// The callout under a press, for the drag (interact.js): same hit area as a stored callout's.
+function hitAipRadio(px, py) {
+  if (typeof hitCommCallout !== 'function') return null;
+  if (typeof layerShownAtZoom === 'function' && !layerShownAtZoom('commChangeMinZoom')) return null;
+  const all = aipRadioCallouts();
+  for (let i = all.length - 1; i >= 0; i--) if (hitCommCallout(px, py, all[i]) === true) return all[i];
+  return null;
+}
+// Moves a callout's end to a map point; stored on its leg (see sanitizeAipTail).
+function setAipRadioTail(kind, lat, lng) {
+  const c = aipRadioCallouts().find(x => x.kind === kind);
+  const leg = c && state.legs[c.leg];
+  if (!leg) return false;
+  const v = sanitizeAipTail({ dLat: lat - c.target.lat, dLng: lng - c.target.lng });
+  if (!v) return false;
+  leg[aipRadioTailProp(kind)] = v;
+  return true;
+}
+window.hitAipRadio = hitAipRadio;
+window.setAipRadioTail = setAipRadioTail;
 window.suppressCommChange = suppressCommChange;
 window.unsuppressCommChange = unsuppressCommChange;
 window.normalizeCommChangeSuppressions = normalizeCommChangeSuppressions;
@@ -8407,7 +8559,8 @@ function drawFlightPlanTable(ctx, x, y, w, h, align) {
   // flight-plan modal so the printed table aligns with it).
   const freqSources = typeof routeFreqSources === 'function' ? routeFreqSources() : [];
   for (let r = 0; r < rows.length; r++) {
-    rows[r].freq = typeof legActiveFreq === 'function' ? legActiveFreq(rows[r].legIndex, freqSources) : '';
+    const fq = typeof legFreqText === 'function' ? legFreqText(rows[r].legIndex, freqSources) : '';
+    rows[r].freq = fq.includes(' ') ? '\u2066' + fq + '\u2069' : fq;   // "122.50 → 134.70", in that order in Hebrew too
   }
   const freqActive = rows.some(r => r.freq);
   // Fixed kneeboard column set: Destination, Direction, Altitude, Speed,

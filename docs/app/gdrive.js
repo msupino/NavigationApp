@@ -367,7 +367,7 @@ const GDRIVE_SETTINGS_KEYS = [
   'navaid.showAirfields', 'navaid.showVorStations', 'navaid.showNavWP',
   'navaid.showHotspots2', 'navaid.showWpNames', 'navaid.autoWpNameAngle', 'navaid.showCumTime', 'navaid.showDrift',
   'navaid.autoRoute',
-  'navaid.showFreqChanges', 'navaid.vorFixLines', 'navaid.showMidLeg',
+  'navaid.showFreqChanges', 'navaid.aipRadio', 'navaid.vorFixLines', 'navaid.showMidLeg',
   'navaid.highlightDiff', 'navaid.limitLegKites', 'navaid.showMsa',
   'navaid.showReporting', 'navaid.forceSnap', 'navaid.showReturn',
   'navaid.legDirFilter',

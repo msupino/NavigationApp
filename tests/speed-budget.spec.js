@@ -73,7 +73,9 @@ const DOCS = path.join(ROOT, 'docs');
 // ready-made routes (EN/HE). 564 leaves ~0.2%.
 // 2026-12-27: just over 564.0 KB with the NOTAM list opened from the phone widget (new ones first, only those
 // displayed marked read). 565 leaves ~0.1%.
-const CRITICAL_PATH_BUDGET_KB = 566;   // Dec 28: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
+// 2026-12-28: 567.8 KB with the AIP's ATC unit callouts (#3275): drawn with the frequency changes at boot,
+// with their switch, drag, panel row and EN/HE strings. 568.5 leaves ~0.1%.
+const CRITICAL_PATH_BUDGET_KB = 568.5;   // Dec 28: +AIP unit callouts; before: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // pinned CDN libraries change only with a version bump and its new SRI hash.
