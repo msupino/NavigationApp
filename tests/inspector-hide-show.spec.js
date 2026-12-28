@@ -1,0 +1,112 @@
+// @ts-check
+// Reported: "There are functions on mobile I can't use, like VOR from a random waypoint, the
+// inspector hides most of the screen, and closing it removes the VOR line"; asked: "maybe every
+// inspector needs a hide and show option, not only close". The header's arrow hides the details
+// down to the header: the selection, and the line on the map, stay. On a phone the spot also
+// drags by finger, which only the mouse could do.
+const { test, expect } = require('./_setup');
+
+const SPOT = [32.30, 34.70];
+async function boot(page, lang = 'en') {
+  await page.goto('?lang=' + lang + '&nogist');
+  await page.waitForFunction(() => typeof loadVors === 'function' && typeof setInspFolded === 'function');
+  await page.evaluate(async () => { await loadVors(); map.setView([32.2, 34.8], 9, { animate: false }); draw(); });
+}
+const openCourse = (page) => page.evaluate((ll) => {
+  const id = vorsNearPoint(ll[0], ll[1])[0].v.ident;
+  state.selected = { type: 'coord', lat: ll[0], lng: ll[1], held: true, vorCrs: { vor: id, dir: 'to' } };
+  showInspector(); draw();
+}, SPOT);
+const spotXY = (page) => page.evaluate(() => {
+  const c = map.getContainer().getBoundingClientRect(), p = map.latLngToContainerPoint([state.selected.lat, state.selected.lng]);
+  return { x: c.left + p.x, y: c.top + p.y };
+});
+const height = (page) => page.evaluate(() => document.getElementById('inspector').getBoundingClientRect().height);
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  for (const lang of ['en', 'he']) {
+    test(`${lang}: hide leaves the bar and the VOR line, show brings the details back, close drops both`, async ({ page }) => {
+      await boot(page, lang);
+      await openCourse(page);
+      const btn = page.locator('#insp-fold');
+      const full = await height(page);
+      expect(full).toBeGreaterThan(300);
+      const box = await btn.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await expect(btn).toHaveAttribute('aria-expanded', 'true');
+      await expect(btn).toHaveAttribute('aria-label', await page.evaluate(() => S.inspFold));
+      await btn.tap();
+      expect(await height(page)).toBeLessThan(70);
+      await expect(page.locator('#insp-body')).toBeHidden();
+      await expect(btn).toHaveAttribute('aria-expanded', 'false');
+      await expect(btn).toHaveAttribute('aria-label', await page.evaluate(() => S.inspUnfold));
+      expect(await page.evaluate(() => !!vorCourseHereLine())).toBe(true);
+      // The map's zoom buttons are clear of the bar.
+      const bar = await page.locator('#inspector').boundingBox(), out = await page.locator('.leaflet-control-zoom-out').boundingBox();
+      expect(bar.x + bar.width <= out.x || bar.x >= out.x + out.width || out.y + out.height <= bar.y).toBe(true);
+      // A rebuild (data that arrives late) does not bring the details back over the map.
+      await page.evaluate(() => { showInspector(); });
+      expect(await height(page)).toBeLessThan(70);
+      // The whole bar shows them again, not only the arrow.
+      await page.locator('#insp-title').tap();
+      expect(await height(page)).toBeGreaterThan(300);
+      await btn.tap();
+      await page.locator('#insp-close').tap();
+      await expect(page.locator('#inspector')).toBeHidden();
+      expect(await page.evaluate(() => vorCourseHereLine())).toBeNull();
+      // The next one opens with its details.
+      await openCourse(page);
+      expect(await height(page)).toBeGreaterThan(300);
+    });
+  }
+
+  test('a finger drags the spot with the details hidden; a tap on it shows them', async ({ page }) => {
+    await boot(page);
+    await openCourse(page);
+    await page.locator('#insp-fold').tap();
+    const a = await spotXY(page), centre = await page.evaluate(() => map.getCenter());
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await touch('touchStart', a.x + 8, a.y + 8);      // a finger lands near it, not on it
+    for (let i = 1; i <= 5; i++) await touch('touchMove', a.x + 8 + i * 12, a.y + 8 + i * 8);
+    await touch('touchEnd', 0, 0);
+    const b = await spotXY(page);
+    expect(Math.abs(b.x - a.x - 60)).toBeLessThan(3);
+    expect(Math.abs(b.y - a.y - 40)).toBeLessThan(3);
+    expect(await page.evaluate(() => map.getCenter())).toEqual(centre);
+    expect(await page.evaluate(() => !!vorCourseHereLine())).toBe(true);
+    expect(await height(page)).toBeLessThan(70);
+    await page.waitForTimeout(500);                   // not the second tap of a double tap
+    await page.touchscreen.tap(b.x, b.y);
+    await expect(page.locator('#insp-body')).toBeVisible();
+    expect(await height(page)).toBeGreaterThan(300);
+  });
+});
+
+test.describe('computer', () => {
+  test.use({ viewport: { width: 1300, height: 850 } });
+
+  test('every kind hides and shows; another item opens with its details; a resized panel keeps its size', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(async () => {
+      state.waypoints = [{ lat: 32.18, lng: 34.83, name: 'A' }, { lat: 32.4, lng: 34.9, name: 'B' }];
+      syncLegs(); draw();
+    });
+    for (const sel of [{ type: 'wp', index: 0 }, { type: 'leg', index: 0 }, { type: 'vor', index: 0 }, { type: 'coord', lat: 32.3, lng: 34.7 }]) {
+      await page.evaluate((s) => { state.selected = s; showInspector(); }, sel);
+      await expect(page.locator('#insp-body')).toBeVisible();     // the one before was left hidden
+      await page.locator('#insp-fold').click();
+      expect(await height(page), sel.type).toBeLessThan(60);
+      expect(await page.evaluate(() => state.selected.type)).toBe(sel.type);
+    }
+    await page.locator('#insp-fold').click();
+    await page.evaluate(() => { const i = document.getElementById('inspector'); i.style.height = '400px'; });
+    await page.locator('#insp-fold').click();
+    expect(await height(page)).toBeLessThan(60);
+    await page.locator('#insp-fold').click();
+    expect(await height(page)).toBe(400);
+  });
+});

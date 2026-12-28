@@ -4421,6 +4421,8 @@ window.S = Object.assign({
   tbResetAllMarkersTitle: 'Put leg markers, frequency callouts and radial/DME arrows back in their default positions',
   inspCloseTitle: 'Close',
   inspCloseLabel: 'Close',
+  inspFold: 'Hide the details',
+  inspUnfold: 'Show the details',
   tbSecEdit: 'Edit',
   tbSecMap: 'Map',
   tbSecRoute: 'Route',
@@ -4734,6 +4736,8 @@ const NAV_ICONS = {
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18.5 6.5l1.5-1.5"/>',
   pilot: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/><path d="M8.5 5.5h7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
+  up: '<path d="m6 14.5 6-6 6 6"/>',
   // Straight to a point: a line from here to a target.
   direct: '<circle cx="17.5" cy="6.5" r="2.5"/><path d="M4 20 15.5 8.5M9.5 8h6.5v6.5"/>',
   // Not drawn (hide a kite / drift lines): an eye struck through.

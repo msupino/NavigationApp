@@ -2212,6 +2212,8 @@ window.S = {
   tbPrintTitle: 'הדפס או שמור מפה + מסלול כ-PNG',
   inspCloseTitle: 'סגור',
   inspCloseLabel: 'סגור',
+  inspFold: 'הסתר פרטים',
+  inspUnfold: 'הצג פרטים',
   tbSecEdit: 'עריכה',
   tbSecMap: 'מפה',
   tbSecRoute: 'מסלול',

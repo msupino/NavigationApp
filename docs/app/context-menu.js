@@ -151,6 +151,7 @@
       ? t('editLockBlockedToast', 'The route is locked') : null;
   }
   function focusInspectorField(selector) {
+    if (typeof setInspFolded === 'function') setInspFolded(false);   // a hidden field takes no focus
     const el = document.querySelector('#insp-body ' + selector);
     if (el) { el.focus(); if (typeof el.select === 'function') el.select(); }
   }
