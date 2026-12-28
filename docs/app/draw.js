@@ -8099,6 +8099,21 @@ function pageFrameRect() {
            y: (vh() - h) / 2 + (locked ? 0 : pageOffset.y), w, h };
 }
 
+// With a page on, a zoom is about the page's centre, not the cursor or the fingers: the page is
+// held on screen, so zooming anywhere else slid the chart under it and it framed other ground.
+// Every zoom at a point goes through setZoomAround (wheel, double tap, trackpad) except the pinch,
+// which reads its own option when it starts.
+(function zoomAboutThePage() {
+  const zoomAround = map.setZoomAround;
+  map.setZoomAround = function (at, zoom, options) {
+    const r = pageFrameRect();
+    return zoomAround.call(this, r ? L.point(r.x + r.w / 2, r.y + r.h / 2) : at, zoom, options);
+  };
+  map.getContainer().addEventListener('touchstart', () => {
+    map.options.touchZoom = pageSize ? 'center' : true;
+  }, { capture: true, passive: true });
+})();
+
 // Every piece of INK the export will draw, as screen-space rectangles: waypoint discs,
 // leg kites, cumulative kites (both directions), notes, comm callouts, report points
 // and the flight-plan card. Testing waypoint coordinates alone was not enough -- a
