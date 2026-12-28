@@ -1554,6 +1554,7 @@ body.deck-on .leaflet-control.edit-col-ctrl.edit-col-scroll {   /* the padding's
 /* A feed layer's age under its name (ui.js renderQuickLayers): the menu card's Updated line. */
 .quick-layers .ql-name { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
 .quick-layers .ql-sub { font-size: 12px; font-weight: 400; opacity: 0.75; unicode-bidi: plaintext; }
+html[dir="rtl"] .quick-layers .ql-sub { text-align: right; }   /* a bare date reads left to right, but sits under its name */
 .quick-layers .ql-sub.ql-stale { opacity: 1; font-weight: 600; color: #ffb74d; }
 .quick-layers .ql-switch[aria-checked="true"] .ql-knob::after { inset-inline-start: 18px; }
 @media (prefers-reduced-motion: reduce) {
@@ -2282,7 +2283,20 @@ body.theme-light .resize-grip {
   background: #2b2626;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
+/* Details hidden: the header alone, whatever size the panel was left at. fit-content, not auto:
+   beside the deck the panel is pinned top and bottom, and auto stretches between them. */
+#inspector.insp-folded { height: fit-content !important; min-height: 0; }
+#inspector.insp-folded > :not(#insp-header),
+#inspector.insp-folded #insp-zoom { display: none; }
+#inspector.insp-folded #insp-header { border-bottom: 0; }
+/* The Layers list and the legend open over the bar's corner: it waits until they close. */
+body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-folded { visibility: hidden; }
+#insp-fold { display: inline-flex; align-items: center; justify-content: center; }
+.insp-fold-sheet { display: none; }
+.insp-fold-sheet, .insp-fold-panel { line-height: 0; }
+#insp-fold,
 #insp-close {
+  flex: none;
   font: inherit;
   font-size: 18px;
   line-height: 1;
@@ -2294,6 +2308,7 @@ body.theme-light .resize-grip {
   border-radius: 4px;
   cursor: pointer;
 }
+#insp-fold:hover,
 #insp-close:hover { background: #443f3f; color: #fff; }
 
 #insp-body { --insp-pad-b: 10px; padding: 10px 12px var(--insp-pad-b); }
@@ -3353,6 +3368,10 @@ body.printing-plan .ac-custom { display: none !important; }
        lay the actions out in a wrapping row so they cost one line, not three. */
     max-height: 62dvh;
   }
+  .insp-fold-sheet { display: inline; }
+  .insp-fold-panel { display: none; }
+  /* Hidden, the bar ends before the zoom buttons: they are what it was hidden for. */
+  body #inspector.insp-folded:not(.hidden) { right: calc(12px + var(--navaid-map-ctrl-clear, 52px)); min-width: 0; }
   /* Two lines: the button and the hour above, the track across the whole width below. On
      one line the readout and the slider shared the row, and the readout is not a fixed
      width -- it grows from "18:00Z" to "+24h · 09-11 14:00Z" as the slider moves, so the
@@ -6932,6 +6951,7 @@ body.theme-light .satellite-snippet-head label:not(.insp-section-badge),
 body.theme-light .satellite-caption,
 body.theme-light .wx-head,
 body.theme-light .wx-updated,
+body.theme-light #insp-fold,
 body.theme-light #insp-close,
 body.theme-light #mag-settings-close,
 body.theme-light #search-close,
@@ -6944,6 +6964,7 @@ body.theme-light .tb-section-head:hover,
 body.theme-light #toolbar .drag-handle:hover,
 body.theme-light #toolbar .footer-link:hover,
 body.theme-light .charts-airport-header:hover,
+body.theme-light #insp-fold:hover,
 body.theme-light #insp-close:hover,
 body.theme-light .modal-close-x:hover,
 body.theme-light .sim-modal-close:hover,
@@ -9431,6 +9452,8 @@ body.deck-on #tuning-panel {
   max-height: calc(100dvh - var(--navaid-deck-strip-bottom, var(--navaid-deck-strip-h, 46px)) - var(--navaid-deck-bar-h, 52px) - 24px - env(safe-area-inset-bottom, 0px));
 }
 body.deck-on #inspector { bottom: calc(var(--navaid-deck-bar-h, 52px) + env(safe-area-inset-bottom, 0px)); }
+/* Four 44px buttons in the header: 44px wider for the hide / show one, so the title keeps its room. */
+body.deck-on #inspector { min-width: min(calc(194px + 130px * var(--insp-zoom, 1)), calc(100vw - 24px)); }
 /* The bottom of a phone screen, in order upward: the deck, the route hint, the clock. Each
    was placed for a screen whose bottom edge was the map's; the deck moved that edge. */
 /* Above the bottom-right readout stack (coordinates 44 px, then the VOR, wind and SIGMET lines),
@@ -10450,6 +10473,7 @@ body.deck-on #rotate-hdg { min-height: 44px; }
 body.deck-on .deck-strip-commfail { min-height: 44px; }
 body.deck-on .map-legend .map-legend-title { min-height: 44px; display: flex; align-items: center; }
 body.deck-on .deck-sheet-grip { min-height: 44px; }
+body.deck-on #insp-fold,
 body.deck-on #insp-close,
 body.deck-on #insp-zoom-in,
 body.deck-on #insp-zoom-out { min-width: 44px; min-height: 44px; }
@@ -10472,7 +10496,7 @@ body.deck-on #fp-vor-select,
 body.deck-on .fp-profile-vs-input { min-height: 30px; }
 
 /* Light theme: the panel's × and the plan's row ✕ under 4.5:1. */
-body.theme-light #insp-close { color: #4a5562; }
+body.theme-light :is(#insp-fold, #insp-close) { color: #4a5562; }
 body.theme-light .fp-del button { color: #b02a2a; }
 
 /* Phone: the rest of what measured under 44px. */

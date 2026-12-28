@@ -250,7 +250,7 @@ function revealAddedWaypoint(idx) {
     showInspector();
     return;
   }
-  closeInspectorIfOpen();
+  closeInspectorIfOpen(true);
   state.selected = { type: 'wp', index: idx };
 }
 window.revealAddedWaypoint = revealAddedWaypoint;
@@ -258,9 +258,12 @@ window.revealAddedWaypoint = revealAddedWaypoint;
 // Dismiss the point inspector if it is open. Opening another full panel over the chart -- the
 // legend key, a chart/plate window -- should clear the inspector rather than stack on it (on a
 // phone the inspector is a bottom sheet the new panel would sit under or over).
-function closeInspectorIfOpen() {
+// With its details hidden only a bar is left, kept for what it draws on the map (a VOR course):
+// that stays; style.css puts the bar away while the popover or the legend is open.
+function closeInspectorIfOpen(barToo) {
   const insp = document.getElementById('inspector');
   if (!insp || insp.classList.contains('hidden')) return false;
+  if (_inspFoldKey !== null && barToo !== true) return false;
   state.selected = null;
   if (typeof clearStoredInspectorSelection === 'function') clearStoredInspectorSelection();
   if (typeof showInspector === 'function') showInspector();
@@ -805,6 +808,7 @@ function collapseNamedRouteReferenceCandidates(items) {
   return out.filter(c => !merged.has(c));
 }
 function selectPointCandidate(c) {
+  setInspFolded(false);   // picked by hand: its details show
   if (c.type === 'notam') {
     if (typeof showNotamModal === 'function') showNotamModal([c.notam]);
     return;
@@ -4608,6 +4612,26 @@ function appendVorCourseRows(body, v) {
   }
 }
 
+// Hide / show the details (asked: "every inspector needs a hide and show option, not only
+// close"): only the header stays, so the map under a phone's sheet can be used, while the
+// selection -- and what the map draws for it, a VOR course from a spot -- stays. Closing drops
+// both. A rebuild of the same item keeps it hidden; another item, or a tap, shows it again.
+let _inspFoldKey = null;
+const inspFoldKey = (s) => [s.type, s.index, s.id, s.hex, s.lat, s.lng].join('|');
+function setInspFolded(on) {
+  const insp = document.getElementById('inspector'), b = document.getElementById('insp-fold');
+  _inspFoldKey = on && state.selected ? inspFoldKey(state.selected) : null;
+  const folded = _inspFoldKey !== null;
+  insp.classList.toggle('insp-folded', folded);
+  if (!b) return;
+  // The arrow points the way the details go: a phone's sheet is at the bottom, a panel hangs down.
+  b.innerHTML = '<span class="insp-fold-sheet">' + navIconSvg(folded ? 'up' : 'down', 18) + '</span>'
+    + '<span class="insp-fold-panel">' + navIconSvg(folded ? 'down' : 'up', 18) + '</span>';
+  b.setAttribute('aria-expanded', String(!folded));
+  const t = folded ? S.inspUnfold : S.inspFold;
+  b.title = t; b.setAttribute('aria-label', t);
+}
+window.setInspFolded = setInspFolded;
 function showInspector() {
   const insp = document.getElementById('inspector');
   // Closing the panel -- or rebuilding it onto a selection with no weather box -- destroys the
@@ -4635,6 +4659,7 @@ function showInspector() {
     // be the same clutter by another route.
     if (state.selected) noteInspectorRefusedWhileTracking();
     state.selected = null;
+    setInspFolded(false);
     insp.classList.add('hidden');
     if (typeof resetInspectorVorRef === 'function') resetInspectorVorRef();
     if (typeof clearStoredInspectorSelection === 'function') clearStoredInspectorSelection();
@@ -4647,12 +4672,18 @@ function showInspector() {
   const normalized = normalizeInspectorSelection(state.selected);
   if (!normalized) {
     state.selected = null;
+    setInspFolded(false);
     insp.classList.add('hidden');
     resetInspectorVorRef();
     clearStoredInspectorSelection();
     return;
   }
   state.selected = normalized;
+  if (_inspFoldKey !== null && _inspFoldKey !== inspFoldKey(normalized)) {
+    // Another item: its details show -- unless it is being dragged, which asks for none.
+    if ((drag && drag.moved) || (touchDrag && touchDrag.moved)) _inspFoldKey = inspFoldKey(normalized);
+    else setInspFolded(false);
+  }
   insp.classList.remove('hidden');
   // Every inspector (waypoint, leg, traffic...) opens below the menu bar, never under it.
   if (window.NavAid && typeof NavAid.keepInspectorClearOfMenus === 'function') NavAid.keepInspectorClearOfMenus();
@@ -6852,7 +6883,7 @@ let _preClickSel = null;
 function notePreClick(p) {
   const r = _preClickSel;
   if (r && Date.now() - r.t < DOUBLE_TAP_MS && Math.hypot(p.x - r.x, p.y - r.y) <= DOUBLE_TAP_PX) return;
-  _preClickSel = { t: Date.now(), x: p.x, y: p.y, prev: state.selected || null };
+  _preClickSel = { t: Date.now(), x: p.x, y: p.y, prev: state.selected || null, folded: _inspFoldKey !== null };
 }
 map.on('mousedown', e => {
   if (touchGestureInProgress()) return;
@@ -7125,6 +7156,7 @@ map.on('mousedown', e => {
           if (typeof showNotamModal === 'function') showNotamModal([ovAll[0].notam]);
         } else {
           state.selected = ovAll[0];
+          setInspFolded(false);
           showInspector(); draw();
         }
       };
@@ -7160,6 +7192,30 @@ map.on('movestart', () => {
   // for legs alike, so it is the one place that decision belongs. A mouse does not wobble.
   if (drag && !drag.heldMap) drag.moved = true;
 });
+
+// Drag the spot of What's here to ll (mouse and touch), its course and picture following.
+function moveVorCourseSpot(d, ll) {
+  const s = state.selected;
+  if (!s || s.type !== 'coord') return;
+  d.moved = true;
+  s.lat = ll.lat + d.offLat;
+  s.lng = ll.lng + d.offLng;
+  if (_inspFoldKey !== null) _inspFoldKey = inspFoldKey(s);   // the same spot: hidden details stay hidden
+  // The course reads live in the panel; the rest of it (position, nearest field, satellite)
+  // is rebuilt on the release.
+  const val = document.querySelector('#inspector .vor-crs-here-val');
+  const c = val && s.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng) : null;
+  if (c) val.textContent = c.label;
+  // The satellite picture follows the dot (asked: "can sat image in whats here inspector move
+  // with dot"), a few times a second: each move rebuilds its tile grid.
+  const now = Date.now();
+  if (!(now - (d.satAt || 0) < 120)) {
+    d.satAt = now;
+    const sat = document.querySelector('#inspector .satellite-snippet-section');
+    if (sat && typeof sat.recenter === 'function') sat.recenter(s);
+  }
+  scheduleDraw();
+}
 
 map.on('mousemove', e => {
   if (!drag) {
@@ -7210,25 +7266,7 @@ map.on('mousemove', e => {
     scheduleDraw();   // move silently — but keep an already-open inspector in sync
     if (!document.getElementById('inspector').classList.contains('hidden')) showInspector();
   } else if (drag.kind === 'vorcrs') {
-    const s = state.selected;
-    if (!s || s.type !== 'coord') return;
-    drag.moved = true;
-    s.lat = e.latlng.lat + drag.offLat;
-    s.lng = e.latlng.lng + drag.offLng;
-    // The course reads live in the panel; the rest of it (position, nearest field, satellite)
-    // is rebuilt on the release.
-    const val = document.querySelector('#inspector .vor-crs-here-val');
-    const c = val && s.vorCrs && typeof vorCourseHere === 'function' ? vorCourseHere(s.vorCrs.vor, s.vorCrs.dir, s.lat, s.lng) : null;
-    if (c) val.textContent = c.label;
-    // The satellite picture follows the dot (asked: "can sat image in whats here inspector move
-    // with dot"), a few times a second: each move rebuilds its tile grid.
-    const now = Date.now();
-    if (!(now - (drag.satAt || 0) < 120)) {
-      drag.satAt = now;
-      const sat = document.querySelector('#inspector .satellite-snippet-section');
-      if (sat && typeof sat.recenter === 'function') sat.recenter(s);
-    }
-    scheduleDraw();
+    moveVorCourseSpot(drag, e.latlng);
   } else if (drag.kind === 'vorfix') {
     if (!drag.heldMap) return;   // locked route: the map pans instead
     drag.moved = true;
@@ -7365,6 +7403,8 @@ function endMouseDrag() {
       clearDragAndRedraw();
       return;
     }
+    // A tap asks for the details: hidden ones show again.
+    if (!drag.moved && TAP_OPENS_INSPECTOR_KINDS.indexOf(drag.kind) !== -1) setInspFolded(false);
     if (drag.kind === 'wp') {
       const inspOpen = !document.getElementById('inspector').classList.contains('hidden');
       if (!drag.moved || inspOpen) showInspector();
@@ -7701,6 +7741,7 @@ function undoClickOpenOnDoubleClick(p) {
   if (state.selected === r.prev) return;
   state.selected = r.prev;
   showInspector();
+  if (r.folded) setInspFolded(true);
   draw();
 }
 mapEl.addEventListener('dblclick', e => {
@@ -7730,6 +7771,18 @@ mapEl.addEventListener('dblclick', e => {
   splitLegAt(leg, map.containerPointToLatLng([p.x, p.y]));
 }, true);
 
+// Does a finger at p take the spot of What's here (and of its VOR course)? Wider than the drawn
+// circle, but only on open map: anything else under the finger keeps its own tap, a waypoint nearer
+// than the spot wins even inside the circle, and in Add / Add note the tap places its point.
+function touchGrabsSpot(p) {
+  if (state.mode === 'add' || state.mode === 'note' || typeof hitVorCourseSpot !== 'function'
+      || !hitVorCourseSpot(p.x, p.y, 12)) return false;
+  const far = (ll) => { const q = proj(ll); return Math.hypot(q.x - p.x, q.y - p.y); };
+  const wps = hitWaypointCandidates(p.x, p.y);
+  if (hitVorCourseSpot(p.x, p.y)) return !wps.some(h => far(state.waypoints[h.index]) < far(state.selected));
+  return !wps.length && hitNote(p.x, p.y) < 0 && !hitCumLabel(p.x, p.y) && !hitCumLabelRet(p.x, p.y)
+    && !hitLegLabel(p.x, p.y) && hitLeg(p.x, p.y) < 0 && !hitOverlayMarkerCandidates(p.x, p.y).length;
+}
 function touchXY(t) {
   const r = mapEl.getBoundingClientRect();
   return { x: t.clientX - r.left, y: t.clientY - r.top };
@@ -7777,6 +7830,17 @@ mapEl.addEventListener('touchstart', e => {
       inspWasOpen: !document.getElementById('inspector').classList.contains('hidden'),
       heldMap: holdMapForDrag('note'),
     });
+    e.preventDefault();
+    return;
+  }
+  if (touchGrabsSpot(p)) {
+    const ll = map.containerPointToLatLng([p.x, p.y]);
+    touchDrag = {
+      kind: 'vorcrs', offLat: state.selected.lat - ll.lat, offLng: state.selected.lng - ll.lng,
+      wasDoubleTap, selectionBefore: selectionBeforeTouch, pressedAt: Date.now(), startX: p.x, startY: p.y,
+      inspWasOpen: !document.getElementById('inspector').classList.contains('hidden'),
+      heldMap: holdMapForDrag('vorcrs'),
+    };
     e.preventDefault();
     return;
   }
@@ -8044,6 +8108,8 @@ mapEl.addEventListener('touchmove', e => {
       if (other) { other.lat = wp.lat; other.lng = wp.lng; other.name = wp.name; }
     }
     scheduleDraw();
+  } else if (touchDrag.kind === 'vorcrs') {
+    moveVorCourseSpot(touchDrag, ll);
   } else if (touchDrag.kind === 'vorfix') {
     if (!touchDrag.heldMap) return;
     touchDrag.moved = true;
@@ -8132,8 +8198,8 @@ function touchLog(what, detail) {
 // held on, the point did not travel far enough to count as moved, and the release read as a
 // request to inspect. A tap is quick; anything held is an attempt to move something.
 const TAP_MAX_MS = 300;
-function noteTapOpened(x, y, prev) {
-  _tapOpened = (x == null) ? null : { t: Date.now(), x, y, prev: prev || null };
+function noteTapOpened(x, y, prev, folded) {
+  _tapOpened = (x == null) ? null : { t: Date.now(), x, y, prev: prev || null, folded };
 }
 // True when this touch is the second tap of a double tap. The first tap's panel is put back
 // where it was here, so the caller only has to leave the panel alone.
@@ -8145,6 +8211,7 @@ function undoTapOpenIfDoubleTap(x, y) {
   if (Math.hypot(x - rec.x, y - rec.y) > DOUBLE_TAP_PX) return false;
   state.selected = rec.prev;
   showInspector();
+  if (rec.folded) setInspFolded(true);
   // ...and then do what the pilot actually asked for. A double tap zooms the chart, and
   // everywhere else on the map Leaflet's doubleClickZoom does it -- off the browser's
   // compatibility dblclick, which this handler suppresses whenever the press lands on a
@@ -8198,9 +8265,10 @@ function endTouch(evOrCancelled) {
   // highlighted point with no panel explains nothing). A tap that never moved is the
   // opposite -- that IS the request -- and keeps its panel.
   const wasDrag = !!(touchDrag && touchDrag.moved &&
-    (touchDrag.kind === 'wp' || touchDrag.kind === 'note' ||
+    (touchDrag.kind === 'wp' || touchDrag.kind === 'note' || touchDrag.kind === 'vorcrs' ||
      KITE_DRAG_KINDS.indexOf(touchDrag.kind) !== -1));
   setInspectorDragHidden(false);
+  const foldedBefore = _inspFoldKey !== null;
   // ...unless it was already open before the finger landed, in which case it is something
   // the pilot was reading and a drag does not take it away -- the mouse path's rule.
   // The second tap of a double tap opens nothing -- it is not a request to inspect, and the first tap's
@@ -8211,7 +8279,7 @@ function endTouch(evOrCancelled) {
       : 'no drag');
   const held = !!touchDrag && Number.isFinite(touchDrag.pressedAt) &&
     (Date.now() - touchDrag.pressedAt) > TAP_MAX_MS &&
-    KITE_DRAG_KINDS.concat(['wp', 'note']).indexOf(touchDrag.kind) !== -1;
+    KITE_DRAG_KINDS.concat(['wp', 'note', 'vorcrs']).indexOf(touchDrag.kind) !== -1;
   // In add mode a tap on a route waypoint is not a request to inspect it: it adds the point
   // again (closing a loop) further down, through addModeExtendThroughWaypoint. Deciding "tap"
   // here first opened the panel on the tapped point, which then showed the new one.
@@ -8225,12 +8293,15 @@ function endTouch(evOrCancelled) {
     state.selected = touchDrag.selectionBefore || null;
     showInspector();
   } else if (wasDrag && !touchDrag.inspWasOpen && !touchDrag.end) { state.selected = null; showInspector(); }
-  else if (touchDrag && ((wasDrag && touchDrag.inspWasOpen) || isTap)) showInspector();
+  else if (touchDrag && ((wasDrag && touchDrag.inspWasOpen) || isTap)) {
+    if (isTap) setInspFolded(false);   // a tap asks for the details
+    showInspector();
+  }
   // A tap that DID open something is remembered, so the second tap of a double tap can put it
   // back -- see undoTapOpenIfDoubleTap.
   touchLog('  decided', 'tap=' + isTap + ' drag=' + wasDrag + ' held=' + held +
     ' panel=' + (document.getElementById('inspector').classList.contains('hidden') ? 'shut' : 'OPEN'));
-  if (isTap) noteTapOpened(touchDrag.startX, touchDrag.startY, touchDrag.selectionBefore);
+  if (isTap) noteTapOpened(touchDrag.startX, touchDrag.startY, touchDrag.selectionBefore, foldedBefore);
   else if (touchDrag && !touchDrag.wasDoubleTap) noteTapOpened(null);
   // A chart point opens on release: what a tap lands on, and nothing at all when the finger
   // was moving the map. The chooser and the NOTAM sheet wait for the same moment -- a modal

@@ -1,0 +1,139 @@
+From bd303cf1113ebe8070fd4ee5da607c8c243a3b16 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Mon, 28 Dec 2026 04:45:39 +0000
+Subject: [PATCH] Inspector: hide and show the details; weather charts in the
+ quick layers
+
+---
+ Inspector-he.md          | 7 +++++++
+ Inspector.md             | 9 +++++++++
+ Keyboard-and-Touch-he.md | 2 +-
+ Keyboard-and-Touch.md    | 2 +-
+ The-Map-he.md            | 8 +++++---
+ The-Map.md               | 8 ++++----
+ 6 files changed, 27 insertions(+), 9 deletions(-)
+
+diff --git a/Inspector-he.md b/Inspector-he.md
+index 1bcca24..eb5302d 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -17,6 +17,10 @@
+ - **לחצו על נקודת ציון** — החלונית נפתחת עם פרטי נקודת הציון.
+ - **לחצו על הערה** — החלונית נפתחת עם פרטי ההערה.
+ - **הקישו Esc** — סגירת החלונית.
++- ה**חץ** שליד ✕ מסתיר את הפרטים ומשאיר רק את הכותרת, בטלפון ובמחשב. הפריט נשאר נבחר, עם מה
++  שהמפה מציירת עבורו — למשל קו כיוון ה-VOR מנקודה, שסגירה מסירה. החץ שוב (בטלפון, כל מקום על
++  הפס) מציג את הפרטים; כך גם הקשה על הפריט, ופריט אחר נפתח תמיד עם הפרטים.
++  רשימת השכבות, תפריט השכבות הנוספות והמקרא משאירים חלונית מוסתרת, ואת הקו שלה, במקומם.
+ - פתיחת ה**מקרא** או חלון ה**תרשימים** של שדה סוגרת אותה גם: הם נפתחים באותו חלק של המסך,
+   והבקשה החדשה היא זו שבחזית. כך גם פתיחת חלונית ה**שכבות** של המפה או תפריט ה**שכבות נוספות**: אחרת
+   החלונית הייתה עומדת מעל הרשימה ומעל התרשים שמשנים.
+@@ -201,6 +205,9 @@ DA  = PA + 120 × (T − ISA)
+ 
+ ## בטלפון
+ 
++כדי להשתמש במפה כשפריט עדיין נבחר, הסתירו את הפרטים בחץ שבכותרת: החלונית מתכווצת לפס שמשאיר את
++כפתורי הזום פנויים. את הנקודה של *מה יש כאן* גוררים באצבע, וכיוון ה-VOR מתעדכן.
++
+ חלונית שפתוחה כשמתחילה גרירה מוסתרת למשך הגרירה וחוזרת, עם אותה בחירה, כשמרימים את האצבע —
+ בטלפון היא מכסה בדיוק את חצי המפה שאליו הנקודה נגררת.
+ 
+diff --git a/Inspector.md b/Inspector.md
+index 05a4043..deebcdc 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -13,6 +13,11 @@ The panel that opens when you select something on the map. What it shows depends
+   would sit over the ground you are moving it across. A panel that was already open before the drag
+   stays open. The same rule covers waypoints, notes, nav and cumulative-time kites, and leg lines.
+ - **Esc**, or the ✕ in its header — closes it.
++- The **arrow** beside the ✕ hides the details and leaves only the header, on a phone and on a
++  computer. The item stays selected, with what the map draws for it — the VOR course line from a
++  spot, for one, which closing removes. The arrow again (on a phone, anywhere on the bar) shows
++  the details; so does tapping the item, and another item always opens with its details.
++  The Layers list, the Extra layers menu and the Legend leave a hidden one, and its line, in place.
+ - Opening the **Legend** or an airfield's **Charts** window closes it too: they open over the same
+   part of the screen, and the newer request is the one in front. So does opening the map's
+   **Layers** popover or the **Extra layers** menu: the inspector would otherwise stand over the
+@@ -214,6 +219,10 @@ the time the slider shows, as the NOTAM layer does, and rebuilds as you move it.
+ 
+ The inspector becomes a bottom sheet with a capped height, so the map stays visible above it, and its Delete / Reset actions stick to the bottom edge rather than sliding below the fold.
+ 
++To use the map with an item still selected, hide the details with the arrow in the header: the sheet
++shrinks to a bar that leaves the zoom buttons free. The spot of *What's here* drags by finger, and
++its VOR course follows.
++
+ A panel that is open when a drag starts is hidden for the duration and comes back, with the same
+ selection, when the finger lifts — on a phone it covers the half of the map the point is being
+ dragged towards.
+diff --git a/Keyboard-and-Touch-he.md b/Keyboard-and-Touch-he.md
+index 90e05a8..241459e 100644
+--- a/Keyboard-and-Touch-he.md
++++ b/Keyboard-and-Touch-he.md
+@@ -39,7 +39,7 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ 
+ - לחיצה ימנית על פריט **בוחרת אותו**, כמו לחיצה רגילה, כך ש[החלונית](Inspector-he) שלו נפתחת ליד התפריט. התפריט מציג את כפתורי החלונית עצמם, עם אותם סמלים, אותו מראה לחוץ (אדום עם מסגרת לבנה) ואותה עמעום — כך שהשניים תמיד מסכימים.
+ - **מעומעם, לא מוסתר:** פריט מעומעם אומר למה כשלוחצים עליו — המסלול נעול, לנקודה האחרונה אין קטע אחריה, אין מיקום עבור *ישר לשם* או המרחק.
+-- **כיוון VOR מכאן:** **TO** או **FROM**, והתחנה: אלה שבהישג, הקרובה ראשונה, עם המרחק, ועם *מחוץ לטווח* או *טווח לא פורסם* כשזה המצב. בחירת התחנה פותחת את *מה יש כאן* לנקודה עם הכיוון; אם רוצים FROM, בוחרים אותו קודם — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה, עם עיגול מלא על הנקודה — גוררים את העיגול כדי להזיז את הנקודה, והכיוון מתעדכן. כשהנקודה רחוקה יותר מהכיסוי המפורסם של התחנה, הערה בכתום מתחת לכיוון אומרת שהיא מחוץ לטווח, עם שני המרחקים (למשל *מחוץ לטווח: <span dir="ltr">BGN</span> מכסה <span dir="ltr">40 NM</span>, הנקודה במרחק <span dir="ltr">50.0 NM</span>*); הכיוון עדיין מוצג. תחנה בלי טווח מפורסם (רמון) מקבלת הערה בכל מרחק: *<span dir="ltr">RAM</span> — טווח לא פורסם: הקליטה כאן אינה מובטחת*. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת. ל*מה יש כאן* שנפתח בכל דרך אחרת (התפריט, לחיצה ארוכה, קואורדינטה שהוקלדה) יש אותה שורת **כיוון VOR**, על *ללא* עד שבוחרים תחנה. הנקודה מוצגת במפה כעיגול מלא בכל מקרה; גוררים אותו כדי להזיז את הנקודה, ותמונת הלוויין בחלונית זזה איתו.
++- **כיוון VOR מכאן:** **TO** או **FROM**, והתחנה: אלה שבהישג, הקרובה ראשונה, עם המרחק, ועם *מחוץ לטווח* או *טווח לא פורסם* כשזה המצב. בחירת התחנה פותחת את *מה יש כאן* לנקודה עם הכיוון; אם רוצים FROM, בוחרים אותו קודם — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה, עם עיגול מלא על הנקודה — גוררים את העיגול כדי להזיז את הנקודה, והכיוון מתעדכן. כשהנקודה רחוקה יותר מהכיסוי המפורסם של התחנה, הערה בכתום מתחת לכיוון אומרת שהיא מחוץ לטווח, עם שני המרחקים (למשל *מחוץ לטווח: <span dir="ltr">BGN</span> מכסה <span dir="ltr">40 NM</span>, הנקודה במרחק <span dir="ltr">50.0 NM</span>*); הכיוון עדיין מוצג. תחנה בלי טווח מפורסם (רמון) מקבלת הערה בכל מרחק: *<span dir="ltr">RAM</span> — טווח לא פורסם: הקליטה כאן אינה מובטחת*. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת, ונשאר כשרק [הפרטים מוסתרים](Inspector-he#פתיחה). ל*מה יש כאן* שנפתח בכל דרך אחרת (התפריט, לחיצה ארוכה, קואורדינטה שהוקלדה) יש אותה שורת **כיוון VOR**, על *ללא* עד שבוחרים תחנה. הנקודה מוצגת במפה כעיגול מלא בכל מקרה; גוררים אותו כדי להזיז את הנקודה, ותמונת הלוויין בחלונית זזה איתו.
+ - **מקלדת:** ↑ / ↓, Home / End, Enter. **Esc**, לחיצה במקום אחר, הזזה או התקרבות סוגרים אותו.
+ - עכבר בלבד. במסך מגע לחיצה ארוכה פותחת את *מה יש כאן* ([פריסת טלפון](Phone-Layout-he)).
+ 
+diff --git a/Keyboard-and-Touch.md b/Keyboard-and-Touch.md
+index fc0f829..06ac6da 100644
+--- a/Keyboard-and-Touch.md
++++ b/Keyboard-and-Touch.md
+@@ -36,7 +36,7 @@ On a computer with a mouse, a right-click on the map opens a small menu at the p
+ 
+ - Right-clicking an item **selects it**, as a click does, so its [inspector](Inspector) opens beside the menu. The menu carries that panel's own buttons with the same icons, the same pressed look (red with a white ring) and the same dimming, so the two always agree.
+ - **Dimmed, never hidden:** a dimmed item says why when pressed — the route is locked, the last point has no leg after it, no position for *Direct to* or the distance.
+-- **VOR course from here:** **TO** or **FROM**, and the station: those in reach, nearest first, with their distance, and *out of range* or *range not published* where that is so. Choosing the station opens *What's here* for the spot with the course; set FROM first if you want it — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot, with a filled circle on the spot — drag the circle to move the spot, and the course follows. When the spot is farther than the station's published coverage, an amber note under the course says it is out of range, with both distances (e.g. *Out of range: BGN covers 40 NM, this spot is 50.0 NM away*); the course is still given. A station that publishes no range (Ramon) gets a note at any distance: *RAM publishes no range: reception here is not assured*. Change the station or TO / FROM in the panel; the arrow goes when the panel closes. *What's here* opened any other way (the menu, a long press, a typed coordinate) has the same **VOR course** row, set to *none* until you pick a station. Its spot is a filled dot on the map either way; drag it to move the spot, and the panel's satellite picture follows.
++- **VOR course from here:** **TO** or **FROM**, and the station: those in reach, nearest first, with their distance, and *out of range* or *range not published* where that is so. Choosing the station opens *What's here* for the spot with the course; set FROM first if you want it — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot, with a filled circle on the spot — drag the circle to move the spot, and the course follows. When the spot is farther than the station's published coverage, an amber note under the course says it is out of range, with both distances (e.g. *Out of range: BGN covers 40 NM, this spot is 50.0 NM away*); the course is still given. A station that publishes no range (Ramon) gets a note at any distance: *RAM publishes no range: reception here is not assured*. Change the station or TO / FROM in the panel; the arrow goes when the panel closes, and stays while its details are [hidden](Inspector#opening-and-closing). *What's here* opened any other way (the menu, a long press, a typed coordinate) has the same **VOR course** row, set to *none* until you pick a station. Its spot is a filled dot on the map either way; drag it to move the spot, and the panel's satellite picture follows.
+ - **Keyboard:** ↑ / ↓, Home / End, Enter. **Esc**, a click elsewhere, a pan or a zoom closes it.
+ - Mouse only. On a touch screen a long press opens *What's here* ([Phone Layout](Phone-Layout#press-and-hold-the-chart)).
+ 
+diff --git a/The-Map-he.md b/The-Map-he.md
+index 27b0ad7..ba78fb3 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -152,11 +152,13 @@ NavAid משתמש ב-[Leaflet](https://leafletjs.com/) להצגת מפות אי
+ קצרה ליד העמודה:
+ 
+ - **תרשים**: מפות הבסיס. בחירה באחת מחליפה את המפה וסוגרת את הרשימה.
+-- **שכבות**: מתגים ל-NOTAM, מרחב אווירי, SIGMET, AIRMET, רוח לכל קטע, מפות שדות, תנועה
++- **שכבות**: מתגים ל-NOTAM, מרחב אווירי, SIGMET, AIRMET, רוח לכל קטע, מפות רוח/טמפרטורה ומזג אוויר
++  משמעותי, מפות שדות, תנועה
+   ו[מזג אוויר על הקרקע](Extra-Layers-he#מזג-אוויר-על-הקרקע), כל אחד אותו מתג כמו בתפריט. מתג
+   משאיר את הרשימה פתוחה, כך שאפשר להפוך כמה בביקור אחד. ל-NOTAM, AIRMET ו-SIGMET מתחת לשם
+-  שורת **עודכן** של ההזנה, כמו בכרטיסים שלהם בתפריט, בכתום כשההזנה אינה עדכנית.
+-- שכבה שהמכשיר לא יכול להציג (תנועה בדפדפן), או שאין בה דבר בתוקף (AIRMET או SIGMET שקטים),
++  שורת **עודכן** של ההזנה, כמו בכרטיסים שלהם בתפריט, בכתום כשההזנה אינה עדכנית; לשתי מפות
++  מזג האוויר — הגובה וזמן התוקף שהן מציגות.
++- שכבה שהמכשיר לא יכול להציג (תנועה בדפדפן), או שאין בה דבר בתוקף (AIRMET או SIGMET שקטים), או שהמפות שלה לא נטענו,
+   מעומעמת ואומרת למה כשלוחצים. רק שכבה שה-gist הסיר אינה מוצעת.
+ - Escape, הקשה מחוץ לרשימה, כפתור החזרה באנדרואיד או הכפתור שוב סוגרים אותה.
+ 
+diff --git a/The-Map.md b/The-Map.md
+index 133dc1f..d83be28 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -105,13 +105,13 @@ The **Layers** button (stacked sheets) heads the edit column, above Route check.
+ list beside the column:
+ 
+ - **Chart**: the base maps. Picking one switches the map and closes the list.
+-- **Overlays**: switches for NOTAMs, airspace, SIGMET, AIRMET, per-leg wind, airfield charts,
+-  traffic and [surface weather](Extra-Layers#surface-weather), each the same switch as in the
++- **Overlays**: switches for NOTAMs, airspace, SIGMET, AIRMET, per-leg wind, wind/temp and
++  significant-weather charts, airfield charts, traffic and [surface weather](Extra-Layers#surface-weather), each the same switch as in the
+   menu. A switch leaves the list open, so several can be flipped in one visit. NOTAM, AIRMET and
+   SIGMET carry their feed's **Updated** time under the name, as their menu cards do, amber when the
+-  feed is out of date.
++  feed is out of date; the two weather charts carry the level and valid time they show.
+ - A layer this device cannot show (traffic in a browser), or with nothing in force (an idle AIRMET
+-  or SIGMET), is dimmed and says why when pressed. Only a layer the gist removed is left out.
++  or SIGMET), or whose charts have not loaded, is dimmed and says why when pressed. Only a layer the gist removed is left out.
+ - Escape, a tap outside, Android Back or the button again closes it.
+ 
+ ## Airfields up close
+-- 
+2.43.0
+
