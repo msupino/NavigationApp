@@ -2,19 +2,21 @@
 // The Google Play store listing (title, short and full description), in each language.
 //
 //   PLAY_SERVICE_ACCOUNT_JSON='{...}' node mobile/scripts/play-listing.mjs read
-//   PLAY_SERVICE_ACCOUNT_JSON='{...}' node mobile/scripts/play-listing.mjs upload
+//   PLAY_SERVICE_ACCOUNT_JSON='{...}' node mobile/scripts/play-listing.mjs upload [--resubmit]
 //
 // read:   prints what Play holds now (public text) and changes nothing.
 // upload: writes mobile/appstore/play-listing.json, the languages it names and no others. Only the
 //         text: pictures and the video stay. A language that has none of its own pictures shows the
 //         default language's.
 // Google's default, when something is already in review, is to CANCEL that review and send everything
-// again. Never here: the commit asks for an error instead, and the edit is dropped.
+// again. Not here: the commit asks for an error instead, and the edit is dropped. Only --resubmit
+// lets it cancel. That run also gives the production releases of release.json's version their What's
+// New in every listing language; version codes, status and rollout stay as they are.
 // Run by .github/workflows/store-submit.yml ("listing"). No dependencies.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { connectPlay } from './play-promote.mjs';
+import { connectPlay, findRelease } from './play-promote.mjs';
 
 export const MAX = { title: 30, shortDescription: 80, fullDescription: 4000 };
 
@@ -24,13 +26,14 @@ export async function readListing({ api }) {
   finally { await api('DELETE', `/edits/${edit.id}`).catch(() => {}); }
 }
 
-export async function uploadListing({ api, listing, log = console.log }) {
+export async function uploadListing({ api, listing, release = null, resubmit = false, log = console.log }) {
   for (const [language, l] of Object.entries(listing)) {
     for (const [field, max] of Object.entries(MAX)) {
       const n = String(l[field] || '').length;
       if (!n || n > max) throw new Error(`${language} ${field} is ${n} characters; Play wants 1-${max}`);
     }
   }
+  const review = `changesInReviewBehavior=${resubmit ? 'CANCEL_IN_REVIEW_AND_SUBMIT' : 'ERROR_IF_IN_REVIEW'}`;
   const edit = await api('POST', '/edits');
   const E = `/edits/${edit.id}`;
   try {
@@ -44,13 +47,26 @@ export async function uploadListing({ api, listing, log = console.log }) {
       changed.push(language);
       log(`${language}: ${had ? 'updated' : 'added'}.`);
     }
+    if (resubmit && release) {
+      const langs = new Set([...now.map((x) => x.language), ...Object.keys(listing)]);
+      const releaseNotes = Object.entries(release.whatsNew).map(([l, text]) => ({ language: l === 'he' ? 'iw-IL' : l, text }))
+        .filter((n) => langs.has(n.language));
+      for (const track of ['production', 'wear:production']) {
+        const t = await api('GET', `${E}/tracks/${encodeURIComponent(track)}`);
+        const mine = findRelease(t, release.version);
+        if (!mine) throw new Error(`${track} has no ${release.version}: nothing was changed`);
+        await api('PUT', `${E}/tracks/${encodeURIComponent(track)}`, { track, releases: t.releases.map((r) => (r === mine ? { ...r, releaseNotes } : r)) });
+        changed.push(track);
+        log(`${track}: ${release.version} (${mine.versionCodes}), ${mine.status}, What's New in ${releaseNotes.map((n) => n.language).join(', ')}.`);
+      }
+    }
     if (!changed.length) { await api('DELETE', E).catch(() => {}); return { changed, sentForReview: false }; }
     let sentForReview = true;
     try {
-      await api('POST', `${E}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
+      await api('POST', `${E}:commit?${review}`);
     } catch (e) {
       if (!(e.status === 400 && /changesNotSentForReview/.test(e.message))) throw e;
-      await api('POST', `${E}:commit?changesNotSentForReview=true&changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
+      await api('POST', `${E}:commit?changesNotSentForReview=true&${review}`);
       sentForReview = false;
       log('::warning::Saved, not sent for review: in Play Console, Publishing overview -> Send changes for review.');
     }
@@ -68,8 +84,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const api = await connectPlay();
     if (mode === 'read') console.log(JSON.stringify(await readListing({ api }), null, 2));
     else {
-      const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'appstore', 'play-listing.json');
-      console.log(JSON.stringify(await uploadListing({ api, listing: JSON.parse(readFileSync(file, 'utf8')) })));
+      const json = (f) => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'appstore', f), 'utf8'));
+      console.log(JSON.stringify(await uploadListing({ api, listing: json('play-listing.json'), release: json('release.json'), resubmit: process.argv.includes('--resubmit') })));
     }
   } catch (e) {
     console.log(`::error::${e.message}`);

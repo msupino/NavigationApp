@@ -25,7 +25,7 @@ export const PACKAGE = 'org.supino.navaid';
 const PLAY_LANG = { he: 'iw-IL', 'en-US': 'en-US' };
 const NOTES_MAX = 500;
 
-function findRelease(track, version) {
+export function findRelease(track, version) {
   const rels = (track && track.releases) || [];
   const byName = rels.find((r) => r.name === version);
   if (byName) return byName;

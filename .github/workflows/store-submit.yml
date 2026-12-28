@@ -5,6 +5,8 @@ name: Store submit (App Store, Play production)
 # production by this workflow -- only internal testing is automatic (the user, Dec 22). Run by
 # hand: Actions -> Store submit -> Run workflow -> version (e.g. 1.50); then check both consoles
 # and send the release from there.
+# The one exception is the "resubmit" box, off by default: a version already sent for review by hand
+# is taken back, given the text in the repo, and sent again. Only when the user asks for it.
 #
 # App Store (mobile/scripts/asc-submit.mjs): creates or reuses the App Store version (renumbering
 #   one already open), sets What's New, appends this release's review notes to what App Store
@@ -36,6 +38,10 @@ on:
         type: choice
         options: [none, read, upload]
         default: none
+      resubmit:
+        description: 'Already in review: cancel that review, change the text and send it again (App Store; Play with listing=upload)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,15 +77,16 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
           echo "ASC_KEY_PATH=$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
 
-      - name: Prepare (not sent for review)
+      - name: Prepare (sent for review only with resubmit)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           # Through the environment, never pasted into the script: an input is text, not code.
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_RESUBMIT: ${{ inputs.resubmit }}
         run: |
           set -o pipefail
-          node mobile/scripts/asc-submit.mjs "$INPUT_VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+          node mobile/scripts/asc-submit.mjs "$INPUT_VERSION" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the API key
         if: always()
@@ -126,7 +133,8 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           INPUT_LISTING: ${{ inputs.listing }}
+          INPUT_RESUBMIT: ${{ inputs.resubmit }}
         run: |
           set -o pipefail
           [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::Missing secret PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
-          node mobile/scripts/play-listing.mjs "$INPUT_LISTING" | tee -a "$GITHUB_STEP_SUMMARY"
+          node mobile/scripts/play-listing.mjs "$INPUT_LISTING" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) | tee -a "$GITHUB_STEP_SUMMARY"

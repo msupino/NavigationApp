@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prepare the App Store version of a release, and send it for review when asked.
 //
-//   node mobile/scripts/asc-submit.mjs <version> [--submit]
+//   node mobile/scripts/asc-submit.mjs <version> [--submit] [--resubmit]
 //   env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (the App Store Connect API key, .p8)
 //
 // Run by .github/workflows/appstore-submit.yml. For the version (e.g. 1.50) it:
@@ -12,6 +12,8 @@
 //      (a demo account, the chart-permission statement) is never replaced;
 //   4. attaches the newest build of this version that Apple has finished processing;
 //   5. only with --submit, adds the version to a review submission and submits it.
+//   --resubmit: the version is waiting for review: take it back, change it, and submit it again. It
+//      loses its place in Apple's queue. One Apple has begun to review is left alone.
 // Nothing is written until every check has passed. No dependencies; the key is read, never
 // printed, and the notes already in App Store Connect are not logged.
 import { readFileSync } from 'node:fs';
@@ -29,7 +31,7 @@ const list = (r) => (r && Array.isArray(r.data) ? r.data : []);
 const enc = encodeURIComponent;
 
 // api(method, path, body) -> parsed JSON (null for an empty answer); throws with .status.
-export async function prepare({ api, release, version, submit, log = console.log }) {
+export async function prepare({ api, release, version, submit, resubmit = false, wait = 5000, log = console.log }) {
   if (!release || release.version !== version) {
     throw new Error(`mobile/appstore/release.json is written for ${release && release.version}, not ${version}: update it first`);
   }
@@ -38,12 +40,26 @@ export async function prepare({ api, release, version, submit, log = console.log
 
   // Every read and check first.
   let ver = list(await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[versionString]=${enc(version)}&limit=1`))[0];
-  if (ver && !EDITABLE.has(ver.attributes.appStoreState)) {
+  const takeBack = !!(resubmit && ver && ver.attributes.appStoreState === 'WAITING_FOR_REVIEW');
+  if (ver && !takeBack && !EDITABLE.has(ver.attributes.appStoreState)) {
     throw new Error(`Version ${version} is ${ver.attributes.appStoreState}: it can no longer be changed`);
   }
   const build = list(await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${enc(version)}` +
     `&filter[processingState]=VALID&sort=-uploadedDate&limit=1`))[0];
   if (!build) throw new Error(`No processed build of ${version} yet: wait for Apple's processing after the upload, then run again`);
+
+  if (takeBack) {
+    const waiting = list(await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW&limit=2`));
+    if (waiting.length !== 1) throw new Error(`Expected one submission waiting for review, found ${waiting.length}: nothing was changed`);
+    await api('PATCH', `/v1/reviewSubmissions/${waiting[0].id}`, { data: { type: 'reviewSubmissions', id: waiting[0].id, attributes: { canceled: true } } });
+    log(`Took ${version} back from review.`);
+    for (let i = 0; ; i++) {  // Apple opens the version for changes a little later
+      ver = one(await api('GET', `/v1/appStoreVersions/${ver.id}`));
+      if (EDITABLE.has(ver.attributes.appStoreState)) break;
+      if (i >= 40) throw new Error(`${version} was taken back from review but is still ${ver.attributes.appStoreState}: run again in a few minutes`);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
 
   // Apple keeps one open version at a time. One open under another number (App Store Connect's
   // first "1.0", or one started by hand) is renumbered and used; one still with Apple blocks.
@@ -92,7 +108,7 @@ export async function prepare({ api, release, version, submit, log = console.log
   // What's New, for the languages the version has.
   const locs = list(await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`));
   const skippedLocales = [];
-  for (const [locale, text] of Object.entries(release.whatsNew || {})) {
+  for (const [locale, text] of Object.entries(release.whatsNewAppStore || release.whatsNew || {})) {
     const l = locs.find((x) => x.attributes.locale === locale);
     if (!l) { skippedLocales.push(locale); log(`No ${locale} language on ${version}: its What's New is skipped.`); continue; }
     if (l.attributes.whatsNew !== text) {
@@ -104,7 +120,7 @@ export async function prepare({ api, release, version, submit, log = console.log
   await api('PATCH', `/v1/appStoreVersions/${ver.id}/relationships/build`, { data: { type: 'builds', id: build.id } });
   log(`Attached build ${build.attributes.version || build.id}.`);
 
-  if (!submit) {
+  if (!submit && !resubmit) {
     log('Not submitted (the "submit" box was off). Check the version in App Store Connect, then run again with it on.');
     return { version, build: build.id, submitted: false, skippedLocales };
   }
@@ -127,7 +143,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const api = connect();
     const here = dirname(fileURLToPath(import.meta.url));
     const release = JSON.parse(readFileSync(join(here, '..', 'appstore', 'release.json'), 'utf8'));
-    const r = await prepare({ api, release, version, submit: args.includes('--submit') });
+    const r = await prepare({ api, release, version, submit: args.includes('--submit'), resubmit: args.includes('--resubmit') });
     console.log(JSON.stringify(r));
   } catch (e) {
     console.log(`::error::${e.message}`);
