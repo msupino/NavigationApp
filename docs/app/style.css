@@ -2283,8 +2283,9 @@ body.theme-light .resize-grip {
   background: #2b2626;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
-/* Details hidden: the header alone, whatever size the panel was left at. */
-#inspector.insp-folded { height: auto !important; min-height: 0; min-width: 0; }
+/* Details hidden: the header alone, whatever size the panel was left at. fit-content, not auto:
+   beside the deck the panel is pinned top and bottom, and auto stretches between them. */
+#inspector.insp-folded { height: fit-content !important; min-height: 0; }
 #inspector.insp-folded > :not(#insp-header),
 #inspector.insp-folded #insp-zoom { display: none; }
 #inspector.insp-folded #insp-header { border-bottom: 0; }
@@ -3370,7 +3371,7 @@ body.printing-plan .ac-custom { display: none !important; }
   .insp-fold-sheet { display: inline; }
   .insp-fold-panel { display: none; }
   /* Hidden, the bar ends before the zoom buttons: they are what it was hidden for. */
-  #inspector.insp-folded { right: calc(12px + var(--navaid-map-ctrl-clear, 52px)); }
+  body #inspector.insp-folded:not(.hidden) { right: calc(12px + var(--navaid-map-ctrl-clear, 52px)); min-width: 0; }
   /* Two lines: the button and the hour above, the track across the whole width below. On
      one line the readout and the slider shared the row, and the readout is not a fixed
      width -- it grows from "18:00Z" to "+24h · 09-11 14:00Z" as the slider moves, so the
@@ -9451,12 +9452,8 @@ body.deck-on #tuning-panel {
   max-height: calc(100dvh - var(--navaid-deck-strip-bottom, var(--navaid-deck-strip-h, 46px)) - var(--navaid-deck-bar-h, 52px) - 24px - env(safe-area-inset-bottom, 0px));
 }
 body.deck-on #inspector { bottom: calc(var(--navaid-deck-bar-h, 52px) + env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 681px) {
-  /* Four 44px buttons in the header: 44px wider for the hide / show one, so the title keeps its room. */
-  body.deck-on #inspector { min-width: min(calc(194px + 130px * var(--insp-zoom, 1)), calc(100vw - 24px)); }
-  /* Pinned top and bottom here: with the details hidden, only the top. */
-  body.deck-on #inspector.insp-folded { bottom: auto; }
-}
+/* Four 44px buttons in the header: 44px wider for the hide / show one, so the title keeps its room. */
+body.deck-on #inspector { min-width: min(calc(194px + 130px * var(--insp-zoom, 1)), calc(100vw - 24px)); }
 /* The bottom of a phone screen, in order upward: the deck, the route hint, the clock. Each
    was placed for a screen whose bottom edge was the map's; the deck moved that edge. */
 /* Above the bottom-right readout stack (coordinates 44 px, then the VOR, wind and SIGMET lines),
