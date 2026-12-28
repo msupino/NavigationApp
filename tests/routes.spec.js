@@ -487,9 +487,11 @@ test.describe('Point selection chooser', () => {
       window.showCommChange = true;
       seedCommChangeNotes();
       const routeIndex = state.waypoints.findIndex(w => w.name === 'LLHA');
-      // At zoom 7/8 the DAROM frequency-change arrow's hit area reaches LLHA, opening the
-      // overlap chooser. At zoom 9+ LLHA wins directly, which is why the duplicate looked
-      // zoom-dependent in the reported route.
+      // A frequency callout dragged onto LLHA: the two overlap, which opens the chooser. (In the
+      // reported route it was the zoomed-out callout's size; it now shrinks with the ground.)
+      const callout = state.notes.find(n => n.cc);
+      callout.lat = state.waypoints[routeIndex].lat;
+      callout.lng = state.waypoints[routeIndex].lng;
       map.setView([32.65, 34.98], 8, { animate: false });
       draw();
       const p = proj(state.waypoints[routeIndex]);
