@@ -2,7 +2,6 @@ package org.supino.navaid.wear.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -251,16 +250,21 @@ fun NavAidWearApp(
             androidx.compose.runtime.LaunchedEffect(nextIdx) { manualRange = null }
             // On the map a sideways drag moves the map, so the pager only swipes from the card; the
             // map's bottom label (or the page dots) goes back.
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = pager.currentPage != PAGE_MAP) { page ->
+            // The pages' own figures, still while they slide (the alerts and notes over them are not).
+            val sliding = pager.isScrollInProgress
+            val pageView = heldWhile(sliding, view)
+            val pageOwn = heldWhile(sliding, own)
+            WatchPages(pager, swipe = pager.currentPage != PAGE_MAP) { page ->
                 when (page) {
-                    PAGE_CARD -> NavCard(view, magnetic) { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() }
-                    PAGE_CDI -> CdiPage(view)
-                    PAGE_INFO -> InfoPage(view, infoScroll)
-                    PAGE_NEAREST -> NearestPage(view, nearestScroll) { divertTo = it }
+                    PAGE_CARD -> NavCard(pageView, magnetic) { magnetic = !magnetic; prefs.edit().putBoolean("trackMagnetic", magnetic).apply() }
+                    PAGE_CDI -> CdiPage(pageView)
+                    PAGE_INFO -> InfoPage(pageView, infoScroll)
+                    PAGE_NEAREST -> NearestPage(pageView, nearestScroll) { divertTo = it }
                     else -> Box(Modifier.fillMaxSize()) {
                         MapPage(
-                            view, snap.route, tiles, manualRange,
-                            own = own, lastKnown = snap.nav, pan = pan,
+                            pageView, snap.route, tiles, manualRange,
+                            onScreen = pager.currentPage == PAGE_MAP,
+                            own = pageOwn, lastKnown = snap.nav, pan = pan,
                             northUp = northUp,
                             onToggleOrientation = { northUp = !northUp; prefs.edit().putBoolean("northUp", northUp).apply() },
                             magnetic = magnetic,
