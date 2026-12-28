@@ -207,7 +207,10 @@ test.describe('Instructor station', () => {
     // Put the sim aircraft here: the numbers and units in one run.
     await page.evaluate(() => { state.selected = { type: 'coord', lat: 32.3, lng: 34.9, held: true }; showInspector(); });
     await page.click('#insp-sim-place');
-    await expect.poll(() => page.evaluate(() => window.__toasts.length)).toBeGreaterThanOrEqual(3);
+    // Each by its own text: another message can be among the first three.
+    for (const part of ['3000 ft', '14:30', '°M/']) {
+      await expect.poll(() => page.evaluate((p) => window.__toasts.some(m => m.includes(p)), part), part).toBe(true);
+    }
     const toasts = await page.evaluate(() => window.__toasts);
     expect(toasts.find(m => m.includes('3000 ft'))).toContain(LRI + '3000 ft, 100 kt' + PDI);
     expect(toasts.find(m => m.includes('14:30'))).toContain(LRI + '14:30' + PDI);
