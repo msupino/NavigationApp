@@ -10,8 +10,8 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib';
 export const APPLE = [
   { dir: 'iphone', kind: 'APP_IPHONE_67', px: [1320, 2868] },
   { dir: 'ipad', kind: 'APP_IPAD_PRO_3GEN_129', px: [2064, 2752] },
+  // One Apple Watch size for the whole version, in every language: Apple refuses a second (HTTP 409).
   { dir: 'watch-ultra', kind: 'APP_WATCH_ULTRA', px: [422, 514] },
-  { dir: 'watch-series', kind: 'APP_WATCH_SERIES_10', px: [416, 496] },
 ];
 export const PLAY = [
   { dir: 'android-phone', kind: 'phoneScreenshots', px: [1200, 2400] },
@@ -95,9 +95,20 @@ const family = (kind) => (/^APP_(IPHONE|IPAD|WATCH)/.exec(kind) || [])[1];
 
 // locs: the version's languages. put(operation, bytes) sends one part to Apple's upload address.
 export async function appleUpload({ api, locs, sets, put = putPart, wait = 3000, log = console.log }) {
+  const setsOf = async (loc) => list(await api('GET', `/v1/appStoreVersionLocalizations/${loc.id}/appScreenshotSets?limit=50`));
+  // Another watch size goes first, in every language: Apple takes no new one beside it.
+  const watch = sets.find((s) => family(s.kind) === 'WATCH');
+  for (const loc of watch ? locs : []) {
+    for (const h of await setsOf(loc)) {
+      const kind = h.attributes.screenshotDisplayType;
+      if (family(kind) !== 'WATCH' || kind === watch.kind) continue;
+      await api('DELETE', `/v1/appScreenshotSets/${h.id}`);
+      log(`${loc.attributes.locale} ${kind}: old set removed.`);
+    }
+  }
   for (const loc of locs) {
     const lang = langOf(loc.attributes.locale);
-    const have = list(await api('GET', `/v1/appStoreVersionLocalizations/${loc.id}/appScreenshotSets?limit=50`));
+    const have = await setsOf(loc);
     for (const set of sets) {
       let target = have.find((h) => h.attributes.screenshotDisplayType === set.kind);
       if (!target) {

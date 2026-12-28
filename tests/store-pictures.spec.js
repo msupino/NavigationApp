@@ -30,6 +30,9 @@ function fakeApple(sets) {
     if (method === 'GET' && rel === 'appScreenshotSets') return { data: s.sets.filter((x) => x.loc === id).map((x) => ({ id: x.id, attributes: { screenshotDisplayType: x.kind } })) };
     if (method === 'GET' && rel === 'appScreenshots') return { data: s.sets.find((x) => x.id === id).shots.map((x) => ({ id: x, attributes: { fileName: x } })) };
     if (method === 'POST' && kind === 'appScreenshotSets') {
+      // One watch size a version, as Apple answered on Dec 28.
+      const want = body.data.attributes.screenshotDisplayType;
+      if (/WATCH/.test(want) && s.sets.some((y) => /WATCH/.test(y.kind) && y.kind !== want)) throw new Error('HTTP 409: a different Apple Watch device type in the same version');
       const x = { id: 'S' + (++s.n), loc: body.data.relationships.appStoreVersionLocalization.data.id, kind: body.data.attributes.screenshotDisplayType, shots: [] };
       s.sets.push(x); return { data: { id: x.id } };
     }
@@ -51,11 +54,12 @@ const LOCS = [{ id: 'en', attributes: { locale: 'en-US' } }, { id: 'he', attribu
 
 test('App Store: new pictures in order replace the old, in each language, and the old small-phone set goes', async () => {
   const m = await load();
-  const sets = m.applePictures(folder(m.APPLE.filter((k) => k.dir !== 'watch-series')));
+  const sets = m.applePictures(folder(m.APPLE));
   const asc = fakeApple([
     { id: 'A', loc: 'en', kind: 'APP_IPHONE_67', shots: ['o1', 'o2', 'o3', 'o4', 'o5'] },
     { id: 'B', loc: 'en', kind: 'APP_IPHONE_61', shots: ['p1'] },
     { id: 'C', loc: 'en', kind: 'APP_DESKTOP', shots: ['d1'] },
+    { id: 'D', loc: 'he', kind: 'APP_WATCH_SERIES_7', shots: ['w1'] },
   ]);
   await m.appleUpload({ api: asc.api, locs: LOCS, sets, put: async () => { asc.puts++; }, wait: 0, log: () => {} });
   const at = (loc, kind) => asc.sets.filter((x) => x.loc === loc && x.kind === kind);
@@ -64,6 +68,7 @@ test('App Store: new pictures in order replace the old, in each language, and th
     expect(at(loc, k)[0].shots.map((x) => asc.shots[x].name)).toEqual([1, 2, 3, 4, 5, 6].map((i) => `${i}-${loc}.png`));
   }
   expect(at('en', 'APP_IPHONE_61')).toEqual([]);
+  expect(at('he', 'APP_WATCH_SERIES_7')).toEqual([]);
   expect(at('en', 'APP_DESKTOP')[0].shots).toEqual(['d1']);
   expect(asc.max).toBeLessThanOrEqual(10);
   expect(asc.puts).toBe(2 * 3 * 6 * 2);       // every picture in the parts Apple asked for
