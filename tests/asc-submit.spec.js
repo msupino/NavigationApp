@@ -72,6 +72,13 @@ function fakeAsc(o = {}) {
       return ok(b.map(x => ({ id: x.id, attributes: { version: x.id } })));
     }
     if (method === 'PATCH' && (m = p.match(/^\/v1\/appStoreVersions\/(\w+)\/relationships\/build$/))) { s.attached = body.data.id; return null; }
+    if (method === 'GET' && p === '/v1/reviewSubmissions' && q.get('filter[state]') === 'WAITING_FOR_REVIEW') return ok((o.waiting || []).map(id => ({ id })));
+    if (method === 'GET' && (m = p.match(/^\/v1\/appStoreVersions\/(\w+)$/))) {
+      const v = s.versions.find(x => x.id === m[1]);
+      if (s.opening && --s.opening === 0) v.state = 'DEVELOPER_REJECTED';
+      return ok({ id: v.id, attributes: { versionString: v.versionString, appStoreState: v.state } });
+    }
+    if (method === 'PATCH' && p === '/v1/reviewSubmissions/OLD') { expect(body.data.attributes).toEqual({ canceled: true }); s.canceled = true; s.opening = 2; return ok({ id: 'OLD' }); }
     if (method === 'GET' && p === '/v1/reviewSubmissions') return ok(s.submissions.filter(x => !x.submitted).map(x => ({ id: x.id })));
     if (method === 'POST' && p === '/v1/reviewSubmissions') { const x = { id: 'S1', submitted: false }; s.submissions.push(x); return ok({ id: x.id }); }
     if (method === 'POST' && p === '/v1/reviewSubmissionItems') { s.items.push(body.data.relationships.appStoreVersion.data.id); return ok({ id: 'I1' }); }
@@ -147,6 +154,25 @@ test('refuses: stale What\'s New, a version not editable, no processed build, an
   await expect(run(fakeAsc({ createConflict: true }))).rejects.toThrow(/previous version.*review/i);
 });
 
+test('resubmit: takes a waiting version back, changes the text, sends it again; one in review is left alone', async () => {
+  const { prepare } = await import(SCRIPT);
+  const go = (asc, release = RELEASE) => prepare({ api: asc.api, release, version: '1.50', submit: false, resubmit: true, wait: 1, log: () => {} });
+  const at = (state) => [{ id: 'V150', versionString: '1.50', state }];
+  const asc = fakeAsc({ versions: at('WAITING_FOR_REVIEW'), waiting: ['OLD'] });
+  const r = await go(asc, { ...RELEASE, whatsNewAppStore: { he: 'לאפל בלבד' } });
+  expect(asc.canceled).toBe(true);
+  expect(asc.locs[0].whatsNew).toBe('לאפל בלבד');
+  expect(asc.items).toEqual(['V150']);
+  expect(asc.submitted).toEqual(['S1']);
+  expect(r.submitted).toBe(true);
+  for (const o of [{ versions: at('IN_REVIEW'), waiting: ['OLD'] }, { versions: at('WAITING_FOR_REVIEW'), waiting: [] },
+    { versions: at('WAITING_FOR_REVIEW'), waiting: ['OLD'], builds: [] }]) {
+    const no = fakeAsc(o);
+    await expect(go(no)).rejects.toThrow();
+    expect(no.calls.filter(c => !c.startsWith('GET'))).toEqual([]);
+  }
+});
+
 test('an editable version under another number (App Store Connect\'s first "1.0") is renumbered and used, not a second one', async () => {
   const { prepare } = await import(SCRIPT);
   const asc = fakeAsc({
@@ -188,13 +214,15 @@ test('the release file in the repo is valid for its version, both languages', as
   expect(rel.reviewNotes.length).toBeGreaterThan(20);
 });
 
-test('the workflow: by hand only, drafts only -- nothing goes for review or to production by itself', () => {
+test('the workflow: by hand only, drafts unless "resubmit" is ticked -- nothing goes for review by itself', () => {
   // The user, Dec 22: "only automatic to internal tests". Store submit prepares the App Store
   // version and the Play production draft; sending either is done by hand in the consoles.
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/store-submit.yml'), 'utf8');
   expect(wf).toMatch(/on:\s*\n\s*workflow_dispatch:/);
   expect(wf).not.toMatch(/^\s*(push|pull_request|schedule|workflow_run|workflow_call):/m);
   expect(wf).not.toMatch(/^\s*(submit|rollout):/m);
+  // Dec 28, the user: "can cancel submission and resubmit, both". Off unless ticked for that run.
+  expect(wf).toMatch(/resubmit:[\s\S]{0,220}default: false/);
   expect(wf).not.toContain('--submit');
   expect(wf).not.toContain('--rollout');
   expect(wf).toContain('${{ secrets.ASC_KEY_P8 }}');
