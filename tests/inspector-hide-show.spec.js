@@ -110,3 +110,27 @@ test.describe('computer', () => {
     expect(await height(page)).toBe(400);
   });
 });
+
+// Found in the UI review: beside the deck (tablet, a phone on its side) the panel is pinned top and
+// bottom, so hidden it stayed full height, empty; and at 320 px in Hebrew the bar ran off the
+// screen with its close button.
+for (const [name, width, tall] of [['tablet', 820, 1180], ['phone on its side', 844, 390], ['small phone', 320, 640]]) {
+  for (const lang of ['en', 'he']) {
+    test.describe(`${name}, ${lang}`, () => {
+      test.use({ viewport: { width, height: tall }, hasTouch: true, isMobile: true });
+      test('hidden, only the bar is left, all of it on the screen', async ({ page }) => {
+        await boot(page, lang);
+        await openCourse(page);
+        await page.locator('#insp-fold').tap();
+        expect(await height(page)).toBeLessThan(70);
+        for (const id of ['#inspector', '#insp-fold', '#insp-close']) {
+          const b = await page.locator(id).boundingBox();
+          expect(b.x, id).toBeGreaterThanOrEqual(0);
+          expect(b.x + b.width, id).toBeLessThanOrEqual(width);
+        }
+        await page.locator('#insp-fold').tap();
+        expect(await page.evaluate(() => document.getElementById('insp-title').clientWidth)).toBeGreaterThan(80);
+      });
+    });
+  }
+}

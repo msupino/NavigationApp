@@ -2284,7 +2284,7 @@ body.theme-light .resize-grip {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 /* Details hidden: the header alone, whatever size the panel was left at. */
-#inspector.insp-folded { height: auto !important; min-height: 0; }
+#inspector.insp-folded { height: auto !important; min-height: 0; min-width: 0; }
 #inspector.insp-folded > :not(#insp-header),
 #inspector.insp-folded #insp-zoom { display: none; }
 #inspector.insp-folded #insp-header { border-bottom: 0; }
@@ -9449,6 +9449,12 @@ body.deck-on #tuning-panel {
   max-height: calc(100dvh - var(--navaid-deck-strip-bottom, var(--navaid-deck-strip-h, 46px)) - var(--navaid-deck-bar-h, 52px) - 24px - env(safe-area-inset-bottom, 0px));
 }
 body.deck-on #inspector { bottom: calc(var(--navaid-deck-bar-h, 52px) + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 681px) {
+  /* Four 44px buttons in the header: 44px wider for the hide / show one, so the title keeps its room. */
+  body.deck-on #inspector { min-width: min(calc(194px + 130px * var(--insp-zoom, 1)), calc(100vw - 24px)); }
+  /* Pinned top and bottom here: with the details hidden, only the top. */
+  body.deck-on #inspector.insp-folded { bottom: auto; }
+}
 /* The bottom of a phone screen, in order upward: the deck, the route hint, the clock. Each
    was placed for a screen whose bottom edge was the map's; the deck moved that edge. */
 /* Above the bottom-right readout stack (coordinates 44 px, then the VOR, wind and SIGMET lines),
