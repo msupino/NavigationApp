@@ -31,6 +31,11 @@ on:
         description: 'Google Play (phone and watch)'
         type: boolean
         default: true
+      listing:
+        description: 'Google Play store listing text (mobile/appstore/play-listing.json); read only prints it'
+        type: choice
+        options: [none, read, upload]
+        default: none
 
 permissions:
   contents: read
@@ -101,3 +106,27 @@ jobs:
           set -o pipefail
           [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::Missing secret PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
           node mobile/scripts/play-promote.mjs "$INPUT_VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The listing text (title, short and full description). Uploading it asks Google to review the
+  # text; while anything is already in review it stops and changes nothing.
+  listing:
+    if: ${{ inputs.listing != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Store listing text
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          INPUT_LISTING: ${{ inputs.listing }}
+        run: |
+          set -o pipefail
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::Missing secret PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
+          node mobile/scripts/play-listing.mjs "$INPUT_LISTING" | tee -a "$GITHUB_STEP_SUMMARY"

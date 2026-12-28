@@ -52,7 +52,7 @@ test('prepare: the internal codes go to production as a draft with What\'s New, 
   // The old 1.49 draft is replaced; the live 1.48 stays live until this one is released.
   expect(p.tracks.production.releases).toEqual([LIVE, { name: '1.50', versionCodes: ['50'], status: 'draft', releaseNotes: notes }]);
   expect(p.tracks['wear:production'].releases).toEqual([WLIVE, { name: '1.50', versionCodes: ['100050'], status: 'draft', releaseNotes: notes }]);
-  expect(p.committed).toBe('/edits/E1:commit');
+  expect(p.committed).toBe('/edits/E1:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW');
   expect(r).toMatchObject({ phone: ['50'], watch: ['100050'], status: 'draft' });
 });
 
@@ -76,7 +76,7 @@ test('Hebrew is Play\'s iw-IL, and a language the listing lacks is skipped', asy
 test('managed publishing: the commit is retried without sending for review, and says so', async () => {
   const p = fakePlay({ commitNeedsFlag: true });
   const r = await run(p, { submit: true });
-  expect(p.committed).toBe('/edits/E1:commit?changesNotSentForReview=true');
+  expect(p.committed).toBe('/edits/E1:commit?changesNotSentForReview=true&changesInReviewBehavior=ERROR_IF_IN_REVIEW');
   expect(r.sentForReview).toBe(false);
 });
 
