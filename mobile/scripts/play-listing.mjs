@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { connectPlay, findRelease, nextReleases } from './play-promote.mjs';
+import { connectPlay, findRelease, nextReleases, rtlLines } from './play-promote.mjs';
 
 export const MAX = { title: 30, shortDescription: 80, fullDescription: 4000 };
 
@@ -36,7 +36,10 @@ export async function readListing({ api }) {
   finally { await api('DELETE', `/edits/${edit.id}`).catch(() => {}); }
 }
 
-export async function uploadListing({ api, listing, release = null, resubmit = false, log = console.log }) {
+export async function uploadListing({ api, listing: raw, release = null, resubmit = false, log = console.log }) {
+  // The title is one Latin word and one Hebrew: it reads right as it is.
+  const listing = Object.fromEntries(Object.entries(raw).map(([k, l]) => [k, { ...l,
+    shortDescription: rtlLines(l.shortDescription), fullDescription: rtlLines(l.fullDescription) }]));
   for (const [language, l] of Object.entries(listing)) {
     for (const [field, max] of Object.entries(MAX)) {
       const n = String(l[field] || '').length;
@@ -59,7 +62,7 @@ export async function uploadListing({ api, listing, release = null, resubmit = f
     }
     if (resubmit && release) {
       const langs = new Set([...now.map((x) => x.language), ...Object.keys(listing)]);
-      const releaseNotes = Object.entries(release.whatsNew).map(([l, text]) => ({ language: l === 'he' ? 'iw-IL' : l, text }))
+      const releaseNotes = Object.entries(release.whatsNew).map(([l, text]) => ({ language: l === 'he' ? 'iw-IL' : l, text: rtlLines(text) }))
         .filter((n) => langs.has(n.language));
       for (const track of ['production', 'wear:production']) {
         const t = await api('GET', `${E}/tracks/${encodeURIComponent(track)}`);

@@ -25,6 +25,12 @@ export const PACKAGE = 'org.supino.navaid';
 const PLAY_LANG = { he: 'iw-IL', 'en-US': 'en-US' };
 const NOTES_MAX = 500;
 
+// Hebrew with VFR, NOTAM or GPS in it is shown with its words out of order wherever the page around
+// it runs left to right (an English Play Console or store page). Each line with Hebrew is wrapped in
+// invisible right-to-left isolate marks, so it reads the same on any page.
+export const rtlLines = (text) => String(text).split('\n')
+  .map((l) => (/[\u0590-\u05ff]/.test(l) && !l.startsWith('\u2067') ? `\u2067${l}\u2069` : l)).join('\n');
+
 export function findRelease(track, version) {
   const rels = (track && track.releases) || [];
   const byName = rels.find((r) => r.name === version);
@@ -50,7 +56,7 @@ export async function promote({ api, release, version, submit, rollout = 100, lo
   }
   if (!(rollout > 0 && rollout <= 100)) throw new Error(`rollout must be 1-100 (got ${rollout})`);
   for (const [k, t] of Object.entries(release.whatsNew || {})) {
-    if (String(t).length > NOTES_MAX) throw new Error(`What's New (${k}) is ${String(t).length} characters; Play allows ${NOTES_MAX}`);
+    if (rtlLines(t).length > NOTES_MAX) throw new Error(`What's New (${k}) is ${rtlLines(t).length} characters; Play allows ${NOTES_MAX}`);
   }
   const edit = await api('POST', '/edits');
   const E = `/edits/${edit.id}`;
@@ -67,7 +73,7 @@ export async function promote({ api, release, version, submit, rollout = 100, lo
     const skippedLanguages = [];
     for (const [k, text] of Object.entries(release.whatsNew || {})) {
       const language = PLAY_LANG[k] || k;
-      if (have.has(language)) releaseNotes.push({ language, text });
+      if (have.has(language)) releaseNotes.push({ language, text: rtlLines(text) });
       else skippedLanguages.push(language);
     }
     const status = !submit ? 'draft' : rollout < 100 ? 'inProgress' : 'completed';

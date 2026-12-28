@@ -33,6 +33,9 @@ test('upload adds Hebrew, keeps the video, and never cancels a running review', 
   await up(s);
   expect(Object.keys(s.puts).sort()).toEqual(['listings/en-US', 'listings/iw-IL']);
   expect(s.puts['listings/en-US'].video).toBe('v');
+  // Every Hebrew line carries its own direction; English is untouched.
+  for (const l of s.puts['listings/iw-IL'].fullDescription.split('\n')) if (/[א-ת]/.test(l)) expect(l).toMatch(/^\u2067[^\u2067\u2069]*\u2069$/);
+  expect(s.puts['listings/en-US'].fullDescription).toBe(LISTING['en-US'].fullDescription);
   expect(s.commits).toEqual(['changesInReviewBehavior=ERROR_IF_IN_REVIEW']);
   const busy = fake({ commit: () => 'There are changes in review' });
   await expect(up(busy)).rejects.toThrow(/in review/);
@@ -44,7 +47,7 @@ test('resubmit cancels the review, and only What\'s New changes on the releases'
   const s = fake();
   await up(s, { resubmit: true });
   expect(s.commits).toEqual(['changesInReviewBehavior=CANCEL_IN_REVIEW_AND_SUBMIT']);
-  const notes = [{ language: 'iw-IL', text: 'חדש' }, { language: 'en-US', text: 'New' }];
+  const notes = [{ language: 'iw-IL', text: '\u2067חדש\u2069' }, { language: 'en-US', text: 'New' }];
   expect(s.puts['tracks/production'].releases).toEqual([{ name: '1.50', versionCodes: ['50'], status: 'completed', releaseNotes: notes }]);
   expect(s.puts['tracks/wear:production'].releases).toEqual([{ name: '1.50', versionCodes: ['100050'], status: 'completed', releaseNotes: notes }]);
   // A leftover draft beside the release that was sent (seen Dec 28): one full release comes out.
@@ -61,7 +64,9 @@ test('resubmit cancels the review, and only What\'s New changes on the releases'
 test('when Google wants the review sent by hand, it is saved and says so; unchanged text commits nothing', async () => {
   const s = fake({ commit: (u) => (u.includes('NotSent') ? '' : 'Please set changesNotSentForReview to true') });
   expect((await up(s)).sentForReview).toBe(false);
-  const same = fake({ listings: Object.entries(LISTING).map(([language, l]) => ({ language, ...l })) });
+  const { rtlLines } = await import(path.join(path.dirname(SCRIPT), 'play-promote.mjs'));
+  const same = fake({ listings: Object.entries(LISTING).map(([language, l]) => ({ language, ...l,
+    ...(language === 'iw-IL' ? { shortDescription: rtlLines(l.shortDescription), fullDescription: rtlLines(l.fullDescription) } : {}) })) });
   expect((await up(same)).changed).toEqual([]);
   expect(same.commits).toEqual([]);
 });

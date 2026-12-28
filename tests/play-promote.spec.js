@@ -48,7 +48,7 @@ const run = (p, extra = {}) => import(SCRIPT).then(({ promote }) =>
 test('prepare: the internal codes go to production as a draft with What\'s New, the live release kept', async () => {
   const p = fakePlay();
   const r = await run(p);
-  const notes = [{ language: 'iw-IL', text: 'שדה הבית במבט' }, { language: 'en-US', text: 'Home base at a glance' }];
+  const notes = [{ language: 'iw-IL', text: '\u2067שדה הבית במבט\u2069' }, { language: 'en-US', text: 'Home base at a glance' }];
   // The old 1.49 draft is replaced; the live 1.48 stays live until this one is released.
   expect(p.tracks.production.releases).toEqual([LIVE, { name: '1.50', versionCodes: ['50'], status: 'draft', releaseNotes: notes }]);
   expect(p.tracks['wear:production'].releases).toEqual([WLIVE, { name: '1.50', versionCodes: ['100050'], status: 'draft', releaseNotes: notes }]);
@@ -69,7 +69,7 @@ test('submit: completed replaces the live release; a staged rollout keeps it as 
 test('Hebrew is Play\'s iw-IL, and a language the listing lacks is skipped', async () => {
   const p = fakePlay({ listings: ['iw-IL'] });
   const r = await run(p);
-  expect(p.tracks.production.releases[1].releaseNotes).toEqual([{ language: 'iw-IL', text: 'שדה הבית במבט' }]);
+  expect(p.tracks.production.releases[1].releaseNotes).toEqual([{ language: 'iw-IL', text: '\u2067שדה הבית במבט\u2069' }]);
   expect(r.skippedLanguages).toEqual(['en-US']);
 });
 
