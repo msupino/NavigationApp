@@ -86,6 +86,34 @@ test('a wrong size, transparency or a missing language is refused before anythin
   expect(() => m.applePictures(folder([m.PLAY[0]]))).toThrow(/No pictures/);
 });
 
+test('an alpha channel nothing uses is dropped with the pixels kept; a see-through pixel is refused', async ({ page }) => {
+  const m = await load();
+  // A real picture from the browser: every row filter an encoder picks, solid or with one clear pixel.
+  const shot = (clear) => page.evaluate((c) => {
+    const el = document.createElement('canvas'); el.width = 422; el.height = 514;
+    const x = el.getContext('2d'), g = x.createLinearGradient(0, 0, 422, 514);
+    g.addColorStop(0, '#103050'); g.addColorStop(1, '#f0c040'); x.fillStyle = g; x.fillRect(0, 0, 422, 514);
+    x.fillStyle = '#fff'; x.font = '40px sans-serif'; x.fillText('NATANYA 4.5', 40, 200);
+    if (c) x.clearRect(5, 5, 1, 1);
+    return el.toDataURL('image/png').split(',')[1];
+  }, clear).then((b) => Buffer.from(b, 'base64'));
+  const pixels = (png) => page.evaluate(async (b) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+    const el = document.createElement('canvas'); el.width = i.width; el.height = i.height;
+    const x = el.getContext('2d'); x.drawImage(i, 0, 0);
+    const h = await crypto.subtle.digest('SHA-256', x.getImageData(0, 0, i.width, i.height).data);
+    return i.width + 'x' + i.height + ' ' + [...new Uint8Array(h)].join();
+  }, png.toString('base64'));
+  await page.goto('?lang=en&nogist');
+  const solid = await shot(false);
+  expect(solid[25]).toBe(6);
+  const [set] = m.applePictures(folder([m.APPLE[2]], 2, () => solid));
+  expect(set.en[0].bytes[25]).toBe(2);
+  expect(await pixels(set.en[0].bytes)).toBe(await pixels(solid));
+  const holed = await shot(true);
+  expect(() => m.applePictures(folder([m.APPLE[2]], 2, () => holed))).toThrow(/transparency/);
+});
+
 test('Google Play: each language gets its own, the old ones cleared, in the one edit that is committed', async () => {
   const m = await load();
   const { uploadListing } = await import(path.join(SCRIPTS, 'play-listing.mjs'));
