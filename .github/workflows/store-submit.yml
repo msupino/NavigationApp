@@ -242,7 +242,9 @@ jobs:
           npm ci --prefix mobile
           # Capacitor's sync makes the folders the Android project is set up with.
           (cd mobile && node scripts/bundle-web.mjs --embed && npx cap sync android)
-          (cd mobile/android && ./gradlew --no-daemon :wear:testDebugUnitTest --tests '*StoreScreenshotTest')
+          cd mobile/android
+          ./gradlew --no-daemon :wear:testDebugUnitTest --tests '*StoreScreenshotTest'
+          cd ../..
           node scripts/appstore-screenshots.mjs --wear mobile/android/wear/build/reports/paparazzi/debug --out "$RUNNER_TEMP/pictures"
 
       - name: The app
