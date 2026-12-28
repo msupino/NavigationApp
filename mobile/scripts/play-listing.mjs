@@ -11,8 +11,8 @@
 // Google's default, when something is already in review, is to CANCEL that review and send everything
 // again. Not here: the commit asks for an error instead, and the edit is dropped. Only --resubmit
 // lets it cancel. That run also gives the production releases of release.json's version their What's
-// New in every listing language. Play reports a release that is in review as a draft, and saving it
-// as one takes it out of the review: a draft is sent as a full release; a staged one stays staged.
+// New in every listing language. A leftover draft of the same version can sit beside the
+// one that was sent: the two become one full release. A staged release stays staged.
 // Run by .github/workflows/store-submit.yml ("listing"). No dependencies.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';

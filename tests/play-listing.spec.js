@@ -47,9 +47,8 @@ test('resubmit cancels the review, and only What\'s New changes on the releases'
   const notes = [{ language: 'iw-IL', text: 'חדש' }, { language: 'en-US', text: 'New' }];
   expect(s.puts['tracks/production'].releases).toEqual([{ name: '1.50', versionCodes: ['50'], status: 'completed', releaseNotes: notes }]);
   expect(s.puts['tracks/wear:production'].releases).toEqual([{ name: '1.50', versionCodes: ['100050'], status: 'completed', releaseNotes: notes }]);
-  // Play shows a release in review as a draft: it goes back as a full release, never as a draft.
-  const live = { name: '1.49', versionCodes: ['49'], status: 'completed' };
-  const d = (c) => ({ releases: [live, { name: '1.50', versionCodes: [c], status: 'draft' }] });
+  // A leftover draft beside the release that was sent (seen Dec 28): one full release comes out.
+  const d = (c) => ({ releases: [{ name: '1.50', versionCodes: [c], status: 'draft' }, { name: '1.50', versionCodes: [c], status: 'completed' }] });
   const draft = fake({ tracks: { production: d('50'), 'wear:production': d('100050') } });
   await up(draft, { resubmit: true });
   expect(draft.puts['tracks/production'].releases).toEqual([{ name: '1.50', versionCodes: ['50'], status: 'completed', releaseNotes: notes }]);
