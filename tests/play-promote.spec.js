@@ -48,11 +48,11 @@ const run = (p, extra = {}) => import(SCRIPT).then(({ promote }) =>
 test('prepare: the internal codes go to production as a draft with What\'s New, the live release kept', async () => {
   const p = fakePlay();
   const r = await run(p);
-  const notes = [{ language: 'iw-IL', text: 'שדה הבית במבט' }, { language: 'en-US', text: 'Home base at a glance' }];
+  const notes = [{ language: 'iw-IL', text: '\u2067שדה הבית במבט\u2069' }, { language: 'en-US', text: 'Home base at a glance' }];
   // The old 1.49 draft is replaced; the live 1.48 stays live until this one is released.
   expect(p.tracks.production.releases).toEqual([LIVE, { name: '1.50', versionCodes: ['50'], status: 'draft', releaseNotes: notes }]);
   expect(p.tracks['wear:production'].releases).toEqual([WLIVE, { name: '1.50', versionCodes: ['100050'], status: 'draft', releaseNotes: notes }]);
-  expect(p.committed).toBe('/edits/E1:commit');
+  expect(p.committed).toBe('/edits/E1:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW');
   expect(r).toMatchObject({ phone: ['50'], watch: ['100050'], status: 'draft' });
 });
 
@@ -69,14 +69,14 @@ test('submit: completed replaces the live release; a staged rollout keeps it as 
 test('Hebrew is Play\'s iw-IL, and a language the listing lacks is skipped', async () => {
   const p = fakePlay({ listings: ['iw-IL'] });
   const r = await run(p);
-  expect(p.tracks.production.releases[1].releaseNotes).toEqual([{ language: 'iw-IL', text: 'שדה הבית במבט' }]);
+  expect(p.tracks.production.releases[1].releaseNotes).toEqual([{ language: 'iw-IL', text: '\u2067שדה הבית במבט\u2069' }]);
   expect(r.skippedLanguages).toEqual(['en-US']);
 });
 
 test('managed publishing: the commit is retried without sending for review, and says so', async () => {
   const p = fakePlay({ commitNeedsFlag: true });
   const r = await run(p, { submit: true });
-  expect(p.committed).toBe('/edits/E1:commit?changesNotSentForReview=true');
+  expect(p.committed).toBe('/edits/E1:commit?changesNotSentForReview=true&changesInReviewBehavior=ERROR_IF_IN_REVIEW');
   expect(r.sentForReview).toBe(false);
 });
 
