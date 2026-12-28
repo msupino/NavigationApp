@@ -111,6 +111,103 @@ test.describe('computer', () => {
   });
 });
 
+// Found in the code review: what brought the hidden details back, or dropped the line, unasked.
+test.describe('phone, hidden details stay hidden', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  // A waypoint `dx` px from the spot, the course open and hidden; the page points of both.
+  async function setup(page, dx, dy) {
+    await boot(page);
+    await openCourse(page);
+    await page.evaluate(([dx, dy]) => {
+      const p = map.latLngToContainerPoint([state.selected.lat, state.selected.lng]);
+      const ll = map.containerPointToLatLng([p.x + dx, p.y + dy]);
+      state.waypoints = [{ lat: ll.lat, lng: ll.lng, name: 'A' }]; syncLegs(); draw();
+    }, [dx, dy]);
+    await page.locator('#insp-fold').tap();
+    const s = await spotXY(page);
+    return { spot: s, wp: { x: s.x + dx, y: s.y + dy } };
+  }
+  async function finger(page) {
+    const cdp = await page.context().newCDPSession(page);
+    return (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  }
+
+  test('a double tap on a waypoint zooms: the spot and its line are back, still hidden', async ({ page }) => {
+    const { wp } = await setup(page, 60, -140);         // above where the first tap's sheet opens
+    const z = await page.evaluate(() => map.getZoom());
+    await page.touchscreen.tap(wp.x, wp.y);
+    await page.touchscreen.tap(wp.x, wp.y);
+    await expect.poll(() => page.evaluate(() => map.getZoom())).toBe(z + 1);
+    expect(await page.evaluate(() => state.selected.type)).toBe('coord');
+    expect(await height(page)).toBeLessThan(70);
+  });
+
+  test('dragging a waypoint does not open its details', async ({ page }) => {
+    const { wp } = await setup(page, 90, 60);
+    const t = await finger(page);
+    await t('touchStart', wp.x, wp.y);
+    for (let i = 1; i <= 5; i++) await t('touchMove', wp.x + i * 10, wp.y + i * 6);
+    await t('touchEnd', 0, 0);
+    const now = await page.evaluate(() => { const c = map.getContainer().getBoundingClientRect(), p = map.latLngToContainerPoint([state.waypoints[0].lat, state.waypoints[0].lng]); return c.left + p.x; });
+    expect(now).toBeGreaterThan(wp.x + 30);              // it did move
+    expect(await height(page)).toBeLessThan(70);
+  });
+
+  test('holding the spot without moving it does not open its details', async ({ page }) => {
+    const { spot } = await setup(page, 90, 60);
+    const t = await finger(page);
+    await t('touchStart', spot.x, spot.y);
+    await page.waitForTimeout(700);
+    await t('touchEnd', 0, 0);
+    expect(await height(page)).toBeLessThan(70);
+    expect(await page.evaluate(() => !!vorCourseHereLine())).toBe(true);
+  });
+
+  test('a waypoint beside the spot keeps its own tap; in Add the spot takes none', async ({ page }) => {
+    const { spot, wp } = await setup(page, 16, 0);
+    await page.touchscreen.tap(wp.x, wp.y);
+    expect(await page.evaluate(() => state.selected.type)).toBe('wp');
+    await openCourse(page);
+    expect(await page.evaluate(([x, y]) => { const c = map.getContainer().getBoundingClientRect(), p = { x: x - c.left, y: y - c.top };
+      const sel = touchGrabsSpot(p); state.mode = 'add'; const add = touchGrabsSpot(p); state.mode = 'select'; return [sel, add]; }, [spot.x, spot.y])).toEqual([true, false]);
+  });
+
+  test('the Layers list and the legend leave the line; the bar waits for them', async ({ page }) => {
+    await setup(page, 90, 60);
+    await page.locator('#edit-col-layers').tap();
+    await expect(page.locator('#quick-layers')).toBeVisible();
+    expect(await page.evaluate(() => !!vorCourseHereLine())).toBe(true);
+    await expect(page.locator('#insp-header')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#insp-header')).toBeVisible();
+    await page.evaluate(() => closeInspectorIfOpen());
+    expect(await page.evaluate(() => !!vorCourseHereLine())).toBe(true);
+  });
+});
+
+test.describe('mouse', () => {
+  test.use({ viewport: { width: 1300, height: 850 } });
+  test('dragging a waypoint, or double-clicking it, leaves hidden details hidden', async ({ page }) => {
+    await boot(page);
+    await openCourse(page);
+    await page.evaluate(() => { state.waypoints = [{ lat: 32.0, lng: 34.9, name: 'A' }]; syncLegs(); draw(); });
+    await page.locator('#insp-fold').click();
+    const at = () => page.evaluate(() => { const c = map.getContainer().getBoundingClientRect(), p = map.latLngToContainerPoint([state.waypoints[0].lat, state.waypoints[0].lng]); return { x: c.left + p.x, y: c.top + p.y }; });
+    let w = await at();
+    await page.mouse.dblclick(w.x, w.y);
+    expect(await page.evaluate(() => state.selected.type)).toBe('coord');
+    expect(await height(page)).toBeLessThan(60);
+    await page.waitForTimeout(600);
+    w = await at();
+    await page.mouse.move(w.x, w.y); await page.mouse.down();
+    await page.mouse.move(w.x + 40, w.y + 30, { steps: 5 });
+    expect(await height(page)).toBeLessThan(60);
+    await page.mouse.up();
+    expect(await height(page)).toBeLessThan(60);
+  });
+});
+
 // Found in the UI review: beside the deck (tablet, a phone on its side) the panel is pinned top and
 // bottom, so hidden it stayed full height, empty; and at 320 px in Hebrew the bar ran off the
 // screen with its close button.

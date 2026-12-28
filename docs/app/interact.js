@@ -250,7 +250,7 @@ function revealAddedWaypoint(idx) {
     showInspector();
     return;
   }
-  closeInspectorIfOpen();
+  closeInspectorIfOpen(true);
   state.selected = { type: 'wp', index: idx };
 }
 window.revealAddedWaypoint = revealAddedWaypoint;
@@ -258,9 +258,12 @@ window.revealAddedWaypoint = revealAddedWaypoint;
 // Dismiss the point inspector if it is open. Opening another full panel over the chart -- the
 // legend key, a chart/plate window -- should clear the inspector rather than stack on it (on a
 // phone the inspector is a bottom sheet the new panel would sit under or over).
-function closeInspectorIfOpen() {
+// With its details hidden only a bar is left, kept for what it draws on the map (a VOR course):
+// that stays; style.css puts the bar away while the popover or the legend is open.
+function closeInspectorIfOpen(barToo) {
   const insp = document.getElementById('inspector');
   if (!insp || insp.classList.contains('hidden')) return false;
+  if (_inspFoldKey !== null && barToo !== true) return false;
   state.selected = null;
   if (typeof clearStoredInspectorSelection === 'function') clearStoredInspectorSelection();
   if (typeof showInspector === 'function') showInspector();
@@ -4676,7 +4679,11 @@ function showInspector() {
     return;
   }
   state.selected = normalized;
-  if (_inspFoldKey !== null && _inspFoldKey !== inspFoldKey(normalized)) setInspFolded(false);
+  if (_inspFoldKey !== null && _inspFoldKey !== inspFoldKey(normalized)) {
+    // Another item: its details show -- unless it is being dragged, which asks for none.
+    if ((drag && drag.moved) || (touchDrag && touchDrag.moved)) _inspFoldKey = inspFoldKey(normalized);
+    else setInspFolded(false);
+  }
   insp.classList.remove('hidden');
   // Every inspector (waypoint, leg, traffic...) opens below the menu bar, never under it.
   if (window.NavAid && typeof NavAid.keepInspectorClearOfMenus === 'function') NavAid.keepInspectorClearOfMenus();
@@ -6876,7 +6883,7 @@ let _preClickSel = null;
 function notePreClick(p) {
   const r = _preClickSel;
   if (r && Date.now() - r.t < DOUBLE_TAP_MS && Math.hypot(p.x - r.x, p.y - r.y) <= DOUBLE_TAP_PX) return;
-  _preClickSel = { t: Date.now(), x: p.x, y: p.y, prev: state.selected || null };
+  _preClickSel = { t: Date.now(), x: p.x, y: p.y, prev: state.selected || null, folded: _inspFoldKey !== null };
 }
 map.on('mousedown', e => {
   if (touchGestureInProgress()) return;
@@ -7734,6 +7741,7 @@ function undoClickOpenOnDoubleClick(p) {
   if (state.selected === r.prev) return;
   state.selected = r.prev;
   showInspector();
+  if (r.folded) setInspFolded(true);
   draw();
 }
 mapEl.addEventListener('dblclick', e => {
@@ -7763,6 +7771,18 @@ mapEl.addEventListener('dblclick', e => {
   splitLegAt(leg, map.containerPointToLatLng([p.x, p.y]));
 }, true);
 
+// Does a finger at p take the spot of What's here (and of its VOR course)? Wider than the drawn
+// circle, but only on open map: anything else under the finger keeps its own tap, a waypoint nearer
+// than the spot wins even inside the circle, and in Add / Add note the tap places its point.
+function touchGrabsSpot(p) {
+  if (state.mode === 'add' || state.mode === 'note' || typeof hitVorCourseSpot !== 'function'
+      || !hitVorCourseSpot(p.x, p.y, 12)) return false;
+  const far = (ll) => { const q = proj(ll); return Math.hypot(q.x - p.x, q.y - p.y); };
+  const wps = hitWaypointCandidates(p.x, p.y);
+  if (hitVorCourseSpot(p.x, p.y)) return !wps.some(h => far(state.waypoints[h.index]) < far(state.selected));
+  return !wps.length && hitNote(p.x, p.y) < 0 && !hitCumLabel(p.x, p.y) && !hitCumLabelRet(p.x, p.y)
+    && !hitLegLabel(p.x, p.y) && hitLeg(p.x, p.y) < 0 && !hitOverlayMarkerCandidates(p.x, p.y).length;
+}
 function touchXY(t) {
   const r = mapEl.getBoundingClientRect();
   return { x: t.clientX - r.left, y: t.clientY - r.top };
@@ -7813,8 +7833,7 @@ mapEl.addEventListener('touchstart', e => {
     e.preventDefault();
     return;
   }
-  // The spot of What's here (and of its VOR course), as on the mouse path, with a finger's reach.
-  if (typeof hitVorCourseSpot === 'function' && hitVorCourseSpot(p.x, p.y, 12)) {
+  if (touchGrabsSpot(p)) {
     const ll = map.containerPointToLatLng([p.x, p.y]);
     touchDrag = {
       kind: 'vorcrs', offLat: state.selected.lat - ll.lat, offLng: state.selected.lng - ll.lng,
@@ -8179,8 +8198,8 @@ function touchLog(what, detail) {
 // held on, the point did not travel far enough to count as moved, and the release read as a
 // request to inspect. A tap is quick; anything held is an attempt to move something.
 const TAP_MAX_MS = 300;
-function noteTapOpened(x, y, prev) {
-  _tapOpened = (x == null) ? null : { t: Date.now(), x, y, prev: prev || null };
+function noteTapOpened(x, y, prev, folded) {
+  _tapOpened = (x == null) ? null : { t: Date.now(), x, y, prev: prev || null, folded };
 }
 // True when this touch is the second tap of a double tap. The first tap's panel is put back
 // where it was here, so the caller only has to leave the panel alone.
@@ -8192,6 +8211,7 @@ function undoTapOpenIfDoubleTap(x, y) {
   if (Math.hypot(x - rec.x, y - rec.y) > DOUBLE_TAP_PX) return false;
   state.selected = rec.prev;
   showInspector();
+  if (rec.folded) setInspFolded(true);
   // ...and then do what the pilot actually asked for. A double tap zooms the chart, and
   // everywhere else on the map Leaflet's doubleClickZoom does it -- off the browser's
   // compatibility dblclick, which this handler suppresses whenever the press lands on a
@@ -8248,6 +8268,7 @@ function endTouch(evOrCancelled) {
     (touchDrag.kind === 'wp' || touchDrag.kind === 'note' || touchDrag.kind === 'vorcrs' ||
      KITE_DRAG_KINDS.indexOf(touchDrag.kind) !== -1));
   setInspectorDragHidden(false);
+  const foldedBefore = _inspFoldKey !== null;
   // ...unless it was already open before the finger landed, in which case it is something
   // the pilot was reading and a drag does not take it away -- the mouse path's rule.
   // The second tap of a double tap opens nothing -- it is not a request to inspect, and the first tap's
@@ -8258,7 +8279,7 @@ function endTouch(evOrCancelled) {
       : 'no drag');
   const held = !!touchDrag && Number.isFinite(touchDrag.pressedAt) &&
     (Date.now() - touchDrag.pressedAt) > TAP_MAX_MS &&
-    KITE_DRAG_KINDS.concat(['wp', 'note']).indexOf(touchDrag.kind) !== -1;
+    KITE_DRAG_KINDS.concat(['wp', 'note', 'vorcrs']).indexOf(touchDrag.kind) !== -1;
   // In add mode a tap on a route waypoint is not a request to inspect it: it adds the point
   // again (closing a loop) further down, through addModeExtendThroughWaypoint. Deciding "tap"
   // here first opened the panel on the tapped point, which then showed the new one.
@@ -8280,7 +8301,7 @@ function endTouch(evOrCancelled) {
   // back -- see undoTapOpenIfDoubleTap.
   touchLog('  decided', 'tap=' + isTap + ' drag=' + wasDrag + ' held=' + held +
     ' panel=' + (document.getElementById('inspector').classList.contains('hidden') ? 'shut' : 'OPEN'));
-  if (isTap) noteTapOpened(touchDrag.startX, touchDrag.startY, touchDrag.selectionBefore);
+  if (isTap) noteTapOpened(touchDrag.startX, touchDrag.startY, touchDrag.selectionBefore, foldedBefore);
   else if (touchDrag && !touchDrag.wasDoubleTap) noteTapOpened(null);
   // A chart point opens on release: what a tap lands on, and nothing at all when the finger
   // was moving the map. The chooser and the NOTAM sheet wait for the same moment -- a modal

@@ -2288,6 +2288,8 @@ body.theme-light .resize-grip {
 #inspector.insp-folded > :not(#insp-header),
 #inspector.insp-folded #insp-zoom { display: none; }
 #inspector.insp-folded #insp-header { border-bottom: 0; }
+/* The Layers list and the legend open over the bar's corner: it waits until they close. */
+body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-folded { visibility: hidden; }
 #insp-fold { display: inline-flex; align-items: center; justify-content: center; }
 .insp-fold-sheet { display: none; }
 .insp-fold-sheet, .insp-fold-panel { line-height: 0; }

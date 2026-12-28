@@ -1,33 +1,34 @@
-From 8e1bcfa0ecb86b08d24b741296c88c1b701e3bb0 Mon Sep 17 00:00:00 2001
+From bd303cf1113ebe8070fd4ee5da607c8c243a3b16 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Mon, 28 Dec 2026 04:45:39 +0000
 Subject: [PATCH] Inspector: hide and show the details; weather charts in the
  quick layers
 
 ---
- Inspector-he.md          | 6 ++++++
- Inspector.md             | 8 ++++++++
+ Inspector-he.md          | 7 +++++++
+ Inspector.md             | 9 +++++++++
  Keyboard-and-Touch-he.md | 2 +-
  Keyboard-and-Touch.md    | 2 +-
  The-Map-he.md            | 8 +++++---
  The-Map.md               | 8 ++++----
- 6 files changed, 25 insertions(+), 9 deletions(-)
+ 6 files changed, 27 insertions(+), 9 deletions(-)
 
 diff --git a/Inspector-he.md b/Inspector-he.md
-index 1bcca24..0f07821 100644
+index 1bcca24..eb5302d 100644
 --- a/Inspector-he.md
 +++ b/Inspector-he.md
-@@ -17,6 +17,9 @@
+@@ -17,6 +17,10 @@
  - **לחצו על נקודת ציון** — החלונית נפתחת עם פרטי נקודת הציון.
  - **לחצו על הערה** — החלונית נפתחת עם פרטי ההערה.
  - **הקישו Esc** — סגירת החלונית.
 +- ה**חץ** שליד ✕ מסתיר את הפרטים ומשאיר רק את הכותרת, בטלפון ובמחשב. הפריט נשאר נבחר, עם מה
 +  שהמפה מציירת עבורו — למשל קו כיוון ה-VOR מנקודה, שסגירה מסירה. החץ שוב (בטלפון, כל מקום על
 +  הפס) מציג את הפרטים; כך גם הקשה על הפריט, ופריט אחר נפתח תמיד עם הפרטים.
++  רשימת השכבות, תפריט השכבות הנוספות והמקרא משאירים חלונית מוסתרת, ואת הקו שלה, במקומם.
  - פתיחת ה**מקרא** או חלון ה**תרשימים** של שדה סוגרת אותה גם: הם נפתחים באותו חלק של המסך,
    והבקשה החדשה היא זו שבחזית. כך גם פתיחת חלונית ה**שכבות** של המפה או תפריט ה**שכבות נוספות**: אחרת
    החלונית הייתה עומדת מעל הרשימה ומעל התרשים שמשנים.
-@@ -201,6 +204,9 @@ DA  = PA + 120 × (T − ISA)
+@@ -201,6 +205,9 @@ DA  = PA + 120 × (T − ISA)
  
  ## בטלפון
  
@@ -38,10 +39,10 @@ index 1bcca24..0f07821 100644
  בטלפון היא מכסה בדיוק את חצי המפה שאליו הנקודה נגררת.
  
 diff --git a/Inspector.md b/Inspector.md
-index 05a4043..2e3e534 100644
+index 05a4043..deebcdc 100644
 --- a/Inspector.md
 +++ b/Inspector.md
-@@ -13,6 +13,10 @@ The panel that opens when you select something on the map. What it shows depends
+@@ -13,6 +13,11 @@ The panel that opens when you select something on the map. What it shows depends
    would sit over the ground you are moving it across. A panel that was already open before the drag
    stays open. The same rule covers waypoints, notes, nav and cumulative-time kites, and leg lines.
  - **Esc**, or the ✕ in its header — closes it.
@@ -49,10 +50,11 @@ index 05a4043..2e3e534 100644
 +  computer. The item stays selected, with what the map draws for it — the VOR course line from a
 +  spot, for one, which closing removes. The arrow again (on a phone, anywhere on the bar) shows
 +  the details; so does tapping the item, and another item always opens with its details.
++  The Layers list, the Extra layers menu and the Legend leave a hidden one, and its line, in place.
  - Opening the **Legend** or an airfield's **Charts** window closes it too: they open over the same
    part of the screen, and the newer request is the one in front. So does opening the map's
    **Layers** popover or the **Extra layers** menu: the inspector would otherwise stand over the
-@@ -214,6 +218,10 @@ the time the slider shows, as the NOTAM layer does, and rebuilds as you move it.
+@@ -214,6 +219,10 @@ the time the slider shows, as the NOTAM layer does, and rebuilds as you move it.
  
  The inspector becomes a bottom sheet with a capped height, so the map stays visible above it, and its Delete / Reset actions stick to the bottom edge rather than sliding below the fold.
  
