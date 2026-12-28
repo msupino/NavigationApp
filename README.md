@@ -10,7 +10,6 @@ The repository also holds the store apps under `mobile/` (Capacitor), built from
 
 - **Live (production):** https://navaid.supino.org/
 - **Live (staging):** https://navaid-pr.supino.org/staging/
-- **PR previews:** https://navaid-pr.supino.org/pr/&lt;n&gt;/ (one per open pull request)
 - **iPhone / iPad (App Store):** https://apps.apple.com/app/id6824476911
 - **Android (Google Play):** https://play.google.com/store/apps/details?id=org.supino.navaid
 - **Repo:** https://github.com/msupino/NavigationApp

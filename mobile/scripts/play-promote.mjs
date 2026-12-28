@@ -128,9 +128,11 @@ export async function connectPlay() {
   const token = await accessToken(sa);
   const base = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(PACKAGE)}`;
   return async (method, p, body) => {
-    const res = await fetch(base + p, { method,
-      headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined });
+    // A picture's bytes go to the upload address, everything else as JSON.
+    const png = Buffer.isBuffer(body);
+    const res = await fetch(png ? `${base.replace('/androidpublisher/', '/upload/androidpublisher/')}${p}?uploadType=media` : base + p, { method,
+      headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': png ? 'image/png' : 'application/json' } : {}) },
+      body: png ? body : body ? JSON.stringify(body) : undefined });
     const text = await res.text();
     if (!res.ok) {
       let why = '';

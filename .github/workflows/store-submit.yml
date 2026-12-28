@@ -14,6 +14,9 @@ name: Store submit (App Store, Play production)
 #   processed build. Stops, naming it, while another version is still with Apple.
 # Play (mobile/scripts/play-promote.mjs): the phone and watch codes on internal testing go to
 #   production and wear:production with What's New, as a draft.
+# Screenshots (mobile/scripts/store-pictures.mjs): "pictures=make" takes them and uploads nothing;
+#   "pictures_run" then sends that run's to the App Store version (ios) and the Play listing
+#   (listing=upload), in the same submission as the text.
 # What's New (Hebrew, English) and the review notes come from mobile/appstore/release.json, which
 # must name the version.
 # Secrets: the TestFlight workflow's App Store Connect API key (ASC_KEY_ID, ASC_ISSUER_ID,
@@ -43,8 +46,18 @@ on:
         type: boolean
         default: false
 
+      pictures:
+        description: 'Screenshots: read prints what both stores hold; make takes new ones (artifact store-pictures, to look at first)'
+        type: choice
+        options: [none, read, make]
+        default: none
+      pictures_run:
+        description: 'Upload the screenshots a "make" run took: its run id. With App Store on and/or listing=upload'
+        default: ''
+
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: store-submit
@@ -77,8 +90,16 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
           echo "ASC_KEY_PATH=$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
 
+      - name: The screenshots to upload
+        if: ${{ inputs.pictures_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_RUN: ${{ inputs.pictures_run }}
+        run: gh run download "$INPUT_RUN" -R "$GITHUB_REPOSITORY" -n store-pictures -D "$RUNNER_TEMP/pictures"
+
       - name: Prepare (sent for review only with resubmit)
         env:
+          INPUT_RUN: ${{ inputs.pictures_run }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           # Through the environment, never pasted into the script: an input is text, not code.
@@ -86,7 +107,8 @@ jobs:
           INPUT_RESUBMIT: ${{ inputs.resubmit }}
         run: |
           set -o pipefail
-          node mobile/scripts/asc-submit.mjs "$INPUT_VERSION" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) | tee -a "$GITHUB_STEP_SUMMARY"
+          node mobile/scripts/asc-submit.mjs "$INPUT_VERSION" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) \
+            ${INPUT_RUN:+--pictures "$RUNNER_TEMP/pictures"} | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the API key
         if: always()
@@ -129,12 +151,133 @@ jobs:
         with:
           node-version: 22
 
+      - name: The screenshots to upload
+        if: ${{ inputs.pictures_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_RUN: ${{ inputs.pictures_run }}
+        run: gh run download "$INPUT_RUN" -R "$GITHUB_REPOSITORY" -n store-pictures -D "$RUNNER_TEMP/pictures"
+
       - name: Store listing text
         env:
+          INPUT_RUN: ${{ inputs.pictures_run }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           INPUT_LISTING: ${{ inputs.listing }}
           INPUT_RESUBMIT: ${{ inputs.resubmit }}
         run: |
           set -o pipefail
           [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::Missing secret PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
-          node mobile/scripts/play-listing.mjs "$INPUT_LISTING" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) | tee -a "$GITHUB_STEP_SUMMARY"
+          node mobile/scripts/play-listing.mjs "$INPUT_LISTING" $([ "$INPUT_RESUBMIT" = true ] && echo --resubmit) \
+            ${INPUT_RUN:+--pictures "$RUNNER_TEMP/pictures"} | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # What both stores hold now (the version's state, its languages, their pictures). Changes nothing.
+  pictures-read:
+    if: ${{ inputs.pictures == 'read' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: App Store
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -o pipefail
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc.p8"
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH")
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          node mobile/scripts/asc-submit.mjs "$INPUT_VERSION" --read | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Google Play
+        if: always()
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -o pipefail
+          node mobile/scripts/play-listing.mjs read | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # New screenshots of the app and both watches, English and Hebrew, for someone to look at. The
+  # Apple Watch's need a Mac: they come from this branch's newest "Apple Watch" run (else dev's).
+  pictures-make:
+    if: ${{ inputs.pictures == 'make' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Gradle libraries kept from earlier builds
+        uses: ./.github/actions/gradle-cache
+
+      - name: Playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: The app
+        run: |
+          python3 -m http.server 8000 -d docs >/dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -sf -o /dev/null http://127.0.0.1:8000/ && break; sleep 0.5; done
+          node scripts/appstore-screenshots.mjs --out "$RUNNER_TEMP/pictures"
+
+      - name: Wear OS
+        run: |
+          npm ci --prefix mobile
+          (cd mobile/android && ./gradlew --no-daemon :wear:testDebugUnitTest --tests '*StoreScreenshotTest')
+          node scripts/appstore-screenshots.mjs --wear mobile/android/wear/build/reports/paparazzi/debug --out "$RUNNER_TEMP/pictures"
+
+      - name: Apple Watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          run=''
+          for b in "$BRANCH" dev; do
+            run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow apple-watch.yml --branch "$b" --status success --limit 1 --json databaseId -q '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+          done
+          [ -n "$run" ] || { echo "::error::No successful Apple Watch run to take the pictures from"; exit 1; }
+          echo "Apple Watch pictures: run $run ($b)" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n watch-cards -D "$RUNNER_TEMP/cards"
+          for pair in ultra3-422x514:watch-ultra series11-46mm-416x496:watch-series; do
+            for lang in en he; do
+              mkdir -p "$RUNNER_TEMP/pictures/${pair#*:}/$lang"
+              for f in "$RUNNER_TEMP/cards/store/${pair%%:*}"/*-"$lang".png; do
+                n=$(basename "$f" "-$lang.png")
+                cp "$f" "$RUNNER_TEMP/pictures/${pair#*:}/$lang/$n.png"
+              done
+            done
+          done
+
+      - name: Check them as the upload will
+        run: |
+          node -e "import('./mobile/scripts/store-pictures.mjs').then((m) => { const d = process.env.RUNNER_TEMP + '/pictures';
+            for (const s of [...m.applePictures(d), ...m.playPictures(d)]) console.log(s.dir, s.en.length, s.he.length); })" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep them
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 30

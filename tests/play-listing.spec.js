@@ -13,6 +13,7 @@ function fake(o = {}) {
   s.api = async (method, url, body) => {
     if (method === 'POST' && url === '/edits') return { id: 'E' };
     if (method === 'DELETE') { s.deleted++; return null; }
+    if (/Screenshots$/.test(url)) { s.pics = s.pics || []; s.pics.push([method, url.replace('/edits/E/listings/', ''), body]); return { images: [{}] }; }
     if (method === 'GET' && url === '/edits/E/listings') return { listings: o.listings || [OLD] };
     if (method === 'GET') return s.tracks[decodeURIComponent(url.split('/tracks/')[1])];
     if (method === 'PUT') { s.puts[decodeURIComponent(url.replace('/edits/E/', ''))] = body; return body; }

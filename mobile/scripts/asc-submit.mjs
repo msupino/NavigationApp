@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Prepare the App Store version of a release, and send it for review when asked.
 //
-//   node mobile/scripts/asc-submit.mjs <version> [--submit] [--resubmit]
+//   node mobile/scripts/asc-submit.mjs <version> [--submit] [--resubmit] [--pictures DIR]
+//   node mobile/scripts/asc-submit.mjs <version> --read     # its state, languages and pictures; changes nothing
 //   env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (the App Store Connect API key, .p8)
 //
 // Run by .github/workflows/appstore-submit.yml. For the version (e.g. 1.50) it:
@@ -14,12 +15,14 @@
 //   5. only with --submit, adds the version to a review submission and submits it.
 //   --resubmit: the version is waiting for review: take it back, change it, and submit it again. It
 //      loses its place in Apple's queue. One Apple has begun to review is left alone.
+//   --pictures DIR: DIR's screenshots replace the version's (store-pictures.mjs).
 // Nothing is written until every check has passed. No dependencies; the key is read, never
 // printed, and the notes already in App Store Connect are not logged.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BUNDLE_ID, connect } from './asc-api.mjs';
+import { appleCounts, applePictures, appleUpload } from './store-pictures.mjs';
 
 const EDITABLE = new Set(['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY']);
 // Apple holds these until it is done with them; no new version can be opened meanwhile.
@@ -30,8 +33,16 @@ const one = (r) => (r && r.data) || null;
 const list = (r) => (r && Array.isArray(r.data) ? r.data : []);
 const enc = encodeURIComponent;
 
+export async function readVersion({ api, version }) {
+  const app = list(await api('GET', `/v1/apps?filter[bundleId]=${enc(BUNDLE_ID)}&limit=1`))[0];
+  const ver = app && list(await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[versionString]=${enc(version)}&limit=1`))[0];
+  if (!ver) return { version, state: null };
+  const locs = list(await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`));
+  return { version, state: ver.attributes.appStoreState, pictures: await appleCounts({ api, locs }) };
+}
+
 // api(method, path, body) -> parsed JSON (null for an empty answer); throws with .status.
-export async function prepare({ api, release, version, submit, resubmit = false, wait = 5000, log = console.log }) {
+export async function prepare({ api, release, version, submit, resubmit = false, pictures = null, put = undefined, wait = 5000, log = console.log }) {
   if (!release || release.version !== version) {
     throw new Error(`mobile/appstore/release.json is written for ${release && release.version}, not ${version}: update it first`);
   }
@@ -117,6 +128,8 @@ export async function prepare({ api, release, version, submit, resubmit = false,
     log(`What's New set (${locale}).`);
   }
 
+  if (pictures) await appleUpload({ api, locs, sets: pictures, put, wait, log });
+
   await api('PATCH', `/v1/appStoreVersions/${ver.id}/relationships/build`, { data: { type: 'builds', id: build.id } });
   log(`Attached build ${build.attributes.version || build.id}.`);
 
@@ -138,12 +151,15 @@ export async function prepare({ api, release, version, submit, resubmit = false,
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   try {
     const args = process.argv.slice(2);
+    const at = args.indexOf('--pictures');
+    const pictures = at >= 0 ? applePictures(args.splice(at, 2)[1]) : null;
     const version = args.find((a) => !a.startsWith('--'));
     if (!version || !/^\d+\.\d+(\.\d+)?$/.test(version)) throw new Error('usage: asc-submit.mjs <version like 1.50> [--submit]');
     const api = connect();
     const here = dirname(fileURLToPath(import.meta.url));
     const release = JSON.parse(readFileSync(join(here, '..', 'appstore', 'release.json'), 'utf8'));
-    const r = await prepare({ api, release, version, submit: args.includes('--submit'), resubmit: args.includes('--resubmit') });
+    const r = args.includes('--read') ? await readVersion({ api, version })
+      : await prepare({ api, release, version, pictures, submit: args.includes('--submit'), resubmit: args.includes('--resubmit') });
     console.log(JSON.stringify(r));
   } catch (e) {
     console.log(`::error::${e.message}`);

@@ -5,9 +5,10 @@ import ImageIO
 
 // App Store screenshots for the newest watches, at the exact pixel sizes App Store Connect asks
 // for: Apple Watch Ultra 3 (422 x 514) and Series 11 46 mm (416 x 496), rendered @2x. English and
-// Hebrew; the map over real chart tiles. Written to $SNAPSHOT_DIR/store/<device>/ when set (the
+// Hebrew: the map over real chart tiles, the next point, the course needle, frequencies and weather,
+// and the nearest airfields. Written to $SNAPSHOT_DIR/store/<device>/ when set (the
 // Apple Watch workflow uploads them in the "watch-cards" artifact) -- uploaded to the store by
-// hand, never committed. Without $SNAPSHOT_DIR each render is still checked for its size.
+// store-submit.yml, never committed. Without $SNAPSHOT_DIR each render is still checked for its size.
 final class StoreScreenshotTests: XCTestCase {
     struct Device { let name: String; let px: (Int, Int) }
     let devices = [
@@ -22,10 +23,19 @@ final class StoreScreenshotTests: XCTestCase {
         .init(lat: 32.4500, lng: 34.9200, name: "HADERA"),
     ])
     var live: NavState {
-        NavState(fix: true, t: 1000, lat: 32.255, lng: 34.845, trkTrue: 10, trkMag: 5, gs: 95, alt: 1500,
+        var n = NavState(fix: true, t: 1000, lat: 32.255, lng: 34.845, trkTrue: 10, trkMag: 5, gs: 95, alt: 1500,
                  next: .init(name: "NATANYA", distNm: 4.5, brgMag: 3, eteSec: 170, idx: 1, etaUtc: 171_000),
                  dest: .init(name: "HADERA", distNm: 12.3, eteSec: 470, etaUtc: 471_000),
                  count: 2, altPlan: 1500, legStartAt: -200_000)
+        n.extras = Extras(
+            cdi: .init(crsMag: 5, crsTrue: 10, xteNm: 0.42),
+            freq: .init(now: "122.20", next: "118.40", nextAt: "NATANYA"),
+            wx: .init(dirMag: 275, kt: 12, gust: 22, visKm: 8, ceilFt: 1200, rwy: "26", xwKt: 6, xwSide: "L", below: true, ageMin: 35),
+            nearest: [.init(icao: "LLHZ", name: "Herzliya", brgMag: 182, distNm: 4.5, eteSec: 171),
+                      .init(icao: "LLES", name: "Ein Shemer", brgMag: 17, distNm: 12.6, eteSec: 477),
+                      .init(icao: "LLBG", name: "Ben Gurion", brgMag: 168, distNm: 14.9, eteSec: 565)],
+            flight: .init(offAt: 2_000 - 12 * 60_000, onAt: nil))
+        return n
     }
 
     var snapshotDir: String? { ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] }
@@ -49,7 +59,7 @@ final class StoreScreenshotTests: XCTestCase {
     @MainActor
     func shoot(_ d: Device, _ name: String, _ v: some View) throws {
         let pt = CGSize(width: CGFloat(d.px.0) / 2, height: CGFloat(d.px.1) / 2)
-        let r = ImageRenderer(content: v.frame(width: pt.width, height: pt.height))
+        let r = ImageRenderer(content: v.frame(width: pt.width, height: pt.height).background(Color.black))
         r.scale = 2
         let cg = try XCTUnwrap(r.cgImage, name)
         XCTAssertEqual(cg.width, d.px.0, name)
@@ -78,6 +88,9 @@ final class StoreScreenshotTests: XCTestCase {
                 try shoot(d, "2-map-controls-\(lang)", MapView(view: view, route: route, tiles: cvfr, controlsShown: true, l10n: l, safeInsets: clock,
                                                                onLayers: {}, onRange: {}, onToggleOrientation: {}, onNext: {}))
                 try shoot(d, "3-card-\(lang)", CardView(view: view, l10n: l))
+                try shoot(d, "4-course-\(lang)", CdiView(view: view, l10n: l))
+                try shoot(d, "5-info-\(lang)", InfoView(view: view, l10n: l, scrolls: false))
+                try shoot(d, "6-nearest-\(lang)", NearestView(view: view, l10n: l, scrolls: false))
             }
         }
     }

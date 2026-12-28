@@ -73,8 +73,8 @@ see `../README.md`.
       route creation/save/import/export, plates, optional Drive connection, and simulator discovery.
 - [ ] Download CVFR until the app reports ready, terminate it, enable airplane mode,
       relaunch, and verify the route, map, and magnifier. Repeat after a build upgrade.
-- [ ] Produce screenshots (`node scripts/appstore-screenshots.mjs`), compare them with
-      the native release UI, and upload the final iPhone/iPad screenshots.
+- [ ] Screenshots, both stores and both watches: run Store submit with `pictures: make`, look at
+      its `store-pictures` artifact, then run it again with that run's id in `pictures_run`.
 - [ ] Audit App Privacy answers against actual app and SDK data flows, including optional
       Google Drive and Follow Me. Reconcile the manifest and privacy policy with those answers.
 - [ ] Confirm privacy URL `https://navaid.supino.org/privacy.html` and support URL
