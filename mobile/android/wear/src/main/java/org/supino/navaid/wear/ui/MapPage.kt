@@ -287,8 +287,8 @@ internal fun MapPage(
             else -> stringResource(R.string.no_fix) to true
         }
         Text(
-            bottom, color = if (warn) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).fitRound(fade = false).clickable(onClick = onCard).plate(),
+            bottom, color = if (warn) Warn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).fitRound(fade = false).clickable(onClick = onCard).plate().fitWidth(),
         )
         // The credit the tile server's terms ask for (OpenStreetMap, Esri), under the label.
         if (tiles != null) ChartLayer.credit(layer)?.let {
@@ -303,12 +303,17 @@ internal fun MapPage(
 // it TOP_SWEEP degrees.
 @Composable
 private fun TopRim(text: String) {
+    // Smaller where the words are longer than their arc (a large font, a long leg), not cut.
+    val width = androidx.compose.ui.text.rememberTextMeasurer().measure(text,
+        androidx.wear.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(fontSize = 11.sp)), maxLines = 1).size
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current
+    val radius = with(androidx.compose.ui.platform.LocalDensity.current) { minOf(screen.screenWidthDp, screen.screenHeightDp).dp.toPx() / 2 - 3.dp.toPx() }
+    val size = 11.sp * rimTextScale(width.width.toFloat(), width.height.toFloat(), radius)
     CurvedLayout(Modifier.fillMaxSize().padding(2.dp).clearAndSetSemantics {}, anchor = 270f) {
-        curvedText(text, color = Color.White, fontSize = 11.sp, maxSweepAngle = TOP_SWEEP, overflow = TextOverflow.Ellipsis,
+        curvedText(text, color = Color.White, fontSize = size, maxSweepAngle = TOP_SWEEP, overflow = TextOverflow.Ellipsis,
             modifier = CurvedModifier.background(Color(0xCC000000), StrokeCap.Round).padding(1.dp))
     }
 }
-private const val TOP_SWEEP = 76f
 
 // Where the buttons sit: out at the round screen's rim, so the middle of the chart stays clear
 // (asked: "push them to the outer of the screen"). Biases, not paddings, so a 34-dp disc in its

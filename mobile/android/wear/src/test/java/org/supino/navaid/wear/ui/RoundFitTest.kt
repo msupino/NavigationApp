@@ -6,7 +6,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.Snapshot
@@ -30,12 +38,18 @@ import org.supino.navaid.wear.TileSource
 // screen's edge. Every page, at rest and scrolled, on the smallest and a large watch, in English and
 // Hebrew: nothing may be drawn outside the round glass. Rendered on a SQUARE screen of the same
 // size, so what the glass would cut off is still in the picture to be found.
+// Rejected again on Dec 28 ("Texts are cut off when a large font size is selected"): the same pages
+// at the largest font, where no text may be cut short, by its own box or by the screen.
 @RunWith(Parameterized::class)
-class RoundFitTest(private val px: Int, private val he: Boolean) {
+class RoundFitTest(private val px: Int, private val he: Boolean, private val font: Float) {
     companion object {
         @JvmStatic
-        @Parameterized.Parameters(name = "{0}px he={1}")
-        fun sizes() = listOf(arrayOf<Any>(384, false), arrayOf<Any>(384, true), arrayOf<Any>(456, false), arrayOf<Any>(456, true))
+        @Parameterized.Parameters(name = "{0}px he={1} font={2}")
+        fun sizes() = listOf(1f, LARGEST).flatMap { font ->
+            listOf(384, 456).flatMap { px -> listOf(false, true).map { he -> arrayOf<Any>(px, he, font) } }
+        }
+        // Past Wear OS's own largest (1.24), for the makers that go further.
+        private const val LARGEST = 1.3f
         private const val LIT = 24
     }
 
@@ -60,7 +74,7 @@ class RoundFitTest(private val px: Int, private val he: Boolean) {
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.WEAR_OS_SMALL_ROUND.copy(
             screenWidth = px, screenHeight = px, density = Density.XHIGH, xdpi = 320, ydpi = 320,
-            screenRound = ScreenRound.NOTROUND,
+            screenRound = ScreenRound.NOTROUND, fontScale = font,
             locale = if (he) "iw" else null, layoutDirection = if (he) LayoutDirection.RTL else LayoutDirection.LTR,
         ),
         snapshotHandler = handler,
@@ -112,20 +126,46 @@ class RoundFitTest(private val px: Int, private val he: Boolean) {
         override fun want(keys: Collection<TileKey>) {}
         override fun get(key: TileKey): androidx.compose.ui.graphics.ImageBitmap? = null
     }
-    private fun shoot(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { NavAidTheme { content() } }
-    private fun allInside() = assertTrue("Drawn outside the round screen: $outside", outside.isEmpty())
+    // scrolled: a page that scrolls may have text above or below the screen, never beside it.
+    private fun shoot(name: String, scrolled: Boolean = false, content: @Composable () -> Unit) = paparazzi.snapshot(name) {
+        val root = LocalView.current as RootForTest
+        Box(Modifier.fillMaxSize().drawWithContent {
+            drawContent()
+            findCut(name, scrolled, root.semanticsOwner.unmergedRootSemanticsNode)
+        }) { NavAidTheme { content() } }
+    }
+    private val cut = mutableSetOf<String>()
+    private var texts = 0
+    private fun findCut(name: String, scrolled: Boolean, node: SemanticsNode) {
+        val found = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(found)
+        found.forEach { t ->
+            texts++
+            val at = node.layoutInfo.coordinates
+            val box = at.findRootCoordinates().localBoundingBoxOf(at, clipBounds = false)
+            val short = t.hasVisualOverflow || (0 until t.lineCount).any { t.isLineEllipsized(it) }
+            val off = box.left < -1 || box.right > px + 1 || (!scrolled && (box.top < -1 || box.bottom > px + 1))
+            if (short || off) cut += "$name: \"${t.layoutInput.text}\""
+        }
+        node.children.forEach { findCut(name, scrolled, it) }
+    }
+    private fun allInside() {
+        assertTrue("Drawn outside the round screen: $outside", outside.isEmpty())
+        assertTrue("No text was looked at", texts > 0)
+        assertTrue("Text cut short: $cut", cut.isEmpty())
+    }
     private val scrolls = listOf(0, 40, 90, 150, 10_000)
 
     @Test fun divertList() {
-        scrolls.forEach { s -> shoot("divert $s") { NearestPage(live, ScrollState(s)) } }
+        scrolls.forEach { s -> shoot("divert $s", scrolled = true) { NearestPage(live, ScrollState(s)) } }
         allInside()
     }
     @Test fun chartList() {
-        scrolls.forEach { s -> shoot("charts $s") { LayerPicker(null, ScrollState(s)) {} } }
+        scrolls.forEach { s -> shoot("charts $s", scrolled = true) { LayerPicker(null, ScrollState(s)) {} } }
         allInside()
     }
     @Test fun infoPage() {
-        scrolls.forEach { s -> shoot("info $s") { InfoPage(live, ScrollState(s)) } }
+        scrolls.forEach { s -> shoot("info $s", scrolled = true) { InfoPage(live, ScrollState(s)) } }
         allInside()
     }
     @Test fun cards() {

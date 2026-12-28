@@ -149,6 +149,15 @@ class ScreenshotTest {
         paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
         paparazzi.snapshot { Face { NavCard(View.Waiting) } }
     }
+    private fun large(content: @Composable () -> Unit) {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.WEAR_OS_SMALL_ROUND.copy(fontScale = 1.24f))
+        paparazzi.snapshot { Face(content) }
+    }
+    // What Google Play saw cut at the largest font (Dec 28).
+    @Test fun layerPickerLargeFont() = large { LayerPicker(null) {} }
+    @Test fun divertConfirmLargeFont() = large { DivertConfirm(NavState.Field("LLHZ", "Herzliya", 245, 3.2, 118), {}, {}) }
+    @Test fun noRouteLargeFont() = large { CdiPage(View.NoRoute) }
+    @Test fun mapLargeFont() = large { MapPage(liveView(live.copy(legStartAt = now - 4_030_000)), route, chart, rangeNm = 1.5, onLayers = {}, onToggleOrientation = {}, onRange = {}, onNext = {}) }
     @Test fun map() = shoot(false) { MapPage(liveView(live), route) }
     // The phone's names are in the APP's language: a Hebrew route on an English watch. Seen live:
     // the map label read "NM 3.1 בצרה" -- the number and unit split around the Hebrew name.

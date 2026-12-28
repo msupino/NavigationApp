@@ -57,7 +57,7 @@ internal fun LayerPicker(choice: String?, scroll: androidx.compose.foundation.Sc
                     ) {
                         // One line: a long name ("OpenStreetMap") a size smaller, not broken mid-word.
                         Text(label, color = Color.White, fontSize = if (label.length > 11) 13.sp else 15.sp,
-                            maxLines = 1, softWrap = false,
+                            maxLines = 1, softWrap = false, modifier = Modifier.fitWidth(),
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                     }
                 }
