@@ -24,10 +24,10 @@ const EXPECTED_SHA = process.env.EXPECTED_SHA;
 // NAVAID_EXTERNAL_LOG=<file>: record every request that actually leaves the machine (audit).
 const EXTERNAL_LOG = process.env.NAVAID_EXTERNAL_LOG;
 // Every request this worker let leave the machine (host + path). tests/no-third-party-load
-// reads it; the only hosts that may appear are the pinned library CDNs.
+// reads it; the only hosts that may appear are the wind layer's CDN.
 const externalHits = [];
 exports.externalHits = externalHits;
-exports.ALLOWED_EXTERNAL = ['unpkg.com', 'cdn.jsdelivr.net'];
+exports.ALLOWED_EXTERNAL = ['cdn.jsdelivr.net'];
 
 // A 1x1 transparent PNG, served in place of every real map tile. Nothing in the suite
 // asserts on tile PIXELS -- specs check which URL a layer builds, not what comes back --
