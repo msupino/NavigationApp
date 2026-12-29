@@ -1,6 +1,6 @@
 // @ts-check
 // Profiled on a phone (CPU / 4): a 90 degree turn of the dial took 12-14 s, with the vector
-// renderer resized and repainted on every frame (leaflet-rotate: rotate -> _update) and every
+// renderer resized and repainted on every frame (rotate -> _update) and every
 // offline world label's transform rewritten on every frame. The JavaScript share of a turn
 // halved once both stopped. These pin the mechanisms, not timings.
 const { test, expect } = require('./_setup');

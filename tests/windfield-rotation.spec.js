@@ -3,7 +3,7 @@
 // that leaflet-velocity "bakes a north-up screen grid" that cannot be re-placed. That was
 // wrong: the library inverts every screen pixel with containerPointToLatLng and builds its
 // u/v→screen Jacobian through latLngToContainerPoint, both of which account for bearing under
-// leaflet-rotate. What it lacks is a rebuild trigger — its getEvents() has resize/moveend
+// map-rotate.js. What it lacks is a rebuild trigger — its getEvents() has resize/moveend
 // plus dragend/zoomstart/zoomend and nothing for rotate — so after a rotation the field kept
 // the columns computed at the old bearing. Stale, not misplaced.
 const { test, expect } = require('./_setup');

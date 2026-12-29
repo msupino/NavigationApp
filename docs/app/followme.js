@@ -1623,7 +1623,7 @@
   function followMeViewerDraw() {
     if (!viewer || !viewer.state.fix || typeof L === 'undefined' || typeof map === 'undefined') return;
     const f = viewer.state.fix;
-    // leaflet-rotate keeps divIcon content screen-upright. Apply the map bearing ourselves so
+    // map-rotate.js keeps divIcon content screen-upright. Apply the map bearing ourselves so
     // the aircraft nose still points along the geographic track on a rotated chart.
     if (typeof applyHeadingUp === 'function') applyHeadingUp();
     const mapTurn = typeof map.getBearing === 'function' ? map.getBearing() : 0;

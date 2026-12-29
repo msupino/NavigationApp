@@ -8268,7 +8268,7 @@ if (windDepartSlider) {
     const U = new Array(n).fill(0), V = new Array(n).fill(0);
     // Geographic U/V, never turned by the bearing: the library inverts screen pixels with
     // containerPointToLatLng and builds its u/v->screen Jacobian through
-    // latLngToContainerPoint, both bearing-aware under leaflet-rotate. Turning U/V as well
+    // latLngToContainerPoint, both bearing-aware under map-rotate.js. Turning U/V as well
     // rotated a field built at a bearing twice (track-up, or a new grid fetched while turned).
     for (let k = 0; k < n; k++) {
       const spd = store.sp[k] && store.sp[k][idx], dir = store.di[k] && store.di[k][idx];
@@ -8463,7 +8463,7 @@ if (windDepartSlider) {
   //
   // leaflet-velocity's maths IS rotation-aware: it inverts each screen pixel with
   // map.containerPointToLatLng and builds its u/v -> screen Jacobian by calling
-  // map.latLngToContainerPoint, both of which account for bearing under leaflet-rotate.
+  // map.latLngToContainerPoint, both of which account for bearing under map-rotate.js.
   // What it lacks is a REBUILD trigger: its getEvents() covers resize and moveend, plus
   // dragend/zoomstart/zoomend, and nothing for rotate -- those events postdate the library.
   // So after a rotation the field kept the columns it computed at the old bearing: stale,
