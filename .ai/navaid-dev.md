@@ -1499,9 +1499,8 @@ builds the embedded Android app; `./gradlew assembleRelease` in `mobile/android`
 
 ### Embedded iOS App Store build
 
-`mobile/scripts/bundle-web.mjs` packages `docs/` plus the existing pinned Leaflet JS, the
-wind layer's CSS and license notices from `mobile/vendor/`. Leaflet's own stylesheet and images are
-part of the site (`docs/app/leaflet/`). It verifies SHA-384 hashes and rewrites
+`mobile/scripts/bundle-web.mjs` packages `docs/` plus the wind layer (leaflet-velocity) from
+`mobile/vendor/`. Leaflet and its plugins are part of the site (`docs/app/leaflet/`). It verifies SHA-384 hashes and rewrites
 CDN URLs only in generated `mobile/www/index.html`. Pages retains its source URLs and
 `?v=src` placeholders. The generated page sets `window.__navaidEmbedded = true` before
 loading modules. `app/native-tiles.js` loads before `core.js`; normal web pages use the

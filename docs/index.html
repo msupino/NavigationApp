@@ -1607,9 +1607,11 @@
       // conflict with every other on this one line. See AGENTS.md.
       var v = '?v=src';
       var srcs = [
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-        'https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js',
-        'https://unpkg.com/leaflet-imageoverlay-rotated@0.2.1/Leaflet.ImageOverlay.Rotated.js',
+        // Leaflet and its plugins, served from here. No `+ v`: each name carries its version, and
+        // bundle-app.mjs packs only a run of `+ v` files with no other script between them.
+        'app/leaflet/leaflet-1.9.4.js',
+        'app/leaflet/leaflet-rotate-0.2.8.js',
+        'app/leaflet/leaflet-imageoverlay-rotated-0.2.1.js',
         'https://cdn.jsdelivr.net/npm/leaflet-velocity@1.7.0/dist/leaflet-velocity.min.js',
         'i18n/' + window.__navLang + '/strings.js' + v,
         'app/native-tiles.js' + v,
@@ -1702,15 +1704,12 @@
         'app/atc-radio.js' + v,
         'app/ota.js' + v
       ];
-      // Subresource integrity for the pinned CDN dependencies. A wrong hash means the
-      // browser refuses the script and the app is a blank page, so these are not guesses:
+      // Subresource integrity for the one script still loaded from a CDN. A wrong hash means the
+      // browser refuses the script and the wind layer is unavailable, so it is not a guess:
       // regenerate one with
       //   curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A
       // and prefix the result with 'sha384-'. Bumping a version REQUIRES a new hash.
       var sri = {
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js': 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH',
-        'https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js': 'sha384-MtIdllebpZyms2pw9K3YJl8BEqrKNQCdSFAySjeglab6z2PkeFdF4Lb9cDsnxQuG',
-        'https://unpkg.com/leaflet-imageoverlay-rotated@0.2.1/Leaflet.ImageOverlay.Rotated.js': 'sha384-7oBmAX73N5DMKPSTLhXDB3qYFCIcDn1NtkLTsqtvLbzJjwYn/GF+0TnSMG6o4Bg9',
         'https://cdn.jsdelivr.net/npm/leaflet-velocity@1.7.0/dist/leaflet-velocity.min.js': 'sha384-quWDbobCTGKxZkGplLk3Dw6mrjO/vIqTVLDRTh1MNumhbQ5ZDCviVnH3UNOpwrEQ'
       };
       // A script that fails to load must SAY so. Blocking Leaflet (a CDN outage, a filtering
@@ -1791,7 +1790,7 @@
         }
         // Deliberately not translated: the language table is itself one of these scripts.
         seen.textContent = 'NavAid could not load a required component (' +
-          String(src).replace(/^https?:\/\//, '').split('/')[0] +
+          String(src).split('?')[0].split('/').pop() +
           '). Check the connection and reload — the chart and route tools are unavailable ' +
           'until it loads.';
       }

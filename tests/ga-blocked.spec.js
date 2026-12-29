@@ -101,7 +101,7 @@ test.describe('third-party runtime integrity', () => {
       + 'link[href^="https://unpkg.com"],link[href^="https://cdn.jsdelivr.net"]')]
       .map(el => ({ url: el.src || el.href, integrity: el.integrity,
         crossOrigin: el.crossOrigin })));
-    expect(assets.length).toBe(5);
+    expect(assets.length).toBe(2);
     for (const asset of assets) {
       expect(asset.integrity, asset.url).toMatch(/^sha384-[A-Za-z0-9+/=]+$/);
       expect(asset.crossOrigin, asset.url).toBe('anonymous');

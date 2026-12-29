@@ -138,7 +138,7 @@ test('a blocked wind-field library does not black out the app', async ({ page })
 test('a blocked REQUIRED script still blacks out the app', async ({ page }) => {
   // The distinction has to cut both ways, or the classification is just a way of hiding
   // failures: Leaflet is load-bearing, and its absence must still say so.
-  await page.route(/^https:\/\/unpkg\.com\/leaflet@1\.9\.4/, r => r.abort());
+  await page.route('**/app/leaflet/leaflet-1.9.4.js', r => r.abort());
   await page.goto('?lang=en&nogist');
   const alert = page.locator('#boot-error');
   await expect(alert).toBeVisible();

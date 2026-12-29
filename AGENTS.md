@@ -149,8 +149,8 @@ preview host.
   (`newaydata.com`) after it became the default base map, fixed in #2592.
   `tests/no-third-party-load.spec.js` fails if a booted page reaches any host
   outside the allowlist; `NAVAID_EXTERNAL_LOG=<file>` records every request that
-  leaves the machine for an audit. Same-origin and the pinned library CDNs
-  (unpkg, jsdelivr) are the only exceptions. Symptom to recognise: unrelated
+  leaves the machine for an audit. Same-origin and the wind layer's CDN
+  (jsdelivr) are the only exceptions. Symptom to recognise: unrelated
   goto/reload timeouts on every PR at once, the day the third party is slow.
 
 ## Pull requests: from branch to production
