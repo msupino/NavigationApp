@@ -249,6 +249,33 @@ for (const [lang, height] of /** @type {Array<[string, number]>} */ ([['he', 640
     expect(await page.evaluate(([x, y]) => !document.elementFromPoint(x, y).closest('.edit-col-ctrl'), [(c ? c.x : 0) + 120, (c ? c.y : 0) + 30])).toBe(true);
   });
 }
+// Asked: "legend should be included in scroll?" -- on the desktop it was pinned to the map's corner.
+for (const lang of ['en', 'he']) {
+  test(`a short desktop window, ${lang}: Legend scrolls with the column, which ends above the route totals`, async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 520 });
+    await page.goto(`?lang=${lang}&nogist`);
+    await page.waitForFunction(() => document.querySelector('.edit-col-ctrl.edit-col-scroll') && typeof syncLegs === 'function');
+    await page.evaluate(() => {
+      document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting');
+      state.waypoints = [{ lat: 32.0, lng: 34.9, name: 'A' }, { lat: 32.4, lng: 35.1, name: 'B' }];
+      state.legs = []; syncLegs(); draw();
+    });
+    await expect(page.locator('#route-summary')).toBeVisible();
+    const look = () => page.evaluate(() => {
+      const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+      const col = /** @type {HTMLElement} */ (document.querySelector('.edit-col-ctrl')), b = box('#legend-toggle'), t = box('#route-summary');
+      const e = document.elementFromPoint(b.left + 22, b.top + 22);
+      return { last: !!col.lastElementChild && col.lastElementChild.id, top: b.top, colFoot: box('.edit-col-ctrl').bottom, totals: t.top, hit: !!e && !!e.closest('#legend-toggle') };
+    });
+    await expect.poll(async () => { const l = await look(); return l.colFoot <= l.totals; }).toBe(true);
+    const up = await look();
+    await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.edit-col-ctrl')).scrollTop = 1e4; });
+    const down = await look();
+    expect(down.last).toBe('legend-toggle');
+    expect(down.top).toBeLessThan(up.top);
+    expect(down.hit).toBe(true);
+  });
+}
 test('scrolled, the line button still opens its tools beside it', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 480 });
   await page.goto('?lang=en&nogist');

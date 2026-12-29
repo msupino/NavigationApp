@@ -60,6 +60,32 @@ test('desktop shows the search docked below the menu bar, left in English', asyn
   expect(g.overlapsBar).toBe(false);         // clear of the menu bar
 });
 
+// Reported with a picture: the card pushed the edit column down, and its last button (Legend) was cut off.
+for (const [lang, sim] of /** @type {Array<[string, boolean]>} */ ([['en', false], ['en', true], ['he', false], ['he', true]])) {
+  test(`the card stands beside the edit column, which starts level with it and shows whole: ${lang}${sim ? ', with the instructor button' : ''}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 737 });
+    await page.goto(`?lang=${lang}&nogist`);
+    await page.waitForFunction(() => typeof searchDocked === 'function' && !!document.querySelector('.edit-col-ctrl #legend-toggle'));
+    await page.evaluate((on) => {
+      if (on) { const b = document.createElement('button'); b.id = 'sim-ctl-map'; /** @type {Element} */ (document.querySelector('.edit-col-ctrl')).prepend(b); }
+      state.waypoints = [{ lat: 32.0, lng: 34.9, name: 'A' }, { lat: 32.4, lng: 35.1, name: 'B' }];
+      state.legs = []; syncLegs(); draw();
+    }, sim);
+    const look = () => page.evaluate(() => {
+      const box = (/** @type {string} */ q) => /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect();
+      const card = box('#search-overlay'), apart = (/** @type {DOMRect} */ r) => r.right <= card.left || r.left >= card.right || r.bottom <= card.top || r.top >= card.bottom;
+      return {
+        level: Math.abs(box('#edit-col-layers').top - card.top) <= 1,
+        apart: [...document.querySelectorAll('.edit-col-ctrl > button')].every((b) => apart(b.getBoundingClientRect())),
+        whole: !document.querySelector('.edit-col-scroll') && box('#legend-toggle').bottom <= box('#route-summary').top,
+        onScreen: card.left >= 0 && card.right <= innerWidth,
+        side: card.left < innerWidth - card.right ? 'left' : 'right',
+      };
+    });
+    await expect.poll(look).toEqual({ level: true, apart: true, whole: true, onScreen: true, side: lang === 'he' ? 'right' : 'left' });
+  });
+}
+
 test('Hebrew parks it on the right', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('?lang=he&nogist');
@@ -314,7 +340,7 @@ for (const value of [undefined, false, '']) {
     await page.goto('?lang=en&nogist');
     await page.waitForFunction(() => typeof searchDocked === 'function' && searchDocked());
     const before = await geom(page);
-    expect(before.left).toBeLessThan(40);                      // docked left, not at the saved 600,400
+    expect(before.left).toBeLessThan(80);                      // docked beside the left column, not at the saved 600,400
     const b = await page.locator(box).boundingBox();
     await page.mouse.move(b.x + 6, b.y + b.height - 6);
     await page.mouse.down();

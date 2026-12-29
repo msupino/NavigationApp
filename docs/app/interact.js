@@ -6583,6 +6583,8 @@ function appendFreqEdit(body, note, editOptions) {
 let drag = null;
 let downHit = false;
 let connectorDraft = null;
+// A line drawn by dragging: the browser's click at its end is not a tap (it started a second line there).
+let connectorDragged = false;
 function addConnectorLine(start, end) {
   if (!start || !end ||
       !Number.isFinite(start.lat) || !Number.isFinite(start.lng) ||
@@ -6668,6 +6670,15 @@ function moveConnectorEnd(n, end, at) {
 function connectorTap(point) {
   const p = { lat: r5(point.lat), lng: r5(point.lng) };
   if (!connectorDraft) {
+    // On a line already there: open it, as a tap on a waypoint does. The second point of a line under
+    // way, or a drag, may still land on one.
+    const at = proj(point), hit = hitNote(at.x, at.y);
+    if (hit >= 0 && state.notes[hit].shape === 'line') {
+      state.selected = { type: 'note', index: hit };
+      setInspFolded(false);
+      showInspector(); draw();
+      return;
+    }
     connectorDraft = { start: p, end: p };
     draw();
     return;
@@ -6942,6 +6953,7 @@ map.on('mousedown', e => {
       return;
     }
     const p = e.containerPoint;
+    connectorDragged = false;
     drag = {
       kind: 'connectorLine',
       start: { lat: e.latlng.lat, lng: e.latlng.lng },
@@ -7371,6 +7383,7 @@ function endMouseDrag() {
       map.dragging.enable();
       if (lineDrag.moved) {
         connectorDraft = null;
+        connectorDragged = true;
         addConnectorLine(lineDrag.start, lineDrag.end);
       }
       else draw();
@@ -7492,7 +7505,7 @@ map.on('click', e => {
   if (pressOnControl && e.originalEvent) { pressOnControl = false; downHit = false; return; }
   if (state.mode === 'line') {
     downHit = false;
-    connectorTap(e.latlng);
+    if (connectorDragged) connectorDragged = false; else connectorTap(e.latlng);
     return;
   }
   if (state.mode === 'freq') {

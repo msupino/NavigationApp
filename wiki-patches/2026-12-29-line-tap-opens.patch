@@ -1,0 +1,39 @@
+From cefdfa690f88b11249e7a1e347ad4cad7b87d8f5 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 29 Dec 2026 09:41:11 +0000
+Subject: [PATCH] Connect spots: a tap on an existing line opens it
+
+---
+ Features-he.md | 2 +-
+ Features.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index 4e4884a..90baa83 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -47,7 +47,7 @@
+ ## הערות
+ 
+ - **הוספת הערה** — מפילים תיבת טקסט חופשי בנקודת הלחיצה.
+-- **חבר נקודות** — גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. בחרו **קו מחבר** בחלונית כדי להזיז אותו, לגרור קצה ולשנות את כיוונו או אורכו, לשנות את צבעו או למחוק אותו; הקו נשמר עם המסלול ונכלל בהדפסה ובייצוא.
++- **חבר נקודות** — גררו בין שתי נקודות במפה, או הקישו פעמיים, כדי לצייר קו ישר שאינו קטע מסלול. כשהכלי עדיין פעיל, הקשה על קו קיים פותחת אותו ואינה מתחילה קו חדש. בחרו **קו מחבר** בחלונית כדי להזיז אותו, לגרור קצה ולשנות את כיוונו או אורכו, לשנות את צבעו או למחוק אותו; הקו נשמר עם המסלול ונכלל בהדפסה ובייצוא.
+ - החוצץ מאפשר לשנות **צורה** (מלבן או אליפסה), **צבע** ו**טקסט**.
+ - ניתן לגרור הערות לכל מקום; צבען עוקב אחר סגנון הצהוב-עם-שקיפות של רקעי תוויות, או שניתן לבחור צבע מותאם.
+ 
+diff --git a/Features.md b/Features.md
+index cc38ae0..89f8967 100644
+--- a/Features.md
++++ b/Features.md
+@@ -46,7 +46,7 @@ Below the sections you'll see live totals — **Waypoints**, **Legs**, **Distanc
+ ## Notes
+ 
+ - **Add Note** — drop a free-text annotation box at the click point.
+-- **Connect spots** — drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. Select it to move it, drag either end to change its direction or length, or recolor or delete it in the inspector; it is saved with the route and included in print/export.
++- **Connect spots** — drag between two chart locations, or click/tap twice, to draw a straight annotation line separate from route legs. With the tool still on, a tap on a line already there opens it instead of starting another. Select it to move it, drag either end to change its direction or length, or recolor or delete it in the inspector; it is saved with the route and included in print/export.
+ - Inspector lets you change the **shape** (rectangle or oval), **colour**, and **text**.
+ - Notes can be dragged anywhere; their colour follows the same yellow-with-opacity styling as label backgrounds, or you can pick a custom colour.
+ 
+-- 
+2.43.0
+
