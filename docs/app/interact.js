@@ -6955,8 +6955,8 @@ map.on('mousedown', e => {
     const p = e.containerPoint;
     connectorDragged = false;
     drag = {
-      kind: 'connectorLine',
-      start: { lat: e.latlng.lat, lng: e.latlng.lng },
+      kind: 'connectorLine', under: !!connectorDraft,      // a line under way: this press places its second point
+      start: connectorDraft ? connectorDraft.start : { lat: e.latlng.lat, lng: e.latlng.lng },
       end: { lat: e.latlng.lat, lng: e.latlng.lng },
       startX: p.x, startY: p.y, moved: false,
     };
@@ -7299,7 +7299,8 @@ map.on('mousemove', e => {
   if (drag.kind === 'connectorLine') {
     drag.end = { lat: e.latlng.lat, lng: e.latlng.lng };
     drag.moved = Math.hypot(p.x - drag.startX, p.y - drag.startY) >= tune('touchDragPx');
-    connectorDraft = { start: drag.start, end: drag.end };
+    // Not on a pixel or two of a hand's slip: that is still a tap (connectorTap).
+    connectorDraft = drag.moved || drag.under ? { start: drag.start, end: drag.end } : null;
     scheduleDraw();
     return;
   }
@@ -7858,8 +7859,8 @@ mapEl.addEventListener('touchstart', e => {
     const p = touchXY(e.touches[0]);
     const start = map.containerPointToLatLng([p.x, p.y]);
     touchDrag = {
-      kind: 'connectorLine',
-      start: { lat: start.lat, lng: start.lng },
+      kind: 'connectorLine', at: { lat: start.lat, lng: start.lng },
+      start: connectorDraft ? connectorDraft.start : { lat: start.lat, lng: start.lng },
       end: { lat: start.lat, lng: start.lng },
       startX: p.x, startY: p.y, moved: false,
     };
@@ -8303,7 +8304,7 @@ function endTouch(evOrCancelled) {
         connectorDraft = null;
         addConnectorLine(lineDrag.start, lineDrag.end);
       }
-      else connectorTap(lineDrag.start);
+      else connectorTap(lineDrag.at);
     } else {
       draw();
     }
