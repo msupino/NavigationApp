@@ -150,3 +150,19 @@ test.describe('phone title', () => {
     expect(t).toBeLessThanOrEqual(b);
   });
 });
+
+test('a wrong speed in Route templates still shows red', async ({ page }) => {
+  await open(page, 'showRouteTemplatesModal()');
+  const speed = top(page).locator('.route-template-row input[type="number"]');
+  await speed.fill('0');
+  await top(page).getByRole('button', { name: 'Build route' }).click();
+  await expect(speed).toHaveAttribute('aria-invalid', 'true');
+  await expect(speed).toHaveCSS('background-color', 'rgba(231, 76, 60, 0.12)');
+});
+
+test('every frequency field in the table says which frequency it is', async ({ page }) => {
+  await open(page, 'showFreqTableModal()');
+  const names = await top(page).locator('.charts-freq-input').evaluateAll((f) => f.map((e) => e.getAttribute('aria-label')));
+  expect(names.length).toBeGreaterThan(20);
+  expect(new Set(names).size).toBe(names.length);
+});

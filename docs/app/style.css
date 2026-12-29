@@ -12247,9 +12247,9 @@ body.theme-light .sim-overlay { background: rgba(240, 244, 248, 0.62); }
 body.theme-light .offline-manager-progress { background: #d5dbe4; }
 
 /* Fields: one ground and one corner in every window. Not the official form's cells, and not the
-   chart picker that sits on a chart. A field in a state (changed, NOTAM) keeps its own ground. */
+   chart picker that sits on a chart. A field in a state (changed, NOTAM, wrong value) keeps its own ground. */
 body .modal.modal.modal :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.xc-input, .satellite-layer-select) { border-radius: 6px; }
-body .modal.modal.modal :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.xc-input, .satellite-layer-select, .charts-freq-input, .charts-alt-input) {
+body .modal.modal.modal :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.xc-input, .satellite-layer-select, .charts-freq-input, .charts-alt-input, [aria-invalid="true"]) {
   background-color: var(--nf-bg);
 }
 /* One typeface: these windows were set in the system font. */

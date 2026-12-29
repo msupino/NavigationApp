@@ -9278,7 +9278,6 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
-    inp.setAttribute('aria-label', S.freqTableOverride || 'Override');
     if (typeof commConfigureFreqInput === 'function') {
       commConfigureFreqInput(inp);
     } else {
@@ -9414,7 +9413,7 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
-    inp.setAttribute('aria-label', S.freqTableOverride || 'Override');
+    inp.setAttribute('aria-label', label.textContent + ' ' + (S.commChangeFreq || 'Frequency'));
     inp.dir = 'ltr';
     if (typeof commConfigureFreqInput === 'function') commConfigureFreqInput(inp);
     else { inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = '0.005'; }
@@ -9498,7 +9497,7 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
-    inp.setAttribute('aria-label', S.freqTableOverride || 'Override');
+    inp.setAttribute('aria-label', label.textContent + ' ' + (S.commChangeFreq || 'Frequency'));
     inp.dir = 'ltr';
     if (typeof vorConfigureFreqInput === 'function') vorConfigureFreqInput(inp);
     else { inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = '0.05'; }
