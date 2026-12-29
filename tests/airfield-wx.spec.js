@@ -327,7 +327,7 @@ test('every section in the airfield panel names itself the same way', async ({ p
   for (const [name, got] of Object.entries(badged.heads)) {
     expect(got, name + ' has no heading element').not.toBeNull();
     expect(got.badge, name + ' is not badged').toBe(true);
-    // The same yellow as the METAR/TAF badge: one treatment, not two that nearly match.
-    expect(got.bg, name + ' wears a different yellow').toBe(badged.productBg);
+    // The same treatment as the METAR/TAF label, not two that nearly match.
+    expect(got.bg, name + ' is styled differently').toBe(badged.productBg);
   }
 });

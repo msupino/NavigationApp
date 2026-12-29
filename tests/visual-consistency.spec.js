@@ -187,5 +187,5 @@ test('window close glyph is one glyph; Export warning contrast; attribution is L
   });
   expect(r.sim).toBe('✕'); expect(r.atc).toBe('✕');
   expect(r.attr).toBe('ltr');
-  expect(ratio(rgb(r.warn), [42, 38, 38])).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(rgb(r.warn), [30, 40, 49])).toBeGreaterThanOrEqual(4.5);
 });

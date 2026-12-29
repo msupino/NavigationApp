@@ -973,7 +973,7 @@
   function build() {
     if (built) return; built = true;
     fab = el('button', 'assistant-fab'); fab.type = 'button';
-    fab.textContent = '💬'; fab.title = t('assistantTitle', 'Flight plan assistant');
+    fab.innerHTML = navIconSvg('chat', 22); fab.title = t('assistantTitle', 'Flight plan assistant');
     fab.setAttribute('aria-label', t('assistantTitle', 'Flight plan assistant'));
     fab.onclick = toggle;
 
@@ -986,11 +986,12 @@
     const head = el('div', 'assistant-head');
     head.appendChild(el('span', 'assistant-title', t('assistantTitle', 'Flight plan assistant')));
     const iconBtn = (glyph, key, fb, fn) => {
-      const b = el('button', 'assistant-icon-btn', glyph); b.type = 'button';
+      const b = el('button', 'assistant-icon-btn', glyph === '✕' ? glyph : ''); b.type = 'button';
+      if (glyph !== '✕') b.innerHTML = navIconSvg(glyph, 18);
       b.title = t(key, fb); b.setAttribute('aria-label', t(key, fb)); b.onclick = fn; return b;
     };
-    const gear = iconBtn('⚙', 'assistantSettings', 'Settings', toggleSettings);
-    const clr = iconBtn('🗑', 'assistantClear', 'Clear chat', resetChat);
+    const gear = iconBtn('settings', 'assistantSettings', 'Settings', toggleSettings);
+    const clr = iconBtn('trash', 'assistantClear', 'Clear chat', resetChat);
     const x = iconBtn('✕', 'assistantClose', 'Close', toggle);
     head.append(gear, clr, x);
     wirePanelDrag(head);   // drag the panel by its header
@@ -1001,6 +1002,7 @@
 
     const row = el('div', 'assistant-input-row');
     inputEl = el('textarea', 'assistant-input'); inputEl.rows = 2;
+    inputEl.setAttribute('aria-label', t('assistantTitle', 'Flight plan assistant'));
     inputEl.placeholder = t('assistantPlaceholder', 'Ask about NOTAMs, weather, or plan a route…');
     inputEl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); submit(); } });
     sendBtn = el('button', 'assistant-send', t('assistantSend', 'Send')); sendBtn.type = 'button'; sendBtn.onclick = submit;
@@ -1048,6 +1050,9 @@
     const help = el('div', 'assistant-help');
     const link = el('a', null, ''); link.target = '_blank'; link.rel = 'noopener'; help.appendChild(link);
     const note = el('div', 'assistant-help assistant-note');
+
+    provSel.setAttribute('aria-label', t('assistantSettings', 'Settings'));
+    for (const f of [keyIn, modelIn, baseIn]) f.setAttribute('aria-label', f.placeholder);
 
     // Reflect the selected provider's stored key/model + help link + notes.
     function syncProvider(id, loadStored) {

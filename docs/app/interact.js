@@ -1681,6 +1681,46 @@ function appendAddToRouteButton(body, pt) {
   body.appendChild(btn);
 }
 
+// The rest of what a spot on the chart offers, one source for the held-point panel, its
+// in-flight sheet (deck.js) and the right-click menu (context-menu.js).
+function addNoteHere(pt) {
+  state.notes.push({ lat: r5(pt.lat), lng: r5(pt.lng), text: S.noteDefault, color: NOTE_DEFAULT_COLOR, shape: 'rect' });
+  const sel = { type: 'note', index: state.notes.length - 1 };
+  // In flight the panel stays off the chart: the note is placed, its text is for later.
+  state.selected = typeof inspectorAllowedNow !== 'function' || inspectorAllowedNow(sel) ? sel : null;
+  showInspector();
+  draw();
+}
+function distanceHere(pt) {
+  measureToggle(true, true);
+  measureTap(pt);
+}
+function appendNoteHereButton(body, pt) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'insp-btn';
+  btn.id = 'insp-note-here';
+  btn.textContent = S.ctxAddNoteHere;
+  setButtonWhy(btn, typeof routeEditLocked === 'function' && routeEditLocked() ? S.editLockBlockedToast : '');
+  btn.onclick = () => { if (btn.getAttribute('aria-disabled') !== 'true') addNoteHere(pt); };
+  body.appendChild(btn);
+}
+function appendDistanceHereButton(body, pt) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'insp-btn';
+  btn.id = 'insp-distance-here';
+  btn.textContent = S.ctxDistanceHere;
+  setButtonWhy(btn, measureLiveFrom() ? '' : S.whyMeasureNoPosition);
+  btn.onclick = () => {
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    // The answer is the line on the chart, so the panel over it closes.
+    if (state.selected && state.selected.type === 'coord') { state.selected = null; showInspector(); }
+    distanceHere(pt);
+  };
+  body.appendChild(btn);
+}
+
 // Published ENR 4.1 detail for a station, as compact key/value lines: what it is,
 // what to tune, when it runs, how far it is usable, and its limits. Shown on the
 // STATION's own inspector (select the VOR on the map) — that is where facts about
@@ -2143,6 +2183,7 @@ function freqEditRow(label, opts) {
   v.dir = 'ltr';                   // frequencies always read LTR, even in RTL UI
   const inp = document.createElement('input');
   inp.className = 'charts-freq-input';
+  inp.setAttribute('aria-label', label);
   inp.dir = 'ltr';
   const configure = opts.configure || (typeof commConfigureFreqInput === 'function' ? commConfigureFreqInput : null);
   const normalize = opts.normalize || (typeof commNormalizeFreqInput === 'function' ? commNormalizeFreqInput : null);
@@ -3287,7 +3328,7 @@ function showRouteMosaicModal() {
   const printBtn = document.createElement('button');
   printBtn.type = 'button';
   printBtn.className = 'route-mosaic-print';
-  printBtn.textContent = S.mosaicPrint || '🖨 Print';
+  navIconText(printBtn, 'print', S.mosaicPrint || 'Print');
   let printing = false;
   printBtn.onclick = () => {
     if (printing) return;                 // ignore re-press while a print is in flight
@@ -5453,6 +5494,8 @@ function showInspector() {
     appendVorCourseHereRow(body, state.selected);
     appendDirectToButton(body, pt);
     appendAddToRouteButton(body, pt);
+    appendNoteHereButton(body, pt);
+    appendDistanceHereButton(body, pt);
     // Instructor station (simcontrol.js): move the simulator's aircraft to this spot. Only while
     // a simulator is connected; the right-click menu mirrors it.
     if (typeof window.appendSimPlaceButton === 'function') window.appendSimPlaceButton(body, pt);
@@ -8187,7 +8230,7 @@ function touchLog(what, detail) {
     _touchLogEl.style.cssText = 'position:fixed;left:6px;bottom:64px;z-index:4000;' +
       'max-width:min(94vw,460px);max-height:42vh;overflow:hidden;pointer-events:none;' +
       'font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;' +
-      'color:#e8e8e8;background:rgba(20,18,18,0.88);border:1px solid #4b4646;' +
+      'color:#e8e8e8;background:rgba(22,30,38,0.88);border:1px solid #37495a;' +
       'border-radius:6px;padding:6px 8px;direction:ltr;text-align:left';
     document.body.appendChild(_touchLogEl);
   }

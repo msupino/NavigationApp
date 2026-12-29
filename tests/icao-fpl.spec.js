@@ -887,7 +887,7 @@ test('the review step has a single primary button', async ({ page }) => {
     document.getElementById('fpl-next').click();
   });
   await expect(page.locator('#fpl-mail')).toHaveClass(/fpl-primary/);
-  await expect(page.locator('#fpl-copy')).toHaveClass(/modal-cancel/);
+  await expect(page.locator('#fpl-copy')).toHaveClass(/btn-secondary/);
   await expect(page.locator('#fpl-back')).toHaveClass(/modal-cancel/);
 });
 
@@ -1797,7 +1797,7 @@ test('both signature pads and every button fit a phone', async ({ page }) => {
       // Line BOXES, not height: these buttons carry a 44px touch minimum, so their box says
       // nothing about whether the label wrapped.
       const range = document.createRange();
-      range.selectNodeContents(b);
+      range.selectNodeContents([...b.childNodes].find((n) => n.nodeType === 3));   // the words, not the icon beside them
       return { w: Math.round(r.width), h: Math.round(r.height),
         lines: range.getClientRects().length,
         lh: parseFloat(getComputedStyle(b).lineHeight) };

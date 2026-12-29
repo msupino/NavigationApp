@@ -1204,7 +1204,7 @@ NavAid.tuningDefaults = {
   featureGpsStatus: { value: true, type: 'bool', label: 'Feature: GPS status line (accuracy, satellites)' },
   // Phone hardware in the Android app (device-extras.js, gdl90.js, ble-gps.js), one switch each.
   featureKeepAwake: { value: true, type: 'bool', label: 'Feature: keep the screen on while a position shows (app)' },
-  featureHaptics: { value: true, type: 'bool', label: 'Feature: vibrate with in-flight alerts' },
+  featureHaptics: { value: true, type: 'bool', label: 'Feature: vibrate with in-flight alerts and a hold on the map' },
   featureBrightness: { value: true, type: 'bool', label: 'Feature: Settings > Screen brightness' },
   featureBarometer: { value: true, type: 'bool', label: 'Feature: phone barometer (pressure altitude, vertical speed)' },
   featureBatteryWarn: { value: false, type: 'bool', label: 'Feature: low-battery warning in flight' },
@@ -2200,7 +2200,7 @@ window.S = Object.assign({
   tourSearchTitle: 'Find',
   tourSearchText: 'Type a waypoint or airfield, or several codes (LLHZ BAZRA DEROR) to build a route.',
   tourHoldTitle: 'Press and hold the map',
-  tourHoldText: 'Hold a finger on any point: what is there, add it as a waypoint, or fly Direct to it.',
+  tourHoldText: 'Hold a finger on any point: what is there, add it as a waypoint or a note, or fly Direct to it.',
   recIndicatorLabel: 'REC',
   recIndicatorTitle: 'Recording the flight',
   tourLiveRecTitle: 'Recording',
@@ -4735,6 +4735,10 @@ const NAV_ICONS = {
   hotspot: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity=".35"/>',
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18.5 6.5l1.5-1.5"/>',
   pilot: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/><path d="M8.5 5.5h7"/>',
+  chat: '<path d="M4.5 5h15v11H11l-4.5 3.5V16h-2z"/><path d="M8.5 9h7M8.5 12h4.5"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  show: '<path d="M2.5 12C3.5 10.5 7 6 12 6s8.5 4.5 9.5 6c-1 1.5-4.5 6-9.5 6s-8.5-4.5-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>',
+  phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   down: '<path d="m6 9.5 6 6 6-6"/>',
   up: '<path d="m6 14.5 6-6 6 6"/>',
@@ -4777,6 +4781,18 @@ function navPlainLabel(s) {
   return String(s == null ? '' : s).replace(/^[\s+\uFF0B\u2190-\u2BFF\u2600-\u27BF\uFE0F\u200D\p{Extended_Pictographic}]+/u, '');
 }
 window.navPlainLabel = navPlainLabel;
+
+// A window's button (or link) with an icon from the set in front of its words, in place of the
+// emoji its string may carry.
+function navIconText(el, icon, text) {
+  const ic = document.createElement('span');
+  ic.className = 'mi-icon';
+  ic.setAttribute('aria-hidden', 'true');
+  ic.innerHTML = navIconSvg(icon, 16);
+  el.replaceChildren(ic, document.createTextNode(navPlainLabel(text)));
+  return el;
+}
+window.navIconText = navIconText;
 
 function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => {

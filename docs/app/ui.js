@@ -263,10 +263,10 @@ dressMenus();
 const GLYPH_ICONS = { '🗑': 'trash', '↻': 'reset', '🔥': 'hotspot', '⏱': 'timer', '📡': 'antenna',
   '✈': 'plane', '+': 'plus', '➕': 'plus', '＋': 'plus', '📍': 'location', '⇄': 'reverse', '🧭': 'compass',
   '🔑': 'key', '📋': 'list', '🔗': 'link', '💾': 'save', '📂': 'folder', '⬇': 'download', '⬆': 'upload',
-  '🖨': 'print', '⊘': 'hide', '✓': 'check', '✔': 'check', '⚠': 'warn', '✅': 'check' };
+  '🖨': 'print', '⊘': 'hide', '◉': 'show', '✓': 'check', '✔': 'check', '⚠': 'warn', '✅': 'check' };
 // Every button carries an icon ("every button should have an icon, new or existing"). The ones
 // whose label has no glyph to key on are named by their id or class instead.
-const BUTTON_ICONS = { 'insp-direct-to': 'direct', 'insp-sim-place': 'plane', 'insp-add-to-route': 'plus', 'insp-add-rp': 'plus', 'insp-vor-use-ref': 'compass', 'insp-vor-use-ref-2': 'compass',
+const BUTTON_ICONS = { 'insp-direct-to': 'direct', 'insp-sim-place': 'plane', 'insp-add-to-route': 'plus', 'insp-note-here': 'addNote', 'insp-distance-here': 'ruler', 'insp-add-rp': 'plus', 'insp-vor-use-ref': 'compass', 'insp-vor-use-ref-2': 'compass',
   'satellite-expand-hint': 'expand', 'insp-charts-btn': 'charts', 'add-freq-change-btn': 'antenna',
   'hours-toggle': 'list' };
 function buttonIconName(btn) {
@@ -6374,18 +6374,18 @@ function askRouteOverwrite(entry) {
     body.textContent = S.routeFileOverwriteText || 'This route was opened from My routes and has changed since.';
     const row = document.createElement('div');
     row.className = 'follow-me-ask-actions route-overwrite-actions';
-    const mk = (cls, text, value) => {
+    const mk = (cls, text, value, icon) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = cls;
-      b.textContent = text;
+      if (icon) navIconText(b, icon, text); else b.textContent = text;
       b.addEventListener('click', () => { done(value); modal.close(); });
       return b;
     };
-    const over = mk('follow-me-ask-ok route-overwrite-over', '💾 ' + (S.routeFileOverwrite || 'Save over it'), 'over');
+    const over = mk('follow-me-ask-ok route-overwrite-over', S.routeFileOverwrite || 'Save over it', 'over', 'save');
     row.append(
       mk('follow-me-ask-cancel', S.cancel || 'Cancel', null),
-      mk('route-overwrite-new', '➕ ' + (S.routeFileSaveAsNew || 'Save as a new route…'), 'new'),
+      mk('route-overwrite-new', S.routeFileSaveAsNew || 'Save as a new route…', 'new', 'plus'),
       over);
     modal.box.append(body, row);
     modal.show();
@@ -7220,6 +7220,7 @@ function showCopyText(title, text) {
   const area = document.createElement('textarea');
   area.className = 'copy-text-area';
   area.readOnly = true;
+  area.setAttribute('aria-label', title || 'NavAid');
   area.dir = 'ltr';
   area.rows = Math.min(10, Math.max(2, String(text).split('\n').length));
   area.value = text;
@@ -10063,6 +10064,9 @@ function showNotamModal(only, opts) {
       (!filterIcao || String(n.icao || '').toUpperCase() === filterIcao) &&
       (!q || notamHay(n).indexOf(q) !== -1));
     updateTitle(subset);
+    // Nothing in this view at all: the box fits the sentence. A search that matches nothing keeps
+    // its height, so the window does not jump while the pilot types.
+    box.classList.toggle('notam-none', !shown.length);
     for (const n of subset) displayed.add(n.id);
     if (!subset.length) {
       const e = document.createElement('div');

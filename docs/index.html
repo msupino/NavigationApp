@@ -293,7 +293,7 @@
     }
     #boot-loading .boot-ring {
       position: absolute; inset: 8px;
-      border: 1px dashed #3c3838; border-radius: 50%;
+      border: 1px dashed #2c3a47; border-radius: 50%;
       transform: rotateX(58deg);
     }
     #boot-loading .boot-title { font-size: 18px; font-weight: 650; }
@@ -352,14 +352,14 @@
   <div id="boot-loading" role="status" aria-live="polite"
        style="position:fixed;inset:0;z-index:6000;display:flex;align-items:center;
               justify-content:center;flex-direction:column;gap:14px;
-              background:#201d1d;color:#e8e8e8;font:14px/1.4 system-ui,sans-serif">
+              background:#171f25;color:#e8e8e8;font:14px/1.4 system-ui,sans-serif">
     <div class="boot-mark">
       <div class="boot-stage">
         <div class="boot-ring"></div>
         <!-- NavAid's own mark (docs/favicon.svg), inline: a boot screen cannot wait for a
              second request to say the app is starting. -->
         <svg class="boot-logo" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="13" fill="#2b2626"/>
+          <rect width="64" height="64" rx="13" fill="#1e2831"/>
           <path d="M13 49 C24 49 27 32 36 27" fill="none" stroke="#3c6d99" stroke-width="3"
                 stroke-linecap="round" stroke-dasharray="5 4.5"/>
           <circle cx="13" cy="49" r="4" fill="#7fb2e5"/>
@@ -1785,7 +1785,7 @@
           seen.setAttribute('data-nosnippet', '');
           seen.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;' +
             'align-items:center;justify-content:center;padding:24px;text-align:center;' +
-            'font:600 15px/1.5 system-ui,sans-serif;color:#fff;background:rgba(24,18,18,0.94)';
+            'font:600 15px/1.5 system-ui,sans-serif;color:#fff;background:rgba(22,30,38,0.94)';
           document.body.appendChild(seen);
         }
         // Deliberately not translated: the language table is itself one of these scripts.

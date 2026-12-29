@@ -1683,7 +1683,7 @@ function telLink(shown) {
   a.className = 'tel-link';
   a.href = 'tel:' + dial;
   a.dir = 'ltr';
-  a.textContent = '\u260e ' + text;
+  navIconText(a, 'phone', text);
   a.title = (S.callNumber || 'Call') + ' \u2014 ' + text;
   return a;
 }
@@ -1726,7 +1726,7 @@ function showParkingContactModal(title, body, phone) {
     box.appendChild(line);
   }
   const btns = document.createElement('div');
-  btns.className = 'fpl-actions';
+  btns.className = 'modal-btns fpl-actions';
   const ok = document.createElement('button');
   ok.type = 'button';
   ok.className = 'fpl-primary';
@@ -1832,6 +1832,7 @@ function showParkingRequestModal(res, park, opts) {
   const untilTime = document.createElement('input');
   untilTime.type = 'time';
   untilTime.required = true;
+  for (const f of [untilDate, untilTime]) f.setAttribute('aria-label', fplParkingUntilLabel());
   untilWrap.append(dateFieldShow(untilDate), untilTime);
   field(fplParkingUntilLabel(), untilWrap);
   // What the message prints: the local conventions the desk reads, not the ISO the input holds.
@@ -1936,7 +1937,7 @@ function showParkingRequestModal(res, park, opts) {
   cancel.className = 'modal-cancel';
   cancel.textContent = S.fplBack || 'Back';
   cancel.onclick = close;
-  btns.append(send, copy, cancel);
+  btns.append(cancel, copy, send);
   box.appendChild(btns);
 
   if (typeof addModalCloseX === 'function') addModalCloseX(box, close);
@@ -6240,7 +6241,7 @@ function chooseOrientation(size, onPick) {
   cancel.textContent = S.cancel;
   cancel.className = 'modal-cancel';
   cancel.onclick = close;
-  btns.appendChild(cancel);
+  btns.prepend(cancel);
   box.append(title, btns);
   back.appendChild(box);
   back.onclick = e => { if (e.target === back) close(); };
@@ -6687,6 +6688,7 @@ function showExportModal() {
   layerRow.appendChild(layerLbl);
   const layerSel = document.createElement('select');
   layerSel.id = 'export-layer-select';
+  layerSel.setAttribute('aria-label', S.exportLayer);
   layerSel.style.cssText = 'font:inherit;font-size:12px;flex:1';
   // Only charts an export can draw: a tile or image layer, and one this build offers. "World
   // (offline)" is drawn on its own canvas and has no tiles, so choosing it exported nothing,
@@ -6711,11 +6713,12 @@ function showExportModal() {
   opacityRow.appendChild(opLbl);
   const opSlider = document.createElement('input');
   opSlider.type = 'range';
+  opSlider.setAttribute('aria-label', S.tbLayerOpacity);
   opSlider.min = '10';
   opSlider.max = '100';
   opSlider.step = '5';
   opSlider.value = Math.round(mapOpacity * 100);
-  opSlider.style.cssText = 'flex:1;height:16px;accent-color:#ffd966';
+  opSlider.style.cssText = 'flex:1;height:16px';
   opacityRow.appendChild(opSlider);
   const opVal = document.createElement('span');
   opVal.style.cssText = 'width:2.2em;text-align:right;font-size:12px';
@@ -6740,7 +6743,7 @@ function showExportModal() {
   resSlider.id = 'export-res';
   resSlider.min = '0'; resSlider.max = '2'; resSlider.step = '1';
   resSlider.value = String(PRINT_RES_STEPS.indexOf(printRes()));
-  resSlider.style.cssText = 'flex:1;height:16px;accent-color:#ffd966';
+  resSlider.style.cssText = 'flex:1;height:16px';
   resSlider.setAttribute('aria-label', resLbl.textContent);
   const resVal = document.createElement('span');
   resVal.style.cssText = 'min-width:4.5em;text-align:end;font-size:12px;white-space:nowrap';
@@ -6831,6 +6834,7 @@ function showExportModal() {
   const btns = document.createElement('div');
   btns.className = 'modal-btns';
   const exportBtn = document.createElement('button');
+  exportBtn.id = 'export-png-go';
   exportBtn.textContent = S.exportBtn;
   const printBtn = document.createElement('button');
   printBtn.textContent = S.printBtn || 'Print';
@@ -7119,9 +7123,8 @@ function showExportModal() {
     dismissExport();
   };
 
-  btns.appendChild(exportBtn);
-  btns.appendChild(printBtn);
-  btns.appendChild(cancelBtn);
+  printBtn.className = 'btn-secondary';   // the window is Export: one filled button
+  btns.append(cancelBtn, printBtn, exportBtn);
   box.appendChild(btns);
 
   back.appendChild(box);
@@ -8129,6 +8132,7 @@ async function flyRoute() {
   for (const [label, mode] of [[S.geModeWeb, 'web'], [S.geModeApp, 'app']]) {
     const b = document.createElement('button');
     b.textContent = label;
+    b.dataset.mode = mode;
     b.onclick = () => { close(); onPick(mode); };
     btns.appendChild(b);
   }
@@ -8136,7 +8140,7 @@ async function flyRoute() {
   cancel.textContent = S.cancel;
   cancel.className = 'modal-cancel';
   cancel.onclick = close;
-  btns.appendChild(cancel);
+  btns.prepend(cancel);
   box.append(title, speedRow, btns);
   back.appendChild(box);
   back.onclick = e => { if (e.target === back) close(); };
@@ -8769,6 +8773,7 @@ function showPlateViewer(filename, label) {
   const btns = document.createElement('div');
   btns.className = 'modal-btns';
   const openTab = document.createElement('button');
+  openTab.className = 'btn-secondary';
   openTab.textContent = S.plateOpenTab;
   openTab.onclick = () => window.open(pdfUrl, '_blank', 'noopener');
   btns.appendChild(openTab);
@@ -9408,6 +9413,7 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
+    inp.setAttribute('aria-label', label.textContent + ' ' + (S.commChangeFreq || 'Frequency'));
     inp.dir = 'ltr';
     if (typeof commConfigureFreqInput === 'function') commConfigureFreqInput(inp);
     else { inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = '0.005'; }
@@ -9491,6 +9497,7 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
+    inp.setAttribute('aria-label', label.textContent + ' ' + (S.commChangeFreq || 'Frequency'));
     inp.dir = 'ltr';
     if (typeof vorConfigureFreqInput === 'function') vorConfigureFreqInput(inp);
     else { inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = '0.05'; }
@@ -13156,7 +13163,7 @@ function showFplDialog(opts) {
     cancel.className = 'modal-cancel';
     cancel.textContent = S.cancel || 'Cancel';
     cancel.onclick = close;
-    btns.append(next, cancel);
+    btns.append(cancel, next);
     body.appendChild(btns);
   }
 
@@ -13285,7 +13292,7 @@ function showFplDialog(opts) {
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.id = 'fpl-copy';
-    copy.className = 'modal-cancel';        // secondary: submitting is the primary action
+    copy.className = 'btn-secondary';       // secondary: submitting is the primary action
     copy.textContent = S.fplCopy || 'Copy';
     copy.onclick = () => {
       if (!requireAcks()) return;
@@ -13426,7 +13433,8 @@ function showFplDialog(opts) {
     backBtn.className = 'modal-cancel';
     backBtn.textContent = S.fplBack || 'Back';
     backBtn.onclick = renderDetails;
-    btns.append(copy, mail, parkBtn, backBtn);
+    parkBtn.className = 'btn-secondary';
+    btns.append(backBtn, copy, parkBtn, mail);
     body.appendChild(btns);
   }
 
@@ -13673,6 +13681,7 @@ function showFplXcForm(opts) {
     const ownRow1 = ['company', 'purpose'].includes(key);
     fields[key] = fplXcInput(value, ownRow1 ? {} : { fromDialog: true });
     fields[key].id = 'xc-' + key;
+    fields[key].setAttribute('aria-label', label);
     t1row.appendChild(cell(fields[key]));
   }
   thead(t1).appendChild(t1head);
@@ -13705,6 +13714,7 @@ function showFplXcForm(opts) {
       'caaEntry', 'caaApproval', 'aerialWork'].includes(key);
     fields[key] = fplXcInput(value, ownField ? {} : { fromDialog: true });
     fields[key].id = 'xc-' + key;
+    fields[key].setAttribute('aria-label', label);
     t2row.appendChild(cell(fields[key]));
   }
   thead(t2).appendChild(t2head);
@@ -13765,6 +13775,9 @@ function showFplXcForm(opts) {
     const arr = fplXcInput(r && rows.length && i === rows.length - 1 ? (arrLocal || '') : '');
     dep.dir = 'ltr';
     arr.dir = 'ltr';
+    site.setAttribute('aria-label', 'שדה יציאה/ אתר');
+    dep.setAttribute('aria-label', 'המראה');
+    arr.setAttribute('aria-label', 'נחיתה');
     // A wrapping editable cell, not an <input>: a single-line field clipped the text on
     // screen and printed it clipped too, which is worse than ugly on a filed form.
     const detail = document.createElement('div');
@@ -13812,6 +13825,7 @@ function showFplXcForm(opts) {
       : fplXcInput(prefill, key === 'cell' ? { fromDialog: true } : {});
     if (big) { el.className = 'xc-input xc-textarea'; el.rows = 4; }
     el.id = 'xc-' + key;
+    el.setAttribute('aria-label', label.replace(/\s*:$/, ''));
     wrap.append(lab, el);
     lines.appendChild(wrap);
     textEls[key] = el;
@@ -13951,7 +13965,7 @@ function showFplXcForm(opts) {
   const mailBtn = document.createElement('button');
   mailBtn.type = 'button';
   mailBtn.id = 'xc-mail';
-  mailBtn.textContent = S.xcMailDesk || 'Mail to the FPL desk';
+  navIconText(mailBtn, 'mail', S.xcMailDesk || 'Mail to the FPL desk');
   mailBtn.title = fplIsolate(S.xcMailDeskTip || '');
   mailBtn.onclick = () => {
     // No attachment is possible from a page, so the mail is opened with the address, the
@@ -14017,7 +14031,9 @@ function showFplXcForm(opts) {
   cancel.className = 'modal-cancel';
   cancel.textContent = S.cancel || 'Cancel';
   cancel.onclick = close;
-  btns.append(save, mailBtn, clearBtn, cancel);
+  mailBtn.classList.add('btn-secondary');
+  clearBtn.classList.add('btn-secondary');
+  btns.append(cancel, clearBtn, mailBtn, save);
   addModalCloseX(box, close);
 
   box.append(header, legend, ...pilotWarns, dateLine, scrollWrap(t1), scrollWrap(t2), scrollWrap(t3),
