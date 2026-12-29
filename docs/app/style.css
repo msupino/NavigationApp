@@ -1420,8 +1420,8 @@ body.theme-dark #map-crosshair::after {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* Desktop: top left in both languages, under the menubar and the docked search card
-     (placeEditColumn sets the exact top from the card). */
+  /* Desktop: top left in both languages, under the menubar, beside the docked search card
+     (placeEditColumn sets the exact top from the bar). */
   margin-top: 150px;
   /* 2 px further in than the gist's edge gap (mapCtrlLeftEdgePx): 12 px at its 10. */
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + 2px) !important;
@@ -6750,11 +6750,14 @@ body.theme-light .search-ex code { color: #1d6fe0; }
      input, the results or a button. There is no room for this on mobile, where
      it stays the centred overlay that Ctrl-F / the toolbar button summons. */
   :where(html.menubar) #search-overlay.docked {
-    left: 12px;
+    left: 68px;                     /* beside the edit column, not over it: 12 + 44 + a gap */
+    max-width: calc(100vw - 80px);
     right: auto;
     transform: none;
     cursor: grab;
   }
+  /* The instructor station's button stands there while a simulator answers: past it. */
+  html:where(.menubar):not([dir="rtl"]) body:has(#sim-ctl-map) #search-overlay.docked { left: 120px; max-width: calc(100vw - 132px); }
   html:where(.menubar)[dir="rtl"] #search-overlay.docked {
     left: auto;
     right: 12px;

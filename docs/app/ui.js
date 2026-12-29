@@ -2305,8 +2305,8 @@ document.addEventListener('change', e => {
 });
 // Desktop placement: top left in both languages -- the same place as on the phone and in
 // English, so a pilot switching language finds them where they were (the Hebrew inspector
-// opens beside them, style.css). Just below the docked search card's actual bottom when the
-// card is on that side (it wraps taller on a narrow window). The phone keeps it under the strip.
+// and the English search card stand beside them, style.css). Just below the menu bar, which wraps
+// taller on a narrow window. The phone keeps it under the strip.
 function placeEditColumn() {
   const wrap = document.querySelector('.edit-col-ctrl');
   if (!wrap) return;
@@ -2337,17 +2337,20 @@ function placeEditColumn() {
   const mapBox = map.getContainer().getBoundingClientRect();
   const s = search && !search.classList.contains('hidden') && search.getClientRects().length
     ? search.getBoundingClientRect() : null;
-  // Only a card that reaches over the left edge's first 70 px is in the column's way.
-  const inWay = s && s.left < mapBox.left + 70;
-  const lowest = Math.max(150, inWay ? Math.ceil(s.bottom - mapBox.top + 12) : 0);
+  // The card stands beside the column (style.css); only one dragged over the column's 56 px is in its way.
+  const inWay = s && s.left < mapBox.left + 60;
+  const bar = document.getElementById('toolbar');
+  const br = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
+  // Right under the menu bar, level with the card (asked: the card "pushes the legend down"), in both
+  // languages; it started under the card, 150 px down.
+  const barFoot = br && br.top < mapBox.top + 60 && br.bottom < mapBox.top + 120 ? Math.round(br.bottom - mapBox.top + 6) : 12;
+  const lowest = Math.max(barFoot, inWay ? Math.ceil(s.bottom - mapBox.top + 12) : 0);
   // A short window (reported: the last buttons lay off the screen): first up into the room above, as
   // far as the menu bar; still too tall, it scrolls. It ends above the route totals, once there are any.
   const totals = document.getElementById('route-summary');
   const lr = totals && totals.getClientRects().length ? totals.getBoundingClientRect() : null;
   const floor = (lr && lr.left < mapBox.left + 70 ? lr.top : mapBox.bottom) - mapBox.top - 10;
-  const bar = document.getElementById('toolbar');
-  const br = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
-  const under = br && br.left < mapBox.left + 70 && br.bottom < mapBox.top + 120 ? br.bottom - mapBox.top + 12 : 12;
+  const under = br && br.left < mapBox.left + 70 ? barFoot : 12;
   const top = Math.max(inWay ? lowest : Math.ceil(under), Math.min(lowest, Math.floor(floor - tall)));
   const scroll = floor - top < tall;
   wrap.style.marginTop = top - (scroll ? 4 : 0) + 'px';
@@ -2371,7 +2374,8 @@ window.placeEditColumn = placeEditColumn;
 placeEditColumn();
 window.addEventListener('resize', placeEditColumn);
 (function watchSearchCard() {
-  const search = document.getElementById('search-overlay');
+  const search = document.getElementById('search-overlay'), bar = document.getElementById('toolbar');
+  if (bar && typeof ResizeObserver === 'function') new ResizeObserver(placeEditColumn).observe(bar);
   if (!search) return;
   if (typeof ResizeObserver === 'function') new ResizeObserver(placeEditColumn).observe(search);
   new MutationObserver(placeEditColumn).observe(search, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
