@@ -1,10 +1,5 @@
 [
   {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
-    "path": "leaflet/leaflet.css",
-    "integrity": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
-  },
-  {
     "url": "https://cdn.jsdelivr.net/npm/leaflet-velocity@1.7.0/dist/leaflet-velocity.min.css",
     "path": "leaflet-velocity/leaflet-velocity.min.css",
     "integrity": "sha384-Qm8XP6jA/vqgUN+6tu/z6ZsIHXhzrR9iXidnm7fEzyTqGgWfekx335Jj55dexNPB"
@@ -28,31 +23,6 @@
     "url": "https://cdn.jsdelivr.net/npm/leaflet-velocity@1.7.0/dist/leaflet-velocity.min.js",
     "path": "leaflet-velocity/leaflet-velocity.min.js",
     "integrity": "sha384-quWDbobCTGKxZkGplLk3Dw6mrjO/vIqTVLDRTh1MNumhbQ5ZDCviVnH3UNOpwrEQ"
-  },
-  {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/images/layers.png",
-    "path": "leaflet/images/layers.png",
-    "integrity": "sha384-80x85ZS+G189o0xL8E8D7BnfhuNss6EwUPHzG7e+qByRD2xnpxikZ6UQU4Re5nNy"
-  },
-  {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/images/layers-2x.png",
-    "path": "leaflet/images/layers-2x.png",
-    "integrity": "sha384-+F2ZWK/HTpkV9kN2HnMGCQOTM/cnQJLs770FLOeHznwVWRfDESI8z4JwcGYmy2Au"
-  },
-  {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-    "path": "leaflet/images/marker-icon.png",
-    "integrity": "sha384-wg83fCOXjBtqzFAWhTL9Sd9vmLUNhfEEzfmNUX9zwv2igKlz/YQbdapF4ObdxF+R"
-  },
-  {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-    "path": "leaflet/images/marker-icon-2x.png",
-    "integrity": "sha384-bDEa1RhAAKIr/VQnMZ7gUhhXwmKYB4V0g8AsxOvCEPwGxfHCUEzAEMAEEzkjuxiA"
-  },
-  {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-    "path": "leaflet/images/marker-shadow.png",
-    "integrity": "sha384-dB8ivfvPGb1MSIzX8oWTakCxmq+VwqP/QL1TX4jT4INR3pM5T4FgF3Gx4mN3NTMq"
   },
   {
     "url": "https://unpkg.com/leaflet@1.9.4/LICENSE",
