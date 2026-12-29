@@ -600,7 +600,24 @@
       add.title = locked ? ((typeof S === 'object' && S && S.editLockBlockedToast) || '') : '';
       add.addEventListener('click', () => { addHere(latlng); });
 
-      actions.append(direct, add);
+      const note = document.createElement('button');
+      note.type = 'button';
+      note.className = 'deck-here-btn';
+      note.textContent = S.ctxAddNoteHere;
+      note.disabled = locked;
+      note.title = locked ? (S.editLockBlockedToast || '') : '';
+      note.addEventListener('click', () => { addNoteHere(latlng); closeSheet(); });
+
+      const from = typeof measureLiveFrom === 'function' && measureLiveFrom();
+      const distance = document.createElement('button');
+      distance.type = 'button';
+      distance.className = 'deck-here-btn';
+      distance.textContent = S.ctxDistanceHere;
+      distance.disabled = !from;
+      distance.title = from ? '' : (S.whyMeasureNoPosition || '');
+      distance.addEventListener('click', () => { distanceHere(latlng); closeSheet(); });
+
+      actions.append(direct, add, note, distance);
       body.appendChild(actions);
     }, { reopen: true });
   }
@@ -674,6 +691,7 @@
       if (ev.target && ev.target.closest && ev.target.closest('.leaflet-control, #deck-sheet')) return;
       sx = ev.clientX;
       sy = ev.clientY;
+      const touch = ev.pointerType !== 'mouse';
       cancel();
       timer = setTimeout(() => {
         timer = 0;
@@ -684,6 +702,8 @@
         // panel flashed open and shut, and it popped up under a drag that paused first.
         if (grabPending()) return;
         const box = el.getBoundingClientRect();
+        // Felt, so the finger knows the hold has worked before it lifts. Not for a mouse.
+        if (touch && window.NavAid && NavAid.device) NavAid.device.haptic('touch');
         openHere(map.containerPointToLatLng([sx - box.left, sy - box.top]));
       }, LONG_PRESS_MS);
     };

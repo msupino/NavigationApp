@@ -150,6 +150,7 @@
     });
     btn(w.later, 'corrections-later btn-secondary', () => { answered(mine); m.close(); });
     btn(w.off, 'corrections-off btn-secondary', () => { setOff(true); sync(); m.close(); if (typeof showToast === 'function') showToast(w.offDone); });
+    row.append(...[...row.children].reverse());     // the main action last, as in every window
     m.box.append(row, note);
     m.show();
   }

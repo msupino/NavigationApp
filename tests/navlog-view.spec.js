@@ -1046,7 +1046,7 @@ test('closing it means it stays closed', async ({ page }) => {
   expect(await page.locator('.navlog-modal').count()).toBe(0);
 });
 
-// Dark is the window's own colour (.modal is #2a2626); the form used to be the only light thing
+// Dark is the window's own colour (.modal is #1e2831); the form used to be the only light thing
 // inside it, because its inputs and grids were the browser's defaults.
 test('the form is painted from the window\'s palette, not the browser\'s', async ({ page }) => {
   await boot(page);

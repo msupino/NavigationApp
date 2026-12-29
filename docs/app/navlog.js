@@ -861,6 +861,7 @@
           const input = document.createElement('input');
           input.type = 'number';
           input.value = String(row[key]);
+          input.setAttribute('aria-label', { alt: S2.navLogAlt || 'Alt (ft)', dir: S2.navLogWindDir || 'Wind °', kt: S2.navLogWindKt || 'Wind kt', tempC: S2.navLogTemp || 'Temp °C' }[key]);
           input.addEventListener('input', () => { row[key] = num(input.value, 0); saveTables(cfg); render(); });
           // Sorting WHILE typing would move the row out from under the caret, so it happens on
           // the way out of the field -- which is also when the number is finished.
@@ -1040,6 +1041,7 @@
         mh.textContent = deg(entry.mh);
         const input = document.createElement('input');
         input.type = 'number';
+        input.setAttribute('aria-label', (S2.navLogCardSteer || 'Steer (C)') + ' ' + deg(entry.mh));
         // No max: a max makes the spinner STOP at 359, and a compass does not stop -- one step
         // up from 359 is 000. The circle is enforced by wrapping what is typed or stepped, not
         // by walling off the end of it.

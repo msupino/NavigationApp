@@ -99,7 +99,7 @@
       () => { if (!stop.answer) stop.answer = 'cancel'; }, { nonBlocking: true, chartKind: 'commfail' });
     m.box.appendChild(squawkLine());
     m.box.appendChild(line('commfail-waiting', S_('commFailWaiting', 'Waiting for your GPS position…')));
-    const actions = line('commfail-actions');
+    const actions = line('commfail-actions modal-btns');
     const centre = document.createElement('button');
     centre.type = 'button';
     centre.className = 'commfail-use-centre';
@@ -107,10 +107,10 @@
     centre.addEventListener('click', () => { stop.answer = 'centre'; });
     const off = document.createElement('button');
     off.type = 'button';
-    off.className = 'commfail-cancel';
+    off.className = 'commfail-cancel btn-secondary';
     off.textContent = S_('commFailCancel', 'Cancel comm failure');
     off.addEventListener('click', () => { stop.answer = 'cancel'; });
-    actions.append(centre, off);
+    actions.append(off, centre);
     m.box.appendChild(actions);
     m.show();
   }
@@ -354,10 +354,10 @@
         + opts.slice(1).map(o => fieldLabel(o.icao) + ' ' + nm(o.totalNm)).join(' · '));
       m.box.appendChild(other);
     }
-    const actions = line('commfail-actions');
+    const actions = line('commfail-actions modal-btns');
     const off = document.createElement('button');
     off.type = 'button';
-    off.className = 'commfail-cancel';
+    off.className = 'commfail-cancel btn-secondary';
     off.textContent = S_('commFailCancel', 'Cancel comm failure');
     off.title = S_('commFailCancelTitle', 'Put back the route and charts you had before');
     off.addEventListener('click', () => { cancel(); });

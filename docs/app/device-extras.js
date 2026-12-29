@@ -37,12 +37,14 @@
 
   // --- haptics ------------------------------------------------------------------------
   // A warning pattern for an alert: felt in a pocket, or over engine noise that drowns the voice.
+  // 'touch' is a light tick: a hold on the chart has been taken.
   function haptic(kind) {
     if (!feat('featureHaptics')) return false;
     const h = native('Haptics');
+    if (h && kind === 'touch') { call(h, 'impact', { style: 'LIGHT' }); return true; }
     if (h) { call(h, 'notification', { type: kind === 'alert' ? 'WARNING' : 'SUCCESS' }); return true; }
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try { return navigator.vibrate(kind === 'alert' ? [180, 90, 180] : 60); } catch (e) { return false; }
+      try { return navigator.vibrate(kind === 'alert' ? [180, 90, 180] : kind === 'touch' ? 15 : 60); } catch (e) { return false; }
     }
     return false;
   }

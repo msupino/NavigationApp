@@ -170,7 +170,7 @@ test.describe('#215 — exportPNG catch handler restores UI', () => {
     });
 
     // Click Export — this closes the modal and calls exportPNG().
-    await page.locator('.modal .modal-btns button').first().click();
+    await page.locator('#export-png-go').click();
 
     // Wait for the catch handler to fire and restore the button.
     const btn = page.locator('#print');

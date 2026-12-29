@@ -30,7 +30,7 @@ const capture = (page, fn, alts) => page.evaluate(async ([fname, altList]) => {
   try {
     window.__blob = null;
     await window[fname]();
-    if (fname === 'flyRoute') document.querySelector('.modal-btns button:nth-child(2)').click();
+    if (fname === 'flyRoute') document.querySelector('.modal-btns button[data-mode="app"]').click();
     for (let i = 0; i < 200 && !window.__blob; i++) await new Promise(r => setTimeout(r, 5));
     text = await window.__blob.text();
   } finally {

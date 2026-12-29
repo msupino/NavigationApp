@@ -223,7 +223,7 @@ window.S = {
   tourSearchTitle: 'חיפוש',
   tourSearchText: 'הקלידו נקודת ציון או שדה, או כמה קודים (\u2066LLHZ\u00a0BAZRA\u00a0DEROR\u2069) כדי לבנות מסלול.',
   tourHoldTitle: 'לחיצה ארוכה על המפה',
-  tourHoldText: 'החזיקו אצבע על כל נקודה: מה יש שם, הוספה כנקודת ציון, או טיסה ישירה אליה.',
+  tourHoldText: 'החזיקו אצבע על כל נקודה: מה יש שם, הוספה כנקודת ציון או כהערה, או טיסה ישירה אליה.',
   recIndicatorLabel: 'מקליט',
   recIndicatorTitle: 'הטיסה מוקלטת',
   tourLiveRecTitle: 'הקלטה',

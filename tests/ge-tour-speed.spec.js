@@ -34,7 +34,7 @@ async function kmlFor(page, speed) {
     try {
       await flyRoute();
       window.__kmlBlob = null;
-      document.querySelector('.modal-btns button:nth-child(2)').click();
+      document.querySelector('.modal-btns button[data-mode="app"]').click();
       for (let i = 0; i < 200 && !window.__kmlBlob; i++) await new Promise(r => setTimeout(r, 5));
       text = await window.__kmlBlob.text();
     } finally {

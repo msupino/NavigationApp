@@ -43,14 +43,15 @@ async function badges(page, theme) {
 }
 
 for (const theme of ['theme-light', 'theme-dark']) {
-  test('every section heading in the panel is the same chip (' + theme + ')', async ({ page }) => {
+  test('every section heading in the panel looks the same (' + theme + ')', async ({ page }) => {
     await page.goto('?lang=en&nogist');
     await page.waitForFunction(() => typeof draw === 'function');
     const got = await badges(page, theme);
     const reference = got.comm;
-    // A yellow chip with dark text, not a transparent one: if the ground ever goes away the
-    // comparison below would happily pass on four invisible labels.
-    expect(reference.background).not.toBe('rgba(0, 0, 0, 0)');
+    // Quiet words with no chip behind them, and the exact colour: comparing the four with each
+    // other alone would happily pass on four invisible labels.
+    expect(reference.background).toBe('rgba(0, 0, 0, 0)');
+    expect(reference.color).toBe(theme === 'theme-light' ? 'rgb(74, 91, 108)' : 'rgb(159, 180, 200)');
     for (const key of ['weather', 'adws', 'satellite']) {
       expect(got[key], key + ' heading does not match the others').toEqual(reference);
     }
