@@ -1,5 +1,5 @@
 // @ts-check
-// Saving a route stores the map orientation (leaflet-rotate bearing); loading
+// Saving a route stores the map orientation (the map's bearing); loading
 // it restores that orientation. North-up (0) is omitted to avoid schema churn.
 const { test, expect } = require('./_setup');
 

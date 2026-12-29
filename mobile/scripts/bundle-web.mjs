@@ -49,7 +49,7 @@ export const MUST_BUNDLE = [
   'app/disclaimer.js',
   'app/leaflet/leaflet.css',
   'app/leaflet/leaflet-1.9.4.js',
-  'app/leaflet/leaflet-rotate-0.2.8.js',
+  'app/map-rotate.js',
   'app/leaflet/leaflet-imageoverlay-rotated-0.2.1.js',
   'i18n/he/strings.js',
   'terms.html',

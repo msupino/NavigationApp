@@ -10,7 +10,7 @@ The order matters, and the loader's list in `docs/index.html` is the source of t
 files, in two phases). The first phase is what the first chart needs:
 
 - `docs/app/core.js` - constants, global state, migrations, geometry helpers, map/layer setup,
-  default English strings (after `native-tiles.js` and `wmm.js`).
+  default English strings (after `map-rotate.js`, `native-tiles.js` and `wmm.js`).
 - `docs/app/draw.js` - canvas rendering, overlays, dataset lookups.
 - `docs/app/interact.js` - hit testing, gestures, inspector, modals.
 - `docs/app/io.js` - route save/load, flight plan, exports, chart modals.

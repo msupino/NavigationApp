@@ -1351,7 +1351,7 @@ function serializeRoute() {
   if (bearing) data.bearing = bearing;              // north-up = 0 = omit
   return data;
 }
-// Map rotation (leaflet-rotate), normalised to [0,360) and rounded to a whole
+// Map rotation (map-rotate.js), normalised to [0,360) and rounded to a whole
 // degree — saved with the route so a loaded route restores its orientation.
 function currentMapBearing() {
   if (typeof map === 'undefined' || !map.getBearing) return 0;

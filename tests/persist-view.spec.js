@@ -98,7 +98,7 @@ test.describe('navaid.view — center + zoom persistence', () => {
         const raw = localStorage.getItem('navaid.view');
         if (!raw) return false;
         const v = JSON.parse(raw);
-        // Bearing round-trips through normalisation inside leaflet-rotate;
+        // Bearing round-trips through normalisation inside map-rotate.js;
         // any nonzero value persisted is enough to prove the save fired.
         return v && typeof v.bearing === 'number' && Math.round(v.bearing) === 45;
       } catch (e) { return false; }

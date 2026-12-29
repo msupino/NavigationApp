@@ -1,5 +1,5 @@
 // @ts-check
-// Vector layers stay on their coordinates at every zoom and bearing. leaflet-rotate positioned
+// Vector layers stay on their coordinates at every zoom and bearing. The rotation plugin used before map-rotate.js positioned
 // its renderers through a latitude round-trip that clamps at +-85, so once the map could zoom out
 // to a continent, a renderer whose padded bounds reached past the top of the world was drawn
 // hundreds of pixels too low -- coastlines a country away from their names.

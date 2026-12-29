@@ -1610,10 +1610,11 @@
         // Leaflet and its plugins, served from here. No `+ v`: each name carries its version, and
         // bundle-app.mjs packs only a run of `+ v` files with no other script between them.
         'app/leaflet/leaflet-1.9.4.js',
-        'app/leaflet/leaflet-rotate-0.2.8.js',
         'app/leaflet/leaflet-imageoverlay-rotated-0.2.1.js',
         'https://cdn.jsdelivr.net/npm/leaflet-velocity@1.7.0/dist/leaflet-velocity.min.js',
         'i18n/' + window.__navLang + '/strings.js' + v,
+        // Turns the map: patches Leaflet, so before anything makes a map or a layer.
+        'app/map-rotate.js' + v,
         'app/native-tiles.js' + v,
         'app/wmm.js' + v,
         'data/gist-snapshot.js' + v,
