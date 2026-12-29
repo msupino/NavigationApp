@@ -1,7 +1,7 @@
 // @ts-check
-// The legend is a dock on every layout: a round Legend button at the bottom left with the route
-// totals beside it, and the key opening ABOVE the button, so the button that opened it is where
-// it closes. Reported on the desktop ("looks unrelated, takes space, closes in the wrong place")
+// The legend is a dock on every layout: the route totals at the bottom left, the key above them, and
+// a round Legend button, the edit column's last, that opens the key BESIDE the column and stays put,
+// so the button that opened it is where it closes. Reported on the desktop ("looks unrelated, takes space, closes in the wrong place")
 // and then on the phone ("still using the old button and location"). The key starts closed and
 // the choice is remembered on the device.
 const { test, expect } = require('./_setup');
@@ -44,8 +44,9 @@ for (const [name, size, lang] of [['a phone', PHONE, 'en'], ['a phone in Hebrew'
     expect(open.rowShown).toBe(true);
     expect(open.stored).toBe('0');
     const key = await page.locator('#map-legend').boundingBox();
-    if (size === PHONE) expect(key.x).toBeGreaterThanOrEqual(shut.x + shut.width);   // beside the column it is in
-    else expect(key.y + key.height).toBeLessThanOrEqual(shut.y);      // above the button
+    expect(key.x).toBeGreaterThanOrEqual(shut.x + shut.width);       // beside the column it is in
+    expect(key.y).toBeGreaterThanOrEqual(0);
+    expect(key.y + key.height).toBeLessThanOrEqual(size.height);
     const still = await btn.boundingBox();
     expect(Math.round(still.x)).toBe(Math.round(shut.x));            // the button did not move
     expect(Math.round(still.y)).toBe(Math.round(shut.y));

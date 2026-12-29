@@ -77,7 +77,7 @@ test('the dock keeps its corner whether the clock is there or withdrawn', async 
   await page.setViewportSize({ width: 900, height: 800 });
   await expect.poll(() => audit(page).then(a => a.overlap)).toEqual([]);
   const at = () => page.evaluate(() => {
-    const b = document.getElementById('legend-toggle').getBoundingClientRect();
+    const b = document.getElementById('route-summary').getBoundingClientRect();
     return [Math.round(b.left), Math.round(b.bottom)];
   });
   const withClock = await at();

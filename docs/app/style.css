@@ -1420,8 +1420,8 @@ body.theme-dark #map-crosshair::after {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* Desktop: top left in both languages, under the menubar and the docked search card
-     (placeEditColumn sets the exact top from the card). */
+  /* Desktop: top left in both languages, under the menubar, beside the docked search card
+     (placeEditColumn sets the exact top from the bar). */
   margin-top: 150px;
   /* 2 px further in than the gist's edge gap (mapCtrlLeftEdgePx): 12 px at its 10. */
   margin-left: calc(var(--navaid-map-ctrl-left-edge, 10px) + 2px) !important;
@@ -6750,11 +6750,14 @@ body.theme-light .search-ex code { color: #1d6fe0; }
      input, the results or a button. There is no room for this on mobile, where
      it stays the centred overlay that Ctrl-F / the toolbar button summons. */
   :where(html.menubar) #search-overlay.docked {
-    left: 12px;
+    left: 68px;                     /* beside the edit column, not over it: 12 + 44 + a gap */
+    max-width: calc(100vw - 80px);
     right: auto;
     transform: none;
     cursor: grab;
   }
+  /* The instructor station's button stands there while a simulator answers: past it. */
+  html:where(.menubar):not([dir="rtl"]) body:has(#sim-ctl-map) #search-overlay.docked { left: 120px; max-width: calc(100vw - 132px); }
   html:where(.menubar)[dir="rtl"] #search-overlay.docked {
     left: auto;
     right: 12px;
@@ -11474,16 +11477,14 @@ body.deck-on :is(.search-hint, #app-version, #toolbar .slider-val) { font-size: 
 .modal.doc-modal .doc-modal-frame { flex: 1 1 auto; width: 100%; height: min(70vh, 640px); border: 0; border-radius: 6px; background: #fff; }
 
 /* --- Legend dock (ui.js legendCtrl / setUpLegendDock) -------------------------------------
-   A round Legend button in the map-button family, the route totals as a pill beside it, and the
-   key opening above the button -- so the button that opened it is where it closes. Every layout;
-   on the phone it sits one row up (below). */
+   The route totals as a pill in the map's corner, and the key above it, beside the edit column
+   whose last button opens it (ui.js placeEditColumn). On the phone it sits one row up (below). */
 .legend-ctrl:not(.legend-docked) .legend-dock { display: none; }
 .legend-ctrl.legend-docked { position: relative; }
 /* The dock's box spans the button and the totals pill; the space between them is not a control,
    and it caught the touches meant for whatever lay under it (the map clock's slider, reported). */
 .leaflet-control.legend-ctrl.legend-docked,
 .legend-ctrl.legend-docked .legend-dock { pointer-events: none; }
-.legend-ctrl.legend-docked .legend-toggle,
 .legend-ctrl.legend-docked #route-summary,
 .legend-ctrl.legend-docked .map-legend { pointer-events: auto; }
 .legend-ctrl.legend-docked .legend-dock {
@@ -11492,28 +11493,6 @@ body.deck-on :is(.search-hint, #app-version, #toolbar .slider-val) { font-size: 
   gap: 8px;
   direction: ltr;                 /* the button stays in the map's corner in Hebrew too */
 }
-.legend-ctrl.legend-docked .legend-toggle {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  color: var(--navaid-mapbtn-fg);
-  background: var(--navaid-mapbtn-bg);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-.legend-ctrl.legend-docked .legend-toggle:hover { filter: brightness(1.15); }
-.legend-ctrl.legend-docked .legend-toggle[aria-expanded="true"] { background: var(--navaid-mapbtn-on); }
-.legend-ctrl.legend-docked .legend-toggle:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 0;
-  box-shadow: 0 0 0 4px #1d6fe0;
-}
-.legend-ctrl.legend-docked .legend-toggle svg { display: block; }
 /* Route totals: their own pill, dark like the buttons in both themes, read in the page's
    language order (plaintext), never wrapped. */
 .legend-ctrl.legend-docked #route-summary {
@@ -11534,10 +11513,10 @@ body.deck-on :is(.search-hint, #app-version, #toolbar .slider-val) { font-size: 
   unicode-bidi: plaintext;
 }
 .legend-ctrl.legend-docked #route-summary[style*="display: none"] { display: none !important; }
-/* The key: a panel over the button, pointing at it. Opaque, so map labels never sit in it. */
+/* The key: a panel beside the edit column, not over it. Opaque, so map labels never sit in it. */
 .legend-ctrl.legend-docked .map-legend {
   position: absolute;
-  left: 0;
+  left: 52px;
   bottom: calc(100% + 10px);
   width: 248px;
   margin: 0;
@@ -11552,16 +11531,6 @@ body.deck-on :is(.search-hint, #app-version, #toolbar .slider-val) { font-size: 
   touch-action: auto;
 }
 body.theme-light .legend-ctrl.legend-docked .map-legend { background: #fbfcfe; }
-.legend-ctrl.legend-docked .map-legend::after {
-  content: '';
-  position: absolute;
-  left: 16px;
-  bottom: -6px;
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  background: inherit;
-}
 .legend-ctrl.legend-docked .map-legend.map-legend-collapsed { display: none !important; }
 .legend-ctrl.legend-docked .map-legend .map-legend-title {
   cursor: auto;
@@ -11577,8 +11546,7 @@ body.theme-light .legend-ctrl.legend-docked .map-legend { background: #fbfcfe; }
 body.theme-light .legend-ctrl.legend-docked .map-legend { color: #1d2530; }
 .legend-ctrl.legend-docked .map-legend-row { min-height: 24px; font-size: 13px; gap: 8px; }
 
-/* The phone has the dock too (asked), without its button: that is the button column's last
-   (ui.js placeEditColumn). On a phone the totals have a row of their own: beside a button, the Hebrew totals
+/* The phone has the dock too (asked). On a phone the totals have a row of their own: beside a button, the Hebrew totals
    ("20 קטעים · 69.9 NM · 42:45 · 7.3 גלון") wrapped onto two lines and ran under the zoom buttons
    (reported) -- the width limit there also left out the pill's own padding. Here the pill has the
    width from the screen edge to the right-hand column, padding included, and only wraps if even
@@ -11609,13 +11577,10 @@ body.deck-on .legend-ctrl.legend-docked #route-summary {
      under the zoom buttons on a phone. */
   min-width: 0 !important;
 }
-/* ...and its key opens beside the edit column, not over it: on a short phone the column reaches
-   down to the dock's row, and an open key covered Clear (edit-column.spec). */
+/* ...and its key keeps clear of the right-hand column. */
 body.deck-on .legend-ctrl.legend-docked .map-legend {
-  left: 52px;
   width: min(248px, calc(100vw - 62px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px));
 }
-body.deck-on .legend-ctrl.legend-docked .map-legend::after { content: none; }
 /* Settings -> Route -> Aircraft (ui.js wireAircraftSettings): the flight plan's aircraft panel in a
    window of its own. The figures popover is the window's body here, open and in the flow: its
    own button and heading (title, X) would only repeat the window's. */
