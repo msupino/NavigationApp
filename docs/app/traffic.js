@@ -101,7 +101,7 @@
   // Where a followed aircraft goes: the middle of the map you can SEE, not of the whole map. On a
   // phone the inspector is a bottom sheet over the lower half -- and Stop following lives in it --
   // so centring on the whole map parked the aircraft under the panel that follows it (reported).
-  // Worked in container pixels, so a rotated map (leaflet-rotate) needs no special case: the view
+  // Worked in container pixels, so a rotated map (map-rotate.js) needs no special case: the view
   // only translates, and the target moves to the centre of what is left uncovered.
   function visibleCentreFor(lat, lon) {
     const ll = L.latLng(lat, lon);
@@ -350,7 +350,7 @@
     return p;
   }
   const TrafficMarker = L.Marker.extend({
-    // Set directly, not through L.Marker's own: leaflet-rotate replaces that one and adds the turned
+    // Set directly, not through L.Marker's own: map-rotate.js replaces that one and adds the turned
     // pane's shift, which is already in a container point. On a turned map, and after one that was
     // moved while turned even with north up again, every aircraft stood off by the same number of
     // pixels: miles, and different ones at each zoom (reported).

@@ -134,8 +134,10 @@ preview host.
   `docs/i18n/he/strings.js` (Hebrew). See `.ai/navaid-dev.md` "Keyboard shortcuts
   cheat-sheet" for the rendering pipeline.
 - No new web-app JavaScript dependencies without explicit review. The live
-  inventory in `docs/index.html` is Leaflet, `leaflet-rotate@0.2.8`,
-  `leaflet-imageoverlay-rotated@0.2.1`, and `leaflet-velocity@1.7.0`.
+  inventory in `docs/index.html` is Leaflet,
+  `leaflet-imageoverlay-rotated@0.2.1`, and `leaflet-velocity@1.7.0`. Map
+  rotation is our own (`docs/app/map-rotate.js`), replacing a GPL plugin: do
+  not copy code from `leaflet-rotate` into it.
   Chart tiles are served from
   `https://navaid-tiles.supino.org`. No build step, no bundler, no
   transpiler — keep `docs/` plain HTML / CSS / JS. Capacitor dependencies

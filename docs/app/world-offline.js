@@ -16,7 +16,7 @@
   map.getPane(PANE).style.pointerEvents = 'none';
   // The names are plain elements in a pane inside the rotating one -- above the land, under the
   // charts -- each placed at its layer point and turned back by the bearing so it reads level.
-  // They were Leaflet markers, which leaflet-rotate positions for a pane OUTSIDE the rotating
+  // They were Leaflet markers, which map-rotate.js positions for a pane OUTSIDE the rotating
   // one: in here they were turned twice, slanted and a country away from their land.
   const LABEL_PANE = 'worldLabels';
   map.createPane(LABEL_PANE, map._rotatePane || undefined);
@@ -118,7 +118,7 @@
   };
 
   // The renderer is Leaflet's own canvas, in its own pane: it is sized, positioned and (with
-  // leaflet-rotate) rotated like every other vector layer, and its context is already
+  // map-rotate.js) rotated like every other vector layer, and its context is already
   // translated to layer pixels when it draws. Drawing there is all this has to do.
   const renderer = L.canvas({ pane: PANE, padding: 0.5 });
   function paint() {

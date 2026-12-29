@@ -2813,7 +2813,7 @@ function satelliteTilePoint(lat, lng, z) {
 }
 
 // Rotate a static satellite preview's tile layer to match the main map's
-// bearing — same visual orientation as the live (leaflet-rotate) modal map.
+// bearing — same visual orientation as the live (map-rotate.js) modal map.
 function applySatelliteSnippetRotation(snippet) {
   if (!snippet) return;
   const tiles = snippet.querySelector('.satellite-snippet-tiles');
@@ -3161,8 +3161,7 @@ function showSatellitePreviewModal(point, label) {
     maxZoom: tune('satelliteMaxZoom'),
     layers: startLayer ? [startLayer] : [],
     zoomControl: false,
-    rotate: true,                // leaflet-rotate: enable bearing
-    rotateControl: false,        // own dial instead
+    rotate: true,                // map-rotate.js: enable bearing
     touchRotate: true,
   });
   // Start aligned to the main map's current orientation.
