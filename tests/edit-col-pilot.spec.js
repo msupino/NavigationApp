@@ -15,7 +15,7 @@ for (const [lang, w, h] of [['he', 1280, 800], ['en', 1280, 800], ['he', 390, 84
     expect(pilot.y).toBeGreaterThan(fit.y);
     // ...and it is the very last button in the column.
     const lastId = await page.evaluate(() =>
-      document.querySelector('.edit-col-ctrl').lastElementChild.id);
+      [...document.querySelectorAll('.edit-col-ctrl > button:not(#legend-toggle)')].pop().id);   // the phone's Legend button follows it
     expect(lastId).toBe('edit-col-pilot');
     // A click opens the Pilot details modal.
     await page.locator('#edit-col-pilot').click();

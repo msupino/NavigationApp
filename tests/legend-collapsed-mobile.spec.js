@@ -29,7 +29,7 @@ const state = (page) => page.evaluate(() => {
 });
 
 for (const [name, size, lang] of [['a phone', PHONE, 'en'], ['a phone in Hebrew', PHONE, 'he'], ['a desktop', DESKTOP, 'en']]) {
-  test(`on ${name} it starts closed; the button opens the key above itself and closes it in place`, async ({ page }) => {
+  test(`on ${name} it starts closed; the button opens the key clear of itself and closes it in place`, async ({ page }) => {
     await boot(page, size, null, lang);
     const s = await state(page);
     expect(s.collapsed).toBe(true);
@@ -37,14 +37,15 @@ for (const [name, size, lang] of [['a phone', PHONE, 'en'], ['a phone in Hebrew'
     expect(s.expanded).toBe('false');
     const btn = page.locator('#legend-toggle');
     const shut = await btn.boundingBox();
-    expect(shut.x).toBeLessThan(40);                                 // bottom-left, in Hebrew too
+    expect(shut.x).toBeLessThan(40);                                 // at the left edge, in Hebrew too
     await btn.click();
     const open = await state(page);
     expect(open.collapsed).toBe(false);
     expect(open.rowShown).toBe(true);
     expect(open.stored).toBe('0');
     const key = await page.locator('#map-legend').boundingBox();
-    expect(key.y + key.height).toBeLessThanOrEqual(shut.y);           // above the button
+    if (size === PHONE) expect(key.x).toBeGreaterThanOrEqual(shut.x + shut.width);   // beside the column it is in
+    else expect(key.y + key.height).toBeLessThanOrEqual(shut.y);      // above the button
     const still = await btn.boundingBox();
     expect(Math.round(still.x)).toBe(Math.round(shut.x));            // the button did not move
     expect(Math.round(still.y)).toBe(Math.round(shut.y));
@@ -105,20 +106,19 @@ test('on a phone, Back closes a window over an open key before the key', async (
 });
 
 // Reported: on a phone the Hebrew totals wrapped and ran under the zoom buttons (the width limit
-// left out the pill's padding). They take their own row above the button now, beside the
+// left out the pill's padding). They take a row of their own, beside the
 // edit column. Never under the zoom column.
 for (const [w, h] of [[445, 1000], [390, 844], [360, 640]]) {
-  test(`route totals at ${w}x${h} are above the button and clear of the zoom column`, async ({ page }) => {
+  test(`route totals at ${w}x${h} are clear of the button column and the zoom column`, async ({ page }) => {
     await boot(page, { width: w, height: h }, null, 'he');
     const r = await page.evaluate(() => {
       const wps = []; for (let i = 0; i <= 20; i++) wps.push({ lat: 31.25 + i * 0.03, lng: 34.75, name: 'P' + i });
       state.waypoints = wps; syncLegs(); state.legs.forEach(l => { l.flightSpeed = 98; }); draw();
       const b = (s) => document.querySelector(s).getBoundingClientRect();
-      const p = b('#route-summary'), k = b('#legend-toggle'), z = b('.leaflet-control-zoom'), e = b('.edit-col-ctrl');
+      const p = b('#route-summary'), z = b('.leaflet-control-zoom'), e = b('.edit-col-ctrl');
       const hit = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
-      return { above: p.bottom <= k.top, zoom: hit(p, z), edit: hit(p, e) };
+      return { zoom: hit(p, z), edit: hit(p, e) };
     });
-    expect(r.above).toBe(true);
     expect(r.zoom).toBe(false);
     expect(r.edit).toBe(false);
   });

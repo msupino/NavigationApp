@@ -109,6 +109,7 @@ for (const [name, viewport, phone, lang] of /** @type {Array<[string, any, boole
 test('typing a position: the keyboard shortens the screen, and the typing goes on', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
+  await page.addInitScript(() => { window.__navaidNoDisclaimer = true; });     // it can open late and take the focus
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => typeof enterGotoEdit === 'function' && document.querySelector('.follow-ctrl'));
   await page.waitForTimeout(800);
