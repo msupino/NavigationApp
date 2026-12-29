@@ -132,7 +132,7 @@ for (const lang of ['en', 'he']) {
       const W = document.documentElement.clientWidth;
       const left = document.querySelector('.edit-col-ctrl').getBoundingClientRect().left;
       const right = [...document.querySelector('.rotate-ctrl').parentNode.children]
-        .filter(el => el.getClientRects().length && el.classList.contains('leaflet-control') && !el.classList.contains('leaflet-control-attribution') && !el.classList.contains('coord-readout'))
+        .filter(el => el.getClientRects().length && el.classList.contains('leaflet-control') && !el.classList.contains('leaflet-control-attribution') && !el.classList.contains('coord-readout') && !el.classList.contains('pos-card'))
         .map(el => ({ c: el.className.split(' ').find(c => c.endsWith('-ctrl') || c === 'leaflet-control-zoom') || el.className, r: Math.round(W - el.getBoundingClientRect().right) }));
       return { left: Math.round(left), right };
     });

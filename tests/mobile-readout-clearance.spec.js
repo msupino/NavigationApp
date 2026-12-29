@@ -72,3 +72,35 @@ test('the desktop layout is unchanged', async ({ page }) => {
   expect(out.coord.overZoom).toBe(false);
   expect(out.coord.overDial).toBe(false);
 });
+
+// Reported with a picture: "propose a different layout for lat long, it looks bad on mobile", and "vor1 and
+// vor2 are stacked on it when active". One small card: the VOR lines, then the coordinates.
+for (const lang of ['en', 'he']) for (const theme of ['light', 'dark']) {
+  test(`phone, ${lang}, ${theme}: the coordinates and both VOR lines are one card, clear of what is around it`, async ({ page }) => {
+    await page.addInitScript((t) => { localStorage.setItem('navaid.theme', t); window.__navaidNoDisclaimer = true; }, theme);
+    await page.setViewportSize(PHONE);
+    await page.goto(`?lang=${lang}&nogist`);
+    await page.waitForFunction(() => document.body.classList.contains('deck-on') && typeof vors !== 'undefined' && vors && vors.length > 3);
+    const look = () => page.evaluate(() => {
+      const r = (s) => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; };
+      const hit = (a, b) => !!(a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+      const card = r('.pos-card'), c = r('#coord-readout'), v = r('#vor-readout');
+      const inside = (a) => a.left >= card.left && a.right <= card.right && a.top >= card.top && a.bottom <= card.bottom;
+      const bg = (s) => getComputedStyle(document.querySelector(s)).backgroundColor;
+      return { h: Math.round(card.height), inside: inside(c) && (!v || inside(v)), order: !v || v.bottom <= c.top + 1, vor: !!v,
+        flat: ['#coord-readout', '#vor-readout'].every((s) => bg(s) === 'rgba(0, 0, 0, 0)'), like: bg('.pos-card') === bg('.zoom-readout'),
+        hits: ['.leaflet-control-zoom', '.zoom-readout', '#legend-toggle', '.edit-col-ctrl', '#deck-bar', '#route-summary', '#wind-readout'].filter((s) => hit(card, r(s))) };
+    });
+    await page.evaluate(() => { setReferenceVor(''); setReferenceVor2(''); state.waypoints = [{ lat: 32.18, lng: 34.83, name: 'LLHZ' }, { lat: 32.6, lng: 35.23, name: 'LLMG' }]; syncLegs();
+      state.wind = { dir: 270, speed: 15 }; window.showWind = true; refreshWindReadout(); draw(); map.setView([32, 34.9], 10, { animate: false }); showCenterCoord(); });
+    await page.waitForTimeout(300);
+    const one = await look();
+    expect(one).toMatchObject({ inside: true, vor: false, flat: true, like: true, hits: [] });
+    expect(one.h).toBeLessThanOrEqual(32);
+    await page.evaluate(() => { setReferenceVor('BGN'); setReferenceVor2('NAT'); showCenterCoord(); });
+    await expect.poll(async () => (await look()).hits).toEqual([]);
+    const three = await look();
+    expect(three).toMatchObject({ inside: true, vor: true, order: true, flat: true });
+    expect(three.h).toBeLessThanOrEqual(72);
+  });
+}

@@ -2929,7 +2929,7 @@ function liftRouteSummaryClearOfReadouts() {
   const r = pill.getClientRects().length ? pill.getBoundingClientRect() : null;
   let lift = 0;
   if (r && r.width) {
-    const boxes = [...document.querySelectorAll('.leaflet-control-container .leaflet-bottom.leaflet-right > *')]
+    const boxes = [...document.querySelectorAll('.leaflet-control-container .leaflet-bottom.leaflet-right > *, .pos-card > *')]
       .filter(el => el.getClientRects().length)
       .map(el => el.getBoundingClientRect())
       .filter(b => b.width && b.height && b.left < r.right && b.right > r.left)
@@ -3043,6 +3043,11 @@ vorReadoutCtrl.onAdd = function () {
 };
 vorReadoutCtrl.addTo(map);
 const vorReadoutBox = document.getElementById('vor-readout');
+// The position card: the VOR lines and the coordinates under them. One small box on the phone, where
+// two stacked boxes of different widths looked bad (reported); no box of its own on the desktop.
+const posCard = L.DomUtil.create('div', 'leaflet-control pos-card');
+coordBox.before(posCard);
+posCard.append(vorReadoutBox, coordBox);
 
 // Route-wide wind readout — bottom-right corner, above the coord/VOR
 // readouts. Shown only when the wind is non-calm.
