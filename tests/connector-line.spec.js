@@ -301,6 +301,36 @@ test.describe('Chart connector lines', () => {
     });
   }
 
+  // Reported: "first iteration disappear". A hand moves a pixel or two while it presses; that dropped the
+  // first point and started again from the second.
+  for (const how of ['mouse', 'finger']) for (const slip of [3, 25]) {
+    test(`a second press that slips ${slip} px finishes the line from its first point (${how})`, async ({ page }) => {
+      await armConnectorTool(page);
+      let id = 40;
+      const press = async (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ d) => {
+        const a = await mapPoint(page, x, y), b = { x: a.x + d, y: a.y };
+        if (how === 'finger') { await touchDrag(page, a, b, id++); return; }
+        await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y); await page.mouse.up();
+      };
+      const now = () => page.evaluate(() => ({ under: !!connectorDraft, sel: state.selected,
+        lines: state.notes.map((n) => { const a = proj(n), b = proj({ lat: n.endLat, lng: n.endLng }); return [a.x, a.y, b.x, b.y].map(Math.round); }) }));
+      await press(450, 300, 3);
+      expect(await now()).toEqual({ under: true, sel: null, lines: [] });
+      await press(650, 420, slip);
+      const one = await now();
+      expect(one.lines).toHaveLength(1);
+      expect(one.under).toBe(false);
+      const [x1, y1, x2, y2] = one.lines[0];
+      expect(Math.hypot(x1 - 450, y1 - 300)).toBeLessThanOrEqual(4);
+      expect(Math.hypot(x2 - 650 - slip, y2 - 420)).toBeLessThanOrEqual(4);
+      // A slip on a line already there still opens it.
+      await page.evaluate(() => { state.selected = null; showInspector(); draw(); });
+      await press(550, 360, 3);
+      expect(await now()).toEqual({ under: false, sel: { type: 'note', index: 0 }, lines: one.lines });
+      await expect(page.locator('#inspector')).not.toHaveClass(/hidden/);
+    });
+  }
+
   // The click the browser sends after a drag started a second line at the end of the first, so the next
   // click anywhere drew one nobody asked for.
   test('a line dragged onto a waypoint leaves no second line under way', async ({ page }) => {
