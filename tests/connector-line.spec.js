@@ -264,6 +264,61 @@ test.describe('Chart connector lines', () => {
     });
   }
 
+  // Asked: a tap on a line already there opens it, as a tap on a waypoint does; it used to start a new one.
+  for (const how of ['mouse', 'finger']) {
+    test(`with the tool on, a tap on an existing line opens it and starts no line (${how})`, async ({ page }) => {
+      await armConnectorTool(page);
+      await page.evaluate(() => {
+        addConnectorLine(map.containerPointToLatLng([450, 300]), map.containerPointToLatLng([650, 420]));
+        state.selected = null; showInspector(); draw();
+      });
+      const inspector = page.locator('#inspector');
+      const now = () => page.evaluate(() => [state.notes.length, state.selected, state.mode, !!connectorDraft]);
+      let id = 20;
+      const tap = async (/** @type {number} */ x, /** @type {number} */ y) => {
+        const p = await mapPoint(page, x, y);
+        if (how === 'mouse') await page.mouse.click(p.x, p.y); else await touchTap(page, p.x, p.y, id++);
+      };
+      await expect(inspector).toHaveClass(/hidden/);
+      await tap(550, 360);
+      await expect(inspector).not.toHaveClass(/hidden/);
+      await expect(page.locator('#insp-title')).toHaveValue('Connector line');
+      expect(await now()).toEqual([1, { type: 'note', index: 0 }, 'line', false]);
+
+      // The second point of a line under way may lie on another line: it joins the two.
+      await tap(450, 480);
+      expect((await now())[3]).toBe(true);
+      await tap(550, 360);
+      expect(await now()).toEqual([2, { type: 'note', index: 1 }, 'line', false]);
+
+      // A drag that starts on a line still draws from there.
+      const a = await mapPoint(page, 600, 390), b = await mapPoint(page, 600, 520);
+      if (how === 'mouse') {
+        await page.mouse.move(a.x, a.y); await page.mouse.down();
+        await page.mouse.move(b.x, b.y, { steps: 5 }); await page.mouse.up();
+      } else await touchDrag(page, a, b, id++);
+      expect(await now()).toEqual([3, { type: 'note', index: 2 }, 'line', false]);
+    });
+  }
+
+  // The click the browser sends after a drag started a second line at the end of the first, so the next
+  // click anywhere drew one nobody asked for.
+  test('a line dragged onto a waypoint leaves no second line under way', async ({ page }) => {
+    await armConnectorTool(page);
+    await page.evaluate(() => {
+      const at = map.containerPointToLatLng([650, 420]);
+      state.waypoints = [{ lat: at.lat, lng: at.lng, name: 'A' }]; syncLegs(); draw();
+    });
+    const a = await mapPoint(page, 450, 300), b = await mapPoint(page, 650, 420);
+    await page.mouse.move(a.x, a.y); await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 5 }); await page.mouse.up();
+    const now = () => page.evaluate(() => [state.notes.filter(n => n.shape === 'line').length, !!connectorDraft]);
+    await expect.poll(now).toEqual([1, false]);
+    const c = await mapPoint(page, 450, 520);
+    await page.mouse.click(c.x, c.y);
+    expect(await now()).toEqual([1, true]);          // the first point of the next line, no more
+  });
+
   // A selected line has a round handle at each end; dragging one moves that end only.
   async function selectedLine(page) {
     await armConnectorTool(page);
