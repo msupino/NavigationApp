@@ -1483,6 +1483,7 @@ body.deck-on .leaflet-control.edit-col-ctrl.edit-col-scroll {   /* the padding's
   top: 0;
   left: calc(100% + 8px);
 }
+.leaflet-control.edit-col-ctrl #legend-toggle[aria-expanded="true"],
 .leaflet-control.edit-col-ctrl button.edit-col-on { background: var(--navaid-mapbtn-on); }
 /* Pilot button, on app open with no pilot name or licence yet: pulse five times to the toolbar's
    selected blue so the pilot notices their details are unset. Removed on animationend (ui.js). */
@@ -1802,6 +1803,8 @@ html[dir="rtl"] .leaflet-control.zulu-clock {
 .leaflet-bottom.leaflet-right .vor-readout {
   bottom: 46px;
 }
+/* The VOR lines and the coordinates (ui.js posCard): each its own box here, one card on the phone. */
+.leaflet-control.pos-card { display: contents; position: absolute; pointer-events: none; }
 /* VOR2's readout line, tinted to echo its distinct map highlight (vorSelectedColor2). A light
    purple so it reads on the dark readout box in both themes. */
 .vor-readout .vor-readout-2 { color: #c89be0; }
@@ -3454,7 +3457,8 @@ body.printing-plan .ac-custom { display: none !important; }
      are exactly the screen space a phone needs for the map itself mid-flight. Desktop
      has room for both, so this stays scoped to this mobile breakpoint. The whole dock goes --
      button and totals -- not the key alone, which left a lit button with nothing behind it. */
-  body.gps-tracking-active .legend-ctrl { display: none; }
+  body.gps-tracking-active .legend-ctrl,
+  body.gps-tracking-active .leaflet-control.edit-col-ctrl #legend-toggle { display: none; }
   /* Saved-routes modal: the two-column rows (name | wrapped action buttons and
      name field | save button) don't fit a phone — the auto action/button column
      claims its full max-content width and starves the 1fr name to a few pixels,
@@ -9459,6 +9463,38 @@ body.deck-on #inspector { min-width: min(calc(194px + 130px * var(--insp-zoom, 1
 /* Above the bottom-right readout stack (coordinates 44 px, then the VOR, wind and SIGMET lines),
    not on it: the first-run hint lay across the coordinates. */
 body.deck-on #empty-route-hint { bottom: calc(var(--navaid-deck-bar-h, 52px) + 170px + env(safe-area-inset-bottom, 0px)); }
+/* The position card: the VOR lines, then the coordinates, in one box of the map buttons' own dark in both
+   themes, level with the zoom keys. The wind, SIGMET and fixed-clock lines start above its tallest. */
+body.deck-on .leaflet-control.pos-card {
+  display: flex; flex-direction: column; align-items: stretch;
+  right: var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear));
+  bottom: 32px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  color: var(--navaid-mapbtn-fg);
+  background: var(--navaid-mapbtn-bg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+body.deck-on .leaflet-bottom.leaflet-right .pos-card > .coord-readout {
+  position: relative; right: auto; bottom: auto;
+  min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit;
+  font-size: 12px; line-height: 18px;
+}
+/* The line is 18 px; the thumb gets 44. */
+body.deck-on .pos-card > #coord-readout:not(.editing) { display: block; min-height: 0; }
+body.deck-on .pos-card > #coord-readout:not(.editing)::after { content: ''; position: absolute; inset: -13px -10px; }
+body.deck-on .pos-card:focus-within:has(> #coord-readout:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px var(--navaid-mapbtn-on); }
+body.deck-on .pos-card > #coord-readout:focus-visible { outline: none; box-shadow: none; }
+body.deck-on .pos-card:has(> .coord-readout.error) { box-shadow: 0 0 0 2px #ff6b5e; }
+body.deck-on .pos-card .vor-readout-2 { color: #c89be0; }
+body.deck-on .pos-card .vor-readout-warn { opacity: 0.8; }
+body.deck-on .pos-card .vor-readout-mark.is-ok { color: #6cc98a; }
+body.deck-on .pos-card .vor-readout-mark.is-warn { color: #e6b84d; }
+body.deck-on:has(#toast-stack .toast.show) .pos-card { visibility: hidden; }
+body.deck-on .leaflet-bottom.leaflet-right .wind-readout { bottom: 106px; }
+body.deck-on .leaflet-bottom.leaflet-right .sigmet-readout { bottom: 134px; }
 /* The control column wrapped into two (short phone, ui.js syncMapControlClearance): the hint centres in
    the map left of it, not on the whole screen, where the second column covered it. */
 html[style*="--navaid-map-ctrl-wrapped"] body.deck-on #empty-route-hint {
@@ -11541,11 +11577,8 @@ body.theme-light .legend-ctrl.legend-docked .map-legend { background: #fbfcfe; }
 body.theme-light .legend-ctrl.legend-docked .map-legend { color: #1d2530; }
 .legend-ctrl.legend-docked .map-legend-row { min-height: 24px; font-size: 13px; gap: 8px; }
 
-/* The phone has the dock too (asked). Its bottom row is the coordinate readout's, across the
-   middle of the screen: the dock sits one row up, clear of it, the key opening above as on the
-   desktop. */
-body.deck-on .legend-ctrl.legend-docked { margin-bottom: 58px; }
-/* On a phone the totals have their own row, above the Legend button: beside it, the Hebrew totals
+/* The phone has the dock too (asked), without its button: that is the button column's last
+   (ui.js placeEditColumn). On a phone the totals have a row of their own: beside a button, the Hebrew totals
    ("20 קטעים · 69.9 NM · 42:45 · 7.3 גלון") wrapped onto two lines and ran under the zoom buttons
    (reported) -- the width limit there also left out the pill's own padding. Here the pill has the
    width from the screen edge to the right-hand column, padding included, and only wraps if even
@@ -11554,15 +11587,12 @@ body.deck-on .legend-ctrl.legend-docked .legend-dock {
   flex-direction: column-reverse;
   align-items: flex-start;
 }
-/* With the totals above it, the button itself can sit on the coordinate readout's row, left of
-   it (the readout starts well right of the 44 px button): the dock drops down to the corner
-   (asked: "can lower legend and summary", then "move legend down" -- the button column's last
-   button covered it). Nothing else is in this corner, so no room is kept under it. */
+/* One row up from the corner: the coordinate readout's row stays clear. */
 body.deck-on .leaflet-bottom.leaflet-left { bottom: 0; }
-body.deck-on .legend-ctrl.legend-docked { margin-bottom: 10px; }
+body.deck-on .legend-ctrl.legend-docked { margin-bottom: 54px; }
 /* The totals: beside the button column, not over its last buttons, and above the readout. */
-body.deck-on .legend-ctrl.legend-docked .legend-dock { gap: 28px; }
 body.deck-on .legend-ctrl.legend-docked #route-summary {
+  margin-bottom: 28px;
   box-sizing: border-box;
   margin-left: 52px;
   /* The bottom row's clearance: only the controls that come down to this row (ui.js). */
@@ -11586,12 +11616,6 @@ body.deck-on .legend-ctrl.legend-docked .map-legend {
   width: min(248px, calc(100vw - 62px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px));
 }
 body.deck-on .legend-ctrl.legend-docked .map-legend::after { content: none; }
-/* A short phone: the button column reaches the bottom row, so the Legend button steps out beside
-   it, under the totals, still left of the readout. */
-@media (max-height: 700px) {
-  body.deck-on .legend-ctrl.legend-docked .legend-toggle { margin-left: 52px; }
-}
-
 /* Settings -> Route -> Aircraft (ui.js wireAircraftSettings): the flight plan's aircraft panel in a
    window of its own. The figures popover is the window's body here, open and in the flow: its
    own button and heading (title, X) would only repeat the window's. */

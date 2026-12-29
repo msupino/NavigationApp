@@ -20,8 +20,15 @@ const box = (page, sel) => page.evaluate(s => {
 
 test('the coordinate readout is tall enough to hit', async ({ page }) => {
   await boot(page);
-  const b = await box(page, '#coord-readout');
-  expect(b.h).toBeGreaterThanOrEqual(44);
+  // The line is low; what takes the tap reaches past it (style.css .pos-card).
+  const h = await page.evaluate(() => {
+    document.getElementById('boot-loading')?.remove(); document.documentElement.classList.remove('app-booting');
+    const el = document.getElementById('coord-readout'), r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+    let n = 0;
+    for (let y = Math.floor(r.top) - 40; y < r.bottom + 40; y++) if (document.elementFromPoint(x, y) === el) n++;
+    return n;
+  });
+  expect(h).toBeGreaterThanOrEqual(43);
 });
 
 test('the go-to editor has hittable fields and still fits the screen', async ({ page }) => {

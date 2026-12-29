@@ -32,10 +32,9 @@ for (const lang of ['he', 'en']) {
     const vor = page.locator('.vor-readout');
     await expect(vor).toBeVisible();
     await expect.poll(async () => overlap(await rect(page, '#route-summary'), await rect(page, '.vor-readout'))).toBe(false);
-    // The pill stays on screen, above the key's button.
+    // The pill stays on screen, clear of the Legend button in the left column.
     const pill = await rect(page, '#route-summary');
-    const btn = await rect(page, '.legend-ctrl .legend-toggle');
-    expect(pill.b).toBeLessThanOrEqual(btn.t);
+    expect(overlap(pill, await rect(page, '#legend-toggle'))).toBe(false);
     expect(pill.t).toBeGreaterThan(0);
     // No VOR: the readout goes, and the pill comes back down to the dock.
     await page.evaluate(() => { setReferenceVor(''); setReferenceVor2(''); draw(); });
