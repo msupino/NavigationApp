@@ -444,6 +444,12 @@ test('the route totals keep the bottom-left corner, clear of the legend button, 
   const btn = page.locator('#legend-toggle');
   await expect(pill).toBeVisible();
   const where = async () => { const p = await pill.boundingBox(); const b = await btn.boundingBox(); return { p, b }; };
+  // The window is too short for the whole column: scrolled to its foot, where Legend is.
+  await expect.poll(async () => {
+    await btn.scrollIntoViewIfNeeded();
+    const col = await page.locator('.edit-col-ctrl').boundingBox(), p = await pill.boundingBox();
+    return !!col && !!p && col.y + col.height <= p.y;
+  }).toBe(true);
   const shut = await where();
   expect(shut.p.x).toBeLessThan(40);
   expect(shut.p.y).toBeGreaterThan(shut.b.y + shut.b.height);                     // under the column
