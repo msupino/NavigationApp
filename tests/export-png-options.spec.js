@@ -300,7 +300,7 @@ test.describe('Export PNG options modal', () => {
     const dl = page.waitForEvent('download', { timeout: 30000 });
     await page.locator('#print').click();
     await page.locator('.modal-back').waitFor();
-    await page.locator('.modal .modal-btns button').first().click();
+    await page.locator('#export-png-go').click();
     const download = await dl;
     expect(download.suggestedFilename()).toMatch(/^navigation-.+\.png$/);
   });
@@ -440,7 +440,7 @@ test.describe('Export PNG options modal', () => {
       const dl = page.waitForEvent('download', { timeout: 30000 });
       await page.locator('#print').click();
       await page.locator('.modal-back').waitFor();
-      await page.locator('.modal .modal-btns button').first().click();
+      await page.locator('#export-png-go').click();
       const download = await dl;
       const stream = await download.createReadStream();
       const chunks = [];
@@ -549,7 +549,7 @@ test.describe('Export PNG options modal', () => {
     expect(await page.locator('#export-layer-select').inputValue()).toBe('CVFR');
     // Click Export and verify download triggers.
     const dl = page.waitForEvent('download', { timeout: 30000 });
-    await page.locator('.modal .modal-btns button').first().click();
+    await page.locator('#export-png-go').click();
     const download = await dl;
     expect(download.suggestedFilename()).toMatch(/^navigation-.+\.png$/);
   });

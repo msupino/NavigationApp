@@ -6374,18 +6374,18 @@ function askRouteOverwrite(entry) {
     body.textContent = S.routeFileOverwriteText || 'This route was opened from My routes and has changed since.';
     const row = document.createElement('div');
     row.className = 'follow-me-ask-actions route-overwrite-actions';
-    const mk = (cls, text, value) => {
+    const mk = (cls, text, value, icon) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = cls;
-      b.textContent = text;
+      if (icon) navIconText(b, icon, text); else b.textContent = text;
       b.addEventListener('click', () => { done(value); modal.close(); });
       return b;
     };
-    const over = mk('follow-me-ask-ok route-overwrite-over', '💾 ' + (S.routeFileOverwrite || 'Save over it'), 'over');
+    const over = mk('follow-me-ask-ok route-overwrite-over', S.routeFileOverwrite || 'Save over it', 'over', 'save');
     row.append(
       mk('follow-me-ask-cancel', S.cancel || 'Cancel', null),
-      mk('route-overwrite-new', '➕ ' + (S.routeFileSaveAsNew || 'Save as a new route…'), 'new'),
+      mk('route-overwrite-new', S.routeFileSaveAsNew || 'Save as a new route…', 'new', 'plus'),
       over);
     modal.box.append(body, row);
     modal.show();
@@ -10063,6 +10063,9 @@ function showNotamModal(only, opts) {
       (!filterIcao || String(n.icao || '').toUpperCase() === filterIcao) &&
       (!q || notamHay(n).indexOf(q) !== -1));
     updateTitle(subset);
+    // Nothing in this view at all: the box fits the sentence. A search that matches nothing keeps
+    // its height, so the window does not jump while the pilot types.
+    box.classList.toggle('notam-none', !shown.length);
     for (const n of subset) displayed.add(n.id);
     if (!subset.length) {
       const e = document.createElement('div');

@@ -3287,7 +3287,7 @@ function showRouteMosaicModal() {
   const printBtn = document.createElement('button');
   printBtn.type = 'button';
   printBtn.className = 'route-mosaic-print';
-  printBtn.textContent = S.mosaicPrint || '🖨 Print';
+  navIconText(printBtn, 'print', S.mosaicPrint || 'Print');
   let printing = false;
   printBtn.onclick = () => {
     if (printing) return;                 // ignore re-press while a print is in flight

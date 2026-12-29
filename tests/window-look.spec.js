@@ -1,0 +1,96 @@
+// @ts-check
+// One look for the windows: the same title and button sizes, the main button last, nothing
+// drawn by the browser itself, nothing outside its window.
+const { test, expect } = require('./_setup');
+
+async function open(page, code, { dark = true } = {}) {
+  await page.addInitScript((theme) => {
+    window.__navaidNoDisclaimer = true;
+    localStorage.setItem('navaid.theme', theme);
+  }, dark ? 'dark' : 'light');
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof draw === 'function' && typeof showExportModal === 'function');
+  await page.evaluate((c) => { (0, eval)('(() => {' + c + '})()'); }, code);
+  await page.locator('.modal:visible').last().waitFor();
+}
+const top = (page) => page.locator('.modal:visible').last();
+
+test('the share link field stays inside its window', async ({ page }) => {
+  await open(page, `showCopyText('Share link', 'https://navaid.supino.org/?r=abc')`);
+  const box = await top(page).boundingBox();
+  const area = await page.locator('.copy-text-area').boundingBox();
+  expect(area.x).toBeGreaterThanOrEqual(box.x);
+  expect(area.x + area.width).toBeLessThanOrEqual(box.x + box.width);
+});
+
+test('Export: Cancel first, the one filled button last, no yellow slider', async ({ page }) => {
+  await open(page, 'showExportModal()');
+  const row = top(page).locator('.modal-btns').last().locator('button');
+  await expect(row.first()).toHaveClass(/modal-cancel/);
+  const bg = await row.evaluateAll((bs) => bs.map((b) => getComputedStyle(b).backgroundColor));
+  expect(bg.filter((c) => c === 'rgb(29, 111, 224)')).toHaveLength(1);
+  expect(bg[bg.length - 1]).toBe('rgb(29, 111, 224)');
+  const accents = await top(page).locator('input[type=range]').evaluateAll((r) => r.map((e) => getComputedStyle(e).accentColor));
+  expect(accents.length).toBeGreaterThan(0);
+  expect(accents).not.toContain('rgb(255, 217, 102)');
+});
+
+for (const dark of [true, false]) {
+  test(`no window button is the browser's own (${dark ? 'dark' : 'light'})`, async ({ page }) => {
+    for (const code of ['showStorageModal()', 'showMemoryModal()', `showParkingContactModal('Parking', 'Call.', '03-1234567')`]) {
+      await open(page, code, { dark });
+      const raw = await top(page).locator('button').evaluateAll((bs) => bs
+        .filter((b) => /outset/.test(getComputedStyle(b).borderStyle)).map((b) => b.className || b.textContent));
+      expect(raw, code).toEqual([]);
+    }
+  });
+}
+
+test('titles share one size, larger than the buttons', async ({ page }) => {
+  for (const code of ['showExportModal()', `document.getElementById('sim-modal').classList.remove('hidden')`, 'showStorageModal()']) {
+    await open(page, code);
+    const size = await top(page).locator('.modal-title, .sim-modal-title').first().evaluate((e) => getComputedStyle(e).fontSize);
+    expect(size, code).toBe('17px');
+  }
+});
+
+test('an empty NOTAM list shrinks to its sentence', async ({ page }) => {
+  await open(page, 'notams = []; showNotamModal()');
+  expect((await top(page).boundingBox()).height).toBeLessThan(320);
+});
+
+test('a question keeps its "?" at the end in the other language\'s window', async ({ page }) => {
+  await open(page, `askYesNo('Clear', 'Remove it?', 'Clear', 'Keep')`);
+  expect(await page.locator('.follow-me-ask-text').evaluate((e) => getComputedStyle(e).unicodeBidi)).toBe('plaintext');
+});
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  for (const [name, code, input] of [
+    ['Freq table', 'showFreqTableModal()', '.charts-freq-input'],
+    ['Alt pairs', 'showAltitudePairsModal()', '.charts-alt-input'],
+  ]) {
+    test(`${name}: the value being edited is on screen without scrolling sideways`, async ({ page }) => {
+      await open(page, code);
+      const field = page.locator(input).first();
+      await field.waitFor();
+      // Against the table's own scroller, which is what clips it.
+      const wrap = page.locator('.charts-freq-table-wrap, .charts-alt-table-wrap').first();
+      const box = await wrap.boundingBox();
+      const f = await field.boundingBox();
+      expect(f.x).toBeGreaterThanOrEqual(box.x);
+      expect(f.x + f.width).toBeLessThanOrEqual(box.x + box.width);
+      // And the last row can be scrolled fully into the window.
+      const last = wrap.locator('tbody tr').last();
+      await last.scrollIntoViewIfNeeded();
+      const [l, m] = [await last.boundingBox(), await top(page).boundingBox()];
+      expect(l.y + l.height).toBeLessThanOrEqual(m.y + m.height + 1);
+    });
+  }
+  test('flight plan form fields are a full tap', async ({ page }) => {
+    await open(page, `state.waypoints=[{lat:32.18,lng:34.83,name:'LLHZ'},{lat:32.78,lng:35.04,name:'LLHA'}];syncLegs();showFplDialog()`);
+    const small = await top(page).locator('.fpl-row :is(input:not([type=checkbox]), select):visible')
+      .evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.id || e.className));
+    expect(small).toEqual([]);
+  });
+});

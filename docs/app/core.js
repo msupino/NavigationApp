@@ -4735,6 +4735,7 @@ const NAV_ICONS = {
   hotspot: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity=".35"/>',
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18.5 6.5l1.5-1.5"/>',
   pilot: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/><path d="M8.5 5.5h7"/>',
+  phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   down: '<path d="m6 9.5 6 6 6-6"/>',
   up: '<path d="m6 14.5 6-6 6 6"/>',
@@ -4777,6 +4778,20 @@ function navPlainLabel(s) {
   return String(s == null ? '' : s).replace(/^[\s+\uFF0B\u2190-\u2BFF\u2600-\u27BF\uFE0F\u200D\p{Extended_Pictographic}]+/u, '');
 }
 window.navPlainLabel = navPlainLabel;
+
+// A window's button (or link) with an icon from the set in front of its words, in place of the
+// emoji its string may carry.
+function navIconText(el, icon, text) {
+  const ic = document.createElement('span');
+  ic.className = 'mi-icon';
+  ic.setAttribute('aria-hidden', 'true');
+  ic.innerHTML = navIconSvg(icon, 16);
+  const words = document.createElement('span');
+  words.textContent = navPlainLabel(text);
+  el.replaceChildren(ic, words);
+  return el;
+}
+window.navIconText = navIconText;
 
 function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => {

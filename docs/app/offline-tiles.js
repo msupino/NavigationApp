@@ -612,7 +612,8 @@
   function button(text, title, onClick, cls) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = text;
+    if (/^\u2b07/.test(text) && typeof navIconText === 'function') navIconText(b, 'download', text);
+    else b.textContent = text;
     if (title) b.title = title;
     if (cls) b.className = cls;
     b.onclick = onClick;

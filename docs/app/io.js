@@ -1683,7 +1683,7 @@ function telLink(shown) {
   a.className = 'tel-link';
   a.href = 'tel:' + dial;
   a.dir = 'ltr';
-  a.textContent = '\u260e ' + text;
+  navIconText(a, 'phone', text);
   a.title = (S.callNumber || 'Call') + ' \u2014 ' + text;
   return a;
 }
@@ -1726,7 +1726,7 @@ function showParkingContactModal(title, body, phone) {
     box.appendChild(line);
   }
   const btns = document.createElement('div');
-  btns.className = 'fpl-actions';
+  btns.className = 'modal-btns fpl-actions';
   const ok = document.createElement('button');
   ok.type = 'button';
   ok.className = 'fpl-primary';
@@ -1936,7 +1936,7 @@ function showParkingRequestModal(res, park, opts) {
   cancel.className = 'modal-cancel';
   cancel.textContent = S.fplBack || 'Back';
   cancel.onclick = close;
-  btns.append(send, copy, cancel);
+  btns.append(cancel, copy, send);
   box.appendChild(btns);
 
   if (typeof addModalCloseX === 'function') addModalCloseX(box, close);
@@ -6240,7 +6240,7 @@ function chooseOrientation(size, onPick) {
   cancel.textContent = S.cancel;
   cancel.className = 'modal-cancel';
   cancel.onclick = close;
-  btns.appendChild(cancel);
+  btns.prepend(cancel);
   box.append(title, btns);
   back.appendChild(box);
   back.onclick = e => { if (e.target === back) close(); };
@@ -6715,7 +6715,7 @@ function showExportModal() {
   opSlider.max = '100';
   opSlider.step = '5';
   opSlider.value = Math.round(mapOpacity * 100);
-  opSlider.style.cssText = 'flex:1;height:16px;accent-color:#ffd966';
+  opSlider.style.cssText = 'flex:1;height:16px';
   opacityRow.appendChild(opSlider);
   const opVal = document.createElement('span');
   opVal.style.cssText = 'width:2.2em;text-align:right;font-size:12px';
@@ -6740,7 +6740,7 @@ function showExportModal() {
   resSlider.id = 'export-res';
   resSlider.min = '0'; resSlider.max = '2'; resSlider.step = '1';
   resSlider.value = String(PRINT_RES_STEPS.indexOf(printRes()));
-  resSlider.style.cssText = 'flex:1;height:16px;accent-color:#ffd966';
+  resSlider.style.cssText = 'flex:1;height:16px';
   resSlider.setAttribute('aria-label', resLbl.textContent);
   const resVal = document.createElement('span');
   resVal.style.cssText = 'min-width:4.5em;text-align:end;font-size:12px;white-space:nowrap';
@@ -6831,6 +6831,7 @@ function showExportModal() {
   const btns = document.createElement('div');
   btns.className = 'modal-btns';
   const exportBtn = document.createElement('button');
+  exportBtn.id = 'export-png-go';
   exportBtn.textContent = S.exportBtn;
   const printBtn = document.createElement('button');
   printBtn.textContent = S.printBtn || 'Print';
@@ -7119,9 +7120,8 @@ function showExportModal() {
     dismissExport();
   };
 
-  btns.appendChild(exportBtn);
-  btns.appendChild(printBtn);
-  btns.appendChild(cancelBtn);
+  printBtn.className = 'btn-secondary';   // the window is Export: one filled button
+  btns.append(cancelBtn, printBtn, exportBtn);
   box.appendChild(btns);
 
   back.appendChild(box);
@@ -8129,6 +8129,7 @@ async function flyRoute() {
   for (const [label, mode] of [[S.geModeWeb, 'web'], [S.geModeApp, 'app']]) {
     const b = document.createElement('button');
     b.textContent = label;
+    b.dataset.mode = mode;
     b.onclick = () => { close(); onPick(mode); };
     btns.appendChild(b);
   }
@@ -8136,7 +8137,7 @@ async function flyRoute() {
   cancel.textContent = S.cancel;
   cancel.className = 'modal-cancel';
   cancel.onclick = close;
-  btns.appendChild(cancel);
+  btns.prepend(cancel);
   box.append(title, speedRow, btns);
   back.appendChild(box);
   back.onclick = e => { if (e.target === back) close(); };
@@ -8769,6 +8770,7 @@ function showPlateViewer(filename, label) {
   const btns = document.createElement('div');
   btns.className = 'modal-btns';
   const openTab = document.createElement('button');
+  openTab.className = 'btn-secondary';
   openTab.textContent = S.plateOpenTab;
   openTab.onclick = () => window.open(pdfUrl, '_blank', 'noopener');
   btns.appendChild(openTab);
@@ -13156,7 +13158,7 @@ function showFplDialog(opts) {
     cancel.className = 'modal-cancel';
     cancel.textContent = S.cancel || 'Cancel';
     cancel.onclick = close;
-    btns.append(next, cancel);
+    btns.append(cancel, next);
     body.appendChild(btns);
   }
 
@@ -13285,7 +13287,7 @@ function showFplDialog(opts) {
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.id = 'fpl-copy';
-    copy.className = 'modal-cancel';        // secondary: submitting is the primary action
+    copy.className = 'btn-secondary';       // secondary: submitting is the primary action
     copy.textContent = S.fplCopy || 'Copy';
     copy.onclick = () => {
       if (!requireAcks()) return;
@@ -13426,7 +13428,8 @@ function showFplDialog(opts) {
     backBtn.className = 'modal-cancel';
     backBtn.textContent = S.fplBack || 'Back';
     backBtn.onclick = renderDetails;
-    btns.append(copy, mail, parkBtn, backBtn);
+    parkBtn.className = 'btn-secondary';
+    btns.append(backBtn, copy, parkBtn, mail);
     body.appendChild(btns);
   }
 
@@ -14017,7 +14020,9 @@ function showFplXcForm(opts) {
   cancel.className = 'modal-cancel';
   cancel.textContent = S.cancel || 'Cancel';
   cancel.onclick = close;
-  btns.append(save, mailBtn, clearBtn, cancel);
+  mailBtn.classList.add('btn-secondary');
+  clearBtn.classList.add('btn-secondary');
+  btns.append(cancel, clearBtn, mailBtn, save);
   addModalCloseX(box, close);
 
   box.append(header, legend, ...pilotWarns, dateLine, scrollWrap(t1), scrollWrap(t2), scrollWrap(t3),
