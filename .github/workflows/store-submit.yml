@@ -266,7 +266,7 @@ jobs:
           [ -n "$run" ] || { echo "::error::No successful Apple Watch run to take the pictures from"; exit 1; }
           echo "Apple Watch pictures: run $run ($b)" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" -R "$GITHUB_REPOSITORY" -n watch-cards -D "$RUNNER_TEMP/cards"
-          for pair in ultra3-422x514:watch-ultra series11-46mm-416x496:watch-series; do
+          for pair in ultra3-422x514:watch-ultra; do
             for lang in en he; do
               mkdir -p "$RUNNER_TEMP/pictures/${pair#*:}/$lang"
               for f in "$RUNNER_TEMP/cards/store/${pair%%:*}"/*-"$lang".png; do
@@ -278,6 +278,7 @@ jobs:
 
       - name: Check them as the upload will
         run: |
+          set -o pipefail
           node -e "import('./mobile/scripts/store-pictures.mjs').then((m) => { const d = process.env.RUNNER_TEMP + '/pictures';
             for (const s of [...m.applePictures(d), ...m.playPictures(d)]) console.log(s.dir, s.en.length, s.he.length); })" | tee -a "$GITHUB_STEP_SUMMARY"
 

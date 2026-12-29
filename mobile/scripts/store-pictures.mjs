@@ -4,13 +4,14 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { crc32, deflateSync, inflateSync } from 'node:zlib';
 
 // kind: what the store calls it. px: the size it must have.
 export const APPLE = [
   { dir: 'iphone', kind: 'APP_IPHONE_67', px: [1320, 2868] },
   { dir: 'ipad', kind: 'APP_IPAD_PRO_3GEN_129', px: [2064, 2752] },
+  // One Apple Watch size for the whole version, in every language: Apple refuses a second (HTTP 409).
   { dir: 'watch-ultra', kind: 'APP_WATCH_ULTRA', px: [422, 514] },
-  { dir: 'watch-series', kind: 'APP_WATCH_SERIES_10', px: [416, 496] },
 ];
 export const PLAY = [
   { dir: 'android-phone', kind: 'phoneScreenshots', px: [1200, 2400] },
@@ -22,6 +23,49 @@ const APPLE_MAX = 10, PLAY_MAX = 8;
 const list = (r) => (r && Array.isArray(r.data) ? r.data : []);
 const langOf = (locale) => (/^(he|iw)\b/.test(locale) ? 'he' : 'en');
 
+// A Mac's renderer saves the watch pictures with an alpha channel although every pixel is solid, and Apple
+// refuses the channel itself. Such a picture without it, same pixels; null when any pixel is see-through.
+export function withoutAlpha(png) {
+  if (png[24] !== 8 || png[25] !== 6 || png[28] !== 0) return null;      // 8-bit RGBA, not interlaced
+  const w = png.readUInt32BE(16), h = png.readUInt32BE(20), kept = [], idat = [];
+  for (let p = 8; p < png.length;) {
+    const n = png.readUInt32BE(p), type = png.toString('latin1', p + 4, p + 8);
+    if (type === 'IDAT') idat.push(png.subarray(p + 8, p + 8 + n));
+    else if (['sRGB', 'iCCP', 'gAMA', 'cHRM', 'pHYs'].includes(type)) kept.push(png.subarray(p, p + 12 + n));
+    p += 12 + n;
+  }
+  const raw = inflateSync(Buffer.concat(idat)), row = w * 4, out = Buffer.alloc(h * (w * 3 + 1));
+  if (raw.length !== h * (row + 1)) return null;
+  let up = Buffer.alloc(row);
+  for (let y = 0; y < h; y++) {
+    const filter = raw[y * (row + 1)], cur = raw.subarray(y * (row + 1) + 1, (y + 1) * (row + 1));
+    for (let i = 0; i < row; i++) {
+      const a = i >= 4 ? cur[i - 4] : 0, b = up[i], c = i >= 4 ? up[i - 4] : 0;
+      let add = 0;
+      if (filter === 1) add = a;
+      else if (filter === 2) add = b;
+      else if (filter === 3) add = (a + b) >> 1;
+      else if (filter === 4) {
+        const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+        add = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      cur[i] = (cur[i] + add) & 255;
+    }
+    for (let x = 0; x < w; x++) {
+      if (cur[x * 4 + 3] !== 255) return null;
+      cur.copy(out, y * (w * 3 + 1) + 1 + x * 3, x * 4, x * 4 + 3);
+    }
+    up = cur;
+  }
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]), b = Buffer.alloc(body.length + 8);
+    b.writeUInt32BE(data.length, 0); body.copy(b, 4); b.writeUInt32BE(crc32(body), body.length + 4);
+    return b;
+  };
+  const head = Buffer.from(png.subarray(16, 29)); head[9] = 2;
+  return Buffer.concat([png.subarray(0, 8), chunk('IHDR', head), ...kept, chunk('IDAT', deflateSync(out)), chunk('IEND', Buffer.alloc(0))]);
+}
+
 // Every picture read and checked before anything is written to a store.
 export function readPictures(dir, kinds, max) {
   const sets = [];
@@ -30,9 +74,10 @@ export function readPictures(dir, kinds, max) {
     const set = { ...k, en: [], he: [] };
     for (const lang of /** @type {const} */ (['en', 'he'])) {
       for (const name of readdirSync(join(dir, k.dir, lang)).filter((f) => f.endsWith('.png')).sort()) {
-        const bytes = readFileSync(join(dir, k.dir, lang, name));
+        let bytes = readFileSync(join(dir, k.dir, lang, name));
         const px = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
         if (px.join() !== k.px.join()) throw new Error(`${k.dir}/${lang}/${name} is ${px.join('x')}, not ${k.px.join('x')}`);
+        if (bytes[25] === 6) bytes = withoutAlpha(bytes) || bytes;
         if (bytes[25] === 4 || bytes[25] === 6) throw new Error(`${k.dir}/${lang}/${name} has transparency, which the stores refuse`);
         set[lang].push({ name, bytes });
       }
@@ -50,9 +95,20 @@ const family = (kind) => (/^APP_(IPHONE|IPAD|WATCH)/.exec(kind) || [])[1];
 
 // locs: the version's languages. put(operation, bytes) sends one part to Apple's upload address.
 export async function appleUpload({ api, locs, sets, put = putPart, wait = 3000, log = console.log }) {
+  const setsOf = async (loc) => list(await api('GET', `/v1/appStoreVersionLocalizations/${loc.id}/appScreenshotSets?limit=50`));
+  // Another watch size goes first, in every language: Apple takes no new one beside it.
+  const watch = sets.find((s) => family(s.kind) === 'WATCH');
+  for (const loc of watch ? locs : []) {
+    for (const h of await setsOf(loc)) {
+      const kind = h.attributes.screenshotDisplayType;
+      if (family(kind) !== 'WATCH' || kind === watch.kind) continue;
+      await api('DELETE', `/v1/appScreenshotSets/${h.id}`);
+      log(`${loc.attributes.locale} ${kind}: old set removed.`);
+    }
+  }
   for (const loc of locs) {
     const lang = langOf(loc.attributes.locale);
-    const have = list(await api('GET', `/v1/appStoreVersionLocalizations/${loc.id}/appScreenshotSets?limit=50`));
+    const have = await setsOf(loc);
     for (const set of sets) {
       let target = have.find((h) => h.attributes.screenshotDisplayType === set.kind);
       if (!target) {

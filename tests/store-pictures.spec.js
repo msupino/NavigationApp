@@ -30,6 +30,9 @@ function fakeApple(sets) {
     if (method === 'GET' && rel === 'appScreenshotSets') return { data: s.sets.filter((x) => x.loc === id).map((x) => ({ id: x.id, attributes: { screenshotDisplayType: x.kind } })) };
     if (method === 'GET' && rel === 'appScreenshots') return { data: s.sets.find((x) => x.id === id).shots.map((x) => ({ id: x, attributes: { fileName: x } })) };
     if (method === 'POST' && kind === 'appScreenshotSets') {
+      // One watch size a version, as Apple answered on Dec 28.
+      const want = body.data.attributes.screenshotDisplayType;
+      if (/WATCH/.test(want) && s.sets.some((y) => /WATCH/.test(y.kind) && y.kind !== want)) throw new Error('HTTP 409: a different Apple Watch device type in the same version');
       const x = { id: 'S' + (++s.n), loc: body.data.relationships.appStoreVersionLocalization.data.id, kind: body.data.attributes.screenshotDisplayType, shots: [] };
       s.sets.push(x); return { data: { id: x.id } };
     }
@@ -51,11 +54,12 @@ const LOCS = [{ id: 'en', attributes: { locale: 'en-US' } }, { id: 'he', attribu
 
 test('App Store: new pictures in order replace the old, in each language, and the old small-phone set goes', async () => {
   const m = await load();
-  const sets = m.applePictures(folder(m.APPLE.filter((k) => k.dir !== 'watch-series')));
+  const sets = m.applePictures(folder(m.APPLE));
   const asc = fakeApple([
     { id: 'A', loc: 'en', kind: 'APP_IPHONE_67', shots: ['o1', 'o2', 'o3', 'o4', 'o5'] },
     { id: 'B', loc: 'en', kind: 'APP_IPHONE_61', shots: ['p1'] },
     { id: 'C', loc: 'en', kind: 'APP_DESKTOP', shots: ['d1'] },
+    { id: 'D', loc: 'he', kind: 'APP_WATCH_SERIES_7', shots: ['w1'] },
   ]);
   await m.appleUpload({ api: asc.api, locs: LOCS, sets, put: async () => { asc.puts++; }, wait: 0, log: () => {} });
   const at = (loc, kind) => asc.sets.filter((x) => x.loc === loc && x.kind === kind);
@@ -64,6 +68,7 @@ test('App Store: new pictures in order replace the old, in each language, and th
     expect(at(loc, k)[0].shots.map((x) => asc.shots[x].name)).toEqual([1, 2, 3, 4, 5, 6].map((i) => `${i}-${loc}.png`));
   }
   expect(at('en', 'APP_IPHONE_61')).toEqual([]);
+  expect(at('he', 'APP_WATCH_SERIES_7')).toEqual([]);
   expect(at('en', 'APP_DESKTOP')[0].shots).toEqual(['d1']);
   expect(asc.max).toBeLessThanOrEqual(10);
   expect(asc.puts).toBe(2 * 3 * 6 * 2);       // every picture in the parts Apple asked for
@@ -84,6 +89,34 @@ test('a wrong size, transparency or a missing language is refused before anythin
   expect(() => m.playPictures(folder([m.PLAY[3]], 3, (w, h) => png(w, h, 6)))).toThrow(/transparency/);
   expect(() => m.playPictures(folder([m.PLAY[0]], 9))).toThrow(/9 pictures/);
   expect(() => m.applePictures(folder([m.PLAY[0]]))).toThrow(/No pictures/);
+});
+
+test('an alpha channel nothing uses is dropped with the pixels kept; a see-through pixel is refused', async ({ page }) => {
+  const m = await load();
+  // A real picture from the browser: every row filter an encoder picks, solid or with one clear pixel.
+  const shot = (clear) => page.evaluate((c) => {
+    const el = document.createElement('canvas'); el.width = 422; el.height = 514;
+    const x = el.getContext('2d'), g = x.createLinearGradient(0, 0, 422, 514);
+    g.addColorStop(0, '#103050'); g.addColorStop(1, '#f0c040'); x.fillStyle = g; x.fillRect(0, 0, 422, 514);
+    x.fillStyle = '#fff'; x.font = '40px sans-serif'; x.fillText('NATANYA 4.5', 40, 200);
+    if (c) x.clearRect(5, 5, 1, 1);
+    return el.toDataURL('image/png').split(',')[1];
+  }, clear).then((b) => Buffer.from(b, 'base64'));
+  const pixels = (png) => page.evaluate(async (b) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+    const el = document.createElement('canvas'); el.width = i.width; el.height = i.height;
+    const x = el.getContext('2d'); x.drawImage(i, 0, 0);
+    const h = await crypto.subtle.digest('SHA-256', x.getImageData(0, 0, i.width, i.height).data);
+    return i.width + 'x' + i.height + ' ' + [...new Uint8Array(h)].join();
+  }, png.toString('base64'));
+  await page.goto('?lang=en&nogist');
+  const solid = await shot(false);
+  expect(solid[25]).toBe(6);
+  const [set] = m.applePictures(folder([m.APPLE[2]], 2, () => solid));
+  expect(set.en[0].bytes[25]).toBe(2);
+  expect(await pixels(set.en[0].bytes)).toBe(await pixels(solid));
+  const holed = await shot(true);
+  expect(() => m.applePictures(folder([m.APPLE[2]], 2, () => holed))).toThrow(/transparency/);
 });
 
 test('Google Play: each language gets its own, the old ones cleared, in the one edit that is committed', async () => {
