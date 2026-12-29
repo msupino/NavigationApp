@@ -16,7 +16,7 @@ const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
 assert(html.includes('window.__navaidEmbedded = true'), 'Missing embedded runtime marker');
 assert(!['https://unpkg.com/', 'https://cdn.jsdelivr.net/'].some(url => html.includes(url)),
   'App still needs CDN dependencies');
-for (const match of html.matchAll(/'(app\/[\w-]+\.js)'\s*\+\s*v/g)) {
+for (const match of html.matchAll(/'(app\/[\w./-]+\.js)'/g)) {
   assert(fs.existsSync(path.join(publicDir, match[1])), 'Missing app module: ' + match[1]);
 }
 const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'vendor/manifest.json'), 'utf8'));

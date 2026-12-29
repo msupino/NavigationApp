@@ -48,10 +48,10 @@ function cacheable(url) {
   // Local MBTiles dev tiles (?localTiles=1) are same-origin but must not be
   // cached as app-shell assets — leave them to the network like remote tiles.
   if (/\/tiles\/(?:cvfr|nav|la|il-hel)\//.test(url.pathname)) return false;
-  // Same-origin app assets + the two pinned CDN libs the app can't run without.
+  // Same-origin app assets + the one library still on a CDN.
   // leaflet-velocity ships from jsdelivr; without it the wind layer 404s offline.
   return url.origin === self.location.origin ||
-    url.host === 'unpkg.com' || url.host === 'cdn.jsdelivr.net';
+    url.host === 'cdn.jsdelivr.net';
 }
 
 function scopeRootUrl() {
@@ -211,7 +211,7 @@ self.addEventListener('fetch', e => {
       if (hit) return hit;
       const resp = await fetch(e.request);
       // #144: only cache 2xx responses. cacheable() restricts to same-origin
-      // and unpkg.com, both of which serve CORS, so the legitimate cases all
+      // and cdn.jsdelivr.net, both of which serve CORS, so the legitimate cases all
       // produce resp.ok. Caching opaque blindly was a cache-poisoning surface
       // if upstream ever started returning redirects.
       if (resp && resp.ok) {

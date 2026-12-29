@@ -1,4 +1,4 @@
-export default [{
+export default [{ ignores: ['docs/app/leaflet/**'] }, {
   files: ['docs/**/*.js'],
   languageOptions: { ecmaVersion: 2022, sourceType: 'script' },
   rules: {

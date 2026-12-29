@@ -37,9 +37,10 @@ const resourceStartFn = ({ f, bundle }) => {
   return e ? e.startTime : null;
 };
 
-// The app scripts that ran, as 'app/x.js', in document order, bundled or not.
+// The app scripts that ran, as 'app/x.js', in document order, bundled or not. Not the libraries in
+// app/leaflet/: they are not ours to translate.
 const loadedAppScriptsFn = () => [...document.scripts]
   .map((s) => s.getAttribute('data-src') || (s.getAttribute('src') || '').split('?')[0])
-  .filter((s) => s.startsWith('app/') && !/\.bundle\.js$/.test(s));
+  .filter((s) => /^app\/[^/]+\.js$/.test(s) && !/\.bundle\.js$/.test(s));
 
 module.exports = { PHASE_BUNDLE, routeAppScript, resourceStartFn, loadedAppScriptsFn };

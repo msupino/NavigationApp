@@ -76,14 +76,14 @@ const DOCS = path.join(ROOT, 'docs');
 const CRITICAL_PATH_BUDGET_KB = 569;   // Dec 29: +one look for the windows and the assistant (+2 KB); before: Dec 28: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
-// pinned CDN libraries change only with a version bump and its new SRI hash.
+// Leaflet files (app/leaflet/) and the CDN's wind layer change only with a version bump.
 function criticalPathFiles() {
   const html = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8');
   const list = /var srcs = \[([\s\S]*?)\];/.exec(html);
   if (!list) throw new Error('index.html: the loader list (var srcs = [...]) was not found');
   const files = [];
   for (const m of list[1].matchAll(/^\s*'([^']+)'(?:\s*\+\s*window\.__navLang\s*\+\s*'([^']+)')?/gm)) {
-    if (/^https?:/.test(m[1])) continue;
+    if (/^https?:|^app\/leaflet\//.test(m[1])) continue;
     // 'i18n/' + window.__navLang + '/strings.js': Hebrew, the larger of the two.
     files.push(m[2] ? m[1] + 'he' + m[2] : m[1]);
   }
