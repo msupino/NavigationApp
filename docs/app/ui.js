@@ -2310,14 +2310,10 @@ document.addEventListener('change', e => {
 function placeEditColumn() {
   const wrap = document.querySelector('.edit-col-ctrl');
   if (!wrap) return;
-  // On the deck the Legend button is the column's last and scrolls with it (asked: "why is legend
-  // special ? it should scroll with all"); on the desktop it keeps the map's corner.
+  // The Legend button is the column's last and scrolls with it, in every layout (asked: "why is legend
+  // special ? it should scroll with all", then for the desktop too).
   const key = document.getElementById('legend-toggle');
-  const dockRow = document.querySelector('.legend-ctrl .legend-dock');
-  if (key && dockRow) {
-    const home = document.body.classList.contains('deck-on') ? wrap : dockRow;
-    if (key.parentElement !== home) { if (home === wrap) home.append(key); else home.prepend(key); }
-  }
+  if (key && key.parentElement !== wrap) wrap.append(key);
   const count = [...wrap.querySelectorAll(':scope > button:not(#sim-ctl-map)')]
     .filter(b => getComputedStyle(b).display !== 'none').length;
   const tall = count * 52 - 8;                                   // 44 px buttons, 8 px apart
@@ -2344,10 +2340,10 @@ function placeEditColumn() {
   // Only a card that reaches over the left edge's first 70 px is in the column's way.
   const inWay = s && s.left < mapBox.left + 70;
   const lowest = Math.max(150, inWay ? Math.ceil(s.bottom - mapBox.top + 12) : 0);
-  // A short window (reported: the last buttons lay under the Legend button and off the screen): first
-  // up into the room above, as far as the menu bar; still too tall, it scrolls.
-  const legend = document.querySelector('.legend-ctrl button');
-  const lr = legend && legend.getClientRects().length ? legend.getBoundingClientRect() : null;
+  // A short window (reported: the last buttons lay off the screen): first up into the room above, as
+  // far as the menu bar; still too tall, it scrolls. It ends above the route totals, once there are any.
+  const totals = document.getElementById('route-summary');
+  const lr = totals && totals.getClientRects().length ? totals.getBoundingClientRect() : null;
   const floor = (lr && lr.left < mapBox.left + 70 ? lr.top : mapBox.bottom) - mapBox.top - 10;
   const bar = document.getElementById('toolbar');
   const br = bar && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
@@ -2814,6 +2810,7 @@ setInterval(refreshZuluClock, 1000);
 // Bottom-left (above the coord readout) keeps it clear of the inspector
 // (top-right), the toolbar (top-left) and the rotate dial (bottom-right).
 //
+// The button itself is the edit column's last (placeEditColumn); the totals and the key stay here.
 // A dock instead of a card -- reported as looking unrelated to the map
 // controls, taking room, and closing in the wrong place (the title it closed from sat under the
 // route totals, and the closed chip landed 170px lower). A round Legend button in the map-button
@@ -2878,7 +2875,9 @@ function publishLegendDockWidth() {
   const host = (clock && clock.offsetParent) || document.body;
   root.style.setProperty('--navaid-legend-dock-above', Math.ceil(host.getBoundingClientRect().bottom - r.top + 8) + 'px');
 }
-if (legendDock.row && typeof ResizeObserver === 'function') new ResizeObserver(publishLegendDockWidth).observe(legendDock.row);
+if (legendDock.row && typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => { publishLegendDockWidth(); placeEditColumn(); }).observe(legendDock.row);
+}
 window.addEventListener('resize', publishLegendDockWidth);
 
 // The route totals on one line (asked: "default should not wrap"). The gist's routeSummaryFontPx

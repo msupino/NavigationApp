@@ -435,9 +435,9 @@ test('the Hebrew summary keeps its numbers in order (bidi isolation)', async ({ 
   expect(r.logical).toMatch(/^2 קטעים · 37\.8 NM · \d+:\d\d · [\d.]+ גלון$/);
 });
 
-// Desktop: the route totals are their own pill beside the Legend button, shown whether the key is
+// Desktop: the route totals are their own pill in the map's corner, shown whether the key is
 // open or closed (the old card hid them when it was collapsed). The phone card still carries them.
-test('the route totals stay beside the legend button, open or closed', async ({ page }) => {
+test('the route totals keep the bottom-left corner, clear of the legend button, open or closed', async ({ page }) => {
   await boot(page);
   await withRoute(page);
   const pill = page.locator('#route-summary');
@@ -445,13 +445,14 @@ test('the route totals stay beside the legend button, open or closed', async ({ 
   await expect(pill).toBeVisible();
   const where = async () => { const p = await pill.boundingBox(); const b = await btn.boundingBox(); return { p, b }; };
   const shut = await where();
-  expect(shut.p.x).toBeGreaterThan(shut.b.x + shut.b.width - 1);                  // right of the button
-  expect(Math.abs((shut.p.y + shut.p.height / 2) - (shut.b.y + shut.b.height / 2))).toBeLessThan(3);   // same row
+  expect(shut.p.x).toBeLessThan(40);
+  expect(shut.p.y).toBeGreaterThan(shut.b.y + shut.b.height);                     // under the column
   await btn.click();
   await expect(page.locator('#map-legend')).toBeVisible();
   await expect(pill).toBeVisible();
   const open = await where();
   expect(Math.round(open.p.x)).toBe(Math.round(shut.p.x));
+  expect(Math.round(open.p.y)).toBe(Math.round(shut.p.y));
 });
 
 test('route totals are shown in exactly one place', async ({ page }) => {

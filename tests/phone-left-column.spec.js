@@ -80,12 +80,12 @@ for (const p of PHONES) for (const lang of ['en', 'he']) {
   });
 }
 
-test('turning a phone layout into the desktop one and back takes the legend button along', async ({ page }) => {
+test('the legend button stays last in the column when a phone layout turns into the desktop one and back', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => document.body.classList.contains('deck-on') && !!document.querySelector('.edit-col-ctrl #legend-toggle'));
   await page.evaluate(() => { document.body.classList.remove('deck-on'); });
-  await expect(page.locator('.legend-dock > #legend-toggle')).toHaveCount(1);
+  await expect(page.locator('.edit-col-ctrl > #legend-toggle:last-child')).toHaveCount(1);
   await page.evaluate(() => { document.body.classList.add('deck-on'); });
   await expect(page.locator('.edit-col-ctrl > #legend-toggle')).toHaveCount(1);
 });

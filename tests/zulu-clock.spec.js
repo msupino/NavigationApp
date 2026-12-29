@@ -158,7 +158,7 @@ test.describe('Zulu clock', () => {
     await expect(legend).toBeVisible();
     const before = await legend.boundingBox();
     if (!before) throw new Error('no box');
-    expect(before.x).toBeLessThan(40);                    // in the corner, not at the stored x=500
+    expect(before.x).toBeLessThan(80);                    // beside the edit column, not at the stored x=500
     await page.mouse.move(before.x + before.width / 2, before.y + 10);
     await page.mouse.down();
     await page.mouse.move(before.x + 260, before.y - 200, { steps: 6 });
