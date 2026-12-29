@@ -14,7 +14,7 @@ npm run remote                   # restore the remote development configuration
 ```
 
 `mobile/www/` is generated. `mobile/vendor/` contains the existing pinned Leaflet libraries,
-CSS, images, and upstream license notices. Bundling verifies their SHA-384 hashes against
+the wind layer's CSS and upstream license notices; Leaflet's stylesheet is in `docs/app/leaflet/`. Bundling verifies their SHA-384 hashes against
 the manifest and web dependency pins, then rewrites only the generated HTML to local URLs.
 `docs/index.html` keeps its CDN URLs and `?v=src` placeholders for Pages.
 
