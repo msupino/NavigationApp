@@ -1204,7 +1204,7 @@ NavAid.tuningDefaults = {
   featureGpsStatus: { value: true, type: 'bool', label: 'Feature: GPS status line (accuracy, satellites)' },
   // Phone hardware in the Android app (device-extras.js, gdl90.js, ble-gps.js), one switch each.
   featureKeepAwake: { value: true, type: 'bool', label: 'Feature: keep the screen on while a position shows (app)' },
-  featureHaptics: { value: true, type: 'bool', label: 'Feature: vibrate with in-flight alerts' },
+  featureHaptics: { value: true, type: 'bool', label: 'Feature: vibrate with in-flight alerts and a hold on the map' },
   featureBrightness: { value: true, type: 'bool', label: 'Feature: Settings > Screen brightness' },
   featureBarometer: { value: true, type: 'bool', label: 'Feature: phone barometer (pressure altitude, vertical speed)' },
   featureBatteryWarn: { value: false, type: 'bool', label: 'Feature: low-battery warning in flight' },
@@ -2200,7 +2200,7 @@ window.S = Object.assign({
   tourSearchTitle: 'Find',
   tourSearchText: 'Type a waypoint or airfield, or several codes (LLHZ BAZRA DEROR) to build a route.',
   tourHoldTitle: 'Press and hold the map',
-  tourHoldText: 'Hold a finger on any point: what is there, add it as a waypoint, or fly Direct to it.',
+  tourHoldText: 'Hold a finger on any point: what is there, add it as a waypoint or a note, or fly Direct to it.',
   recIndicatorLabel: 'REC',
   recIndicatorTitle: 'Recording the flight',
   tourLiveRecTitle: 'Recording',

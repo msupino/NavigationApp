@@ -200,15 +200,12 @@
       // Instructor station: only while a simulator is connected (simcontrol.js).
       if (typeof window.appendSimPlaceButton === 'function') window.appendSimPlaceButton(tmp, pt);
       const items = [...tmp.querySelectorAll('button')].map(b => mirror(b));
-      items.push({
-        label: t('ctxAddNoteHere', 'Add note here'), icon: 'addNote', why: lockWhy(),
-        run: () => {
-          state.notes.push({ lat: r5(latlng.lat), lng: r5(latlng.lng), text: S.noteDefault,
-                             color: NOTE_DEFAULT_COLOR, shape: 'rect' });
-          select({ type: 'note', index: state.notes.length - 1 });
-          focusInspectorField('textarea');
-        },
-      });
+      const more = document.createElement('div');          // the held-point panel's own buttons, mirrored
+      appendNoteHereButton(more, pt);
+      appendDistanceHereButton(more, pt);
+      const [note, distance] = [...more.children].map(b => mirror(b));
+      note.run = () => { more.children[0].click(); focusInspectorField('textarea'); };
+      items.push(note);
       items.push({
         label: t('deckHereTitle', 'What\'s here'), icon: 'location',
         run: () => select({ type: 'coord', lat: latlng.lat, lng: latlng.lng, held: true }),
@@ -237,15 +234,7 @@
       items.push(pick
         ? { label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass', control: [pick.dir, pick.vor] }
         : { label: t('ctxVorCourseHere', 'VOR course from here'), icon: 'compass', why: t('whyVorCourseNone', 'No VOR in reach of this spot') });
-      const live = typeof measureLiveFrom === 'function' && measureLiveFrom();
-      items.push({
-        label: t('ctxDistanceHere', 'Distance from the aircraft'), icon: 'ruler',
-        why: live ? null : t('whyMeasureNoPosition', 'Measure works from your position: turn on Location'),
-        run: () => {
-          if (typeof measureToggle === 'function') measureToggle(true, true);
-          if (typeof measureTap === 'function') measureTap(latlng);
-        },
-      });
+      items.push(distance);
       return { title: '', items };
     }
 

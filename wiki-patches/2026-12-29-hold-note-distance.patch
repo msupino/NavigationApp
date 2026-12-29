@@ -1,0 +1,83 @@
+From f042aff217f673e62fb13fa9eebe4e097ef09b97 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Tue, 29 Dec 2026 07:34:35 +0000
+Subject: [PATCH] Phone layout: a hold on the map offers a note and the
+ distance too
+
+---
+ Phone-Layout-he.md | 16 ++++++++++------
+ Phone-Layout.md    | 13 +++++++++----
+ 2 files changed, 19 insertions(+), 10 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index ae8a400..e5d8218 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -134,20 +134,24 @@
+ - **כיוון VOR**: תחנה אחת, **TO** או **FROM**, עם הכיוון והמרחק, והקו מצויר על המפה. זו בחירת ה-VOR
+   היחידה של הנקודה; <span dir="ltr"><b>VOR 1</b></span> ו-<span dir="ltr"><b>VOR 2</b></span> נמצאים בחלוניות של ציוני דרך ונקודות מפה.
+ 
+-ושתי פעולות איתה:
++ומה אפשר לעשות איתה, כמו בלחיצה ימנית במחשב:
+ 
+ - **התחל מסלול כאן** במפה ריקה, **הוסף למסלול** כשיש מסלול — אותן מילים כמו בחלונית של נקודה
+   מוכרת. לסוף התכנית, דרך אותה הצמדה לציוני ניווט שכלי ההוספה משתמש בה, כך שנקודה מוחזקת ונקודה
+   מוקשת יוצרות את אותו ציון דרך ואותו צעד ביטול אחד; מכאן היא ציון דרך רגיל עם חלונית ציון הדרך.
+ - **ישר לשם** — מחליף את המסלול בקטע ממקום המטוס בפועל אל הנקודה. שואל קודם אם כבר מצוירת
+   תכנית.
++- **הוסף הערה כאן** — הערה בנקודה הזו, והחלונית שלה נפתחת לכתיבת הטקסט.
++- **מרחק מהמטוס** — מדידה מהמיקום שלכם אל הנקודה, על המפה. דורש מיקום פועל.
+ 
+-**באוויר** החלונית לא נפתחת על המפה, ולכן ההחזקה פותחת מגירה קומפקטית — מיקום, שדה קרוב, תבליט,
+-ישר לשם והוסף למסלול — כך ש"ישר לשם" נשאר במרחק החזקה אחת.
++במכשיר שיכול לרטוט, רטט קצר אומר שהלחיצה הארוכה נקלטה.
+ 
+-הזזה אינה לחיצה ארוכה (10 פיקסלים מבטלים אותה) וגם הקשה אינה. שתי הפעולות מתעמעמות במקום
+-להיעלם, ואומרות למה: "ישר לשם" צריך מיקום. נעילת עריכה **מכוונת** מסרבת להן; הנעילה האוטומטית
+-שבאוויר אינה — הנעילה ההיא קיימת כדי שאצבע לא תזיז ציון דרך בטעות, והחזקה על המפה ואז לחיצה על
++**באוויר** החלונית לא נפתחת על המפה, ולכן ההחזקה פותחת מגירה קומפקטית — מיקום, שדה קרוב, תבליט
++ואותן ארבע פעולות, בלי כיוון ה-VOR — כך ש"ישר לשם" נשאר במרחק החזקה אחת.
++הערה שנוספת באוויר מונחת על המפה בלי לפתוח את החלונית שלה.
++
++הזזה אינה לחיצה ארוכה (10 פיקסלים מבטלים אותה) וגם הקשה אינה. הפעולות מתעמעמות במקום
++להיעלם, ואומרות למה: "ישר לשם" והמרחק צריכים מיקום. נעילת עריכה **מכוונת** מסרבת לאלה שמשנות את התכנית; במגירה שבאוויר הנעילה האוטומטית אינה — הנעילה ההיא קיימת כדי שאצבע לא תזיז ציון דרך בטעות, והחזקה על המפה ואז לחיצה על
+ כפתור אינה טעות.
+ 
+ ## קצוות
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 07279ab..37cb435 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -148,7 +148,7 @@ gets, titled *What's here*:
+ - **VOR course**: one station, **TO** or **FROM**, with the course and distance, drawn on the map. It is the spot's
+   only VOR choice; **VOR 1** and **VOR 2** are in the panels of waypoints and chart points.
+ 
+-And two things to do with it:
++And what to do with it, the same as a right-click offers on a computer:
+ 
+ - **Start route here** on an empty map, **Add to route** once there is one — the same words as
+   a known point's panel. Onto the end of the plan, through the same nav snap the Add tool uses,
+@@ -156,12 +156,17 @@ And two things to do with it:
+   an ordinary waypoint with the waypoint panel.
+ - **Direct to** — replaces the route with a leg from where the aeroplane actually is to that
+   point. It asks first when a plan is already drawn.
++- **Add note here** — a note on that spot, with its panel open for the text.
++- **Distance from the aircraft** — measures from your position to the spot, on the map. It needs Location on.
++
++Where the device can vibrate, a short tick says the hold was taken.
+ 
+ **In flight** the inspector stays off the chart, so the hold opens a compact sheet instead —
+-position, nearest field, terrain, Direct to and Add to route — keeping Direct to one hold away.
++position, nearest field, terrain and the same four actions, without the VOR course — keeping Direct to one hold away.
++A note added in flight is placed without opening its panel.
+ 
+-A pan is not a press (10 px cancels it) and neither is a tap. Both actions dim rather than
+-vanish and say why: Direct to needs a position. A **deliberate** edit lock refuses them; the
++A pan is not a press (10 px cancels it) and neither is a tap. The actions dim rather than
++vanish and say why: Direct to and the distance need a position. A **deliberate** edit lock refuses the ones that change the plan; in the in-flight sheet the
+ automatic in-flight one does not — that lock is there to stop a finger nudging a waypoint by
+ accident, and holding the chart then pressing a button is not an accident.
+ 
+-- 
+2.43.0
+

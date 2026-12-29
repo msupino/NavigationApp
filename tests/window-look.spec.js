@@ -116,7 +116,7 @@ for (const dark of [true, false]) {
       'showChartsModal()', `document.getElementById('sim-modal').classList.remove('hidden')`]) {
       await open(page, code, { dark });
       const got = await top(page).locator('input:visible:not([type=checkbox]):not([type=radio]):not([type=range]), select:visible')
-        .evaluateAll((f) => f.map((e) => { const s = getComputedStyle(e); return s.backgroundColor + ' ' + s.borderTopLeftRadius; }));
+        .evaluateAll((f) => f.filter((e) => e.isConnected).map((e) => { const s = getComputedStyle(e); return s.backgroundColor + ' ' + s.borderTopLeftRadius; }));
       expect(got.length, code).toBeGreaterThan(0);
       got.forEach((g) => seen.add(g));
     }

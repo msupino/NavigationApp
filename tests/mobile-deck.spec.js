@@ -448,6 +448,67 @@ test('with a route, the held point is added to it', async ({ page }) => {
   expect((await hereButtons(page)).map(b => b.text)).toEqual(['Direct to', 'Add to route']);
 });
 
+// What right-click offers on a computer, a hold offers on a phone.
+test('the held point takes a note, and says why distance waits for a position', async ({ page }) => {
+  await boot(page);
+  await press(page, 200, 420);
+  await page.waitForSelector(HERE_SEL);
+  const distance = page.locator('#insp-distance-here');
+  await expect(distance).toHaveAttribute('aria-disabled', 'true');
+  await expect(distance).toHaveAttribute('title', /Location/);
+  expect((await distance.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  await page.locator('#insp-note-here').click();
+  const got = await page.evaluate(() => ({ n: state.notes.length, sel: state.selected && state.selected.type }));
+  expect(got).toEqual({ n: 1, sel: 'note' });
+});
+
+test('distance from the aircraft measures to the held point', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { window.gpsLiveOn = true; window.gpsOwn = { lat: 32.05, lng: 34.85, hdg: 90, t: Date.now() }; });
+  await press(page, 200, 420);
+  await page.waitForSelector(HERE_SEL);
+  await page.locator('.deck-here-btn', { hasText: 'Distance from the aircraft' }).click();
+  expect(await page.evaluate(() => ({ on: window.measure.on, to: !!window.measure.to }))).toEqual({ on: true, to: true });
+  // The panel (the tracking-panel setting on) offers it too, and closes for the answer on the chart.
+  await page.evaluate(() => { measureToggle(false); state.selected = { type: 'coord', lat: 32.2, lng: 34.9, held: true }; window.inspectorAllowedNow = () => true; showInspector(); });
+  await page.locator('#insp-distance-here').click();
+  expect(await page.evaluate(() => ({ to: !!window.measure.to, sel: state.selected }))).toEqual({ to: true, sel: null });
+});
+
+test('in flight the sheet offers the same, and a note opens no panel', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    window.inspectorAllowedNow = () => false;            // what a live fix does (gps.js)
+    window.gpsLiveOn = true; window.gpsOwn = { lat: 32.05, lng: 34.85, hdg: 90, t: Date.now() };
+  });
+  await press(page, 200, 420);
+  await expect(page.locator('.deck-here-btn')).toHaveText(['Direct to', 'Start route here', 'Add note here', 'Distance from the aircraft']);
+  await page.locator('.deck-here-btn', { hasText: 'Add note here' }).click();
+  expect(await page.evaluate(() => [state.notes.length, state.selected])).toEqual([1, null]);
+  await expect(page.locator('#deck-sheet')).toBeHidden();
+  await press(page, 200, 300);
+  await page.locator('.deck-here-btn', { hasText: 'Distance' }).click();
+  expect(await page.evaluate(() => !!window.measure.to)).toBe(true);
+});
+
+test.describe('a finger', () => {
+  test.use({ hasTouch: true });
+  test('a hold ticks once; a tap and a mouse do not', async ({ page }) => {
+    await page.addInitScript(() => { window.__v = []; navigator.vibrate = (x) => { window.__v.push(x); return true; }; });
+    await boot(page);
+    const hold = (type, ms) => page.evaluate(async ([t, wait]) => {
+      const el = map.getContainer();
+      const at = (name) => el.dispatchEvent(new PointerEvent(name, { bubbles: true, pointerType: t, pointerId: 5, button: 0, clientX: 200, clientY: 420 }));
+      at('pointerdown'); await new Promise((r) => setTimeout(r, wait)); at('pointerup');
+      return window.__v.length;
+    }, [type, ms]);
+    expect(await hold('touch', 80)).toBe(0);
+    expect(await hold('mouse', 620)).toBe(0);
+    expect(await hold('touch', 620)).toBe(1);
+    expect(await page.evaluate(() => window.__v[0])).toBe(15);
+  });
+});
+
 test('a tap is not a press, and neither is a drag', async ({ page }) => {
   await boot(page);
   await press(page, 200, 420, 80);                 // a tap
