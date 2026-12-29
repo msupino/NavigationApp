@@ -4,19 +4,21 @@
 // looked like it had no opener at all.
 const { test, expect } = require('./_setup');
 
-test('the desktop legend button keeps its Leaflet bottom anchor after resize', async ({ page }) => {
+test('the desktop legend key keeps its Leaflet bottom anchor after resize', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() =>
     !document.documentElement.classList.contains('app-booting') &&
     !!document.getElementById('legend-toggle') &&
     document.getElementById('legend-toggle').getBoundingClientRect().height > 0);
-  const btn = page.locator('#legend-toggle');
-  const before = await btn.boundingBox();
+  await page.locator('#legend-toggle').click();
+  const key = page.locator('#map-legend');
+  await expect(key).toBeVisible();
+  const before = await key.boundingBox();
   const beforeGap = 800 - (before.y + before.height);
   await page.setViewportSize({ width: 1200, height: 1000 });
   await expect.poll(async () => {
-    const box = await btn.boundingBox();
+    const box = await key.boundingBox();
     return Math.abs((1000 - (box.y + box.height)) - beforeGap);
   }).toBeLessThan(3);
   expect(await page.locator('#map-legend').evaluate(el => el.style.position)).toBe('');
