@@ -47,6 +47,7 @@ export const MUST_BUNDLE = [
   'app/io.js',
   'app/draw.js',
   'app/disclaimer.js',
+  'app/leaflet/leaflet.css',
   'i18n/he/strings.js',
   'terms.html',
   'privacy.html',

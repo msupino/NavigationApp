@@ -252,8 +252,9 @@
       });
     }
   </script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <!-- Leaflet 1.9.4's own stylesheet, unchanged, served from here: from an outside site, a missed
+       download left the map running with its panes and buttons out of place. -->
+  <link rel="stylesheet" href="app/leaflet/leaflet.css?v=src">
   <!-- The wind layer's stylesheet (one control, one overlay class) is not needed for the first
        paint: media="print" lets the page render without waiting for it, and onload applies it.
        style.css overrides none of its rules, so arriving after it changes nothing. -->

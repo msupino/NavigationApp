@@ -1,3 +1,4 @@
 * text=auto eol=lf
 # Preserve upstream bytes: the embedded bundle verifies SHA-384 integrity.
 mobile/vendor/** -text
+docs/app/leaflet/** -text
