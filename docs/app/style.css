@@ -484,7 +484,7 @@ body.theme-light .route-file-row .route-file-load .rf-count { background: rgba(0
 .route-file-row .rf-dot[hidden] { display: none; }
 body.theme-light .route-file-row { border-bottom-color: #c6ccd6; }
 body.theme-light .route-file-row .route-file-btn,
-body.theme-light #toolbar .route-file-row .route-file-btn { background: #eef1f5; color: #1c2430; border-color: #c6ccd6; }
+body.theme-light #toolbar .route-file-row .route-file-btn { background: #eef1f5; color: #1e2831; border-color: #c6ccd6; }
 body.theme-light .route-file-row .route-file-save,
 body.theme-light #toolbar .route-file-row .route-file-save { background: #1f5f9e; border-color: #1f5f9e; color: #fff; }
 .fp-route-file-row { border-bottom: 0; padding: 4px 0 8px; }
@@ -559,7 +559,7 @@ body.deck-on #deck-sheet .tb-section-head > .tb-sec-icon,
 body.deck-on #deck-sheet .tb-sec-row > .tb-sec-icon,
 body.deck-on #deck-sheet .tb-standalone-head > .tb-sec-icon {
   width: 36px; height: 36px; border-radius: 10px; margin: 0;
-  background: rgba(11, 98, 214, .12); color: #0b62d6;
+  background: rgba(11, 98, 214, .12); color: #1d6fe0;
 }
 body.theme-dark.deck-on #deck-sheet .tb-section-head > .tb-sec-icon,
 body.theme-dark.deck-on #deck-sheet .tb-sec-row > .tb-sec-icon,
@@ -3567,7 +3567,7 @@ body.printing-plan .ac-custom { display: none !important; }
   background: none;
   cursor: default;
 }
-.modal.sim-modal .sim-url-label { font: 600 13px/1.3 system-ui, sans-serif; opacity: .8; }
+.modal.sim-modal .sim-url-label { font: 600 13px/1.3 sans-serif; font-family: inherit; opacity: .8; }
 .modal.sim-modal #sim-url {
   width: 100%;
   min-width: 0;
@@ -3576,8 +3576,8 @@ body.printing-plan .ac-custom { display: none !important; }
   padding: 8px 10px;
   font: 400 16px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
   border: 1px solid #364757;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  background: var(--nf-bg);
   color: inherit;
   text-align: left;                 /* a URL reads left to right in Hebrew too (dir="ltr") */
 }
@@ -3587,11 +3587,11 @@ body.theme-light .modal.sim-modal #sim-url { border-color: #c6ccd6; background: 
   margin: -2px 0 0;
   padding: 0;
   color: var(--muted);
-  font: 400 13px/1.45 system-ui, sans-serif;
+  font: 400 13px/1.45 sans-serif; font-family: inherit;
 }
 .modal.sim-modal > #sim-status {
   white-space: normal;
-  font: 600 13px/1.35 system-ui, sans-serif;
+  font: 600 13px/1.35 sans-serif; font-family: inherit;
 }
 .modal.sim-modal > #sim-status:empty { display: none; }
 .modal.sim-modal > #sim-discover { min-height: 40px; }
@@ -3601,7 +3601,7 @@ body.theme-light .modal.sim-modal #sim-url { border-color: #c6ccd6; background: 
   min-height: 44px;
   margin-top: 2px;
   text-align: center;
-  font: 700 15px/1 system-ui, sans-serif;
+  font: 700 15px/1 sans-serif; font-family: inherit;
   color: #fff;
   background: #1d6fe0;
   border: 1px solid #1d6fe0;
@@ -3678,7 +3678,7 @@ body.theme-dark #insp-body .sim-ctl-why, html[data-theme="dark"] #insp-body .sim
 .modal.atc-modal > .atc-note {
   margin: -4px 0 0;
   color: var(--muted);
-  font: 400 13px/1.45 system-ui, sans-serif;
+  font: 400 13px/1.45 sans-serif; font-family: inherit;
 }
 .atc-il-frame {
   display: block;
@@ -3700,7 +3700,7 @@ body.theme-dark #insp-body .sim-ctl-why, html[data-theme="dark"] #insp-body .sim
   border: 1px solid #1d6fe0;
   border-radius: 8px;
   text-decoration: none;
-  font: 700 14px/1 system-ui, sans-serif;
+  font: 700 14px/1 sans-serif; font-family: inherit;
 }
 .atc-open-provider:hover { background: #195fc2; border-color: #195fc2; }
 .atc-open-provider:focus-visible { outline: 3px solid #3d8bfd; outline-offset: 2px; }
@@ -4110,7 +4110,7 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
   color: #e8e8e8;
   background: #222d37;
   border: 1px solid #324251;
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 2px 6px;
   cursor: pointer;
 }
@@ -6109,7 +6109,7 @@ body.theme-light .charts-alt-table-wrap::after {
   font: inherit;
   font-size: 12px;
   color: #e8e8e8;
-  background: #1e2831;
+  background: #222d37;
   border: 1px solid #324251;
   border-radius: 4px;
   padding: 3px 5px;
@@ -10898,7 +10898,7 @@ body.theme-light .insp-row-closed .val { color: #9a3d00; }
   font-size: 15px;
   line-height: 1.45;
 }
-body.theme-dark #map-tour .tour-bubble { background: #1c2430; color: #e8eef3; }
+body.theme-dark #map-tour .tour-bubble { background: #1e2831; color: #e8eef3; }
 #map-tour .tour-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #map-tour .tour-count { font-size: 13px; opacity: 0.75; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
 #map-tour .tour-title { margin: 4px 0 4px; font-size: 17px; }
@@ -10909,7 +10909,7 @@ body.theme-dark #map-tour .tour-bubble { background: #1c2430; color: #e8eef3; }
   border-radius: 10px; border: 1px solid #b9c3cf;
   background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
 }
-#map-tour .tour-next { background: #0b62d6; border-color: #0b62d6; color: #ffffff; }
+#map-tour .tour-next { background: #1d6fe0; border-color: #1d6fe0; color: #ffffff; }
 #map-tour .tour-skip { border-color: transparent; text-decoration: underline; font-weight: 500; }
 #map-tour .tour-back:disabled { opacity: 0.4; cursor: default; }
 #map-tour button:focus-visible { outline: 3px solid #3d8bfd; outline-offset: 2px; }
@@ -11779,7 +11779,7 @@ input[type="checkbox"] { width: 18px !important; height: 18px !important; min-wi
    zero-specificity :where() base rule give every field the shared chrome by default; any
    window with its own rule still overrides it (print tables, toolbar micro-inputs, the
    transparent date overlay, etc. are unaffected because their rules have real specificity). */
-body { --nf-bg: #222d37; --nf-text: #e8e8e8; --nf-border: #324251; --nf-radius: 4px; }
+body { --nf-bg: #222d37; --nf-text: #e8e8e8; --nf-border: #324251; --nf-radius: 6px; }
 body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
 :where(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="image"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
@@ -11998,7 +11998,7 @@ body.deck-on #deck-sheet #toolbar .tb-section-body .tb-group-separator { height:
 body.deck-on #deck-sheet #toolbar [data-sec="settings"] .tb-group-separator { display: none; }
 body.deck-on #deck-sheet #toolbar .tb-section-body :is(.tb-group, .tb-frame-title) {
   display: block; margin: 0; padding: 20px 8px 6px;
-  font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #0b62d6;
+  font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #1d6fe0;
 }
 body.theme-dark.deck-on #deck-sheet #toolbar .tb-section-body :is(.tb-group, .tb-frame-title) { color: #8fc0ff; }
 body.deck-on #deck-sheet #toolbar .tb-section-body :is(.tb-group, .tb-frame-title)::after { content: none; }
@@ -12109,7 +12109,7 @@ body.deck-on .modal > .sim-modal-title { padding-inline: 50px; }
 .disclaimer-head .modal-title { margin: 0; text-align: start; }
 /* The lead sentence of a window is text, not a second title. */
 .offline-manager-copy, .offline-manager-state { font-size: 14px; }
-.route-check-modal .route-check-waiting { font-size: 14px; }
+.route-check-waiting { font-size: 14px; }
 
 /* Buttons: one size, the main one filled and last, Cancel a plain outline before it. */
 .modal-btns, .follow-me-ask-actions { justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
@@ -12174,7 +12174,8 @@ body.theme-dark .modal input[type="range"] { accent-color: #8ab8ff; }
 
 /* NOTAM list: with nothing to list the box fits the sentence; the title keeps one line on a phone. */
 .modal.wide.notam-modal.notam-none { height: auto; }
-body.deck-on .notam-modal > :is(h3, .modal-title) { padding-inline: 62px; font-size: 15px; min-height: 38px; }
+body.deck-on .notam-modal > :is(h3, .modal-title) { padding-inline: 62px; min-height: 38px; }
+@media (max-width: 680px) { body.deck-on .notam-modal > :is(h3, .modal-title) { font-size: 15px; } }
 /* Left to right, Raw and the close button share the right corner: the title takes the left. */
 @media (max-width: 680px) {
   html:not([dir="rtl"]) body.deck-on .notam-modal:not(.met-modal) > h3 { padding-inline: 4px 122px; text-align: start; }
@@ -12207,9 +12208,7 @@ html[dir="rtl"] body.deck-on .charts-alt-cell-control { flex-direction: row-reve
 body.deck-on .charts-freq-search-row { row-gap: 8px; }
 
 /* Forms on a phone: every field the same height, every one a full tap. */
-body.deck-on .fpl-modal .fpl-row :is(input:not([type="checkbox"]), select),
-body.deck-on .pilot-settings-modal :is(input:not([type="checkbox"]), select),
-body.deck-on .ac-settings-modal :is(input:not([type="checkbox"]), select) { min-height: 44px; }
+body.deck-on .fpl-modal .fpl-row :is(input:not([type="checkbox"]), select) { min-height: 44px; }
 body.deck-on .fpl-body { gap: 8px; }
 
 /* The flight planning form on a phone: two even columns, the group's rule across the top. */
@@ -12237,3 +12236,58 @@ body.deck-on .navlog-field input { min-height: 44px; }
   padding: 0; border-radius: 0; background: none; color: #9fb4c8; letter-spacing: .02em;
 }
 body.theme-light :is(.wx-label, .insp-section-badge, .route-library-group-head) { background: none; color: #4a5b6c; }
+
+/* Small actions inside a window (Reset all, Copy JSON, Raw, Print, All columns): one size. */
+.modal :is(.charts-freq-restore-all, .charts-alt-copy, .charts-alt-reset-all, .notam-raw-toggle,
+  .route-mosaic-print, .fp-columns-all, .ac-profile-btn, #ac-restore, .fpl-link) { font-size: 13px; }
+.modal :is(.charts-freq-restore-all, .charts-alt-copy, .charts-alt-reset-all, .notam-raw-toggle,
+  .route-mosaic-print, .fp-columns-all, .ac-profile-btn, #ac-restore) { font-weight: 600; border-radius: 6px; }
+.modal .atc-open-provider { align-self: flex-end; padding: 0 14px; font-size: 14px; font-weight: 600; border-radius: 6px; }
+body.theme-light .sim-overlay { background: rgba(240, 244, 248, 0.62); }
+body.theme-light .offline-manager-progress { background: #d5dbe4; }
+
+/* Fields: one ground and one corner in every window. Not the official form's cells, and not the
+   chart picker that sits on a chart. A field in a state (changed, NOTAM) keeps its own ground. */
+body .modal.modal.modal :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.xc-input, .satellite-layer-select) { border-radius: 6px; }
+body .modal.modal.modal :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.xc-input, .satellite-layer-select, .charts-freq-input, .charts-alt-input) {
+  background-color: var(--nf-bg);
+}
+/* One typeface: these windows were set in the system font. */
+.modal .disclaimer-lang-select, .modal.compass-modal :is(button, div, span, bdi, p) { font-family: inherit; }
+.corrections-intro, .corrections-list, .corrections-note, .route-check-modal .route-check-when { font-size: 14px; }
+body.theme-light .disclaimer-back { background: rgba(240, 244, 248, 0.82); }
+/* A narrow phone has room for the title OR a centred line under the Raw button, not both. */
+@media (max-width: 680px) {
+  html:not([dir="rtl"]) body.deck-on .notam-modal > :is(h3, .modal-title) { text-align: start; padding-inline: 4px 118px; }
+}
+
+/* Taps: a disclosure line is a control too. */
+body.deck-on :is(.fpl-modal, .commfail-card) summary { padding-block: 13px; }
+.follow-me-banner-leave::after { content: ''; position: absolute; inset: -11px; }   /* a 44 px tap on a 22 px mark */
+.flight-plan button { font-family: inherit; }
+.fp-aircraft :is(#aircraft-gph, #aircraft-taxi) { border-radius: 6px; }
+body.deck-on :is(.fp-columns, .fp-when, .fp-fuel) > summary { min-height: 36px; box-sizing: border-box; }
+body.deck-on #toolbar #footer-more-btn { min-width: 44px; }
+#search-help { position: relative; }
+body.deck-on #search-help::after { content: ''; position: absolute; inset: -8px; }   /* a 44 px tap on a 28 px mark */
+
+/* The assistant looks like every other window: navy or light ground, blue actions, drawn icons. */
+.assistant-fab { display: grid; place-items: center; border: 0; color: var(--navaid-mapbtn-fg); background: var(--navaid-mapbtn-bg); }
+.assistant-panel { background: #1e2831; border-color: #324251; border-radius: 10px; }
+.assistant-head, .assistant-settings { background: none; }
+.assistant-title { font-size: 17px; font-weight: 700; }
+.assistant-icon-btn { display: grid; place-items: center; min-width: 32px; min-height: 32px; }
+body.deck-on .assistant-icon-btn { min-width: 44px; min-height: 44px; }
+.assistant-field, .assistant-input { background: var(--nf-bg); color: var(--nf-text); border: 1px solid #6b7b88; border-radius: 6px; }
+.assistant-user { background: rgba(29, 111, 224, 0.28); border-color: rgba(138, 184, 255, 0.45); }
+.assistant-send { min-height: 36px; padding: 6px 14px; color: #fff; background: #1d6fe0; border-radius: 6px; font-size: 14px; }
+.assistant-settings .assistant-send { align-self: flex-end; flex: none; }
+.assistant-help a { color: #8ab8ff; }
+body.deck-on :is(.assistant-send, .assistant-field) { min-height: 44px; }
+body.theme-light .assistant-panel { background: #fafcff; color: #1f252c; border-color: #c6ccd6; box-shadow: 0 8px 28px rgba(31, 37, 44, 0.25); }
+body.theme-light :is(.assistant-head, .assistant-settings, .assistant-input-row) { border-color: #d8dde5; }
+body.theme-light .assistant-icon-btn { color: #4a5562; }
+body.theme-light .assistant-icon-btn:hover { background: rgba(31, 37, 44, .08); }
+body.theme-light .assistant-assistant { background: #eef1f6; }
+body.theme-light .assistant-user { background: #dce9fc; border-color: #a9c8f5; }
+body.theme-light .assistant-help a { color: #1a56b0; }

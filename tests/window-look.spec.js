@@ -106,3 +106,47 @@ test('dark windows and the panel are navy, and a section heading is not a yellow
   for (const c of [got.modal, got.panel]) expect(c[2]).toBeGreaterThan(c[0]);   // blue over red
   expect(got.tag).toBe('rgba(0, 0, 0, 0)');
 });
+
+// Fields used to come in eight grounds and five corners, one set per window.
+for (const dark of [true, false]) {
+  test(`fields share one ground and one corner (${dark ? 'dark' : 'light'})`, async ({ page }) => {
+    test.setTimeout(60000);          // six page loads
+    const seen = new Set();
+    for (const code of ['showFplDialog()', 'showNotamModal()', `askText('NavAid', '', 'x', 'OK')`, 'openPilotSettings()',
+      'showChartsModal()', `document.getElementById('sim-modal').classList.remove('hidden')`]) {
+      await open(page, code, { dark });
+      const got = await top(page).locator('input:visible:not([type=checkbox]):not([type=radio]):not([type=range]), select:visible')
+        .evaluateAll((f) => f.map((e) => { const s = getComputedStyle(e); return s.backgroundColor + ' ' + s.borderTopLeftRadius; }));
+      expect(got.length, code).toBeGreaterThan(0);
+      got.forEach((g) => seen.add(g));
+    }
+    expect([...seen]).toEqual([dark ? 'rgb(34, 45, 55) 6px' : 'rgb(255, 255, 255) 6px']);
+  });
+}
+
+test('comm failure while the GPS searches: styled buttons, the main one last', async ({ page }) => {
+  await page.addInitScript(() => { navigator.geolocation.watchPosition = () => 1; navigator.geolocation.getCurrentPosition = () => {}; });
+  await open(page, `document.getElementById('commfail-btn').click()`);
+  const row = page.locator('.commfail-actions button');
+  await expect(row).toHaveCount(2);
+  await expect(row.last()).toHaveClass(/commfail-use-centre/);
+  expect(await row.evaluateAll((b) => b.map((e) => getComputedStyle(e).borderTopStyle))).not.toContain('outset');
+  await expect(row.last()).toHaveCSS('background-color', 'rgb(29, 111, 224)');
+});
+
+test('the correction window ends with its main button', async ({ page }) => {
+  await open(page, `NavAid.corrections._items.set('x', { code: 'A-B', name: 'A', was: 800, now: 1000, unit: 'ft', live: null }); NavAid.corrections.open()`);
+  await expect(top(page).locator('.modal-btns button').last()).toHaveClass(/corrections-send/);
+});
+
+test.describe('phone title', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('the SIGMET title is clear of the Raw button', async ({ page }) => {
+    await open(page, `showMetList('sigmet', [{ id: '1', raw: 'LLLL SIGMET 1 VALID 290600/291000 LLBD- SEV TURB' }])`);
+    const [t, b] = await top(page).evaluate((m) => {
+      const r = document.createRange(); r.selectNodeContents(m.querySelector('h3, .modal-title'));
+      return [r.getBoundingClientRect().right, m.querySelector('.notam-raw-toggle').getBoundingClientRect().left];
+    });
+    expect(t).toBeLessThanOrEqual(b);
+  });
+});

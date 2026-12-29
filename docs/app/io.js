@@ -1832,6 +1832,7 @@ function showParkingRequestModal(res, park, opts) {
   const untilTime = document.createElement('input');
   untilTime.type = 'time';
   untilTime.required = true;
+  for (const f of [untilDate, untilTime]) f.setAttribute('aria-label', fplParkingUntilLabel());
   untilWrap.append(dateFieldShow(untilDate), untilTime);
   field(fplParkingUntilLabel(), untilWrap);
   // What the message prints: the local conventions the desk reads, not the ISO the input holds.
@@ -6687,6 +6688,7 @@ function showExportModal() {
   layerRow.appendChild(layerLbl);
   const layerSel = document.createElement('select');
   layerSel.id = 'export-layer-select';
+  layerSel.setAttribute('aria-label', S.exportLayer);
   layerSel.style.cssText = 'font:inherit;font-size:12px;flex:1';
   // Only charts an export can draw: a tile or image layer, and one this build offers. "World
   // (offline)" is drawn on its own canvas and has no tiles, so choosing it exported nothing,
@@ -6711,6 +6713,7 @@ function showExportModal() {
   opacityRow.appendChild(opLbl);
   const opSlider = document.createElement('input');
   opSlider.type = 'range';
+  opSlider.setAttribute('aria-label', S.tbLayerOpacity);
   opSlider.min = '10';
   opSlider.max = '100';
   opSlider.step = '5';
@@ -9275,6 +9278,7 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
+    inp.setAttribute('aria-label', S.freqTableOverride || 'Override');
     if (typeof commConfigureFreqInput === 'function') {
       commConfigureFreqInput(inp);
     } else {
@@ -9410,6 +9414,7 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
+    inp.setAttribute('aria-label', S.freqTableOverride || 'Override');
     inp.dir = 'ltr';
     if (typeof commConfigureFreqInput === 'function') commConfigureFreqInput(inp);
     else { inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = '0.005'; }
@@ -9493,6 +9498,7 @@ function renderFreqTable(freqSection) {
     const local = document.createElement('td');
     const inp = document.createElement('input');
     inp.className = 'charts-freq-input';
+    inp.setAttribute('aria-label', S.freqTableOverride || 'Override');
     inp.dir = 'ltr';
     if (typeof vorConfigureFreqInput === 'function') vorConfigureFreqInput(inp);
     else { inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = '0.05'; }
@@ -13676,6 +13682,7 @@ function showFplXcForm(opts) {
     const ownRow1 = ['company', 'purpose'].includes(key);
     fields[key] = fplXcInput(value, ownRow1 ? {} : { fromDialog: true });
     fields[key].id = 'xc-' + key;
+    fields[key].setAttribute('aria-label', label);
     t1row.appendChild(cell(fields[key]));
   }
   thead(t1).appendChild(t1head);
@@ -13708,6 +13715,7 @@ function showFplXcForm(opts) {
       'caaEntry', 'caaApproval', 'aerialWork'].includes(key);
     fields[key] = fplXcInput(value, ownField ? {} : { fromDialog: true });
     fields[key].id = 'xc-' + key;
+    fields[key].setAttribute('aria-label', label);
     t2row.appendChild(cell(fields[key]));
   }
   thead(t2).appendChild(t2head);
@@ -13768,6 +13776,9 @@ function showFplXcForm(opts) {
     const arr = fplXcInput(r && rows.length && i === rows.length - 1 ? (arrLocal || '') : '');
     dep.dir = 'ltr';
     arr.dir = 'ltr';
+    site.setAttribute('aria-label', 'שדה יציאה/ אתר');
+    dep.setAttribute('aria-label', 'המראה');
+    arr.setAttribute('aria-label', 'נחיתה');
     // A wrapping editable cell, not an <input>: a single-line field clipped the text on
     // screen and printed it clipped too, which is worse than ugly on a filed form.
     const detail = document.createElement('div');
@@ -13815,6 +13826,7 @@ function showFplXcForm(opts) {
       : fplXcInput(prefill, key === 'cell' ? { fromDialog: true } : {});
     if (big) { el.className = 'xc-input xc-textarea'; el.rows = 4; }
     el.id = 'xc-' + key;
+    el.setAttribute('aria-label', label.replace(/\s*:$/, ''));
     wrap.append(lab, el);
     lines.appendChild(wrap);
     textEls[key] = el;
@@ -13954,7 +13966,7 @@ function showFplXcForm(opts) {
   const mailBtn = document.createElement('button');
   mailBtn.type = 'button';
   mailBtn.id = 'xc-mail';
-  mailBtn.textContent = S.xcMailDesk || 'Mail to the FPL desk';
+  navIconText(mailBtn, 'mail', S.xcMailDesk || 'Mail to the FPL desk');
   mailBtn.title = fplIsolate(S.xcMailDeskTip || '');
   mailBtn.onclick = () => {
     // No attachment is possible from a page, so the mail is opened with the address, the

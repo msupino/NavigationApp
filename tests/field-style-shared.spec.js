@@ -24,7 +24,7 @@ async function pilotField(page, theme) {
 test('dark: pilot fields take the shared field bg, and the select matches the text input', async ({ page }) => {
   const f = await pilotField(page, 'dark');
   expect(f.text.bg).toBe('rgb(34, 45, 55)');        // --nf-bg dark (#222d37): the shared base, not native
-  expect(f.text.radius).toBe('4px');
+  expect(f.text.radius).toBe('6px');
   // The select used to be a different native grey; it now matches the text input exactly.
   expect(f.select.bg).toBe(f.text.bg);
   expect(f.select.border).toBe(f.text.border);

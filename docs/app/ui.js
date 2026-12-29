@@ -263,7 +263,7 @@ dressMenus();
 const GLYPH_ICONS = { '🗑': 'trash', '↻': 'reset', '🔥': 'hotspot', '⏱': 'timer', '📡': 'antenna',
   '✈': 'plane', '+': 'plus', '➕': 'plus', '＋': 'plus', '📍': 'location', '⇄': 'reverse', '🧭': 'compass',
   '🔑': 'key', '📋': 'list', '🔗': 'link', '💾': 'save', '📂': 'folder', '⬇': 'download', '⬆': 'upload',
-  '🖨': 'print', '⊘': 'hide', '✓': 'check', '✔': 'check', '⚠': 'warn', '✅': 'check' };
+  '🖨': 'print', '⊘': 'hide', '◉': 'show', '✓': 'check', '✔': 'check', '⚠': 'warn', '✅': 'check' };
 // Every button carries an icon ("every button should have an icon, new or existing"). The ones
 // whose label has no glyph to key on are named by their id or class instead.
 const BUTTON_ICONS = { 'insp-direct-to': 'direct', 'insp-sim-place': 'plane', 'insp-add-to-route': 'plus', 'insp-add-rp': 'plus', 'insp-vor-use-ref': 'compass', 'insp-vor-use-ref-2': 'compass',
@@ -7220,6 +7220,7 @@ function showCopyText(title, text) {
   const area = document.createElement('textarea');
   area.className = 'copy-text-area';
   area.readOnly = true;
+  area.setAttribute('aria-label', title || 'NavAid');
   area.dir = 'ltr';
   area.rows = Math.min(10, Math.max(2, String(text).split('\n').length));
   area.value = text;

@@ -2143,6 +2143,7 @@ function freqEditRow(label, opts) {
   v.dir = 'ltr';                   // frequencies always read LTR, even in RTL UI
   const inp = document.createElement('input');
   inp.className = 'charts-freq-input';
+  inp.setAttribute('aria-label', label);
   inp.dir = 'ltr';
   const configure = opts.configure || (typeof commConfigureFreqInput === 'function' ? commConfigureFreqInput : null);
   const normalize = opts.normalize || (typeof commNormalizeFreqInput === 'function' ? commNormalizeFreqInput : null);
