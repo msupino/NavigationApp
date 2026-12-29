@@ -2310,7 +2310,16 @@ document.addEventListener('change', e => {
 function placeEditColumn() {
   const wrap = document.querySelector('.edit-col-ctrl');
   if (!wrap) return;
-  const count = wrap.querySelectorAll(':scope > button:not(#sim-ctl-map)').length;
+  // On the deck the Legend button is the column's last and scrolls with it (asked: "why is legend
+  // special ? it should scroll with all"); on the desktop it keeps the map's corner.
+  const key = document.getElementById('legend-toggle');
+  const dockRow = document.querySelector('.legend-ctrl .legend-dock');
+  if (key && dockRow) {
+    const home = document.body.classList.contains('deck-on') ? wrap : dockRow;
+    if (key.parentElement !== home) { if (home === wrap) home.append(key); else home.prepend(key); }
+  }
+  const count = [...wrap.querySelectorAll(':scope > button:not(#sim-ctl-map)')]
+    .filter(b => getComputedStyle(b).display !== 'none').length;
   const tall = count * 52 - 8;                                   // 44 px buttons, 8 px apart
   if (document.body.classList.contains('deck-on')) {
     // Under the strip (style.css); a phone too short for it, or held sideways, scrolls it above the tab
@@ -2826,6 +2835,7 @@ legendCtrl.onAdd = function () {
   btn.setAttribute('aria-controls', 'map-legend');
   btn.setAttribute('aria-label', S.legendTitle || 'Legend');
   btn.title = S.legendTitle || 'Legend';
+  btn.dataset.icon = 'list';
   if (typeof navIconSvg === 'function') btn.innerHTML = navIconSvg('list', 20);
   row.appendChild(btn);
   wrap.appendChild(row);
@@ -2845,6 +2855,7 @@ legendCtrl.addTo(map);
   if (sum) legendDock.row.appendChild(sum);
   // A spot saved by the old draggable card no longer applies; the key's place is above its button.
   for (const k of ['position', 'left', 'top', 'right', 'bottom', 'margin', 'maxWidth']) el.style[k] = '';
+  placeEditColumn();
 })();
 // The map clock runs along the same bottom row: it starts right of the dock (style.css .map-time),
 // whose width changes with the route totals.

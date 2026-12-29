@@ -1483,6 +1483,7 @@ body.deck-on .leaflet-control.edit-col-ctrl.edit-col-scroll {   /* the padding's
   top: 0;
   left: calc(100% + 8px);
 }
+.leaflet-control.edit-col-ctrl #legend-toggle[aria-expanded="true"],
 .leaflet-control.edit-col-ctrl button.edit-col-on { background: var(--navaid-mapbtn-on); }
 /* Pilot button, on app open with no pilot name or licence yet: pulse five times to the toolbar's
    selected blue so the pilot notices their details are unset. Removed on animationend (ui.js). */
@@ -3454,7 +3455,8 @@ body.printing-plan .ac-custom { display: none !important; }
      are exactly the screen space a phone needs for the map itself mid-flight. Desktop
      has room for both, so this stays scoped to this mobile breakpoint. The whole dock goes --
      button and totals -- not the key alone, which left a lit button with nothing behind it. */
-  body.gps-tracking-active .legend-ctrl { display: none; }
+  body.gps-tracking-active .legend-ctrl,
+  body.gps-tracking-active .leaflet-control.edit-col-ctrl #legend-toggle { display: none; }
   /* Saved-routes modal: the two-column rows (name | wrapped action buttons and
      name field | save button) don't fit a phone — the auto action/button column
      claims its full max-content width and starves the 1fr name to a few pixels,
@@ -11541,11 +11543,8 @@ body.theme-light .legend-ctrl.legend-docked .map-legend { background: #fbfcfe; }
 body.theme-light .legend-ctrl.legend-docked .map-legend { color: #1d2530; }
 .legend-ctrl.legend-docked .map-legend-row { min-height: 24px; font-size: 13px; gap: 8px; }
 
-/* The phone has the dock too (asked). Its bottom row is the coordinate readout's, across the
-   middle of the screen: the dock sits one row up, clear of it, the key opening above as on the
-   desktop. */
-body.deck-on .legend-ctrl.legend-docked { margin-bottom: 58px; }
-/* On a phone the totals have their own row, above the Legend button: beside it, the Hebrew totals
+/* The phone has the dock too (asked), without its button: that is the button column's last
+   (ui.js placeEditColumn). On a phone the totals have a row of their own: beside a button, the Hebrew totals
    ("20 קטעים · 69.9 NM · 42:45 · 7.3 גלון") wrapped onto two lines and ran under the zoom buttons
    (reported) -- the width limit there also left out the pill's own padding. Here the pill has the
    width from the screen edge to the right-hand column, padding included, and only wraps if even
@@ -11554,15 +11553,12 @@ body.deck-on .legend-ctrl.legend-docked .legend-dock {
   flex-direction: column-reverse;
   align-items: flex-start;
 }
-/* With the totals above it, the button itself can sit on the coordinate readout's row, left of
-   it (the readout starts well right of the 44 px button): the dock drops down to the corner
-   (asked: "can lower legend and summary", then "move legend down" -- the button column's last
-   button covered it). Nothing else is in this corner, so no room is kept under it. */
+/* One row up from the corner: the coordinate readout's row stays clear. */
 body.deck-on .leaflet-bottom.leaflet-left { bottom: 0; }
-body.deck-on .legend-ctrl.legend-docked { margin-bottom: 10px; }
+body.deck-on .legend-ctrl.legend-docked { margin-bottom: 54px; }
 /* The totals: beside the button column, not over its last buttons, and above the readout. */
-body.deck-on .legend-ctrl.legend-docked .legend-dock { gap: 28px; }
 body.deck-on .legend-ctrl.legend-docked #route-summary {
+  margin-bottom: 28px;
   box-sizing: border-box;
   margin-left: 52px;
   /* The bottom row's clearance: only the controls that come down to this row (ui.js). */
@@ -11586,12 +11582,6 @@ body.deck-on .legend-ctrl.legend-docked .map-legend {
   width: min(248px, calc(100vw - 62px - var(--navaid-map-ctrl-clear-low, var(--navaid-map-ctrl-clear, 52px)) - 8px));
 }
 body.deck-on .legend-ctrl.legend-docked .map-legend::after { content: none; }
-/* A short phone: the button column reaches the bottom row, so the Legend button steps out beside
-   it, under the totals, still left of the readout. */
-@media (max-height: 700px) {
-  body.deck-on .legend-ctrl.legend-docked .legend-toggle { margin-left: 52px; }
-}
-
 /* Settings -> Route -> Aircraft (ui.js wireAircraftSettings): the flight plan's aircraft panel in a
    window of its own. The figures popover is the window's body here, open and in the flow: its
    own button and heading (title, X) would only repeat the window's. */

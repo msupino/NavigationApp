@@ -39,7 +39,7 @@ for (const p of PHONES) for (const lang of ['en', 'he']) {
       const one = (/** @type {string} */ s) => { const e = document.querySelector(s); return e && e.getClientRects().length ? box(e) : null; };
       const pill = /** @type {HTMLElement} */ (document.getElementById('route-summary'));
       return {
-        col: [...document.querySelectorAll('.edit-col-ctrl button')].filter(e => e.getClientRects().length).map(box),
+        col: [...document.querySelectorAll('.edit-col-ctrl button:not(#legend-toggle)')].filter(e => e.getClientRects().length).map(box),
         legend: one('#legend-toggle'), pill: one('#route-summary'), coord: one('#coord-readout'),
         strip: one('.deck-strip'), bar: one('#deck-bar'), zoom: one('.leaflet-control-zoom'), dial: one('#zoom-readout, .zoom-readout'),
         cut: pill.scrollWidth - pill.clientWidth,
@@ -59,9 +59,33 @@ for (const p of PHONES) for (const lang of ['en', 'he']) {
       expect(apart(m[k], m.legend), k + ' on the legend').toBe(true);
       expect(apart(m[k], m.pill), k + ' on the totals').toBe(true);
     }
-    // Down at the bottom edge, just above the deck.
-    expect(m.legend.b).toBeLessThanOrEqual(m.bar.t);
-    expect(m.bar.t - m.legend.b).toBeLessThanOrEqual(14);
     expect(m.cut).toBeLessThanOrEqual(1);
+    // The column's last button, in line with the rest, and it scrolls with them where the screen is short
+    // (reported: beside the column, "why is legend special ? it should scroll with all").
+    const last = m.col[m.col.length - 1];
+    expect(m.legend.l).toBeCloseTo(last.l, 0);
+    expect(m.legend.t - last.b).toBeCloseTo(8, 0);
+    const at = await page.evaluate(() => {
+      const b = /** @type {HTMLElement} */ (document.getElementById('legend-toggle'));
+      const before = b.getBoundingClientRect().top, col = /** @type {HTMLElement} */ (b.closest('.edit-col-ctrl'));
+      const last = col.lastElementChild === b;
+      col.scrollTop = 1e4;
+      const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + 22, r.top + 22);
+      return { last, scrolls: col.scrollHeight > col.clientHeight + 1, moved: before - r.top, b: r.bottom, hit: !!e && b.contains(e) };
+    });
+    expect(at.last).toBe(true);
+    expect(at.hit).toBe(true);
+    expect(at.b).toBeLessThanOrEqual(m.bar.t);
+    if (at.scrolls) expect(at.moved).toBeGreaterThan(0);
   });
 }
+
+test('turning a phone layout into the desktop one and back takes the legend button along', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => document.body.classList.contains('deck-on') && !!document.querySelector('.edit-col-ctrl #legend-toggle'));
+  await page.evaluate(() => { document.body.classList.remove('deck-on'); });
+  await expect(page.locator('.legend-dock > #legend-toggle')).toHaveCount(1);
+  await page.evaluate(() => { document.body.classList.add('deck-on'); });
+  await expect(page.locator('.edit-col-ctrl > #legend-toggle')).toHaveCount(1);
+});
