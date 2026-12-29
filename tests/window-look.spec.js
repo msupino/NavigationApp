@@ -94,3 +94,15 @@ test.describe('phone', () => {
     expect(small).toEqual([]);
   });
 });
+
+test('dark windows and the panel are navy, and a section heading is not a yellow tag', async ({ page }) => {
+  await open(page, `state.waypoints=[{lat:32.1806,lng:34.8347,name:'LLHZ'}];syncLegs();showStorageModal();state.selected={type:'wp',index:0};showInspector()`);
+  const got = await page.evaluate(() => {
+    const rgb = (el) => getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+    return { modal: rgb([...document.querySelectorAll('.modal')].filter((e) => e.getClientRects().length).pop()),
+      panel: rgb(document.getElementById('inspector')),
+      tag: getComputedStyle(document.querySelector('#insp-body .insp-section-badge')).backgroundColor };
+  });
+  for (const c of [got.modal, got.panel]) expect(c[2]).toBeGreaterThan(c[0]);   // blue over red
+  expect(got.tag).toBe('rgba(0, 0, 0, 0)');
+});

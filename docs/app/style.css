@@ -68,7 +68,7 @@ body.measuring #map .leaflet-pane * { cursor: crosshair; }
 .fp-vor, .fp-vor-2 { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
 .fp-vor-freq, .fp-vor-freq-2 { color: #9ad; font-size: 12px; }
 .fp-leg-vor, .fp-leg-vor2 { font-size: 10px; max-width: 56px; margin-inline-end: 3px; vertical-align: middle;
-  background: #2f2b2b; color: #e8e8e8; border: 1px solid #443f3f; border-radius: 3px; }
+  background: #222d37; color: #e8e8e8; border: 1px solid #324251; border-radius: 3px; }
 .fp-radial-val { white-space: nowrap; }
 
 #overlay {
@@ -111,8 +111,8 @@ body.measuring #map .leaflet-pane * { cursor: crosshair; }
   align-items: stretch;
   gap: 4px;
   padding: 6px;
-  background: rgba(20, 18, 18, 0.92);
-  border: 1px solid #3a3636;
+  background: rgba(22, 30, 38, 0.92);
+  border: 1px solid #2b3845;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   box-sizing: border-box;
@@ -122,14 +122,14 @@ body.measuring #map .leaflet-pane * { cursor: crosshair; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 5px;
   padding: 6px 10px;
   cursor: pointer;
   white-space: nowrap;
 }
-#toolbar button:hover { background: #3c3737; }
+#toolbar button:hover { background: #2c3a47; }
 .follow-me-button-icon {
   display: inline-block;
   margin-inline-end: 0.35em;
@@ -157,7 +157,7 @@ body.measuring #map .leaflet-pane * { cursor: crosshair; }
 #toolbar .sep {
   width: auto;
   height: 1px;
-  background: #443f3f;
+  background: #324251;
   margin: 4px 2px;
 }
 
@@ -210,9 +210,9 @@ body.theme-light .leaflet-image-layer.ims-pwx-layer {
   gap: 5px;
   padding: 6px 8px;
   margin: 2px 0;
-  border: 1px solid #3a3636;
+  border: 1px solid #2b3845;
   border-radius: 5px;
-  background: rgba(47, 43, 43, 0.72);
+  background: rgba(34, 45, 55, 0.72);
   cursor: grab;
   -webkit-user-select: none;
   user-select: none;
@@ -256,8 +256,8 @@ body.theme-light .leaflet-image-layer.ims-pwx-layer {
   display: none;
   margin-top: 1px;
   padding-top: 5px;
-  border-top: 1px solid #3a3636;
-  color: #8a8484;
+  border-top: 1px solid #2b3845;
+  color: #778797;
   font-size: 11px;
   letter-spacing: 0.3px;
 }
@@ -306,8 +306,8 @@ body.theme-light .leaflet-image-layer.ims-pwx-layer {
   gap: 2px;
   padding: 5px;
   border-radius: 6px;
-  background: #262222;
-  border: 1px solid #3a3636;
+  background: #1b242c;
+  border: 1px solid #2b3845;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
   z-index: 2400;
   white-space: nowrap;
@@ -323,7 +323,7 @@ body.theme-light .footer-more-menu { background: #fff; border-color: rgba(0, 0, 
 #toolbar .tb-group-separator {
   height: 1px;
   margin: 3px 4px;
-  background: #33302f;
+  background: #26323d;
 }
 body.theme-light #toolbar .tb-group-separator { background: #d8dde5; }
 
@@ -333,7 +333,7 @@ body.theme-light #toolbar .tb-group-separator { background: #d8dde5; }
   width: 34px;
   height: 18px;
   padding: 0;
-  border: 1px solid #5a5555;
+  border: 1px solid #4d5761;
   border-radius: 3px;
   background: none;
   cursor: pointer;
@@ -377,7 +377,7 @@ body.theme-light .print-clip-warn { color: #7a4a00; background: rgba(196, 127, 2
 
 /* --- collapsible sections ------------------------------------------ */
 .tb-section {
-  border-top: 1px solid #3a3636;
+  border-top: 1px solid #2b3845;
   padding-top: 2px;
   margin-top: 2px;
 }
@@ -395,7 +395,7 @@ body.theme-light .print-clip-warn { color: #7a4a00; background: rgba(196, 127, 2
   cursor: pointer;
   font-size: 11px;
   font-weight: 700;
-  color: #8a8484;
+  color: #778797;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   border-radius: 4px;
@@ -410,7 +410,7 @@ body.theme-light .print-clip-warn { color: #7a4a00; background: rgba(196, 127, 2
 .tb-head-left { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
 /* A rule line separates the Save/Load buttons from the "Edit" label below.
    Only shown in the accordion (the desktop menubar hides .tb-head-actions). */
-.tb-head-actions { display: flex; align-items: center; gap: 2px; padding-bottom: 3px; border-bottom: 1px solid #3a3636; }
+.tb-head-actions { display: flex; align-items: center; gap: 2px; padding-bottom: 3px; border-bottom: 1px solid #2b3845; }
 #toolbar button.tb-head-btn {
   background: transparent;
   border: none;
@@ -436,7 +436,7 @@ body.theme-light .print-clip-warn { color: #7a4a00; background: rgba(196, 127, 2
 /* Save / My routes: two labeled buttons, full width, in the stacked menu and at the top of
    the flight plan. Save is the one to press, so it is the filled one; dimmed (not hidden)
    while there is nothing to save; an amber dot while the route has changes not saved. */
-.route-file-row { display: flex; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #3a3636; }
+.route-file-row { display: flex; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #2b3845; }
 .route-file-row .route-file-btn,
 #toolbar .route-file-row .route-file-btn {
   flex: 1 1 0; min-width: 0; min-height: 44px;
@@ -589,7 +589,7 @@ body.deck-on #deck-sheet #wp-search { min-height: 48px; font-size: 16px; }
 /* Sub-group label inside a section body (layout A): thin divider + caption. */
 /* Grouping box for a toggle + its dependent controls (e.g. IMS PWX overlay). */
 .tb-group-box {
-  border: 1px solid #443f3f;            /* match the section buttons' border */
+  border: 1px solid #324251;            /* match the section buttons' border */
   border-radius: 5px;
   padding: 4px 6px;
   margin-top: 4px;
@@ -612,7 +612,7 @@ body.deck-on #deck-sheet #wp-search { min-height: 48px; font-size: 16px; }
   gap: 6px;
 }
 .tb-layer-frame {
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 5px;
   padding: 4px 6px;
   display: flex;
@@ -632,7 +632,7 @@ body.deck-on #deck-sheet #wp-search { min-height: 48px; font-size: 16px; }
   gap: 6px;
   font-size: 10px;
   font-weight: 600;
-  color: #8a8484;
+  color: #778797;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin: 0 0 1px;
@@ -641,7 +641,7 @@ body.deck-on #deck-sheet #wp-search { min-height: 48px; font-size: 16px; }
   content: '';
   flex: 1;
   height: 1px;
-  background: #33302f;
+  background: #26323d;
 }
 /* Collapse a frame (and its title) when every layer card inside is hidden —
    e.g. weather charts / LSA before their data manifests load. */
@@ -669,7 +669,7 @@ body.deck-on #deck-sheet #wp-search { min-height: 48px; font-size: 16px; }
   gap: 6px;
   font-size: 10px;
   font-weight: 600;
-  color: #8a8484;
+  color: #778797;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin: 5px 2px 0;
@@ -678,14 +678,14 @@ body.deck-on #deck-sheet #wp-search { min-height: 48px; font-size: 16px; }
   content: '';
   flex: 1;
   height: 1px;
-  background: #33302f;
+  background: #26323d;
 }
 
 #toolbar .drag-handle {
   font-size: 16px;
   letter-spacing: 1px;
   text-align: center;
-  color: #8a8484;
+  color: #778797;
   cursor: grab;
   padding: 0 6px 4px;
   user-select: none;
@@ -724,7 +724,7 @@ html[dir="rtl"] #toolbar {
 #toolbar > #lang-toggle {
   padding-bottom: 4px;
   margin-bottom: 2px;
-  border-bottom: 1px solid #3a3636;
+  border-bottom: 1px solid #2b3845;
 }
 
 #toolbar .navtoggle {
@@ -818,22 +818,22 @@ html[dir="rtl"] #toolbar {
   font-size: 12px;
   line-height: 1;
   color: #b9b3b3;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 1px 5px;
   cursor: pointer;
 }
 #toolbar .slider-reset:hover { color: #fff; }
-#toolbar .navtoggle .hint { color: #8a8484; font-size: 12px; }
+#toolbar .navtoggle .hint { color: #778797; font-size: 12px; }
 #toolbar .navtoggle input[type="number"],
 .ac-settings-body input[type="number"], .ac-settings-body input[type="text"] {
   width: 56px;
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 4px;
   cursor: text;
@@ -874,7 +874,7 @@ html[dir="rtl"] #toolbar {
     padding: 0 4px;
     border-width: 1px;
     border-radius: 9px;
-    background: rgba(20, 18, 18, 0.92);
+    background: rgba(22, 30, 38, 0.92);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
     touch-action: auto;
   }
@@ -925,14 +925,14 @@ html[dir="rtl"] #toolbar {
     padding: 0 8px;
     font-size: 0;
     border-bottom: 0;
-    border-inline-end: 1px solid #3a3636;
+    border-inline-end: 1px solid #2b3845;
     cursor: grab;
   }
   :where(html.menubar) #toolbar-handle::before {
     content: '⠿';
     font-size: 15px;
     line-height: 1;
-    color: #8a8484;
+    color: #778797;
   }
   :where(html.menubar) #toolbar-handle:hover::before { color: #e8e8e8; }
   :where(html.menubar) #toolbar.dragging #toolbar-handle { cursor: grabbing; }
@@ -944,7 +944,7 @@ html[dir="rtl"] #toolbar {
     margin-inline-start: auto;
     padding: 0 0 0 10px;
     border-bottom: 0;
-    border-inline-start: 1px solid #3a3636;
+    border-inline-start: 1px solid #2b3845;
   }
 
   :where(html.menubar) #toolbar > #lang-toggle select {
@@ -1029,10 +1029,10 @@ html[dir="rtl"] #toolbar {
     overflow-y: auto;
     gap: 2px;
     padding: 6px;
-    border: 1px solid #3a3636;
+    border: 1px solid #2b3845;
     border-top: 0;
     border-radius: 0 0 6px 6px;
-    background: rgba(20, 18, 18, 0.98);
+    background: rgba(22, 30, 38, 0.98);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
   }
 
@@ -1089,7 +1089,7 @@ html[dir="rtl"] #toolbar {
     display: block;
     height: 1px;
     margin: 1px 4px;
-    background: #33302f;
+    background: #26323d;
   }
 
   :where(html.menubar) .tb-section[data-sec="print"] #page-buttons {
@@ -1123,7 +1123,7 @@ html[dir="rtl"] #toolbar {
     width: calc(14.285vw - 2px);
     min-width: 0;
     max-width: none;
-    border-top: 1px solid #3a3636;
+    border-top: 1px solid #2b3845;
     border-radius: 0 0 6px 6px;
     pointer-events: none;
   }
@@ -1618,8 +1618,8 @@ html[dir="rtl"] .quick-layers .ql-sub { text-align: right; }   /* a bare date re
   padding: var(--navaid-zulu-clock-pad-y, 5px) var(--navaid-zulu-clock-pad-x, 8px);
   margin: var(--navaid-zulu-clock-margin-top, 12px) var(--navaid-zulu-clock-margin-right, 12px) 0 0;
   color: var(--navaid-zulu-clock-text-color, #fff);
-  background: var(--navaid-zulu-clock-bg, rgba(20, 18, 18, 0.88));
-  border: var(--navaid-zulu-clock-border, 1px solid #3a3636);
+  background: var(--navaid-zulu-clock-bg, rgba(22, 30, 38, 0.88));
+  border: var(--navaid-zulu-clock-border, 1px solid #2b3845);
   border-radius: var(--navaid-zulu-clock-border-radius, 5px);
   box-shadow: var(--navaid-zulu-clock-shadow, 0 2px 8px rgba(0, 0, 0, 0.45));
   font-family: monospace;
@@ -1950,20 +1950,20 @@ body.theme-dark .coord-readout,
 body.theme-dark .zoom-readout,
 body.theme-dark #rotate-hdg {
   color: #e8e8e8;
-  background: rgba(20, 18, 18, 0.9);
-  border-color: #3a3636;
+  background: rgba(22, 30, 38, 0.9);
+  border-color: #2b3845;
 }
 body.theme-dark #rotate-dial {
-  background: rgba(20, 18, 18, 0.9);
-  border-color: #3a3636;
+  background: rgba(22, 30, 38, 0.9);
+  border-color: #2b3845;
 }
 body.theme-dark .leaflet-control-zoom a {
-  background: rgba(20, 18, 18, 0.9);
+  background: rgba(22, 30, 38, 0.9);
   color: #e8e8e8;
-  border-bottom-color: #3a3636;
+  border-bottom-color: #2b3845;
 }
 body.theme-dark .leaflet-control-zoom a:hover {
-  background: rgba(40, 36, 36, 0.95);
+  background: rgba(29, 38, 46, 0.95);
 }
 
 /* Satellite-modal rotation dial — same look as the main map's dial. */
@@ -2017,8 +2017,8 @@ body.theme-dark .leaflet-control-zoom a:hover {
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 5px;
   padding: 5px 8px;
 }
@@ -2030,8 +2030,8 @@ body.theme-dark .leaflet-control-zoom a:hover {
   margin-top: 2px;
   max-height: 220px;
   overflow-y: auto;
-  background: #2a2626;
-  border: 1px solid #3a3636;
+  background: #1e2831;
+  border: 1px solid #2b3845;
   border-radius: 5px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
@@ -2060,8 +2060,8 @@ body.theme-dark .leaflet-control-zoom a:hover {
   font: inherit;
   font-size: 11px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #3a3636;
+  background: #222d37;
+  border: 1px solid #2b3845;
   border-radius: 4px;
   /* The native drop-down arrow is painted INSIDE the padding box, and a 4px right
      padding left it no room of its own: on iOS Safari it sat on top of the text, so
@@ -2093,8 +2093,8 @@ html[dir="rtl"] .ac-settings-body select {
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 5px;
   padding: 6px 10px;
   cursor: pointer;
@@ -2133,8 +2133,8 @@ html[dir="rtl"] .ac-settings-body select {
   font-size: 11px;
   width: 64px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #3a3636;
+  background: #222d37;
+  border: 1px solid #2b3845;
   border-radius: 4px;
   padding: 2px 4px;
   text-align: center;
@@ -2165,8 +2165,8 @@ body.theme-light #aircraft-custom input {
      button, a frequency and its reset. 280 px at 1x, as before; a min-width, so a panel the
      pilot widened by hand keeps its width; never wider than the screen. */
   min-width: min(calc(150px + 130px * var(--insp-zoom, 1)), calc(100vw - 24px));
-  background: rgba(20, 18, 18, 0.95);
-  border: 1px solid #3a3636;
+  background: rgba(22, 30, 38, 0.95);
+  border: 1px solid #2b3845;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   overflow: hidden;
@@ -2216,8 +2216,8 @@ body.theme-light #aircraft-custom input {
   touch-action: none;          /* the grip owns the gesture; content must not scroll under it */
   z-index: 2;
   background:
-    linear-gradient(315deg, transparent 0 4px, #6f6a6a 4px 5px, transparent 5px 7px,
-                    #6f6a6a 7px 8px, transparent 8px);
+    linear-gradient(315deg, transparent 0 4px, #5f6d79 4px 5px, transparent 5px 7px,
+                    #5f6d79 7px 8px, transparent 8px);
 }
 body.theme-light .resize-grip {
   background:
@@ -2251,8 +2251,8 @@ body.theme-light .resize-grip {
   align-items: center;
   justify-content: space-between;
   padding: 6px 6px 6px 12px;
-  background: #2f2b2b;
-  border-bottom: 1px solid #3a3636;
+  background: #222d37;
+  border-bottom: 1px solid #2b3845;
   cursor: move;
 }
 #insp-title {
@@ -2270,11 +2270,11 @@ body.theme-light .resize-grip {
   /* A long name is cut; say so with an ellipsis. The tooltip carries the full text. */
   text-overflow: ellipsis;
 }
-#insp-title::placeholder { color: #8a8484; }
+#insp-title::placeholder { color: #778797; }
 #insp-title:read-only { cursor: move; }
 #insp-title.editable {
-  background: #241f1f;
-  border: 1px solid #5a5353;
+  background: #192128;
+  border: 1px solid #4b565f;
   border-radius: 5px;
   padding: 4px 7px;
   cursor: text;
@@ -2282,8 +2282,8 @@ body.theme-light .resize-grip {
 #insp-title.editable:hover,
 #insp-title.editable:focus {
   color: #fff;
-  border-color: #7a706f;
-  background: #2b2626;
+  border-color: #667481;
+  background: #1e2831;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 /* Details hidden: the header alone, whatever size the panel was left at. fit-content, not auto:
@@ -2312,7 +2312,7 @@ body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-
   cursor: pointer;
 }
 #insp-fold:hover,
-#insp-close:hover { background: #443f3f; color: #fff; }
+#insp-close:hover { background: #324251; color: #fff; }
 
 #insp-body { --insp-pad-b: 10px; padding: 10px 12px var(--insp-pad-b); }
 
@@ -2322,8 +2322,8 @@ body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-
   bottom: 12px;
   right: 12px;
   width: 200px;
-  background: rgba(20, 18, 18, 0.95);
-  border: 1px solid #3a3636;
+  background: rgba(22, 30, 38, 0.95);
+  border: 1px solid #2b3845;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   overflow: hidden;
@@ -2334,8 +2334,8 @@ body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-
   align-items: center;
   justify-content: space-between;
   padding: 6px 6px 6px 12px;
-  background: #2f2b2b;
-  border-bottom: 1px solid #3a3636;
+  background: #222d37;
+  border-bottom: 1px solid #2b3845;
 }
 #mag-settings-title {
   font-weight: 600;
@@ -2354,7 +2354,7 @@ body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-
   border-radius: 4px;
   cursor: pointer;
 }
-#mag-settings-close:hover { background: #443f3f; color: #fff; }
+#mag-settings-close:hover { background: #324251; color: #fff; }
 #mag-settings-body { padding: 10px 12px; }
 #mag-settings-body .navtoggle {
   display: flex;
@@ -2398,8 +2398,8 @@ body:has(#quick-layers, .map-legend:not(.map-legend-collapsed)) #inspector.insp-
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 4px 6px;
 }
@@ -2508,7 +2508,7 @@ body.theme-light .wind-fetch-status.windfield-loading { color: #1f252c; }
 .layer-count { opacity: 0.65; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 .navtoggle-disabled input { pointer-events: none; }
 /* A value the app supplies (not the pilot's own) reads lighter and italic -- but still at 4.5:1
-   (WCAG AA): #8a8480 on the dark field was 3.8:1, #9aa1ab on white 2.6:1. */
+   (WCAG AA): #768796 on the dark field was 3.8:1, #9aa1ab on white 2.6:1. */
 .row input.is-default,
 .charts-alt-input.is-default,
 .charts-freq-input.is-default {
@@ -2537,14 +2537,14 @@ body.theme-light .charts-freq-input.is-default::placeholder {
   font-size: 13px;
   line-height: 1;
   color: #b9b3b3;
-  background: #2a2626;
-  border: 1px solid #443f3f;
+  background: #1e2831;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 6px;
   cursor: pointer;
   margin-left: 2px;
 }
-.row-reset:hover { color: #fff; background: #3a3636; }
+.row-reset:hover { color: #fff; background: #2b3845; }
 body.theme-light .row-reset {
   color: #555;
   background: #f0f0f0;
@@ -2581,8 +2581,8 @@ body.theme-light .row-reset:hover { color: #111; background: #e0e0e0; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 6px 8px;
 }
@@ -2615,11 +2615,11 @@ body.theme-light .insp-btn.insp-btn-danger:hover { background: rgba(196, 65, 65,
    mode "+ התחל מסלול כאן" was a white slab in a black inspector. */
 .insp-btn.insp-btn-safe {
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #4b4646;
+  background: #222d37;
+  border: 1px solid #37495a;
 }
-.insp-btn.insp-btn-safe:hover { background: #3a3636; border-color: #1d6fe0; }
-.insp-btn.insp-btn-safe:disabled:hover { background: #2f2b2b; border-color: #4b4646; }
+.insp-btn.insp-btn-safe:hover { background: #2b3845; border-color: #1d6fe0; }
+.insp-btn.insp-btn-safe:disabled:hover { background: #222d37; border-color: #37495a; }
 body.theme-light .insp-btn.insp-btn-safe {
   color: #1f252c;
   background: #eef1f5;
@@ -2639,7 +2639,7 @@ a.insp-btn.insp-link-btn {
   margin: 2px 0;
   padding: 4px 8px;
   border-inline-start: 3px solid #1d6fe0;
-  background: #241f1f;
+  background: #192128;
   color: #cfcaca;
   font-size: 11px;
   line-height: 1.35;
@@ -2681,7 +2681,7 @@ body.theme-light .insp-btn.insp-btn-safe.insp-btn-on:hover {
 .insp-btn:disabled:hover { background: #b03636; }
 .app-update {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 10px; border-top: 1px solid #3a3636; font-size: 14px;
+  padding: 8px 10px; border-top: 1px solid #2b3845; font-size: 14px;
 }
 .app-update[hidden] { display: none; }
 .app-update { flex-wrap: wrap; }
@@ -2701,7 +2701,7 @@ body.theme-light .app-update { border-top-color: #c6ccd6; }
   display: block;
   text-align: right;
   font-size: 10px;
-  color: #6b6565;
+  color: #5b6874;
   padding: 2px 6px 4px;
   user-select: none;
 }
@@ -2720,7 +2720,7 @@ body.theme-light .app-update { border-top-color: #c6ccd6; }
   gap: 4px 12px;
   margin-top: 2px;
   padding: 4px 6px 6px;
-  border-top: 1px solid #3a3636;
+  border-top: 1px solid #2b3845;
 }
 /* Wrapped footer (mobile / panel): the live-location button's label toggles
    between "show location" and "hide location", which are different widths — so
@@ -2830,7 +2830,7 @@ body.theme-light .app-update { border-top-color: #c6ccd6; }
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #8a8484;
+  color: #778797;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -2844,7 +2844,7 @@ body.theme-light .app-update { border-top-color: #c6ccd6; }
 #toolbar button.footer-link {
   font: inherit;
   font-size: 11px;
-  color: #8a8484;
+  color: #778797;
   background: transparent;
   border: none;
   padding: 0;
@@ -2881,7 +2881,7 @@ body.theme-dark #toolbar button.gps-footer-btn[aria-pressed="true"] .footer-link
 }
 #toolbar button.gps-footer-btn:disabled { opacity: 0.4; cursor: default; }
 #toolbar .footer-gps-readout {
-  display: inline; margin: 0; opacity: 0.9; color: #8a8484;
+  display: inline; margin: 0; opacity: 0.9; color: #778797;
   font-size: var(--navaid-gps-readout-font, 16px);
 }
 /* Live values earn their contrast: while a fix is driving the map this line is the
@@ -2915,7 +2915,7 @@ body.theme-dark #toolbar button.gps-footer-btn[aria-pressed="true"] .footer-link
     margin-inline-start: 4px;
     padding: 0 0 0 4px;
     border-top: 0;
-    border-inline-start: 1px solid #3a3636;
+    border-inline-start: 1px solid #2b3845;
   }
 
   :where(html.menubar) #toolbar .footer-link {
@@ -3009,12 +3009,12 @@ body.theme-light .notam-when-past { color: #6b4c14; background: #f6ead2; border-
 .notam-filter-sel,
 .notam-sort-sel {
   font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 5px;
-  border: 1px solid #4a4545; background: #2b2727; color: #ddd; cursor: pointer;
+  border: 1px solid #374858; background: #1f2932; color: #ddd; cursor: pointer;
   max-width: 100%;
 }
 .notam-find {
   font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 5px;
-  border: 1px solid #4a4545; background: #2b2727; color: #ddd;
+  border: 1px solid #374858; background: #1f2932; color: #ddd;
   flex: 1 1 160px; min-width: 120px;
 }
 body.theme-light .notam-filter-sel,
@@ -3049,7 +3049,7 @@ body.theme-light .notam-find {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
 }
-.notam-item { border: 1px solid #3a3636; border-radius: 6px; padding: 6px 8px; background: rgba(255, 255, 255, 0.03); }
+.notam-item { border: 1px solid #2b3845; border-radius: 6px; padding: 6px 8px; background: rgba(255, 255, 255, 0.03); }
 /* Not seen on this device before. The whole list is true today; this is the part that was
    not true last time, which is the question a pre-flight read is actually asking. */
 .notam-item-new { border-color: #c9a227; }
@@ -3073,7 +3073,7 @@ body.theme-light .notam-find {
   position: absolute; top: 10px; right: 44px;   /* clear the close X (top-right in LTR) */
   font: inherit; font-size: 12px; font-weight: 600;
   padding: 3px 10px; border-radius: 5px;
-  border: 1px solid #4a4545; background: #2b2727; color: #ddd; cursor: pointer;
+  border: 1px solid #374858; background: #1f2932; color: #ddd; cursor: pointer;
 }
 /* RTL: the close X moves to the top-left (inset-inline-end), so pin the Raw
    button snug to the right edge instead of leaving the LTR gap. */
@@ -3082,7 +3082,7 @@ html[dir="rtl"] .notam-raw-toggle { right: 8px; }
    Raw toggle). The Raw button is always on the right; the X is on the right in
    LTR and left in RTL — pad both sides to clear either. */
 .notam-modal h3 { padding-left: 96px; padding-right: 96px; }
-.notam-raw-toggle:hover { background: #443f3f; color: #fff; }
+.notam-raw-toggle:hover { background: #324251; color: #fff; }
 body.theme-light .notam-item { border-color: #c6ccd6; background: #f4f6fa; }
 body.theme-light .notam-raw-toggle {
   border-color: #c6ccd6; background: #eef1f6; color: #2b3340;
@@ -3128,7 +3128,7 @@ body.theme-light .notam-raw-toggle:hover { background: #dfe4ec; color: #000; }
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: #b9b3b3;
-  border-bottom: 1px solid #3a3636;
+  border-bottom: 1px solid #2b3845;
   padding-bottom: 2px;
 }
 .shortcuts-help-group:first-of-type { margin-top: 2px; }
@@ -3149,15 +3149,15 @@ body.theme-light .notam-raw-toggle:hover { background: #dfe4ec; color: #000; }
   font-weight: 700;
   text-align: center;
   color: #f1ece4;
-  background: #1f1c1c;
-  border: 1px solid #4a4444;
+  background: #161d24;
+  border: 1px solid #364757;
   border-bottom-width: 2px;
   border-radius: 4px;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 .shortcuts-help-plus,
 .shortcuts-help-sep {
-  color: #8a8484;
+  color: #778797;
   font-weight: 400;
   padding: 0 1px;
 }
@@ -3386,7 +3386,7 @@ body.printing-plan .ac-custom { display: none !important; }
     flex-wrap: wrap;
     gap: 2px 6px;
     padding: 4px 8px 2px;
-    border-bottom: 1px solid #3a3636;
+    border-bottom: 1px solid #2b3845;
   }
   .insp-time .map-time-now { order: 1; }
   .insp-time-read { order: 2; font-size: 11px; white-space: nowrap; opacity: 0.85; }
@@ -3575,7 +3575,7 @@ body.printing-plan .ac-custom { display: none !important; }
   min-height: 44px;
   padding: 8px 10px;
   font: 400 16px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
-  border: 1px solid #4a4444;
+  border: 1px solid #364757;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.06);
   color: inherit;
@@ -3741,7 +3741,7 @@ html[dir="rtl"] .row:has(> .val > .charts-freq-input) > .val { margin-left: 0; m
   width: 44px; height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(20, 18, 18, 0.92);
+  background: rgba(22, 30, 38, 0.92);
   color: #fff;
   cursor: pointer;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
@@ -3750,7 +3750,7 @@ html[dir="rtl"] .row:has(> .val > .charts-freq-input) > .val { margin-left: 0; m
 /* display:flex above beats the browser's own [hidden] rule: without this the button stayed on the
    map with the feature off (its slot is still reserved by .atc-fab-control). */
 .atc-fab[hidden] { display: none; }
-.atc-fab:hover { background: rgba(40, 36, 36, 0.96); }
+.atc-fab:hover { background: rgba(29, 38, 46, 0.96); }
 .atc-fab:focus-visible { outline: 3px solid #3d8bfd; outline-offset: 2px; }
 .atc-fab svg { display: block; width: 24px; height: 24px; }
 .atc-fab.active { background: var(--navaid-mapbtn-live); border-color: var(--navaid-mapbtn-live); animation: atc-fab-live 1.8s ease-in-out infinite; }
@@ -3830,8 +3830,8 @@ html[dir="rtl"] .modal-back.export-place > .modal.export-floating { left: auto; 
   max-width: 96vw;           /* never wider than the screen (mobile) */
   box-sizing: border-box;
   padding: 16px;
-  background: #2a2626;
-  border: 1px solid #3a3636;
+  background: #1e2831;
+  border: 1px solid #2b3845;
   border-radius: 10px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
   /* Double-clicking labels/table cells used to select their text — useless in
@@ -3876,8 +3876,8 @@ body.deck-on .modal:has(> .modal-close-x, > .modal-close-actions) > .modal-title
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #201d1d;
-  border: 1px solid #3a3636;
+  background: #171f25;
+  border: 1px solid #2b3845;
   border-radius: 6px;
   padding: 6px 8px;
   min-height: 32px;
@@ -3905,8 +3905,8 @@ body.deck-on .modal:has(> .modal-close-x, > .modal-close-actions) > .modal-title
 .modal-btns button.btn-secondary:hover { background: rgba(61, 127, 224, .14); }
 body.theme-light .modal-btns button.btn-secondary { color: #1d5fc0; box-shadow: inset 0 0 0 1.5px #1d6fe0; background: transparent; }
 body.theme-light .modal-btns button.btn-secondary:hover { background: rgba(29, 111, 224, .08); }
-.modal-btns .modal-cancel { background: #443f3f; }
-.modal-btns .modal-cancel:hover { background: #555050; }
+.modal-btns .modal-cancel { background: #324251; }
+.modal-btns .modal-cancel:hover { background: #48525c; }
 
 .point-choice-modal {
   min-width: 260px;
@@ -3926,8 +3926,8 @@ body.theme-light .modal-btns button.btn-secondary:hover { background: rgba(29, 1
   font: inherit;
   color: #e8e8e8;
   text-align: start;
-  background: #332f2f;
-  border: 1px solid #443f3f;
+  background: #25313c;
+  border: 1px solid #324251;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -3972,8 +3972,8 @@ body.theme-light .modal-btns button.btn-secondary:hover { background: rgba(29, 1
   font: inherit;
   color: #e8e8e8;
   text-align: start;
-  background: #332f2f;
-  border: 1px solid #443f3f;
+  background: #25313c;
+  border: 1px solid #324251;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -3997,10 +3997,10 @@ body.theme-light .modal-btns button.btn-secondary:hover { background: rgba(29, 1
 .divert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .divert-actions button {
   font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-  color: #e8e8e8; background: #342f2f; border: 1px solid #4a4444; border-radius: 6px;
+  color: #e8e8e8; background: #25323d; border: 1px solid #364757; border-radius: 6px;
   padding: 6px 12px; min-height: 34px;
 }
-.divert-actions button:hover { background: #3d3838; }
+.divert-actions button:hover { background: #2d3b48; }
 .divert-actions .divert-other { color: #9fd0ff; border-color: #335; }
 body.deck-on .divert-actions button { min-height: 44px; }
 /* Light theme */
@@ -4048,8 +4048,8 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 5px 7px;
   min-width: 0;
@@ -4066,7 +4066,7 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
    loaded over the route on the map. Two kinds of thing, so two frames -- mixed in one list
    they were told apart only by the buttons on the row. */
 .route-library-group {
-  border: 1px solid #3a3636;
+  border: 1px solid #2b3845;
   border-radius: 8px;
   padding: 6px;
   margin-bottom: 8px;
@@ -4108,8 +4108,8 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 .sigwx-modal .sigwx-time {
   font: inherit;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 6px;
   cursor: pointer;
@@ -4143,8 +4143,8 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 5px;
   padding: 6px 10px;
   cursor: pointer;
@@ -4152,7 +4152,7 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 }
 .route-library-saverow > button:hover,
 .route-library-actions button:hover,
-.route-library-tools button:hover { background: #3c3737; }
+.route-library-tools button:hover { background: #2c3a47; }
 .route-library-tools {
   display: flex;
   gap: 8px;
@@ -4195,7 +4195,7 @@ body.theme-light .route-library-tools button:hover { background: #eef3f9; }
   grid-template-columns: minmax(120px, 1fr) auto;
   gap: 8px;
   align-items: center;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 6px;
   padding: 6px 8px;
 }
@@ -4204,7 +4204,7 @@ body.theme-light .route-library-tools button:hover { background: #eef3f9; }
 .route-profile-panel {
   box-sizing: border-box;
   max-width: 100%;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-top: none;
   border-radius: 0 0 6px 6px;
   margin: -4px 0 2px;
@@ -4233,26 +4233,26 @@ body.theme-light .route-library-tools button:hover { background: #eef3f9; }
   font: inherit;
   font-size: 11px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 8px;
   cursor: pointer;
 }
-.route-profile-export:hover { background: #3c3737; }
+.route-profile-export:hover { background: #2c3a47; }
 .route-profile-expand {
   flex: 0 0 auto;
   font: inherit;
   font-size: 12px;
   line-height: 1;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 3px 8px;
   cursor: pointer;
 }
-.route-profile-expand:hover { background: #3c3737; }
+.route-profile-expand:hover { background: #2c3a47; }
 /* The expanded strip: as wide as the window allows, and tall enough to read a comparison
    rather than only recognise its shape. */
 .route-profile-modal { width: min(96vw, 1100px); max-width: 96vw; }
@@ -4272,7 +4272,7 @@ body.theme-light .route-library-tools button:hover { background: #eef3f9; }
   cursor: pointer;
 }
 .route-profile-compare-sel { min-width: 0; flex: 0 1 auto; max-width: 60%; }
-.route-library-profile.is-open { border-color: #8a8080; }
+.route-library-profile.is-open { border-color: #748493; }
 
 .route-library-open {
   display: grid;
@@ -4328,8 +4328,8 @@ body.theme-light .route-library-actions .route-library-load:hover {
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 5px 7px;
 }
@@ -4400,15 +4400,15 @@ body.theme-light .route-library-row { border-color: #c6ccd6; }
   padding: 6px 0 10px;
   font-size: 13px;
   color: #b9b3b3;
-  border-bottom: 1px solid #3a3636;
+  border-bottom: 1px solid #2b3845;
   margin-bottom: 8px;
 }
 .fp-aircraft select {
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 5px;
 }
@@ -4416,8 +4416,8 @@ body.theme-light .route-library-row { border-color: #c6ccd6; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 5px;
 }
@@ -4491,8 +4491,8 @@ details.ac-custom summary.fp-attn { border-color: #e5484d; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 5px;
 }
@@ -4552,8 +4552,8 @@ body.deck-on .fp-when-fields input { min-height: 30px; font-size: 16px; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 4px;
   min-height: 24px;
@@ -4603,7 +4603,7 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
 .fp-profile-vs { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; }
 .fp-profile-vs-input {
   width: 56px; font-size: 11px; padding: 1px 4px;
-  color: #e8e8e8; background: #2f2b2b; border: 1px solid #443f3f; border-radius: 4px;
+  color: #e8e8e8; background: #222d37; border: 1px solid #324251; border-radius: 4px;
 }
 .fp-profile-vs-input:focus { outline: 1px solid #1d6fe0; }
 .fp-profile-dir {
@@ -4631,8 +4631,8 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
   gap: 6px;
   list-style: none;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 5px;
   padding: 5px 9px;
   cursor: pointer;
@@ -4655,7 +4655,7 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
 .ac-custom[open] summary,
 .fp-fuel[open] summary {
   border-color: #1d6fe0;
-  background: #332f2f;
+  background: #25313c;
 }
 .fp-columns-menu,
 .ac-menu {
@@ -4670,8 +4670,8 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
   max-width: min(440px, calc(92vw - 28px));
   padding: 8px;
   color: #e8e8e8;
-  background: #2b2727;
-  border: 1px solid #443f3f;
+  background: #1f2932;
+  border: 1px solid #324251;
   border-radius: 6px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
@@ -4681,13 +4681,13 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
   font: inherit;
   font-size: 12px;
   color: #e8e8e8;
-  background: #342f2f;
-  border: 1px solid #4a4444;
+  background: #25323d;
+  border: 1px solid #364757;
   border-radius: 4px;
   padding: 4px 8px;
   cursor: pointer;
 }
-.fp-columns-all:hover { background: #3d3737; }
+.fp-columns-all:hover { background: #2c3a47; }
 .fp-column-option {
   display: inline-flex;
   align-items: center;
@@ -4712,14 +4712,14 @@ body.deck-on .qtime select { min-height: 30px; font-size: 16px; }
 .flight-table td {
   padding: 6px 10px;
   text-align: start;
-  border-bottom: 1px solid #3a3636;
+  border-bottom: 1px solid #2b3845;
   white-space: nowrap;
 }
 .flight-table th {
   position: sticky;
   top: 0;
   color: #b9b3b3;
-  background: #2f2b2b;
+  background: #222d37;
   font-weight: 600;
 }
 .flight-table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
@@ -4738,8 +4738,8 @@ body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 5px;
 }
@@ -4752,8 +4752,8 @@ body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 5px;
 }
@@ -4766,7 +4766,7 @@ body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3
 .plan-num::placeholder { font-weight: 400; }
 .flight-table tfoot td {
   font-weight: 700;
-  border-top: 2px solid #443f3f;
+  border-top: 2px solid #324251;
   border-bottom: none;
   background: rgba(255, 255, 255, 0.03);
 }
@@ -4791,26 +4791,26 @@ body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3
   font-weight: 600;
   color: #e8e8e8;
   padding: 16px 12px 4px;
-  border-top: 1px solid #3a3636;
+  border-top: 1px solid #2b3845;
   margin-top: 12px;
 }
 
 /* Airfield plates */
-.plates-section { margin-top: 12px; border-top: 1px solid #3a3636; padding-top: 10px; }
+.plates-section { margin-top: 12px; border-top: 1px solid #2b3845; padding-top: 10px; }
 .plates-section .row { flex-wrap: wrap; gap: 4px; }
 .plate-chip {
   display: inline-block;
   font: inherit;
   font-size: 11px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 3px 7px;
   cursor: pointer;
   white-space: nowrap;
 }
-.plate-chip:hover { background: #3a3636; border-color: #1d6fe0; }
+.plate-chip:hover { background: #2b3845; border-color: #1d6fe0; }
 
 /* One row per plate in the airport-charts menu: the annex letter in a badge, the plate's own
    designation, and the amendment it carries. A row rather than a chip because the designation
@@ -4827,13 +4827,13 @@ body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3
   font-size: 13px;
   text-align: start;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 5px 8px;
   cursor: pointer;
 }
-.plate-row:hover, .plate-row:focus-visible { background: #3a3636; border-color: #1d6fe0; }
+.plate-row:hover, .plate-row:focus-visible { background: #2b3845; border-color: #1d6fe0; }
 .plate-annex {
   flex: 0 0 auto;
   min-width: 30px;
@@ -4854,7 +4854,7 @@ body:not(.deck-on) .flight-table .plan-num { padding-left: 3px; padding-right: 3
 /* The airfield's NOTAMs, charts and map layers: one group under one divider, each a label
    with its control at the end -- the charts entry is a link like the NOTAM one beside it,
    not a button of its own design (reported). */
-.airfield-refs { margin-top: 12px; border-top: 1px solid #3a3636; padding-top: 10px; }
+.airfield-refs { margin-top: 12px; border-top: 1px solid #2b3845; padding-top: 10px; }
 body.theme-light .airfield-refs { border-top-color: #d5dbe3; }
 /* The links are the row's control, so they are sized as one: 24px is the WCAG 2.2 target
    size the inline 12px link fell short of (ui-ux-pro-max review), and on a phone they match
@@ -4874,8 +4874,8 @@ body.deck-on .airfield-refs :is(.insp-notam-link, .insp-charts-btn) { min-height
   padding: 10px 12px;
   margin-bottom: 10px;
   color: #e8e8e8;
-  background: #232020;
-  border: 1px solid #443f3f;
+  background: #192229;
+  border: 1px solid #324251;
   border-radius: 6px;
 }
 .charts-fields-label {
@@ -4901,13 +4901,13 @@ body.deck-on .airfield-refs :is(.insp-notam-link, .insp-charts-btn) { min-height
   text-align: start;
   font: inherit;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 8px;
   padding: 10px 12px;
   cursor: pointer;
 }
-.charts-field:hover, .charts-field:focus-visible { background: #3a3636; border-color: #1d6fe0; }
+.charts-field:hover, .charts-field:focus-visible { background: #2b3845; border-color: #1d6fe0; }
 .charts-field-name { font-size: 16px; font-weight: 700; line-height: 1.2; min-width: 0; overflow-wrap: break-word; }
 .charts-field-code { grid-column: 1; font-size: 12px; color: #9aa4b0; letter-spacing: 0.04em; }
 /* How many plates the field has: the one number that says whether it is worth opening. */
@@ -4933,8 +4933,8 @@ body.deck-on .airfield-refs :is(.insp-notam-link, .insp-charts-btn) { min-height
   z-index: 2;
   margin: 0 -2px 10px;
   padding: 6px 2px 0;
-  background: #201d1d;
-  border-bottom: 1px solid #3a3636;
+  background: #171f25;
+  border-bottom: 1px solid #2b3845;
 }
 .charts-field-bar {
   display: flex;
@@ -4965,8 +4965,8 @@ body.theme-light .charts-field-head { background: #fafcff; border-bottom-color: 
   min-height: 36px;
   padding: 6px 12px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 18px;
   cursor: pointer;
 }
@@ -4984,13 +4984,13 @@ body.theme-light .charts-field-head { background: #fafcff; border-bottom-color: 
   font-size: 15px;
   text-align: start;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 6px;
   padding: 6px 10px;
   cursor: pointer;
 }
-.plate-row:hover, .plate-row:focus-visible { background: #3a3636; border-color: #1d6fe0; }
+.plate-row:hover, .plate-row:focus-visible { background: #2b3845; border-color: #1d6fe0; }
 .plate-annex {
   flex: 0 0 auto;
   min-width: 34px;
@@ -5060,7 +5060,7 @@ body.theme-light .charts-cat-chip {
 .satellite-snippet-section {
   margin: 10px 0 12px;
   padding-top: 10px;
-  border-top: 1px solid #3a3636;
+  border-top: 1px solid #2b3845;
 }
 .satellite-snippet-head {
   display: flex;
@@ -5081,15 +5081,15 @@ body.theme-light .charts-cat-chip {
   font: inherit;
   font-size: 11px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 3px 7px;
   cursor: pointer;
 }
 .satellite-expand-hint:hover {
   color: #fff;
-  background: #3a3636;
+  background: #2b3845;
   border-color: #1d6fe0;
 }
 /* Route satellite mosaic (Charts → Satellite mosaic) */
@@ -5100,9 +5100,9 @@ body.theme-light .charts-cat-chip {
 .route-mosaic-layer,
 .route-mosaic-print {
   font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 5px;
-  border: 1px solid #4a4545; background: #2b2727; color: #ddd; cursor: pointer;
+  border: 1px solid #374858; background: #1f2932; color: #ddd; cursor: pointer;
 }
-.route-mosaic-print:hover { background: #3c3737; }
+.route-mosaic-print:hover { background: #2c3a47; }
 .route-mosaic-zoom,
 .route-mosaic-size { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ddd; }
 .route-mosaic-zoom input[type="range"],
@@ -5110,9 +5110,9 @@ body.theme-light .charts-cat-chip {
 .route-mosaic-zoom-val { min-width: 1.5em; text-align: right; font-size: 11px; color: #ccc; }
 .route-mosaic-reset {
   font: inherit; font-size: 12px; line-height: 1; padding: 2px 5px; border-radius: 5px;
-  border: 1px solid #4a4545; background: #2b2727; color: #ddd; cursor: pointer;
+  border: 1px solid #374858; background: #1f2932; color: #ddd; cursor: pointer;
 }
-.route-mosaic-reset:hover { background: #3c3737; }
+.route-mosaic-reset:hover { background: #2c3a47; }
 body.theme-light .route-mosaic-zoom,
 body.theme-light .route-mosaic-size { color: #2b3340; }
 body.theme-light .route-mosaic-zoom-val { color: #2b3340; }
@@ -5186,9 +5186,9 @@ body.theme-light .route-mosaic-label { color: #1f252c; }
   margin: 0 auto;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 6px;
-  background: #141212;
+  background: #0e1317;
   cursor: zoom-in;
 }
 .satellite-snippet:focus {
@@ -5268,10 +5268,10 @@ body.theme-light .route-mosaic-label { color: #1f252c; }
 .satellite-preview-map {
   width: min(82vw, 720px);
   height: min(68vh, 480px);
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 6px;
   overflow: hidden;
-  background: #141212;
+  background: #0e1317;
 }
 /* Reset-to-centre button — sits below the zoom bar, same Leaflet bar look. */
 .satellite-reset-control a {
@@ -5435,8 +5435,8 @@ body.theme-light .msa-low .val { color: #c0392b; }
   font-size: 12px;
   line-height: 1;
   color: #b9b3b3;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 4px 6px;
   cursor: pointer;
@@ -5457,8 +5457,8 @@ body.theme-light .msa-low .val { color: #c0392b; }
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 6px;
   white-space: nowrap;
@@ -5617,11 +5617,11 @@ body.theme-dark .map-time-read,
 body.theme-dark .map-time-charts,
 body.theme-dark .map-time-now {
   color: #e8e8e8;
-  background: rgba(20, 18, 18, 0.9);
-  border-color: #3a3636;
+  background: rgba(22, 30, 38, 0.9);
+  border-color: #2b3845;
 }
 .map-time input[type="range"] { -webkit-appearance: none; appearance: none; height: 20px; padding: 0 6px; --mt-track: #6b655e; }
-body.theme-dark .map-time input[type="range"] { background: rgba(20, 18, 18, 0.9); --mt-track: #9a948c; }
+body.theme-dark .map-time input[type="range"] { background: rgba(22, 30, 38, 0.9); --mt-track: #9a948c; }
 .map-time input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--mt-track); }
 .map-time input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--mt-track); }
 .map-time input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #0b6fb8; border: 2px solid #fff; box-sizing: border-box; }
@@ -5629,7 +5629,7 @@ body.theme-dark .map-time input[type="range"] { background: rgba(20, 18, 18, 0.9
 @media (max-width: 680px), (pointer: coarse) {
   body.theme-dark .map-time-read,
   body.theme-dark .map-time-charts { background: none; }
-  body.theme-dark .map-time-now { background: rgba(20, 18, 18, 0.6); }
+  body.theme-dark .map-time-now { background: rgba(22, 30, 38, 0.6); }
   body.theme-dark .map-time input[type="range"] { background: none; }
 }
 /* The phone's clock is one card, and in the dark theme the card stayed light: the readout's
@@ -5637,7 +5637,7 @@ body.theme-dark .map-time input[type="range"] { background: rgba(20, 18, 18, 0.9
    slider on mobile doesn't show the in-effect time"). The card is dark like the coordinate
    readout and the zoom keys beside it. */
 @media (max-width: 680px) {
-  body.theme-dark .map-time { background: rgba(20, 18, 18, 0.92); border-color: #3a3636; }
+  body.theme-dark .map-time { background: rgba(22, 30, 38, 0.92); border-color: #2b3845; }
   /* The hour the layers are showing is what the card is FOR: bold and readable at arm's
      length, not the 11 px afterthought beside a 44 px Now button. */
   .map-time-read { font-size: 13px; font-weight: 700; }
@@ -5707,10 +5707,10 @@ body:not(.deck-on) .swx-chip { top: auto; bottom: 52px; }
 .insp-notam-link:hover, .insp-charts-btn:hover { color: #9cc8ff; }
 body.theme-light .insp-notam-link, body.theme-light .insp-charts-btn { color: #1d6fe0; }
 /* Airfield METAR/TAF (#670) */
-.wx-section { margin: 8px 0 2px; border-top: 1px solid #3a3636; padding-top: 6px; }
+.wx-section { margin: 8px 0 2px; border-top: 1px solid #2b3845; padding-top: 6px; }
 /* A titled group of inspector rows (Communication). Same rule and spacing as the weather
    section it sits above, without borrowing its class -- see comm-section in interact.js. */
-.insp-frame { margin: 8px 0 2px; border-top: 1px solid #3a3636; padding-top: 6px; }
+.insp-frame { margin: 8px 0 2px; border-top: 1px solid #2b3845; padding-top: 6px; }
 .insp-frame-head {
   display: flex; align-items: center; justify-content: space-between;
   font-size: 12px; font-weight: 600; color: #b9b3b3; margin-bottom: 4px;
@@ -5843,7 +5843,7 @@ body.theme-light .wx-time-stale { color: #a86a00; }
 .charts-freq-section {
   margin: 0 2px 10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid #443f3f;
+  border-bottom: 1px solid #324251;
 }
 .charts-freq-section-only {
   margin-bottom: 0;
@@ -5853,7 +5853,7 @@ body.theme-light .wx-time-stale { color: #a86a00; }
 .charts-alt-section {
   margin: 0 2px 10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid #443f3f;
+  border-bottom: 1px solid #324251;
 }
 .charts-alt-section-only {
   margin-bottom: 0;
@@ -5895,8 +5895,8 @@ body.theme-light .wx-time-stale { color: #a86a00; }
   font: inherit;
   font-size: 12px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 4px 8px;
   cursor: pointer;
@@ -5907,20 +5907,20 @@ body.theme-light .wx-time-stale { color: #a86a00; }
   font: inherit;
   font-size: 12px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 4px 8px;
   cursor: pointer;
 }
 .charts-freq-restore-all:hover:not(:disabled) {
   color: #fff;
-  background: #3a3636;
+  background: #2b3845;
 }
 .charts-alt-copy:hover:not(:disabled),
 .charts-alt-reset-all:hover:not(:disabled) {
   color: #fff;
-  background: #3a3636;
+  background: #2b3845;
 }
 .charts-alt-pin.is-pinned {
   color: #ffd966;
@@ -5954,8 +5954,8 @@ body.theme-light .wx-time-stale { color: #a86a00; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 5px 8px;
 }
@@ -5965,8 +5965,8 @@ body.theme-light .wx-time-stale { color: #a86a00; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 5px 8px;
 }
@@ -5979,7 +5979,7 @@ body.theme-light .wx-time-stale { color: #a86a00; }
 .charts-freq-table-wrap {
   max-height: 260px;
   overflow: auto;
-  border: 1px solid #393434;
+  border: 1px solid #293743;
   border-radius: 4px;
   position: relative;
 }
@@ -6004,10 +6004,10 @@ body.theme-light .wx-time-stale { color: #a86a00; }
 }
 .charts-freq-table-wrap::before,
 .charts-alt-table-wrap::before { float: inline-start; margin-inline-end: -28px;
-  background: linear-gradient(to right, rgba(20, 18, 18, 0.85), rgba(20, 18, 18, 0)); }
+  background: linear-gradient(to right, rgba(22, 30, 38, 0.85), rgba(22, 30, 38, 0)); }
 .charts-freq-table-wrap::after,
 .charts-alt-table-wrap::after { float: inline-end; margin-inline-start: -28px;
-  background: linear-gradient(to left, rgba(20, 18, 18, 0.85), rgba(20, 18, 18, 0)); }
+  background: linear-gradient(to left, rgba(22, 30, 38, 0.85), rgba(22, 30, 38, 0)); }
 .charts-freq-table-wrap.scroll-start::before,
 .charts-freq-table-wrap.scroll-end::after,
 .charts-alt-table-wrap.scroll-start::before,
@@ -6024,7 +6024,7 @@ body.theme-light .charts-alt-table-wrap::after {
   max-height: 340px;
   position: relative;
   overflow: auto;
-  border: 1px solid #393434;
+  border: 1px solid #293743;
   border-radius: 4px;
 }
 .charts-freq-table {
@@ -6037,13 +6037,13 @@ body.theme-light .charts-alt-table-wrap::after {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: #302c2c;
+  background: #232e39;
 }
 .charts-alt-table th {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: #302c2c;
+  background: #232e39;
 }
 .charts-alt-table tr.one-way,
 .charts-alt-table tbody tr.one-way:hover {
@@ -6109,8 +6109,8 @@ body.theme-light .charts-alt-table-wrap::after {
   font: inherit;
   font-size: 12px;
   color: #e8e8e8;
-  background: #2a2626;
-  border: 1px solid #443f3f;
+  background: #1e2831;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 3px 5px;
   unicode-bidi: isolate;
@@ -6168,8 +6168,8 @@ body.theme-light .charts-alt-table-wrap::after {
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 4px;
   padding: 2px 5px;
   unicode-bidi: isolate;
@@ -6190,7 +6190,7 @@ body.theme-light .charts-alt-table-wrap::after {
   padding-bottom: 2px;
 }
 .charts-airport + .charts-airport {
-  border-top: 1px solid #3a3636;
+  border-top: 1px solid #2b3845;
 }
 .charts-airport-header {
   display: flex;
@@ -6199,7 +6199,7 @@ body.theme-light .charts-alt-table-wrap::after {
   cursor: pointer;
   font-size: 11px;
   font-weight: 700;
-  color: #8a8484;
+  color: #778797;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   padding: 6px 8px;
@@ -6360,7 +6360,7 @@ html[dir="rtl"] .charts-airport-header.open::before { transform: rotate(-90deg);
   cursor: pointer;
 }
 .modal-close-x:hover,
-.sim-modal-close:hover { background: #443f3f; color: #fff; }
+.sim-modal-close:hover { background: #324251; color: #fff; }
 .modal-close-actions {
   position: absolute;
   top: 6px;
@@ -6387,7 +6387,7 @@ html[dir="rtl"] .charts-airport-header.open::before { transform: rotate(-90deg);
 }
 .modal-close-action:hover {
   color: #fff;
-  background: #443f3f;
+  background: #324251;
 }
 .alt-pair-focus-blink {
   animation: alt-pair-focus-blink 0.9s ease-in-out infinite;
@@ -6410,8 +6410,8 @@ html[dir="rtl"] .charts-airport-header.open::before { transform: rotate(-90deg);
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  background: rgba(20, 18, 18, 0.97);
-  border: 1px solid #443f3f;
+  background: rgba(22, 30, 38, 0.97);
+  border: 1px solid #324251;
   border-radius: 8px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
   width: min(420px, 90vw);
@@ -6442,9 +6442,9 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
   font: inherit;
   font-size: 14px;
   padding: 6px 8px;
-  background: #2f2b2b;
+  background: #222d37;
   color: #e8e8e8;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 4px;
   outline: none;
 }
@@ -6460,7 +6460,7 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
   border-radius: 4px;
   cursor: pointer;
 }
-#search-close:hover { background: #443f3f; color: #fff; }
+#search-close:hover { background: #324251; color: #fff; }
 /* "?" beside the box: the same quiet button as the ✕, lit while its examples are open. */
 #search-help {
   width: 28px;
@@ -6470,11 +6470,11 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
   line-height: 1;
   color: #b9b3b3;
   background: transparent;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 50%;
   cursor: pointer;
 }
-#search-help:hover, #search-help[aria-expanded="true"] { background: #443f3f; color: #fff; }
+#search-help:hover, #search-help[aria-expanded="true"] { background: #324251; color: #fff; }
 /* The receiver's attitude (gps-status.js): instrument colours, the same in both themes. */
 .gps-status-attitude { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
 .gps-status-attitude svg { flex: 0 0 auto; }
@@ -6495,13 +6495,13 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
   padding: 0;
   color: #b9b3b3;
   background: transparent;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 50%;
   cursor: pointer;
 }
 #search-mic[hidden] { display: none; }
 #search-mic svg { width: 16px; height: 16px; }
-#search-mic:hover { background: #443f3f; color: #fff; }
+#search-mic:hover { background: #324251; color: #fff; }
 #search-mic.listening { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
 #search-mic.search-mic-dimmed { opacity: 0.45; }
 #search-mic:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
@@ -6514,8 +6514,8 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
   max-height: 60vh;
   overflow-y: auto;
   padding: 4px 0;
-  background: rgba(30, 26, 26, 0.97);
-  border: 1px solid #443f3f;
+  background: rgba(21, 28, 34, 0.97);
+  border: 1px solid #324251;
   border-radius: 4px;
 }
 #search-examples[hidden] { display: none; }
@@ -6541,7 +6541,7 @@ body.deck-on #search-overlay { top: calc(var(--navaid-deck-strip-h, 46px) + 8px)
   border: none;
   cursor: pointer;
 }
-.search-ex:hover, .search-ex:focus-visible { background: #3a3535; }
+.search-ex:hover, .search-ex:focus-visible { background: #2a3844; }
 .search-ex code {
   flex-shrink: 0;
   /* The app's own face, not monospace: a monospace font spaced Hebrew out letter by letter. */
@@ -6588,8 +6588,8 @@ body.theme-light .search-ex code { color: #1d6fe0; }
   flex-basis: 100%;
   max-height: 60vh;
   overflow-y: auto;
-  background: rgba(30, 26, 26, 0.97);
-  border: 1px solid #443f3f;
+  background: rgba(21, 28, 34, 0.97);
+  border: 1px solid #324251;
   border-radius: 4px;
 }
 #search-overlay #wp-search-results.hidden { display: none; }
@@ -6605,8 +6605,8 @@ body.theme-light .search-ex code { color: #1d6fe0; }
   max-height: calc(100dvh - 24px);
   overflow: auto;
   padding: 10px;
-  background: rgba(20, 18, 18, 0.96);
-  border: 1px solid #443f3f;
+  background: rgba(22, 30, 38, 0.96);
+  border: 1px solid #324251;
   border-radius: 8px;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
   color: #e8e8e8;
@@ -6638,7 +6638,7 @@ body.theme-light .search-ex code { color: #1d6fe0; }
 }
 #tuning-panel .tune-close:hover {
   color: #fff;
-  background: #443f3f;
+  background: #324251;
 }
 #tuning-panel .tune-head strong {
   font-size: 14px;
@@ -6664,17 +6664,17 @@ body.theme-light .search-ex code { color: #1d6fe0; }
 #tuning-panel button {
   font: inherit;
   color: #e8e8e8;
-  background: #2f2b2b;
-  border: 1px solid #443f3f;
+  background: #222d37;
+  border: 1px solid #324251;
   border-radius: 5px;
   padding: 5px 8px;
   cursor: pointer;
 }
 #tuning-panel button:hover {
-  background: #3c3737;
+  background: #2c3a47;
 }
 #tuning-panel .tune-group {
-  border-top: 1px solid #3a3636;
+  border-top: 1px solid #2b3845;
   padding-top: 6px;
   margin-top: 6px;
 }
@@ -6716,7 +6716,7 @@ body.theme-light .search-ex code { color: #1d6fe0; }
   padding: 4px 5px;
   color: #e8e8e8;
   background: #231f20;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 4px;
   font: inherit;
 }
@@ -6728,7 +6728,7 @@ body.theme-light .search-ex code { color: #1d6fe0; }
   height: 28px;
   padding: 2px;
   background: #231f20;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 4px;
 }
 #tuning-panel select {
@@ -7314,9 +7314,9 @@ body.theme-light #tuning-panel summary {
   transform: translateX(-50%);
   z-index: 4999;
   padding: 6px 14px;
-  background: rgba(20, 18, 18, 0.92);
+  background: rgba(22, 30, 38, 0.92);
   color: #e8e8e8;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 6px;
   font-size: 12px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -7353,9 +7353,9 @@ body.theme-light .overlay-loading {
   box-sizing: border-box;
   text-align: center;
   padding: 8px 16px;
-  background: rgba(20, 18, 18, 0.95);
+  background: rgba(22, 30, 38, 0.95);
   color: #e8e8e8;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 6px;
   font-size: 13px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
@@ -7389,7 +7389,7 @@ body.measuring #empty-route-hint { display: none; }
 .toast.toast-blink.show { animation: toast-blink 1s steps(1, end) infinite; }
 @keyframes toast-blink {
   0%, 50%   { background: #b03636; }
-  50.01%, 100% { background: #2f2b2b; }
+  50.01%, 100% { background: #222d37; }
 }
 /* Respect a stated preference for less motion: keep the alarm colour, drop the flashing. */
 @media (prefers-reduced-motion: reduce) {
@@ -7408,7 +7408,7 @@ body.measuring #empty-route-hint { display: none; }
   max-width: min(92vw, 560px);
   padding: 8px 10px;
   color: #fff;
-  background: rgba(20, 18, 18, 0.96);
+  background: rgba(22, 30, 38, 0.96);
   border: 1px solid #ffcc33;
   border-radius: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
@@ -7427,8 +7427,8 @@ body.measuring #empty-route-hint { display: none; }
   white-space: nowrap;
 }
 .build-update-notice button:hover { background: #2f7fee; }
-.build-update-notice .update-dismiss { background: #443f3f; }
-.build-update-notice .update-dismiss:hover { background: #555050; }
+.build-update-notice .update-dismiss { background: #324251; }
+.build-update-notice .update-dismiss:hover { background: #48525c; }
 
 @keyframes blink-warn {
   0%, 100% { opacity: 1; }
@@ -7438,7 +7438,7 @@ body.measuring #empty-route-hint { display: none; }
 
 /* magnifying glass */
 #tool-magnifier { font-size: 18px; line-height: 1; padding: 2px 6px; }
-#tool-magnifier.active { background: #3a3636; border-color: #ffcc33; color: #ffcc33; }
+#tool-magnifier.active { background: #2b3845; border-color: #ffcc33; color: #ffcc33; }
 
 /* "Perfecting…" pill that appears inside the loupe while hi-res sub-tiles
    are still in flight. Sits above the scaled content layer (z-index >= 1),
@@ -7451,7 +7451,7 @@ body.measuring #empty-route-hint { display: none; }
   transform: translate(-50%, -50%);
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(20, 18, 18, 0.78);
+  background: rgba(22, 30, 38, 0.78);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -7479,7 +7479,7 @@ body.measuring #empty-route-hint { display: none; }
   width: 44px; height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 204, 51, 0.55);
-  background: rgba(20, 18, 18, 0.92);
+  background: rgba(22, 30, 38, 0.92);
   color: #fff;
   font-size: 20px;
   line-height: 1;
@@ -7503,7 +7503,7 @@ body.measuring #empty-route-hint { display: none; }
   max-height: min(70vh, 620px);
   display: flex;
   flex-direction: column;
-  background: rgba(24, 22, 22, 0.98);
+  background: rgba(17, 23, 28, 0.98);
   color: #f2f2f2;
   border: 1px solid rgba(255, 204, 51, 0.45);
   border-radius: 12px;
@@ -7552,7 +7552,7 @@ body.measuring #empty-route-hint { display: none; }
   box-sizing: border-box;
 }
 .assistant-send {
-  background: rgba(255, 204, 51, 0.85); color: #201c1c; font-weight: 600;
+  background: rgba(255, 204, 51, 0.85); color: #171e24; font-weight: 600;
   border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; font-size: 13px;
 }
 .assistant-send:disabled { opacity: 0.5; cursor: default; }
@@ -7622,9 +7622,9 @@ body.measuring #empty-route-hint { display: none; }
   width: 250px;
   max-width: calc(100vw - 24px);
   padding: 10px 12px;
-  background: rgba(20, 18, 18, 0.96);
+  background: rgba(22, 30, 38, 0.96);
   color: #e8e8e8;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 8px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
   font-size: 12px;
@@ -7642,7 +7642,7 @@ body.theme-light .ov-align-panel { background: rgba(250, 250, 250, 0.97); color:
   font-size: 11px;
   color: #e8e8e8;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 5px;
   cursor: pointer;
 }
@@ -7698,7 +7698,7 @@ html[dir="rtl"] .vor-aip-line { flex-direction: row; }
   max-width: min(78vw, 420px);
   padding: 9px 14px;
   border-radius: 999px;
-  background: rgba(20, 18, 18, 0.86);
+  background: rgba(22, 30, 38, 0.86);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -7871,8 +7871,8 @@ html[data-theme="light"] #insp-body .insp-actions {
     margin-top: -6px;
     padding-top: 6px;
     padding-bottom: 4px;
-    background: rgba(20, 18, 18, 0.97);
-    border-bottom: 1px solid #3a3636;
+    background: rgba(22, 30, 38, 0.97);
+    border-bottom: 1px solid #2b3845;
   }
   :where(html:not(.menubar)) #toolbar.deck-hosted > #toolbar-handle { margin-left: -6px; padding-left: 6px; }
   /* Record and Location ride with the head, not at the far end of the menu. They are the two
@@ -7886,8 +7886,8 @@ html[data-theme="light"] #insp-body .insp-actions {
     z-index: 2;
     margin: 0 -6px;
     padding: 3px 6px;
-    background: rgba(20, 18, 18, 0.97);
-    border-bottom: 1px solid #3a3636;
+    background: rgba(22, 30, 38, 0.97);
+    border-bottom: 1px solid #2b3845;
   }
   :where(html:not(.menubar)) body.theme-light #toolbar.deck-hosted > #footer-links {
     background: rgba(250, 252, 255, 0.98);
@@ -7994,8 +7994,8 @@ body.theme-light .fp-fuel.fp-fuel-over .fp-fuel-badge { color: #c0392b; }
   max-width: min(360px, calc(92vw - 28px));
   padding: 10px 12px 11px;
   color: #e8e8e8;
-  background: #2b2727;
-  border: 1px solid #443f3f;
+  background: #1f2932;
+  border: 1px solid #324251;
   border-radius: 8px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   font-size: 13px;
@@ -8139,8 +8139,8 @@ body.theme-light .xc-input { color-scheme: light; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #201d1d;
-  border: 1px solid #3a3636;
+  background: #171f25;
+  border: 1px solid #2b3845;
   border-radius: 6px;
   padding: 4px 6px;
   width: 100%;
@@ -8164,8 +8164,8 @@ body.theme-light .xc-input { color-scheme: light; }
 details.fpl-letters {
   font-size: 13px;
   color: #e8e8e8;
-  background: #201d1d;
-  border: 1px solid #3a3636;
+  background: #171f25;
+  border: 1px solid #2b3845;
   border-radius: 6px;
   padding: 4px 8px;
 }
@@ -8178,7 +8178,7 @@ details.fpl-letters .fpl-check {
 }
 details.fpl-letters .fpl-check input { width: 15px; height: 15px; margin: 0; flex: 0 0 auto; }
 body.theme-light details.fpl-letters {
-  color: #1c1a1a;
+  color: #151b21;
   background: #fff;
   border-color: #c9c4c4;
 }
@@ -8214,8 +8214,8 @@ body.theme-light details.fpl-letters {
   font-size: 12px;
   line-height: 1.4;
   color: #e8e8e8;
-  background: #201d1d;
-  border: 1px solid #3a3636;
+  background: #171f25;
+  border: 1px solid #2b3845;
   border-radius: 6px;
   padding: 8px;
   margin: 2px 0;
@@ -8247,19 +8247,19 @@ body.theme-light details.fpl-letters {
 body.theme-light .fpl-step,
 body.theme-light .fpl-row,
 body.theme-light .fpl-ack {
-  color: #1c1a1a;
+  color: #151b21;
 }
 body.theme-light .fpl-row input,
 body.theme-light .fpl-row select,
 body.theme-light .fpl-text {
-  color: #1c1a1a;
+  color: #151b21;
   background: #fff;
   border-color: #c9c4c4;
 }
 body.theme-light .fpl-hint,
 body.theme-light .fpl-derived,
 body.theme-light .fpl-inline-hint {
-  color: #55504f;
+  color: #48525c;
 }
 body.theme-light .fpl-warn,
 body.theme-light .fpl-errs > div {
@@ -8278,7 +8278,7 @@ body.theme-light .fpl-errs > div {
   line-height: 1.4;
   color: #e8e8e8;
   padding-bottom: 3px;
-  border-bottom: 1px solid #3a3636;
+  border-bottom: 1px solid #2b3845;
   overflow-wrap: anywhere;
   max-height: 4.6em;          /* ~3 lines, then scroll rather than push the form down */
   overflow-y: auto;
@@ -8305,14 +8305,14 @@ body.theme-light .fpl-errs > div {
   flex-direction: column;
   gap: 6px;
   padding: 6px 0 2px 10px;
-  border-left: 2px solid #3a3636;
+  border-left: 2px solid #2b3845;
   margin-bottom: 2px;
 }
 html[dir="rtl"] .fpl-subfields {
   padding-left: 0;
   padding-right: 10px;
   border-left: 0;
-  border-right: 2px solid #3a3636;
+  border-right: 2px solid #2b3845;
 }
 .fpl-row-major .fpl-reg-input {
   font-size: 15px;
@@ -8374,13 +8374,13 @@ html[dir="rtl"] .fpl-subfields {
   line-height: 1;
   color: #b9b3b3;
   background: transparent;
-  border: 1px solid #443f3f;
+  border: 1px solid #324251;
   border-radius: 4px;
   cursor: pointer;
 }
-.fpl-adv-reset:hover { color: #e8e8e8; border-color: #6b6565; }
-body.theme-light .fpl-adv-reset { color: #55504f; border-color: #d8d4d4; }
-body.theme-light .fpl-adv-reset:hover { color: #1c1a1a; border-color: #a9a4a4; }
+.fpl-adv-reset:hover { color: #e8e8e8; border-color: #5b6874; }
+body.theme-light .fpl-adv-reset { color: #48525c; border-color: #d8d4d4; }
+body.theme-light .fpl-adv-reset:hover { color: #151b21; border-color: #a9a4a4; }
 .fpl-modal .modal-btns { margin-top: 6px; }
 /* The action row stays in view while the form scrolls: at 1280x800 Continue and Cancel sat
    half cut at the bottom of the scroller and had to be scrolled to. Sticky, on the dialog's
@@ -8390,7 +8390,7 @@ body.theme-light .fpl-adv-reset:hover { color: #1c1a1a; border-color: #a9a4a4; }
   bottom: 0;
   z-index: 1;
   padding: 8px 0 2px;
-  background: #2a2626;
+  background: #1e2831;
 }
 body.theme-light .fpl-body > .modal-btns { background: #fafcff; }
 .fpl-ack { margin: 1px 0; }
@@ -8413,12 +8413,12 @@ body.theme-light .fpl-body > .modal-btns { background: #fafcff; }
 .fpl-modal .modal-btns button,
 .fpl-xc-modal .modal-btns button { white-space: nowrap; }
 
-body.theme-light .fpl-route { color: #1c1a1a; border-bottom-color: #d8d4d4; }
+body.theme-light .fpl-route { color: #151b21; border-bottom-color: #d8d4d4; }
 body.theme-light .fpl-subfields { border-left-color: #d8d4d4; }
 body.theme-light html[dir="rtl"] .fpl-subfields,
 html[dir="rtl"] body.theme-light .fpl-subfields { border-right-color: #d8d4d4; }
 body.theme-light .fpl-link { color: #1a56b0; }
-body.theme-light .fpl-advanced summary { color: #55504f; }
+body.theme-light .fpl-advanced summary { color: #48525c; }
 
 /* Call sign: fixed 4X- lead-in, typed part only in the field. */
 .fpl-reg-box {
@@ -8433,7 +8433,7 @@ body.theme-light .fpl-advanced summary { color: #55504f; }
   color: #b9b3b3;
 }
 .fpl-reg-box .fpl-reg-input { min-width: 0; }
-body.theme-light .fpl-reg-prefix { color: #55504f; }
+body.theme-light .fpl-reg-prefix { color: #48525c; }
 
 /* Hebrew UI, Latin data: call sign, type, licence, phone, address, date and time are
    all LTR content. Left in RTL they reorder on screen (a phone number reads backwards),
@@ -8460,7 +8460,7 @@ body.theme-light .fpl-ack-missing { color: #8a5300; }
 body.theme-light .fpl-ack-missing input { outline-color: #8a5300; }
 
 /* Shown after Submit: what should have happened, and the address to use by hand. */
-.fpl-fallback { border-inline-start: 2px solid #3a3636; padding-inline-start: 8px; }
+.fpl-fallback { border-inline-start: 2px solid #2b3845; padding-inline-start: 8px; }
 body.theme-light .fpl-fallback { border-inline-start-color: #d8d4d4; }
 
 /* --- Cross-country (מרחב) plan form ----------------------------------
@@ -8511,7 +8511,7 @@ body.theme-light .fpl-fallback { border-inline-start-color: #d8d4d4; }
 }
 .xc-t th,
 .xc-t td {
-  border: 1px solid #6d6767;
+  border: 1px solid #5d6a76;
   padding: 2px 4px;
   text-align: center;
   vertical-align: middle;
@@ -8543,7 +8543,7 @@ body.theme-light .fpl-fallback { border-inline-start-color: #d8d4d4; }
   background: none;
   padding: 2px 4px;
 }
-.xc-detail-input:focus { outline: 1px solid #6d6767; }
+.xc-detail-input:focus { outline: 1px solid #5d6a76; }
 .xc-t-route td:last-child { text-align: start; }
 .xc-lines { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .xc-line { display: flex; align-items: baseline; gap: 8px; }
@@ -8554,8 +8554,8 @@ body.theme-light .fpl-fallback { border-inline-start-color: #d8d4d4; }
   font: inherit;
   font-size: 12px;
   color: #e8e8e8;
-  background: #201d1d;
-  border: 1px solid #3a3636;
+  background: #171f25;
+  border: 1px solid #2b3845;
   border-radius: 3px;
   padding: 3px 5px;
   width: 100%;
@@ -8570,9 +8570,9 @@ body.theme-light .fpl-fallback { border-inline-start-color: #d8d4d4; }
   color: #b9b3b3;
   cursor: default;
 }
-.xc-rw { background: #201d1d; border-color: #3a3636; }
+.xc-rw { background: #171f25; border-color: #2b3845; }
 .xc-legend { margin-bottom: 4px; }
-body.theme-light .xc-input.xc-ro { background: none; border-color: transparent; color: #55504f; }
+body.theme-light .xc-input.xc-ro { background: none; border-color: transparent; color: #48525c; }
 body.theme-light .xc-input.xc-rw { background: #fff; border-color: #c9c4c4; }
 /* On paper both are just values. */
 @media print {
@@ -8623,7 +8623,7 @@ body.theme-light .xc-input.xc-rw { background: #fff; border-color: #c9c4c4; }
   /* Dashed all round ON SCREEN so it reads as somewhere to draw: the pad is white (ink
      on paper, in either theme) and the sheet is white too, so a bottom rule alone left an
      invisible box. The print rule below drops the box back to the printed form's rule. */
-  border: 1px dashed #6d6767;
+  border: 1px dashed #5d6a76;
   border-bottom-style: solid;
   /* content-box so the drawing area really is the pad's style width/height (the bitmap is
      sized from those). The border is then outside it, and `at()` subtracts clientLeft/Top,
@@ -8644,7 +8644,7 @@ body.theme-light .xc-input.xc-rw { background: #fff; border-color: #c9c4c4; }
   gap: 12px;
   margin-top: 10px;
   padding-top: 4px;
-  border-top: 1px solid #6d6767;
+  border-top: 1px solid #5d6a76;
   font-size: 11px;
   white-space: nowrap;
   /* Three nowrap items: on a 280px screen they overflowed and took the whole sheet into a
@@ -8662,14 +8662,14 @@ body.theme-light .xc-input.xc-rw { background: #fff; border-color: #c9c4c4; }
 }
 
 body.theme-light .xc-input {
-  color: #1c1a1a;
+  color: #151b21;
   background: #fff;
   border-color: #c9c4c4;
 }
 body.theme-light .xc-t th,
 body.theme-light .xc-t td,
 body.theme-light .xc-foot,
-body.theme-light .xc-sig-pad { border-color: #8f8a8a; }
+body.theme-light .xc-sig-pad { border-color: #7c8d9d; }
 body.theme-light .xc-navaid-foot { color: #5f6670; }
 
 /* Print: the sheet only, on white, with the field values as printed text. */
@@ -8848,7 +8848,7 @@ body.theme-light .search-flash-ring {
   font: 700 14px/1 system-ui, sans-serif;
   color: #1f252c;
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #4b4646; border-radius: 4px;
+  border: 1px solid #37495a; border-radius: 4px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   cursor: pointer; user-select: none;
 }
@@ -9160,8 +9160,8 @@ body.theme-light .parking-preview { color-scheme: light; }
   font: inherit;
   font-size: 13px;
   color: #e8e8e8;
-  background: #201d1d;
-  border: 1px solid #3a3636;
+  background: #171f25;
+  border: 1px solid #2b3845;
   border-radius: 6px;
   padding: 4px 6px;
   box-sizing: border-box;
@@ -9202,7 +9202,7 @@ body.theme-light .parking-preview {
   color: #9a9494;
   margin-top: 4px;
   padding-inline-start: 8px;
-  border-inline-start: 2px solid #4b4646;
+  border-inline-start: 2px solid #37495a;
   text-align: start;
 }
 .route-library-gdrive-pii[hidden] { display: none; }
@@ -10034,13 +10034,13 @@ body.theme-light .navlog-group + .navlog-group { border-inline-start-color: rgba
 .navlog-grid { border-collapse: collapse; font-size: 12px; }
 .navlog-grid th, .navlog-grid td { border: 1px solid rgba(128, 128, 128, 0.35); padding: 1px 4px; }
 .navlog-grid input { width: 5em; }
-/* The window is dark (.modal is #2a2626); browser-default inputs and a white grid were the
+/* The window is dark (.modal is #1e2831); browser-default inputs and a white grid were the
    only light things in it. Borders and fills are drawn from the modal's own palette so the
    form reads as part of the window rather than a page pasted into it. */
 .navlog-body input {
-  background: #221f1f;
+  background: #192128;
   color: #e8e8e8;
-  border: 1px solid #4a4444;
+  border: 1px solid #364757;
   border-radius: 4px;
   padding: 1px 4px;
 }
@@ -10048,9 +10048,9 @@ body.theme-light .navlog-group + .navlog-group { border-inline-start-color: rgba
 .navlog-grid th, .navlog-table th { background: rgba(255, 255, 255, 0.05); font-weight: 600; }
 .navlog-grid th, .navlog-grid td,
 .navlog-table th, .navlog-table td { border-color: rgba(255, 255, 255, 0.18); }
-.navlog-body button { background: #3a3535; color: #e8e8e8; border: 1px solid #4a4444;
+.navlog-body button { background: #2a3844; color: #e8e8e8; border: 1px solid #364757;
   border-radius: 4px; }
-.navlog-body button:hover:not(:disabled) { background: #474040; }
+.navlog-body button:hover:not(:disabled) { background: #334353; }
 .navlog-body .navlog-reset, .navlog-body .navlog-row-del { background: none; border: 0; }
 .navlog-note { color: #cfc9c9; }
 /* Something the sheet could not do. Said under it, in the colour the app warns in. */
@@ -10083,8 +10083,8 @@ body.theme-light .navlog-note { color: #333; }
 .navlog-table {
   border-collapse: collapse; font-size: 12px; display: block; overflow-x: auto; max-width: 100%;
   background-image:
-    linear-gradient(to right, var(--navlog-edge, #2a2626), rgba(42, 38, 38, 0)),
-    linear-gradient(to left, var(--navlog-edge, #2a2626), rgba(42, 38, 38, 0)),
+    linear-gradient(to right, var(--navlog-edge, #1e2831), rgba(30, 40, 49, 0)),
+    linear-gradient(to left, var(--navlog-edge, #1e2831), rgba(30, 40, 49, 0)),
     linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)),
     linear-gradient(to left, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
   background-position: left center, right center, left center, right center;
@@ -10568,7 +10568,7 @@ body.deck-on .satellite-expand-hint { min-width: 44px; justify-content: center; 
    system dark setting, so in the app's dark mode it had none and the rows showed through the
    gaps between the buttons). A short fade above keeps the edge soft. */
 body.theme-dark #insp-body .insp-actions {
-  background: linear-gradient(to bottom, rgba(20, 18, 18, 0), rgb(20, 18, 18) 10px);
+  background: linear-gradient(to bottom, rgba(22, 30, 38, 0), rgb(22, 30, 38) 10px);
 }
 /* And down to the panel's edge: #insp-body's 10px bottom padding left a strip under the pinned
    buttons where the rows scrolling beneath still showed (a "300 ft AGL" under Delete, reported). */
@@ -10630,7 +10630,7 @@ body.deck-on #deck-sheet .tb-section[data-sec="settings"] .tb-section-body > lab
 #toolbar .tb-section-body .navtoggle select,
 #toolbar .tb-section-body .navtoggle input[type="number"],
 #toolbar .tb-section-body .navtoggle input[type="text"],
-#toolbar .tb-section-body .slider-reset { border-color: #7f7777; }
+#toolbar .tb-section-body .slider-reset { border-color: #6b7b88; }
 body.theme-light #toolbar .tb-section-body .navtoggle select,
 body.theme-light #toolbar .tb-section-body .navtoggle input[type="number"],
 body.theme-light #toolbar .tb-section-body .navtoggle input[type="text"],
@@ -10654,7 +10654,7 @@ body.theme-light #toolbar .tb-section-body .slider-reset { border-color: #858f9c
 
 body.deck-on #deck-sheet .tb-section-body input[type="color"] { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 body.deck-on #deck-sheet #tool-magnifier { min-height: 44px; font-size: 14px; }
-#toolbar .tb-section-body .navtoggle input[type="color"] { border-color: #8a8282; }
+#toolbar .tb-section-body .navtoggle input[type="color"] { border-color: #758695; }
 body.theme-light #toolbar .tb-section-body .navtoggle input[type="color"] { border-color: #858f9c; }
 /* The browser draws a field's own parts (the number spinner, the open list) in the page's
    colour scheme: in the app's dark mode they came up white. */
@@ -10676,7 +10676,7 @@ body.theme-dark :is(input, select, textarea) { color-scheme: dark; }
 body.theme-light :is(input, select, textarea) { color-scheme: light; }
 @media screen {   /* the printed sheets keep their own rules */
 body.theme-dark #inspector :is(select, input:not([type=checkbox]):not([type=range]):not([type=color]):not(#insp-title)),
-body.theme-dark .modal :is(select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file])) { border-color: #7f7777; }
+body.theme-dark .modal :is(select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file])) { border-color: #6b7b88; }
 body.theme-light #inspector :is(select, input:not([type=checkbox]):not([type=range]):not([type=color]):not(#insp-title)),
 body.theme-light .modal :is(select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file])) { border-color: #858f9c; }
 }
@@ -10718,7 +10718,7 @@ body.deck-on .flight-table input { min-height: 28px; }
    alone; the phone's strip, with room, adds the language's name. */
 #toolbar #lang-quick .lang-quick-label { display: none; }
 #lang-quick { display: inline-flex; align-items: center; gap: 5px; }
-body.theme-dark #aircraft-custom input { border-color: #7f7777; }
+body.theme-dark #aircraft-custom input { border-color: #6b7b88; }
 body.theme-light #aircraft-custom input { border-color: #858f9c; }
 body.theme-light #wp-search,
 body.theme-light #search-overlay #wp-search { border-color: #858f9c; }
@@ -10744,7 +10744,7 @@ body.theme-light #search-overlay #wp-search { border-color: #858f9c; }
 body.deck-on #deck-sheet .mi-select {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; box-sizing: border-box;
-  border: 1px solid #443f3f; border-radius: 5px; background: #2f2b2b; color: #e8e8e8;
+  border: 1px solid #324251; border-radius: 5px; background: #222d37; color: #e8e8e8;
   font-size: 14px; font-weight: 700;
 }
 body.theme-light.deck-on #deck-sheet .mi-select { border-color: #b8c0cc; background: #fff; color: #1f252c; }
@@ -10774,7 +10774,7 @@ body.theme-light .deck-strip-commfail:focus-visible { outline-color: #1d6fe0; }
 /* Theme-parity pass (ui-ux-pro-max pre-delivery checklist): what stayed in one theme, and text
    under 4.5:1. The map's floating chrome (buttons, readouts, time card) is one look on every
    chart by design and is not part of this. */
-body.theme-dark #insp-zoom button { background: #2f2b2b; color: #e8e8e8; border: 1px solid #7f7777; color-scheme: dark; }
+body.theme-dark #insp-zoom button { background: #222d37; color: #e8e8e8; border: 1px solid #6b7b88; color-scheme: dark; }
 body.theme-light #insp-zoom button { background: #fff; color: #1f252c; border: 1px solid #858f9c; }
 body.theme-light .fp-profile-dir { color: #4a5562; }
 body.theme-light .fp-profile-dir .fp-dir-arrow { color: #1f5f9e; }
@@ -10985,9 +10985,9 @@ body.deck-on #gps-status { top: calc(var(--navaid-deck-strip-bottom, var(--navai
   min-width: 200px;
   max-width: 300px;
   padding: 4px;
-  background: #2b2727;
+  background: #1f2932;
   color: #eee;
-  border: 1px solid #4a4444;
+  border: 1px solid #364757;
   border-radius: 8px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   font-size: 13px;
@@ -10999,7 +10999,7 @@ body.deck-on #gps-status { top: calc(var(--navaid-deck-strip-bottom, var(--navai
   padding: 5px 10px 6px;
   font-weight: 600;
   color: #b9b3b3;
-  border-bottom: 1px solid #4a4444;
+  border-bottom: 1px solid #364757;
   margin-bottom: 3px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -11017,7 +11017,7 @@ body.deck-on #gps-status { top: calc(var(--navaid-deck-strip-bottom, var(--navai
 }
 .ctx-item { display: flex; align-items: center; gap: 8px; }
 .ctx-item .mi-icon { display: inline-flex; flex: 0 0 16px; opacity: 0.85; }
-.ctx-item:hover, .ctx-item:focus-visible { background: #3d3737; outline: none; }
+.ctx-item:hover, .ctx-item:focus-visible { background: #2c3a47; outline: none; }
 /* Pressed, as the panel's own toggles show it (.insp-btn-on): filled red with a white ring. */
 /* The inspector's pressed toggle, mirrored: the same selected blue (it was the same red). */
 .ctx-item.ctx-on,
@@ -11048,7 +11048,7 @@ body.theme-light .ctx-item.ctx-on:hover, body.theme-light .ctx-item.ctx-on:focus
   color: #ffd7a1; background: rgba(196, 127, 23, 0.18); border: 1px solid rgba(196, 127, 23, 0.5);
 }
 .vor-crs-here-range[hidden] { display: none; }
-.ctx-sep { height: 1px; background: #4a4444; margin: 3px 4px; }
+.ctx-sep { height: 1px; background: #364757; margin: 3px 4px; }
 body.theme-light .ctx-menu { background: #fafcff; color: #1d2430; border-color: #cfd6e0; box-shadow: 0 6px 24px rgba(20, 30, 50, 0.18); }
 body.theme-light .ctx-title { color: #5b6575; border-bottom-color: #dfe4ec; }
 body.theme-light .ctx-item:hover, body.theme-light .ctx-item:focus-visible { background: #e9eef6; }
@@ -11066,9 +11066,9 @@ body.theme-light .ctx-sep { background: #dfe4ec; }
   min-width: 260px;
   max-width: calc(100vw - 32px);
   padding: 10px 14px;
-  background: #2b2727;
+  background: #1f2932;
   color: #eee;
-  border: 1px solid #4a4444;
+  border: 1px solid #364757;
   border-radius: 8px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   font-size: 13px;
@@ -11096,7 +11096,7 @@ body.theme-light #export-progress { background: #fafcff; color: #1d2430; border-
 .route-template-swap {
   display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 32px; padding: 0; border-radius: 6px; cursor: pointer;
-  background: transparent; color: inherit; border: 1px solid #4a4545;
+  background: transparent; color: inherit; border: 1px solid #374858;
 }
 body.theme-light .route-template-swap { border-color: #c9c4c4; }
 .route-template-swap:hover { background: rgba(127, 127, 127, 0.15); }
@@ -11174,7 +11174,7 @@ body.deck-on .leg-bend-follow { min-height: 44px; }
 .ac-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ac-profile-btn {
   font: inherit; font-size: 12px; min-height: 28px; padding: 2px 10px; border-radius: 6px;
-  border: 1px solid #4a4545; background: transparent; color: inherit; cursor: pointer;
+  border: 1px solid #374858; background: transparent; color: inherit; cursor: pointer;
 }
 .ac-profile-btn:focus-visible { outline: 2px solid #1f5f9e; outline-offset: 2px; }
 .ac-profile-btn.ac-profile-delete:not([aria-disabled="true"]) { color: #e57373; border-color: #8a3a3a; }
@@ -11277,7 +11277,7 @@ body.theme-light .vor-crs-here-range { color: #7a4a00; background: rgba(196, 127
 .ctx-choice .ctx-vor-crs-dir { flex: 0 0 auto; }
 .ctx-choice select {
   flex: 1 1 auto; min-width: 0; max-width: 100%; font: inherit; padding: 5px 6px; border-radius: 4px; cursor: pointer;
-  color: #e8e8e8; background: #2f2b2b; border: 1px solid #5a5454;
+  color: #e8e8e8; background: #222d37; border: 1px solid #4c5760;
 }
 body.theme-light .ctx-choice select { color: #1f252c; background: #fff; border-color: #b8c2ce; }
 .row .route-dest-select { width: auto; max-width: 100%; flex: 0 0 auto; }
@@ -11302,9 +11302,9 @@ html:not(.nav-booted) .leaflet-control-container { visibility: hidden; }
   z-index: 901;
   max-width: calc(100vw - 132px);
   padding: 5px 14px;
-  border: 1px solid #3a3434;
+  border: 1px solid #2a3743;
   border-radius: 9px;
-  background: rgba(20, 18, 18, 0.92);
+  background: rgba(22, 30, 38, 0.92);
   color: #f2f2f2;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
@@ -11397,7 +11397,7 @@ body.deck-on .modal-back .flight-table button { min-height: 44px; }
    keeps its blue fill), and start the label on the first button row rather than centring it
    between the two rows. */
 :where(html.menubar) #toolbar #page-buttons button:not([aria-pressed="true"]):not(.active) {
-  border-color: #5a5555;
+  border-color: #4d5761;
   background: rgba(255, 255, 255, 0.06);
 }
 :where(html.menubar) #toolbar #page-buttons button:not([aria-pressed="true"]):not(.active):hover { background: rgba(255, 255, 255, 0.12); }
@@ -11411,11 +11411,11 @@ body.deck-on .modal-back .flight-table button { min-height: 44px; }
 #page-orient { justify-content: center; }
 
 /* Surfaces that let map labels ghost through their text: opaque, same colour as before. */
-#inspector { background: rgb(20, 18, 18); }
+#inspector { background: rgb(22, 30, 38); }
 body.theme-light #inspector,
 body.theme-light .modal { background: rgb(250, 252, 255); }
 body.theme-light .map-legend-collapsed { background: rgb(250, 252, 255); }
-.map-legend-collapsed { background: rgb(47, 43, 43); white-space: nowrap; }
+.map-legend-collapsed { background: rgb(34, 45, 55); white-space: nowrap; }
 
 /* Offline maps: the buttons are the shared modal ones (offline-tiles.js adds .modal-btns); a
    disabled one dims, and the Detail picker is a modal select instead of the browser's. */
@@ -11423,7 +11423,7 @@ body.theme-light .map-legend-collapsed { background: rgb(250, 252, 255); }
 .offline-area-detail { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
 .offline-area-detail .offline-area-zoom {
   flex: 1 1 auto; min-width: 0; font: inherit; font-size: 13px; color: inherit;
-  background: #2f2b2b; border: 1px solid #5a5555; border-radius: 6px; padding: 6px 8px; min-height: 32px;
+  background: #222d37; border: 1px solid #4d5761; border-radius: 6px; padding: 6px 8px; min-height: 32px;
 }
 body.theme-light .offline-area-detail .offline-area-zoom { background: #fff; border-color: #aab2bf; color: #1f252c; }
 body.deck-on .offline-area-detail .offline-area-zoom { min-height: 44px; }
@@ -11544,7 +11544,7 @@ body.deck-on :is(.search-hint, #app-version, #toolbar .slider-val) { font-size: 
   padding: 10px 12px 8px;
   border: 0;
   border-radius: 12px;
-  background: #1f1c1c;
+  background: #161d24;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
   cursor: default;
   -webkit-user-select: text;
@@ -11745,9 +11745,9 @@ body.deck-on .fp-pilot-open { min-height: 44px; }
   height: 18px;
   flex: 0 0 auto;
   box-sizing: border-box;
-  border: 1px solid #7f7777;
+  border: 1px solid #6b7b88;
   border-radius: 4px;
-  background: #2f2b2b;
+  background: #222d37;
   cursor: pointer;
   vertical-align: middle;
 }
@@ -11773,13 +11773,13 @@ input[type="checkbox"] { width: 18px !important; height: 18px !important; min-wi
 
 /* === Shared form-field look ==========================================================
    One look for every text-like form field across the app (reported: "look and feel should
-   be consistent"). The app already used the same colours in most windows (dark #2f2b2b /
-   #e8e8e8 / #443f3f, light #fff / #1f252c / #b8c0cc) but repeated them per window, so a
+   be consistent"). The app already used the same colours in most windows (dark #222d37 /
+   #e8e8e8 / #324251, light #fff / #1f252c / #b8c0cc) but repeated them per window, so a
    straggler like the Pilot window kept the browser's native field. These tokens + one
    zero-specificity :where() base rule give every field the shared chrome by default; any
    window with its own rule still overrides it (print tables, toolbar micro-inputs, the
    transparent date overlay, etc. are unaffected because their rules have real specificity). */
-body { --nf-bg: #2f2b2b; --nf-text: #e8e8e8; --nf-border: #443f3f; --nf-radius: 4px; }
+body { --nf-bg: #222d37; --nf-text: #e8e8e8; --nf-border: #324251; --nf-radius: 4px; }
 body.theme-light { --nf-bg: #fff; --nf-text: #1f252c; --nf-border: #b8c0cc; }
 :where(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="image"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
@@ -12130,7 +12130,7 @@ body.deck-on .follow-me-ask-actions button { min-height: 44px; }
 @media (pointer: coarse) { .modal-btns button, .follow-me-ask-actions button { min-height: 44px; } }
 .modal-btns .modal-cancel,
 body.theme-dark .follow-me-ask-actions button:not(.follow-me-ask-ok) {
-  color: #e8e8e8; background: transparent; border: 0; box-shadow: inset 0 0 0 1.5px #7a7373;
+  color: #e8e8e8; background: transparent; border: 0; box-shadow: inset 0 0 0 1.5px #687684;
 }
 .modal-btns .modal-cancel:hover,
 body.theme-dark .follow-me-ask-actions button:not(.follow-me-ask-ok):hover { background: rgba(255, 255, 255, .08); }
@@ -12152,7 +12152,7 @@ body.theme-light .follow-me-ask-actions button:not(.follow-me-ask-ok):hover { ba
 .plate-zoom-btn, .plate-zoom-pct,
 .storage-clear-btn, .storage-wipe-btn {
   font: inherit; font-size: 14px; font-weight: 600;
-  color: #e8e8e8; background: #3a3636; border: 1px solid #575050; border-radius: 6px; cursor: pointer;
+  color: #e8e8e8; background: #2b3845; border: 1px solid #49535c; border-radius: 6px; cursor: pointer;
 }
 body.theme-light :is(.modal .slider-reset, .plate-zoom-btn, .plate-zoom-pct, .storage-clear-btn, .storage-wipe-btn) {
   color: #2b3340; background: #eef1f6; border-color: #c0c8d4;
@@ -12177,7 +12177,8 @@ body.theme-dark .modal input[type="range"] { accent-color: #8ab8ff; }
 body.deck-on .notam-modal > :is(h3, .modal-title) { padding-inline: 62px; font-size: 15px; min-height: 38px; }
 /* Left to right, Raw and the close button share the right corner: the title takes the left. */
 @media (max-width: 680px) {
-  html:not([dir="rtl"]) body.deck-on .notam-modal:not(.met-modal) > h3 { padding-inline: 4px 104px; text-align: start; }
+  html:not([dir="rtl"]) body.deck-on .notam-modal:not(.met-modal) > h3 { padding-inline: 4px 122px; text-align: start; }
+  html:not([dir="rtl"]) body.deck-on .notam-raw-toggle { right: 60px; }   /* clear of the 44 px close button */
 }
 /* A question reads in its own direction, whatever the app's: "?" stays at the end. */
 .follow-me-ask-text { unicode-bidi: plaintext; }
@@ -12229,3 +12230,10 @@ body.deck-on .navlog-field input { min-height: 44px; }
   .modal-back:has(> .modal > .modal-title + .modal-btns:last-child),
   .modal-back:has(> .point-choice-modal) { align-items: center; }
 }
+
+/* Section headings in the panels and Saved routes: quiet blue-grey words, not yellow tags.
+   Yellow is left for what needs attention (NEW, warnings). */
+.wx-label, .insp-section-badge, .route-library-group-head {
+  padding: 0; border-radius: 0; background: none; color: #9fb4c8; letter-spacing: .02em;
+}
+body.theme-light :is(.wx-label, .insp-section-badge, .route-library-group-head) { background: none; color: #4a5b6c; }

@@ -8187,7 +8187,7 @@ function touchLog(what, detail) {
     _touchLogEl.style.cssText = 'position:fixed;left:6px;bottom:64px;z-index:4000;' +
       'max-width:min(94vw,460px);max-height:42vh;overflow:hidden;pointer-events:none;' +
       'font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;' +
-      'color:#e8e8e8;background:rgba(20,18,18,0.88);border:1px solid #4b4646;' +
+      'color:#e8e8e8;background:rgba(22,30,38,0.88);border:1px solid #37495a;' +
       'border-radius:6px;padding:6px 8px;direction:ltr;text-align:left';
     document.body.appendChild(_touchLogEl);
   }
