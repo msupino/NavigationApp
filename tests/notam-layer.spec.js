@@ -79,10 +79,8 @@ test('airfield NOTAM list can include future entries without leaving its ICAO', 
   const future = page.locator('.notam-modal #notam-show-all');
   const filter = page.locator('.notam-modal .notam-filter-sel');
   await expect(future).toBeVisible();
-  await expect(future).not.toBeChecked();
+  await expect(future).toBeChecked();
   await expect(filter).toHaveValue('LLBG');
-  await expect(page.locator('.notam-modal .notam-item')).toHaveCount(1);
-  await future.check();
   await expect(page.locator('.notam-modal .notam-item')).toHaveCount(2);
   await expect(page.locator('.notam-modal')).toContainText('LLBG FUTURE');
   await expect(page.locator('.notam-modal')).not.toContainText('LLHA FUTURE');
@@ -280,13 +278,13 @@ test('clicking an airport NOTAM badge opens the (scrollable) list, not the picke
   // Title names the airfield, not the generic LLLL.
   await expect(page.locator('.notam-modal h3')).toContainText('LLBG');
   await expect(page.locator('.notam-modal h3')).not.toContainText('LLLL');
-  await expect(page.locator('.notam-modal .notam-item')).toHaveCount(17);
   await expect(page.locator('.notam-modal .notam-filter-sel')).toHaveValue('LLBG');
   const future = page.locator('.notam-modal #notam-show-all');
   await expect(future).toBeVisible();
-  await expect(future).not.toBeChecked();
-  await future.check();
   await expect(page.locator('.notam-modal .notam-item')).toHaveCount(18);
+  await future.uncheck();
+  await expect(page.locator('.notam-modal .notam-item')).toHaveCount(17);
+  await future.check();
   await expect(page.locator('.notam-modal')).toContainText('future notam');
   await page.locator('.notam-modal .notam-filter-sel').selectOption('');
   await expect(page.locator('.notam-modal')).toContainText('LLHA active notam');

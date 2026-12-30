@@ -2,7 +2,8 @@
 // The NOTAM list showed only what is in force right now, which hides the one a pilot most
 // wants to read: an aerodrome closure that starts in twenty minutes. Reported as "why this
 // notam doesn't exist in navaid" for A0673/26 — it was in the feed, correctly parsed, and
-// eleven minutes from starting. The list now has a time-frame toggle, defaulting to Active.
+// eleven minutes from starting. The list shows two boxes, in force and not yet in force, and a
+// checkbox (on when the list opens) for the second.
 const { test, expect } = require('./_setup');
 
 const HOUR = 3600 * 1000;
@@ -28,45 +29,50 @@ async function boot(page) {
 const ids = (page) => page.evaluate(() =>
   [...document.querySelectorAll('.notam-list .notam-item')].map(i => i.textContent).join('|'));
 
-test('by default the list is what is in force now', async ({ page }) => {
+const groups = (page) => page.evaluate(() => [...document.querySelectorAll('.notam-list .notam-group')].map(g =>
+  [g.querySelector('.notam-group-title').textContent, ...[...g.querySelectorAll('.notam-item')].map(i => i.textContent.match(/A\d{4}\/26/)[0])]));
+
+test('the list opens with a box in force and a box not yet in force; ended ones are in neither', async ({ page }) => {
   await boot(page);
-  const t = await ids(page);
-  expect(t).toContain('A0001/26');
-  expect(t).not.toContain('A0673/26');   // starts in 15 minutes
-  expect(t).not.toContain('A0002/26');   // ended an hour ago
+  await expect(page.locator('#notam-show-all')).toBeChecked();
+  expect(await groups(page)).toEqual([['Active (1)', 'A0001/26'], ['Not yet active (1)', 'A0673/26']]);
 });
 
-test('the toggle brings in the ones not in force', async ({ page }) => {
+test('with nothing in force the first box says so', async ({ page }) => {
   await boot(page);
-  await page.check('#notam-show-all');
-  const t = await ids(page);
-  expect(t).toContain('A0001/26');
-  expect(t).toContain('A0673/26');
-  expect(t).toContain('A0002/26');
+  await page.evaluate(() => { notams = notams.filter(n => n.id === 'A0673/26'); showNotamModal(); });
+  expect(await groups(page)).toEqual([['Active (0)'], ['Not yet active (1)', 'A0673/26']]);
+  await expect(page.locator('.notam-group .notam-empty')).toHaveText('No active NOTAMs.');
+  await page.locator('.notam-find').fill('LABOR');       // a search shows only the box it matches in
+  expect(await groups(page)).toEqual([['Not yet active (1)', 'A0673/26']]);
 });
 
-test('a NOTAM that is not in force says when it starts, or that it ended', async ({ page }) => {
+test('each box is sorted by itself', async ({ page }) => {
   await boot(page);
-  await page.check('#notam-show-all');
+  await page.evaluate(() => {
+    const at = (h) => new Date(Date.now() + h * 3600e3).toISOString();
+    const n = (id, a, b) => ({ id, icao: 'LLBG', text: id, start: at(a), end: at(b), geom: null });
+    notams = [n('A0009/26', 9, 20), n('A0004/26', -1, 20), n('A0008/26', 5, 30), n('A0003/26', -2, 9)];
+    showNotamModal(null, { sortMode: 'start' });
+  });
+  expect(await groups(page)).toEqual([['Active (2)', 'A0003/26', 'A0004/26'], ['Not yet active (2)', 'A0008/26', 'A0009/26']]);
+});
+
+test('a NOTAM that is not in force says when it starts', async ({ page }) => {
+  await boot(page);
   const badges = await page.evaluate(() =>
     [...document.querySelectorAll('.notam-list .notam-item')].map(i => ({
       id: (i.textContent.match(/A\d{4}\/26/) || [''])[0],
       when: (i.querySelector('.notam-when') || {}).textContent || '',
-      past: !!(i.querySelector('.notam-when-past')),
     })));
   const future = badges.find(b => b.id === 'A0673/26');
-  const over = badges.find(b => b.id === 'A0002/26');
   const live = badges.find(b => b.id === 'A0001/26');
   expect(future.when).toMatch(/^from /);
-  expect(future.past).toBe(false);
-  expect(over.when).toBe('ended');
-  expect(over.past).toBe(true);
   expect(live.when).toBe('');            // in force: no badge, nothing to explain
 });
 
-test('unchecking goes back to the active list', async ({ page }) => {
+test('unchecking leaves only what is in force', async ({ page }) => {
   await boot(page);
-  await page.check('#notam-show-all');
   await page.uncheck('#notam-show-all');
   expect(await ids(page)).not.toContain('A0673/26');
 });

@@ -3000,10 +3000,8 @@ body.theme-light .notam-updated.notam-stale { color: #9a5a00; }
   padding: 1px 7px;
   white-space: nowrap;
 }
-.notam-when-past { color: #d9c3a3; background: #3a2f22; border-color: #6b5433; }
 body.theme-light .notam-timeframe { color: #47505c; }
 body.theme-light .notam-when { color: #16406e; background: #dbe8fb; border-color: #9dbde8; }
-body.theme-light .notam-when-past { color: #6b4c14; background: #f6ead2; border-color: #d3b477; }
 
 .notam-filter { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 .notam-filter-sel,
@@ -3049,6 +3047,20 @@ body.theme-light .notam-find {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
 }
+/* In force, then not yet in force: a box each, the second dashed as an upcoming change is
+   in the airfield inspector. */
+.notam-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #45586b;
+  border-radius: 8px;
+}
+.notam-group-coming { border-style: dashed; border-color: #5b86b8; }
+.notam-group-title { margin: 0; font-size: 13px; font-weight: 700; }
+body.theme-light .notam-group { border-color: #9aa5b4; }
+body.theme-light .notam-group-coming { border-color: #4a7dba; }
 .notam-item { border: 1px solid #2b3845; border-radius: 6px; padding: 6px 8px; background: rgba(255, 255, 255, 0.03); }
 /* Not seen on this device before. The whole list is true today; this is the part that was
    not true last time, which is the question a pre-flight read is actually asking. */

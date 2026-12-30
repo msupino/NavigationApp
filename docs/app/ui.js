@@ -9611,7 +9611,7 @@ function refreshNotamListBtn() {
   // ...and only when nothing is in force at any time in the look-ahead: a NOTAM starting in
   // three hours is worth the list (its All view shows it) even with the slider at now.
   const ahead = (typeof notamsInLookahead === 'function') ? notamsInLookahead() : shownHere;
-  const coming = comingNotams().length;   // the list opens on All when only these are there
+  const coming = comingNotams().length;   // the list shows these too
   if (notamListBtn) {
     notamListBtn.hidden = false;
     setButtonWhy(notamListBtn, (have && (shownHere.length || ahead.length || coming)) ? null
@@ -9982,33 +9982,33 @@ function showNotamModal(only, opts) {
   close.setAttribute('aria-label', 'Close');
   box.appendChild(close);
   // `only` = subset clicked on the map. Empty/absent → full active list.
-  // Which NOTAMs the list is about. "Active" is what a pilot flying now wants and stays the
-  // default; "All" includes the ones that have not started yet or have already ended -- a
-  // NOTAM that begins in twenty minutes is invisible otherwise, which is exactly when it is
-  // worth reading (reported: an aerodrome closure starting in 11 minutes "doesn't exist").
-  // A single-NOTAM view (a map click) is neither: it shows what was clicked.
+  // Two boxes: the NOTAMs in force, then those published but not started -- one that begins in
+  // twenty minutes is exactly the one worth reading (reported: an aerodrome closure starting in
+  // 11 minutes "doesn't exist"). The checkbox takes the second box away; it opens on (asked).
+  // A map click is neither: it shows what was clicked.
   const clicked = (Array.isArray(only) && only.length) ? only : null;
-  // A list opened while nothing is in force yet (the button is lit for NOTAMs later in the
-  // look-ahead) opens on All, or it would show nothing at all.
-  let timeFrame = (!clicked && opts && opts.timeFrame === 'all') ? 'all' : 'active';
+  let timeFrame = clicked || (opts && opts.timeFrame === 'active') ? 'active' : 'all';
   let sortMode = (opts && opts.sortMode) || 'relevance';
   // From the phone widget: every chart's, as it counts them, new ones first.
   const newFirst = !!(opts && opts.newFirst);
   const displayed = new Set();
-  const feedFor = (frame) => {
-    let feed;
-    if (clicked) feed = clicked;
-    else if (frame === 'all') feed = Array.isArray(notams) ? notams.slice() : [];
-    else feed = (typeof activeNotams === 'function') ? activeNotams(newFirst ? { allCharts: true, now: Date.now() } : undefined)
-      : (Array.isArray(notams) ? notams : []);
+  const scopeOpts = newFirst ? { allCharts: true, now: Date.now() } : undefined;
+  const inForce = clicked || activeNotams(scopeOpts), coming = clicked ? [] : comingNotams(scopeOpts);
+  // " (2 +1)": in force, then to come. Isolated, or a Hebrew name beside it swaps the two.
+  const countText = (fits) => {
+    const n = inForce.filter(fits).length, c = coming.filter(fits).length;
+    return ' \u2066(' + n + (c ? ' +' + c : '') + ')\u2069';
+  };
+  const inOrder = (feed) => {
     const sorted = sortNotamsForFlight(feed, sortMode), old = n => (notamIsNew(n, seenBefore, firstRun) ? 0 : 1);
     return newFirst && sortMode === 'relevance' ? sorted.sort((a, b) => old(a) - old(b)) : sorted;
   };
-  let shown = feedFor(timeFrame);
+  const shownNow = () => (timeFrame === 'all' ? inForce.concat(coming) : inForce);
+  let shown = shownNow();
   const h = document.createElement('h3');
   // Title scope: when the shown set is one airfield, name it; otherwise LLLL
   // (FIR-wide / mixed). Updates when the filter narrows the list.
-  const updateTitle = (subset, coming) => {
+  const updateTitle = (subset, now, ahead) => {
     const ic = Array.from(new Set(subset.map(n => String(n.icao || '').toUpperCase()).filter(Boolean)));
     const scope = ic.length === 1 ? notamAirfieldLabel(ic[0]) : 'LLLL';
     const fresh = subset.filter(n => notamIsNew(n, seenBefore, firstRun)).length;
@@ -10018,11 +10018,10 @@ function showNotamModal(only, opts) {
     // dash, the middot and the Hebrew "new" flow with the line. (U+2068 FSI, U+2069 PDI.)
     const fsi = (x) => '\u2068' + x + '\u2069';
     const word = S.notamNewWord || 'new';
-    const count = fsi(subset.length + (coming ? ' (+' + coming + ')' : '')) + (fresh ? ' \u00b7 ' + fsi(fresh) + ' ' + word : '');
+    const count = fsi(now + (ahead ? ' (+' + ahead + ')' : '')) + (fresh ? ' \u00b7 ' + fsi(fresh) + ' ' + word : '');
     h.textContent = (S.notamModalTitle || 'Active NOTAMs')
       + ' (' + fsi(scope) + ') \u2014 ' + count;
   };
-  updateTitle(shown);
   box.appendChild(h);
   // Raw toggle: NOTAM texts show decoded (Q-code + expanded abbreviations) by
   // default; this flips every item to the original source text and back.
@@ -10095,9 +10094,9 @@ function showNotamModal(only, opts) {
     const fits = n => (!filterIcao || String(n.icao || '').toUpperCase() === filterIcao) &&
       (!q || notamHay(n).indexOf(q) !== -1);
     const subset = shown.filter(fits);
-    // The active view says how many more "Include not yet active" would add.
-    updateTitle(subset, clicked || timeFrame === 'all' ? 0
-      : comingNotams(newFirst ? { allCharts: true, now: Date.now() } : undefined).filter(fits).length);
+    const now = inOrder(inForce.filter(fits)), ahead = coming.filter(fits);
+    // Both counts, whether or not the second box is shown.
+    updateTitle(subset, now.length, ahead.length);
     // Nothing in this view at all: the box fits the sentence. A search that matches nothing keeps
     // its height, so the window does not jump while the pilot types.
     box.classList.toggle('notam-none', !shown.length);
@@ -10109,7 +10108,30 @@ function showNotamModal(only, opts) {
       list.appendChild(e);
       return;
     }
-    for (const n of subset) {
+    if (clicked) { addCards(list, now); return; }
+    // No box saying "none in force" while searching: the search may just not match them.
+    if (now.length || !q) addGroup(S.notamGroupNow, now);
+    if (timeFrame === 'all' && ahead.length) addGroup(S.notamGroupComing, inOrder(ahead), true);
+  };
+  const addGroup = (title, items, isAhead) => {
+    const g = document.createElement('section');
+    g.className = 'notam-group' + (isAhead ? ' notam-group-coming' : '');
+    const gh = document.createElement('h4');
+    gh.className = 'notam-group-title';
+    gh.textContent = title + ' (' + items.length + ')';
+    g.setAttribute('aria-label', gh.textContent);
+    g.appendChild(gh);
+    if (!items.length) {
+      const e = document.createElement('div');
+      e.className = 'notam-empty';
+      e.textContent = S.notamNone;
+      g.appendChild(e);
+    }
+    addCards(g, items);
+    list.appendChild(g);
+  };
+  const addCards = (parent, items) => {
+    for (const n of items) {
       const it = document.createElement('div');
       it.className = 'notam-item';
       const id = document.createElement('div');
@@ -10169,21 +10191,14 @@ function showNotamModal(only, opts) {
           if (typeof flashNotam === 'function') flashNotam(n.id);
         };
       }
-      // A NOTAM in the "All" view that is not in force yet says so, with the time it starts;
-      // one that has ended says that. Without it the extra rows are indistinguishable from
-      // the ones that matter right now.
-      if (timeFrame === 'all' && typeof notamActive === 'function' && !notamActive(n)) {
+      // One not in force yet says when it starts.
+      if (coming.includes(n)) {
         const when = document.createElement('span');
         when.className = 'notam-when';
-        const startMs = Date.parse(n.start || '');
-        const future = Number.isFinite(startMs) && startMs > Date.now();
-        when.textContent = future
-          ? (S.notamStartsAt ? S.notamStartsAt(notamStamp(startMs)) : 'from ' + notamStamp(startMs))
-          : (S.notamEnded || 'ended');
-        when.classList.toggle('notam-when-past', !future);
+        when.textContent = S.notamStartsAt(notamStamp(n.start));
         it.appendChild(when);
       }
-      list.appendChild(it);
+      parent.appendChild(it);
     }
   };
   // The row renders for any list view, even when only one NOTAM is in force -- that is
@@ -10208,7 +10223,6 @@ function showNotamModal(only, opts) {
   sortSel.value = sortMode;
   sortSel.onchange = () => {
     sortMode = sortSel.value;
-    shown = feedFor(timeFrame);
     renderList();
   };
   fw.appendChild(sortSel);
@@ -10240,7 +10254,7 @@ function showNotamModal(only, opts) {
       frame.appendChild(txt);
       cb.addEventListener('change', () => {
         timeFrame = cb.checked ? 'all' : 'active';
-        shown = feedFor(timeFrame);
+        shown = shownNow();
         renderList();
       });
       fw.appendChild(frame);
@@ -10251,17 +10265,17 @@ function showNotamModal(only, opts) {
     sel.setAttribute('aria-label', S.notamFilterLabel || 'Filter NOTAMs by airfield');
     const optAll = document.createElement('option');
     optAll.value = '';
-    optAll.textContent = (S.notamFilterAll || 'All') + ' (' + shown.length + ')';
+    optAll.textContent = (S.notamFilterAll || 'All') + countText(() => true);
     sel.appendChild(optAll);
     // Global (LLLL) first, then aerodromes alphabetically.
     const ordered = codes.slice().sort((a, b) =>
       (a === 'LLLL' ? -1 : b === 'LLLL' ? 1 : a.localeCompare(b)));
     for (const c of ordered) {
-      const cnt = shown.filter(n => String(n.icao || '').toUpperCase() === c).length;
+      const cnt = countText(n => String(n.icao || '').toUpperCase() === c);
       const o = document.createElement('option');
       o.value = c;
       o.textContent = (c === 'LLLL' ? (S.notamFilterGlobal || 'Global (FIR)') : notamAirfieldLabel(c))
-        + ' (' + cnt + ')';
+        + cnt;
       sel.appendChild(o);
     }
     sel.value = codes.includes(initialFilterIcao) ? initialFilterIcao : '';
@@ -10293,6 +10307,9 @@ function showNotamModal(only, opts) {
   back.appendChild(box);
   document.body.appendChild(back);
   makeWindowAccessible(back, box, h);
+  // Opened from the "(n)" beside an airfield's badge: straight to those.
+  const aheadBox = opts && opts.toComing && list.querySelector('.notam-group-coming');
+  if (aheadBox) requestAnimationFrame(() => { list.scrollTop += aheadBox.getBoundingClientRect().top - list.getBoundingClientRect().top; });
   // Give the sheet an explicit width AND height. Content changes (future
   // checkbox, search, ICAO filter) then affect only the scrollable list, not
   // the window around it. Native CSS resize lets the pilot choose a size; the
@@ -10393,10 +10410,7 @@ if (notamCb) {
   ensureNotams().then(() => { refreshNotamListBtn(); if (window.showNotam || state.notes.some(isFreqArrow)) draw(); });
 }
 if (notamListBtn) notamListBtn.onclick = () => {
-  ensureNotams().then(() => {
-    const now = (typeof activeNotams === 'function') ? activeNotams() : [];
-    showNotamModal(undefined, now.length ? undefined : { timeFrame: 'all' });
-  });
+  ensureNotams().then(() => showNotamModal());
 };
 
 // ── Overlay alignment: local bound overrides + rect/rotated rendering ─────────

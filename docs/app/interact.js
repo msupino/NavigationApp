@@ -3622,7 +3622,7 @@ function appendAirfieldNotams(body, af) {
     link.className = 'insp-notam-link';
     link.textContent = S.notamInspView(active.length, coming);
     link.onclick = () => {
-      if (typeof showNotamModal === 'function') showNotamModal(null, { filterIcao: icao, timeFrame: active.length ? undefined : 'all' });
+      if (typeof showNotamModal === 'function') showNotamModal(null, { filterIcao: icao });
     };
     val.appendChild(link);
   };
@@ -3652,9 +3652,8 @@ function showNotamBadgeModal(entries) {
     .map(n => String(n && n.icao || '').toUpperCase())
     .filter(code => /^[A-Z]{4}$/.test(code))));
   if (codes.length === 1 && list.every(n => String(n && n.icao || '').toUpperCase() === codes[0])) {
-    // The "(n)" beside the badge: those are only in the All view.
-    const ahead = list.every(n => Date.parse(n.start || '') > notamViewNow());
-    showNotamModal(null, { filterIcao: codes[0], timeFrame: ahead ? 'all' : undefined });
+    // The "(n)" beside the badge opens at the box of those to come.
+    showNotamModal(null, { filterIcao: codes[0], toComing: list.every(n => Date.parse(n.start || '') > notamViewNow()) });
   } else {
     showNotamModal(list);
   }
