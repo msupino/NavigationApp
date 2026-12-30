@@ -33,14 +33,22 @@ const SIGMETS = [
   { raw: 'SIG FAR', hazard: 'ICE', validFrom: NOW / 1000 - 600, validTo: NOW / 1000 + 3600, coords: [[30, 34], [30.2, 34], [30.2, 34.2]] },
 ];
 
+const OVER = [[32.3, 34.7], [32.6, 34.7], [32.6, 35.2], [32.3, 35.2]];
+const AIRMETS = [
+  { id: '1', hazard: 'MT OBSC', validFrom: iso(-1), validTo: iso(3), coords: OVER },
+  { id: '2', hazard: 'ICE', validFrom: iso(2), validTo: iso(6), coords: OVER },          // ahead: told now
+  { id: '3', hazard: 'TURB', validFrom: iso(-6), validTo: iso(-2), coords: OVER },       // ended
+  { id: '4', hazard: 'SFC WIND', validFrom: iso(-1), validTo: iso(3), coords: [[30, 34], [30.2, 34], [30.2, 34.2]] },   // far
+];
+
 // The on-device runner in a sandbox: returns the notifications it schedules for one wake.
-async function runnerNotifications(watch, notams, sigmets) {
+async function runnerNotifications(watch, notams, sigmets, airmets = []) {
   const kv = {}, scheduled = [], handlers = {};
   const ctx = {
     addEventListener: (name, fn) => { handlers[name] = fn; },
     CapacitorKV: { get: (k) => (k in kv ? { value: kv[k] } : null), set: (k, v) => { kv[k] = v; } },
     CapacitorNotifications: { schedule: (list) => scheduled.push(...list) },
-    fetch: async (url) => ({ ok: true, json: async () => (String(url).includes('sigmet') ? { sigmets } : { notams }) }),
+    fetch: async (url) => ({ ok: true, json: async () => (String(url).includes('sigmet') ? { sigmets } : String(url).includes('airmet') ? { airmets } : { notams }) }),
     Date: class extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } },
     Promise, JSON, Math, Array, String, Number, Object, isFinite,
   };
@@ -59,6 +67,50 @@ test.describe('push worker: matching', () => {
       const fromPort = m.alerts(device, NOTAMS, SIGMETS, NOW, new Set()).map(a => ({ title: a.title, body: a.body }));
       expect(fromRunner.length).toBe(3);   // route NOTAMs, home NOTAMs, SIGMETs
       expect(fromPort).toEqual(fromRunner);
+    });
+  }
+
+  // Saved routes the pilot marked (#3225): their NOTAMs, by name; weather is for the loaded route.
+  const SAVED = [
+    { name: 'North', ends: ['LLHZ', 'LLHA'], route: ROUTE },
+    { name: 'South', ends: ['LLBS', 'LLER'], route: [[31.0, 33.9], [31.0, 34.1]] },
+  ];
+  for (const lang of ['en', 'he']) {
+    test(`match: a saved route's NOTAMs are told with its name, as the runner does (${lang})`, async () => {
+      const m = await loadMatch();
+      const both = { lang, home: '', ends: [], route: [], saved: SAVED };
+      for (const device of [both, { ...both, saved: [SAVED[1]] }, { ...both, ends: ['LLHZ', 'LLHA'], route: ROUTE }, { ...both, home: 'LLHA' }]) {
+        const out = m.alerts(device, NOTAMS, SIGMETS, NOW, new Set(), AIRMETS);
+        expect(out.map(a => ({ title: a.title, body: a.body })))
+          .toEqual(await runnerNotifications({ on: true, ...device, known: [] }, NOTAMS, SIGMETS, AIRMETS));
+      }
+      const out = m.alerts(both, NOTAMS, SIGMETS, NOW, new Set(), AIRMETS);
+      expect(out.map(a => a.kind)).toEqual(['saved']);
+      expect(out[0].ids).toContain('A2/26');       // over South only
+      expect(out[0].body).toContain('North');      // two routes: each line names its own
+      const one = m.alerts({ ...both, saved: [SAVED[1]] }, NOTAMS, null, NOW, new Set());
+      expect(one[0].ids).toEqual(['A2/26']);
+      expect(one[0].title).toContain('South');
+      expect(one[0].body).toBe('A2/26 LLLL');
+      // The loaded route comes first: a NOTAM on both is told once, as the route's.
+      const loaded = m.alerts({ ...both, ends: ['LLHZ', 'LLHA'], route: ROUTE }, NOTAMS, null, NOW, new Set());
+      expect(loaded.map(a => a.kind)).toEqual(['route', 'saved']);
+      expect(loaded[1].ids).toEqual(['A2/26']);
+    });
+
+    test(`match: an AIRMET over the loaded route is told once a day per hazard (${lang})`, async () => {
+      const m = await loadMatch();
+      const device = { lang, home: '', ends: [], route: ROUTE };
+      const out = m.alerts(device, null, null, NOW, new Set(), AIRMETS);
+      expect(out.map(a => a.kind)).toEqual(['airmet']);
+      expect(out[0].body).toBe('MT OBSC 09:00-13:00Z · ICE 12:00-16:00Z');   // not the far or the ended one
+      expect(out.map(a => ({ title: a.title, body: a.body })))
+        .toEqual(await runnerNotifications({ on: true, ...device, known: [] }, [], [], AIRMETS));
+      // Reissued four hours later under a new id: the same hazard, the same day.
+      const again = [{ ...AIRMETS[0], id: '9', validFrom: iso(3), validTo: iso(7) }];
+      expect(m.alerts(device, null, null, NOW, new Set(out[0].ids), again)).toEqual([]);
+      const tomorrow = [{ ...AIRMETS[0], id: '10', validFrom: iso(24), validTo: iso(28) }];
+      expect(m.alerts(device, null, null, NOW, new Set(out[0].ids), tomorrow)).toHaveLength(1);
     });
   }
 
@@ -156,9 +208,9 @@ function d1() {
 }
 
 const TOKEN = 'fcm-token-' + 'x'.repeat(40);
-const feeds = ({ notams = NOTAMS, sigmets = SIGMETS, fail = false } = {}) => async (url) => {
+const feeds = ({ notams = NOTAMS, sigmets = SIGMETS, airmets = [], fail = false } = {}) => async (url) => {
   if (fail) return new Response('down', { status: 503 });
-  return new Response(JSON.stringify(String(url).includes('sigmet') ? { sigmets } : { notams }), { status: 200 });
+  return new Response(JSON.stringify(String(url).includes('sigmet') ? { sigmets } : String(url).includes('airmet') ? { airmets } : { notams }), { status: 200 });
 };
 function deps(over = {}) {
   const sent = [], logs = [];
@@ -238,11 +290,35 @@ test.describe('push worker: devices', () => {
     });
   }
 
-  test('register: body over 16 KB -> 413', async () => {
+  test('register: body over 48 KB -> 413', async () => {
     const { handle } = await loadWorker();
     const d = deps();
-    const res = await handle(req('POST', '/v1/devices', JSON.stringify(device({ known: ['x'.repeat(17000)] }))), d);
+    const res = await handle(req('POST', '/v1/devices', JSON.stringify(device({ known: ['x'.repeat(50000)] }))), d);
     expect(res.status).toBe(413);
+  });
+
+  test('register: saved routes are kept clean, at most 10, and gone when the app stops sending them', async () => {
+    const { handle } = await loadWorker();
+    const d = deps();
+    const post = (saved) => handle(req('POST', '/v1/devices', device({ saved })), d).then(r => r.status);
+    const get = () => JSON.parse(rows(d, 'SELECT saved FROM devices')[0].saved);
+    expect(await post(undefined)).toBe(200);
+    expect(get()).toEqual([]);                    // an app that does not know them
+    const route = Array.from({ length: 150 }, (_, i) => [32 + i * 0.0012345, 34.8]);
+    expect(await post([{ name: '\u202eA\nB\u2069', ends: ['llhz', 'WP 3'], route }, { name: 'one point', route: [[32, 34]] }, null, { name: 'bad', route: 'x' }])).toBe(200);
+    const [r, ...rest] = get();
+    expect(rest).toEqual([]);
+    expect(r.name).toBe('A B');
+    expect(r.ends).toEqual(['LLHZ']);
+    expect(r.route).toHaveLength(100);
+    expect(r.route[1][0]).toBe(Number(r.route[1][0].toFixed(3)));
+    // Ten full routes and 500 known ids fit a registration.
+    const known = Array.from({ length: 500 }, (_, i) => 'C' + (1000 + i) + '/26');
+    const many = Array.from({ length: 12 }, (_, i) => ({ name: 'R' + i, ends: ['LLHZ'], route: route.slice(0, 100) }));
+    expect((await handle(req('POST', '/v1/devices', device({ saved: many, known })), d)).status).toBe(200);
+    expect(get()).toHaveLength(10);
+    expect(await post([])).toBe(200);
+    expect(get()).toEqual([]);
   });
 
   test('register: 31st in a minute from one IP -> 429', async () => {
@@ -351,6 +427,20 @@ test.describe('push worker: publish', () => {
     expect(d.sent.some(s => s.kind === 'sigmet')).toBe(false);   // a NOTAM publish sends no SIGMET
     await handle(signed('sigmet'), d);
     expect(d.sent.filter(s => s.kind === 'sigmet').map(s => s.token)).toEqual([TOKEN]);
+  });
+
+  test('publish: a saved route past the loaded one\'s departure still alerts; an AIRMET publish sends AIRMETs', async () => {
+    const { handle } = await loadWorker();
+    const d = deps({ fetch: feeds({ airmets: AIRMETS }) });
+    await registered(d, { home: '', saved: [{ name: 'South', ends: [], route: [[31.0, 33.9], [31.0, 34.1]] }] });
+    expect((await handle(signed('airmet'), d)).status).toBe(200);
+    expect(d.sent.map(m => m.kind)).toEqual(['airmet']);
+    d.now = NOW + 14 * 3600e3;                    // the loaded route is cleared, the saved one stays
+    const late = { id: 'S1/26', icao: 'LLLL', start: iso(1), end: 'PERM', geom: { type: 'circle', lat: 31.0, lng: 34.0, radiusNm: 5 } };
+    d.fetch = feeds({ notams: [late] });
+    expect((await handle(signed('notam'), d)).status).toBe(200);
+    expect(d.sent.slice(1).map(m => [m.kind, m.body])).toEqual([['saved', 'S1/26 LLLL']]);
+    expect(d.sent[1].title).toContain('South');
   });
 
   test('publish: the same feed again sends nothing', async () => {
@@ -612,7 +702,7 @@ exit 0
   });
 
   test('workflows: notam.yml and aviation-data.yml run the script after publishing, never failing the job', async () => {
-    for (const [file, kind] of [['notam.yml', 'notam'], ['aviation-data.yml', 'sigmet']]) {
+    for (const [file, kind] of [['notam.yml', 'notam'], ['aviation-data.yml', '"$k"']]) {
       const y = fs.readFileSync(path.join(ROOT, '.github', 'workflows', file), 'utf8');
       const step = y.slice(y.indexOf('- name: Tell the push worker'));
       expect(step.length).toBeLessThan(y.length);

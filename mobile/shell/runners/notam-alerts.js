@@ -6,14 +6,18 @@
 // Two events:
 //   setWatch     from the app (docs/app/notam-alerts.js) whenever it runs: whether alerts are on,
 //                whether instant (push) alerts are registered -- then this runner stays quiet --
-//                the route, its departure and destination fields, the pilot's home base, the
+//                the route, its departure and destination fields, the pilot's home base, the saved
+//                routes to watch ({name, ends, route}), the
 //                interface language, and the NOTAMs the app already had (never announced): `known`,
 //                and `upcoming` for those that have not started. Kept in CapacitorKV.
 //   checkNotams  from the system: download the feeds and post at most one notification per kind:
 //                - NOTAMs that have not ended, not known, that touch the route (crossing it, or at
 //                  its first or last field); one that has not started is told with its start time;
 //                - else NOTAMs at the home base (a closure, changed hours), route or no route;
-//                - SIGMETs in force over the route, not announced before.
+//                - else NOTAMs that touch a saved route the pilot marked, told with its name;
+//                - SIGMETs in force over the route, not announced before;
+//                - AIRMETs over the route that have not ended, once a day per hazard (the IMS
+//                  reissues them every few hours under a new id).
 //                Each joins its known list, so it is announced once.
 //
 // The route test is a compact copy of the app's own (ui.js notamAffectsPlannedRoute): a circle
@@ -22,6 +26,7 @@
 
 var NOTAM_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/notam-data/notam.json';
 var SIGMET_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/sigmet-data/sigmet.json';
+var AIRMET_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/airmet-data/airmet.json';
 var NOTIFY_DELAY_MS = 5000;  // how far ahead the notification is dated
 var KNOWN_MAX = 3000;
 var PUSH_TRUST_MS = 36 * 3600e3;  // a push confirmation older than this no longer silences us        // the oldest ids drop off first; the feed holds a few hundred
@@ -34,6 +39,12 @@ var TEXT = {
     homeMany: function (n) { return n + ' new NOTAMs at your home base'; },
     sigOne: 'SIGMET on your route',
     sigMany: function (n) { return n + ' SIGMETs on your route'; },
+    airOne: 'AIRMET on your route',
+    airMany: function (n) { return n + ' AIRMETs on your route'; },
+    // The name is the pilot's own, in either script: isolated.
+    savedOne: function (s) { return 'New NOTAM on saved route \u2068' + s + '\u2069'; },
+    savedMany: function (n, s) { return n + ' new NOTAMs on saved route \u2068' + s + '\u2069'; },
+    savedAll: function (n) { return n + ' new NOTAMs on your saved routes'; },
     more: function (n) { return 'and ' + n + ' more'; },
     from: function (s) { return 'from ' + s; },
   },
@@ -44,6 +55,11 @@ var TEXT = {
     homeMany: function (n) { return n + ' הודעות NOTAM חדשות בשדה הבית שלך'; },
     sigOne: 'SIGMET במסלול שלך',
     sigMany: function (n) { return n + ' הודעות SIGMET במסלול שלך'; },
+    airOne: 'AIRMET במסלול שלך',
+    airMany: function (n) { return n + ' הודעות AIRMET במסלול שלך'; },
+    savedOne: function (s) { return 'NOTAM חדש במסלול השמור \u2068' + s + '\u2069'; },
+    savedMany: function (n, s) { return n + ' הודעות NOTAM חדשות במסלול השמור \u2068' + s + '\u2069'; },
+    savedAll: function (n) { return n + ' הודעות NOTAM חדשות במסלולים השמורים שלך'; },
     more: function (n) { return 'ועוד ' + n; },
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: function (s) { return '\u2067מ־\u2066' + s + '\u2069\u2069'; },
@@ -127,6 +143,13 @@ function startStamp(n, now, format) {
   return (format === 'ymd' ? m + '-' + d : format === 'mdy' ? m + '/' + d : d + '/' + m) + ' ' + iso.slice(11, 16) + 'Z';
 }
 
+function cleanPoints(route) {
+  return Array.isArray(route) ? route.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }) : [];
+}
+function cleanEnds(ends) {
+  return Array.isArray(ends) ? ends.map(function (s) { return String(s).toUpperCase(); }) : [];
+}
+
 // --- events ----------------------------------------------------------------------------------
 addEventListener('setWatch', function (resolve, reject, args) {
   var w = args && typeof args === 'object' ? args : {};
@@ -147,8 +170,11 @@ addEventListener('setWatch', function (resolve, reject, args) {
     pushAt: Number(w.pushAt) || 0,
     lang: w.lang === 'he' ? 'he' : 'en',
     dateFormat: w.dateFormat === 'ymd' || w.dateFormat === 'mdy' ? w.dateFormat : 'dmy',
-    route: Array.isArray(w.route) ? w.route.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }) : [],
-    ends: Array.isArray(w.ends) ? w.ends.map(function (s) { return String(s).toUpperCase(); }) : [],
+    route: cleanPoints(w.route),
+    ends: cleanEnds(w.ends),
+    saved: (Array.isArray(w.saved) ? w.saved : []).map(function (r) {
+      return { name: String((r && r.name) || ''), ends: cleanEnds(r && r.ends), route: cleanPoints(r && r.route) };
+    }).filter(function (r) { return r.route.length >= 2; }),
     home: w.home ? String(w.home).trim().toUpperCase() : '',
     known: known,
     sigKnown: Array.isArray(prev.sigKnown) ? prev.sigKnown : [],
@@ -166,6 +192,15 @@ function sigmetInForce(s, now) {
   if (isFinite(from) && now < from) return false;
   if (isFinite(to) && now > to) return false;
   return true;
+}
+// The same hazard on the same day (UTC) is one AIRMET, however often it is reissued.
+function airmetKey(a) {
+  return ('AIRMET|' + (a.hazard || '') + '|' + String(a.validFrom || '').slice(0, 10)).slice(0, 200);
+}
+function airmetLabel(a) {
+  function at(v) { var t = Date.parse(v || ''); return isFinite(t) ? new Date(t).toISOString().slice(11, 16) : ''; }
+  var from = at(a.validFrom), to = at(a.validTo);
+  return (a.hazard || 'AIRMET') + (from && to ? ' ' + from + '-' + to + 'Z' : '');
 }
 function getJson(url) {
   return fetch(url, { method: 'GET' }).then(function (res) {
@@ -188,14 +223,16 @@ addEventListener('checkNotams', function (resolve, reject) {
   var w = readWatch();
   var hasRoute = !!w && Array.isArray(w.route) && w.route.length >= 2;
   var pushing = w && w.push && Date.now() - (Number(w.pushAt) || 0) < PUSH_TRUST_MS;
-  if (!w || !w.on || pushing || (!hasRoute && !w.home)) { resolve(); return; }
+  var saved = w && Array.isArray(w.saved) ? w.saved : [];
+  if (!w || !w.on || pushing || (!hasRoute && !w.home && !saved.length)) { resolve(); return; }
   if (!Array.isArray(w.sigKnown)) w.sigKnown = [];
-  // The SIGMET feed is a bonus: down, it costs the NOTAM check nothing.
-  var sigs = hasRoute ? getJson(SIGMET_URL).catch(function () { return null; }) : Promise.resolve(null);
+  // The SIGMET and AIRMET feeds are a bonus: down, they cost the NOTAM check nothing.
+  function bonus(url) { return hasRoute ? getJson(url).catch(function () { return null; }) : Promise.resolve(null); }
+  var sigs = bonus(SIGMET_URL), airs = bonus(AIRMET_URL);
   getJson(NOTAM_URL).then(function (feed) {
-    return sigs.then(function (sf) { return [feed, sf]; });
+    return sigs.then(function (sf) { return airs.then(function (af) { return [feed, sf, af]; }); });
   }).then(function (both) {
-    var feed = both[0], sf = both[1];
+    var feed = both[0], sf = both[1], af = both[2];
     var list = feed && Array.isArray(feed.notams) ? feed.notams : [];
     var now = Date.now();
     var t = TEXT[w.lang] || TEXT.en;
@@ -204,13 +241,22 @@ addEventListener('checkNotams', function (resolve, reject) {
     for (var i = 0; i < w.known.length; i++) known[w.known[i]] = true;
     var ends = {};
     for (var j = 0; j < w.ends.length; j++) ends[w.ends[j]] = true;
-    var fresh = [], home = [];
+    var fresh = [], home = [], other = [], names = {}, nameCount = 0;   // other: [NOTAM, saved route's name]
     for (var k = 0; k < list.length; k++) {
       var n = list[k];
       if (!n || !n.id || known[n.id] || ended(n, now)) continue;
       var at = String(n.icao || '').toUpperCase();
       if (hasRoute && (ends[at] || touchesRoute(n, w.route))) fresh.push(n);
       else if (w.home && at === w.home) home.push(n);
+      else {
+        for (var v = 0; v < saved.length; v++) {
+          if (saved[v].ends.indexOf(at) < 0 && !touchesRoute(n, saved[v].route)) continue;
+          var name = saved[v].name;
+          other.push([n, name]);
+          if (!names['$' + name]) { names['$' + name] = true; nameCount++; }
+          break;
+        }
+      }
     }
     var label = function (n) {
       var from = startStamp(n, now, w.dateFormat);
@@ -219,7 +265,11 @@ addEventListener('checkNotams', function (resolve, reject) {
     var changed = false;
     if (fresh.length) notify(base, fresh.length === 1 ? t.one : t.many(fresh.length), fresh.map(label), t, now);
     if (home.length) notify(base + 1, home.length === 1 ? t.homeOne : t.homeMany(home.length), home.map(label), t, now);
-    var all = fresh.concat(home);
+    if (other.length) {
+      notify(base + 3, nameCount > 1 ? t.savedAll(other.length) : other.length === 1 ? t.savedOne(other[0][1]) : t.savedMany(other.length, other[0][1]),
+        other.map(function (o) { return label(o[0]) + (nameCount > 1 ? ' (\u2068' + o[1] + '\u2069)' : ''); }), t, now);
+    }
+    var all = fresh.concat(home, other.map(function (o) { return o[0]; }));
     for (var m = 0; m < all.length; m++) { w.known.push(String(all[m].id)); changed = true; }
     if (w.known.length > KNOWN_MAX) w.known = w.known.slice(w.known.length - KNOWN_MAX);
     var sl = sf && Array.isArray(sf.sigmets) ? sf.sigmets : [];
@@ -238,9 +288,21 @@ addEventListener('checkNotams', function (resolve, reject) {
         return [s.qualifier, s.hazard].filter(Boolean).join(' ') || 'SIGMET';
       }), t, now);
       for (var u = 0; u < sfresh.length; u++) w.sigKnown.push(sigmetKey(sfresh[u]));
-      if (w.sigKnown.length > 200) w.sigKnown = w.sigKnown.slice(w.sigKnown.length - 200);
       changed = true;
     }
+    var al = af && Array.isArray(af.airmets) ? af.airmets : [], afresh = [];
+    for (var x = 0; x < al.length; x++) {
+      var a = al[x];
+      if (!a || !Array.isArray(a.coords) || a.coords.length < 3 || Date.parse(a.validTo || '') <= now) continue;
+      var ak = airmetKey(a);
+      if (sk[ak] || !touchesRoute({ geom: { type: 'polygon', coords: a.coords } }, w.route)) continue;
+      afresh.push(a); sk[ak] = true; w.sigKnown.push(ak);
+    }
+    if (afresh.length) {
+      notify(base + 4, afresh.length === 1 ? t.airOne : t.airMany(afresh.length), afresh.map(airmetLabel), t, now);
+      changed = true;
+    }
+    if (w.sigKnown.length > 200) w.sigKnown = w.sigKnown.slice(w.sigKnown.length - 200);
     if (changed) saveWatch(w);
     resolve();
   }).catch(function (e) {

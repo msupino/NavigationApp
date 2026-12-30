@@ -384,6 +384,7 @@ async function showNativeAppVersion() {
     const info = await app.getInfo();
     if (!info || !info.version) return '';
     NavAid.storeVersion = info.version;      // the Settings row says it too
+    if (typeof window.refreshRouteLibrary === 'function') window.refreshRouteLibrary();   // "Notify me" depends on it
     const kind = typeof cap.getPlatform === 'function' && cap.getPlatform() === 'ios' ? 'iOS' : 'APK';
     const text = 'v' + NavAid.version + ' · ' + kind + ' ' + info.version;
     for (const id of ['app-version', 'legend-version']) {
@@ -5021,6 +5022,21 @@ function showRouteLibraryModal(focusSave) {
         actions.append(loadBtn, profile, rename, gpx, json, del);  // Show/Hide + Profile + GPX + JSON
       } else {
         actions.append(loadBtn, profile, save, rename, dup, del);
+        // "Notify me": new NOTAMs on this route with the app closed (notam-alerts.js). Can
+        // be marked in a browser too: the mark goes to the phones with the route, through Drive.
+        const A = window.NavAid && NavAid.notamAlerts;
+        if (A && A.featureOn()) {
+          const bell = document.createElement('button');
+          bell.type = 'button';
+          bell.className = 'route-library-alert';
+          bell.textContent = S.savedAlertBtn;
+          const st = A.savedState(entry);
+          bell.setAttribute('aria-pressed', String(st.on));
+          bell.classList.toggle('is-dim', st.dim);
+          bell.title = st.title;
+          bell.onclick = async () => { await A.toggleSaved(entry.id); render(); };
+          actions.insertBefore(bell, del);
+        }
       }
       row.append(main, actions);
       const into = frameFor(isGps);

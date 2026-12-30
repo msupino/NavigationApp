@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tell the push worker (relay/push) that a feed changed, so it can push alerts within minutes.
 #
-#   push-publish.sh <notam|sigmet> <new-file> <previous-file> <commit-sha>
+#   push-publish.sh <notam|sigmet|airmet> <new-file> <previous-file> <commit-sha>
 #
 # Called by notam.yml / aviation-data.yml right after they push a data branch. Calls after every
 # push, changed or not: the worker announces each item once, so an unchanged feed costs nothing,
@@ -17,7 +17,7 @@ KIND="$1" NEW="$2" PREV="$3" SHA="$4"
 CONFIG_URL='https://gist.githubusercontent.com/msupino/12c6e9d9dfcd783ffbeaa06246783840/raw/navaid-config.json'
 
 case "$KIND" in
-  notam|sigmet) ;;
+  notam|sigmet|airmet) ;;
   *) echo "::warning::push-publish: unknown kind $KIND"; exit 0 ;;
 esac
 

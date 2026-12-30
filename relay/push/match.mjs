@@ -1,4 +1,4 @@
-// Which NOTAMs and SIGMETs a device hears about, and the words. A port of the on-device runner
+// Which NOTAMs, SIGMETs and AIRMETs a device hears about, and the words. A port of the on-device runner
 // (mobile/shell/runners/notam-alerts.js), so a push and a local notification read the same and
 // fire for the same things; tests/push-worker.spec.js runs both on one fixture set.
 //
@@ -7,7 +7,10 @@
 //     first or last field) -> one "route" alert;
 //   - else NOTAMs at the home base -> one "home" alert (route or no route);
 //   - either way, a NOTAM published before it starts is told at once, with its start time;
-//   - SIGMETs in force over the route (route of 2+ points only) -> one "sigmet" alert.
+//   - else NOTAMs that touch a saved route the pilot marked -> one "saved" alert, by its name;
+//   - SIGMETs in force over the route (route of 2+ points only) -> one "sigmet" alert;
+//   - AIRMETs over the route that have not ended -> one "airmet" alert, once a day per hazard:
+//     the IMS reissues them every few hours under a new id. Saved routes get no weather.
 
 export const TEXT = {
   en: {
@@ -17,6 +20,12 @@ export const TEXT = {
     homeMany: (n) => n + ' new NOTAMs at your home base',
     sigOne: 'SIGMET on your route',
     sigMany: (n) => n + ' SIGMETs on your route',
+    airOne: 'AIRMET on your route',
+    airMany: (n) => n + ' AIRMETs on your route',
+    // The name is the pilot's own, in either script: isolated.
+    savedOne: (s) => 'New NOTAM on saved route \u2068' + s + '\u2069',
+    savedMany: (n, s) => n + ' new NOTAMs on saved route \u2068' + s + '\u2069',
+    savedAll: (n) => n + ' new NOTAMs on your saved routes',
     more: (n) => 'and ' + n + ' more',
     from: (s) => 'from ' + s,
   },
@@ -27,6 +36,11 @@ export const TEXT = {
     homeMany: (n) => n + ' הודעות NOTAM חדשות בשדה הבית שלך',
     sigOne: 'SIGMET במסלול שלך',
     sigMany: (n) => n + ' הודעות SIGMET במסלול שלך',
+    airOne: 'AIRMET במסלול שלך',
+    airMany: (n) => n + ' הודעות AIRMET במסלול שלך',
+    savedOne: (s) => 'NOTAM חדש במסלול השמור \u2068' + s + '\u2069',
+    savedMany: (n, s) => n + ' הודעות NOTAM חדשות במסלול השמור \u2068' + s + '\u2069',
+    savedAll: (n) => n + ' הודעות NOTAM חדשות במסלולים השמורים שלך',
     more: (n) => 'ועוד ' + n,
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: (s) => '\u2067מ־\u2066' + s + '\u2069\u2069',
@@ -113,22 +127,37 @@ export function sigmetInForce(s, now) {
   return true;
 }
 
+// The same hazard on the same day (UTC) is one AIRMET, however often it is reissued.
+export function airmetKey(a) {
+  return ('AIRMET|' + (a.hazard || '') + '|' + String(a.validFrom || '').slice(0, 10)).slice(0, 200);
+}
+export function airmetLabel(a) {
+  const at = (v) => { const t = Date.parse(v || ''); return isFinite(t) ? new Date(t).toISOString().slice(11, 16) : ''; };
+  const from = at(a.validFrom), to = at(a.validTo);
+  return (a.hazard || 'AIRMET') + (from && to ? ' ' + from + '-' + to + 'Z' : '');
+}
+
 export function body(lines, t) {
   return lines.slice(0, 3).join(' · ') + (lines.length > 3 ? ' · ' + t.more(lines.length - 3) : '');
 }
 
-// device: {home, ends: string[], route: [[lat,lng]]}; announced: Set of NOTAM ids.
+// device: {home, ends: string[], route: [[lat,lng]], saved: [{name, ends, route}]}; announced: Set of NOTAM ids.
 export function notamMatches(device, notams, now, announced = new Set()) {
   const route = Array.isArray(device.route) ? device.route : [];
   const hasRoute = route.length >= 2;
   const ends = new Set((device.ends || []).map(s => String(s).toUpperCase()));
   const home = String(device.home || '').toUpperCase();
-  const out = { route: [], home: [] };
+  const saved = (Array.isArray(device.saved) ? device.saved : []).filter(r => r && Array.isArray(r.route) && r.route.length >= 2);
+  const out = { route: [], home: [], saved: [] };   // saved: [NOTAM, route name]
   for (const n of Array.isArray(notams) ? notams : []) {
     if (!n || !n.id || announced.has(String(n.id)) || ended(n, now)) continue;
     const at = String(n.icao || '').toUpperCase();
     if (hasRoute && (ends.has(at) || touchesRoute(n, route))) out.route.push(n);
     else if (home && at === home) out.home.push(n);
+    else {
+      const hit = saved.find(r => (r.ends || []).some(e => String(e).toUpperCase() === at) || touchesRoute(n, r.route));
+      if (hit) out.saved.push([n, String(hit.name || '')]);
+    }
   }
   return out;
 }
@@ -147,23 +176,47 @@ export function sigmetMatches(device, sigmets, now, announced = new Set()) {
   return out;
 }
 
-// Every alert a device gets for these feeds: [{kind:'route'|'home'|'sigmet', title, body, ids}].
-// Pass notams or sigmets as null to skip that kind.
-export function alerts(device, notams, sigmets, now, announced = new Set()) {
+export function airmetMatches(device, airmets, now, announced = new Set()) {
+  const route = Array.isArray(device.route) ? device.route : [];
+  if (route.length < 2) return [];
+  const out = [], seen = new Set();
+  for (const a of Array.isArray(airmets) ? airmets : []) {
+    if (!a || !Array.isArray(a.coords) || a.coords.length < 3 || Date.parse(a.validTo || '') <= now) continue;
+    const key = airmetKey(a);
+    if (announced.has(key) || seen.has(key)) continue;
+    if (touchesRoute({ geom: { type: 'polygon', coords: a.coords } }, route)) { out.push(a); seen.add(key); }
+  }
+  return out;
+}
+
+// Every alert a device gets for these feeds:
+// [{kind:'route'|'home'|'saved'|'sigmet'|'airmet', title, body, ids}]. Pass a feed as null to skip it.
+export function alerts(device, notams, sigmets, now, announced = new Set(), airmets = null) {
   const t = TEXT[device.lang] || TEXT.en;
   const label = (n) => {
     const from = startStamp(n, now, device.dateFormat);
     return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
   };
   const out = [];
-  if (notams) {
-    const m = notamMatches(device, notams, now, announced);
+  const m = notams && notamMatches(device, notams, now, announced);
+  if (m) {
     if (m.route.length) out.push({ kind: 'route', title: m.route.length === 1 ? t.one : t.many(m.route.length), body: body(m.route.map(label), t), ids: m.route.map(n => String(n.id)) });
     if (m.home.length) out.push({ kind: 'home', title: m.home.length === 1 ? t.homeOne : t.homeMany(m.home.length), body: body(m.home.map(label), t), ids: m.home.map(n => String(n.id)) });
+  }
+  if (m && m.saved.length) {
+    const names = new Set(m.saved.map(([, name]) => name)), n = m.saved.length, name = m.saved[0][1];
+    out.push({ kind: 'saved',
+      title: names.size > 1 ? t.savedAll(n) : n === 1 ? t.savedOne(name) : t.savedMany(n, name),
+      body: body(m.saved.map(([x, nm]) => label(x) + (names.size > 1 ? ' (\u2068' + nm + '\u2069)' : '')), t),
+      ids: m.saved.map(([x]) => String(x.id)) });
   }
   if (sigmets) {
     const s = sigmetMatches(device, sigmets, now, announced);
     if (s.length) out.push({ kind: 'sigmet', title: s.length === 1 ? t.sigOne : t.sigMany(s.length), body: body(s.map(x => [x.qualifier, x.hazard].filter(Boolean).join(' ') || 'SIGMET'), t), ids: s.map(sigmetKey) });
+  }
+  if (airmets) {
+    const a = airmetMatches(device, airmets, now, announced);
+    if (a.length) out.push({ kind: 'airmet', title: a.length === 1 ? t.airOne : t.airMany(a.length), body: body(a.map(airmetLabel), t), ids: a.map(airmetKey) });
   }
   return out;
 }

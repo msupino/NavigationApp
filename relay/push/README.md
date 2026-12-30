@@ -1,14 +1,15 @@
-# navaid-push — instant NOTAM / SIGMET alerts
+# navaid-push — instant NOTAM / SIGMET / AIRMET alerts
 
 A Cloudflare Worker with a D1 database. It sends a push notification to the installed app when
-a new NOTAM touches the pilot's route or home base, or a SIGMET covers the route, within minutes
+a new NOTAM touches the pilot's route, home base or a saved route marked *Notify me*, or a SIGMET
+or AIRMET covers the loaded route, within minutes
 of the feed being published. Spec: `.ai/specs/2026-12-22-push-alerts-design.md`.
 
 | Who | Calls | When |
 |---|---|---|
-| The app | `POST /v1/devices` | the pilot turns on *Instant alerts*; route, home base, departure, language or date format change; once a day |
+| The app | `POST /v1/devices` | the pilot turns on *Instant alerts*; route, home base, departure, marked saved routes, language or date format change; once a day |
 | The app | `DELETE /v1/devices` | the pilot turns them off |
-| `notam.yml`, `aviation-data.yml` | `POST /v1/publish` (HMAC-signed) | right after a changed `notam.json` / `sigmet.json` |
+| `notam.yml`, `aviation-data.yml` | `POST /v1/publish` (HMAC-signed) | right after `notam.json` / `sigmet.json` / `airmet.json` |
 | Anyone (the owner) | `GET /v1/status` | to check the setup: `curl https://navaid-push.marco-956.workers.dev/v1/status` |
 
 `/v1/status` answers the deployed version and time, whether Android and iOS can push (yes/no:
@@ -18,8 +19,9 @@ platform. Never a token, secret, route or home base.
 On a publish the Worker fetches the feed itself (it never trusts feed data in the request),
 matches every device with the same rules as the app's on-device check (`match.mjs`, a port of
 `mobile/shell/runners/notam-alerts.js`), sends at most one notification per kind per device
-(route NOTAMs, home-base NOTAMs, SIGMETs), and remembers what it announced. A NOTAM published
-before it starts is announced at once, with its start time (UTC); an ended one never.
+(route NOTAMs, home-base NOTAMs, saved-route NOTAMs, SIGMETs, AIRMETs), and remembers what it announced. A NOTAM published
+before it starts is announced at once, with its start time (UTC); an ended one never. An AIRMET is
+announced once a day per hazard: the IMS reissues them every few hours under a new id.
 
 Android goes through Firebase Cloud Messaging (HTTP v1); iOS goes straight to APNs.
 
@@ -31,14 +33,16 @@ Per device that turned instant alerts on, and nothing else:
   format (`dmy` / `mdy` / `ymd`);
 - the home base ICAO, the route's first and last field names, the route points rounded to
   3 decimals (~100 m, at most 100 points), the departure time;
-- the ids of NOTAMs / SIGMETs already announced to it.
+- the saved routes marked *Notify me* (at most 10): name, first and last field names, points
+  rounded as above;
+- the ids of NOTAMs / SIGMETs / AIRMETs already announced to it.
 
 No name, email, account or IP address. Registrations are counted per address per minute (abuse
 limit, 30 / minute) under a salted SHA-256 of the address (salt: `HOOK_SECRET`), never the address
 itself; earlier minutes' counters are deleted on every registration. Worker logs
 (`[observability]`) are off; `wrangler tail` still shows live requests while you watch.
 
-**Retention:** the route and fields are cleared 12 hours after the departure time; a device that
+**Retention:** the loaded route and its fields are cleared 12 hours after the departure time; a saved route when the phone next registers with its *Notify me* off; a device that
 has not registered for 30 days is deleted; announced ids are kept 30 days. A token the push
 service reports as invalid is deleted at once.
 
@@ -54,11 +58,12 @@ Same Cloudflare login as `relay/feeds`.
    npx wrangler d1 execute navaid-push --remote --file schema.sql
    ```
 
-   A database made before 2026-12-30 needs the date format column **before** the Worker that
-   writes it is deployed (the older Worker ignores it):
+   An older database needs the columns added since **before** the Worker that writes them is
+   deployed (the older Worker ignores them): `date_format` (2026-12-30), then `saved` (2026-12-31):
 
    ```bash
    npx wrangler d1 execute navaid-push --remote --command "ALTER TABLE devices ADD COLUMN date_format TEXT NOT NULL DEFAULT 'dmy'"
+   npx wrangler d1 execute navaid-push --remote --command "ALTER TABLE devices ADD COLUMN saved TEXT NOT NULL DEFAULT '[]'"
    ```
 
 2. **Firebase (Android).** console.firebase.google.com → new project → add an Android app with

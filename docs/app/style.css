@@ -4165,6 +4165,10 @@ body.theme-light .divert-actions .divert-other { color: #1d6fe0; border-color: #
 .route-library-saverow > button:hover,
 .route-library-actions button:hover,
 .route-library-tools button:hover { background: #2c3a47; }
+/* "Notify me" on a saved route: the selected blue while on, dimmed where it cannot work. */
+.route-library-actions .route-library-alert[aria-pressed="true"],
+body.theme-light .route-library-actions .route-library-alert[aria-pressed="true"] { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
+.route-library-actions .route-library-alert.is-dim { opacity: .45; }
 .route-library-tools {
   display: flex;
   gap: 8px;
