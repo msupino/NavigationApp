@@ -9709,6 +9709,15 @@ if (notamTimeEl) {
     // A bubble or leg panel lists the NOTAMs in force at this time: rebuild it.
     if (state.selected && (state.selected.type === 'lsaArea' || state.selected.type === 'leg') &&
         typeof showInspector === 'function') showInspector();
+    // An airfield's only when a frequency NOTAM starts or ends in between: a rebuild at every
+    // step would fold what the pilot opened. Scrolled where it was.
+    const af = state.selected && state.selected.type === 'airfield' && airfields && airfields[state.selected.index];
+    const body = document.getElementById('insp-body');
+    if (af && body && body.dataset.freqNotams !== airfieldFreqNotamKey(af.name)) {
+      const top = body.scrollTop;
+      refreshInspectorIfVisible();
+      body.scrollTop = top;
+    }
     // AIRMET and SIGMET ride the same look-ahead: refresh their counts/controls when the slider moves.
     if (typeof refreshAirmetGroup === 'function') refreshAirmetGroup();
     if (typeof refreshSigmetBtn === 'function') refreshSigmetBtn();
@@ -10164,12 +10173,8 @@ function showNotamModal(only, opts) {
         when.className = 'notam-when';
         const startMs = Date.parse(n.start || '');
         const future = Number.isFinite(startMs) && startMs > Date.now();
-        const stamp = (v) => {
-          const d = new Date(v);
-          return isNaN(d) ? '' : d.toISOString().slice(5, 16).replace('T', ' ') + 'Z';
-        };
         when.textContent = future
-          ? (S.notamStartsAt ? S.notamStartsAt(stamp(startMs)) : 'from ' + stamp(startMs))
+          ? (S.notamStartsAt ? S.notamStartsAt(notamStamp(startMs)) : 'from ' + notamStamp(startMs))
           : (S.notamEnded || 'ended');
         when.classList.toggle('notam-when-past', !future);
         it.appendChild(when);

@@ -8841,6 +8841,10 @@ body.theme-light .search-flash-ring {
   color: inherit; border-radius: 4px; padding: 4px 6px; font-size: 12px;
 }
 .freq-notam-row .freq-notam-btn:hover { background: rgba(255, 176, 32, 0.26); }
+/* Not started yet: quieter than one in force -- no fill, a dashed edge. */
+.freq-notam-coming .freq-notam-btn { background: none; border-style: dashed; }
+.freq-notam-what { display: block; font-weight: 600; }
+.freq-notam-btn .nav-icon { margin-inline-end: 4px; }
 
 /* The ✕ that puts a chart overlay away, sitting on the sheet's own north-west corner. Big
    enough for a fingertip, and it never draws over the chart's own ink for long: it goes with

@@ -3099,6 +3099,8 @@ window.S = Object.assign({
   // Pointer to a frequency NOTAM on an airfield. Names the NOTAM, never its frequency:
   // the published value stays what the inspector shows and the pilot reads the NOTAM.
   freqNotamNote: (ids) => 'Frequency NOTAM: ' + (Array.isArray(ids) ? ids.join(', ') : ids),
+  // A frequency NOTAM that has not started; its new frequencies follow on the next line when read.
+  freqNotamComing: (when, id, read) => (read ? 'From ' + when + ' (' + id + '):' : 'From ' + when + ': Frequency NOTAM: ' + id),
   freqNotamRowTitle: (id, published) => 'NOTAM ' + id
     + (published ? ' \u00b7 AIP ' + published : ' \u00b7 not published in the AIP'),
   // Plain-language preamble above the ICAO block in a filed mail. Follows the UI

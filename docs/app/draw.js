@@ -2674,6 +2674,25 @@ function airfieldFreqNotams(icao) {
   if (!code || typeof activeNotams !== 'function') return [];
   return activeNotams().filter(n => n && String(n.icao || '').toUpperCase() === code && notamMentionsFreq(n));
 }
+// ...and those published but not started at the viewed time, soonest first.
+function airfieldFreqNotamsComing(icao) {
+  const code = String(icao || '').toUpperCase();
+  if (!code || !Array.isArray(notams)) return [];
+  const now = notamViewNow(), prefix = layerDataPrefix();
+  return notams.filter(n => n && String(n.icao || '').toUpperCase() === code && Date.parse(n.start || '') > now
+    && notamOnChart(n, prefix) && notamMentionsFreq(n))
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+// Which of a field's frequency NOTAMs are in force and which are to come at the viewed time.
+function airfieldFreqNotamKey(icao) {
+  const ids = l => l.map(n => n.id).join();
+  return ids(airfieldFreqNotams(icao)) + '|' + ids(airfieldFreqNotamsComing(icao));
+}
+// '01-01 00:01Z', as the NOTAM list writes a start.
+function notamStamp(v) {
+  const d = new Date(v);
+  return isNaN(d) ? '' : d.toISOString().slice(5, 16).replace('T', ' ') + 'Z';
+}
 function notamMentionsFreq(n) {
   if (NOTAM_SUBJECT_OBSTACLE.test(String(n.type || '').toUpperCase())) return false;
   return FREQ_MENTION_RE.test(String(n.text || '').toUpperCase());
@@ -2721,8 +2740,11 @@ function freqTwoDecimals(mhz) {
 
 // [{ service, freq, id }] for one airfield, from the NOTAMs in force right now.
 function airfieldFreqChanges(icao) {
+  return freqChangesIn(airfieldFreqNotams(icao));
+}
+function freqChangesIn(list) {
   const out = [];
-  for (const n of airfieldFreqNotams(icao)) {
+  for (const n of list) {
     const text = String((n && n.text) || '').toUpperCase();
     for (const pat of FREQ_PATTERNS) {
       const m = pat.re.exec(text);

@@ -1,13 +1,51 @@
-From 1ae3949bfce785b5a2e200cb663327b5983c76f6 Mon Sep 17 00:00:00 2001
+From 99b79890d38bdc887b59cae4bcdaf3c76d9d5314 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Wed, 30 Dec 2026 07:07:09 +0000
-Subject: [PATCH] NOTAM list: a frequency NOTAM opens its airfield
+Subject: [PATCH] NOTAM list and inspector: frequency NOTAMs, now and upcoming
 
 ---
- Toolbar-he.md | 2 +-
- Toolbar.md    | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ Frequency-Changes-he.md | 5 +++++
+ Frequency-Changes.md    | 9 +++++++++
+ Toolbar-he.md           | 2 +-
+ Toolbar.md              | 2 +-
+ 4 files changed, 16 insertions(+), 2 deletions(-)
 
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index 2717724..4491e3d 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -196,6 +196,11 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ 
+ התג אינו מושפע מכל זה, ונשאר גם כשתדר *כן* נקרא.
+ 
++נוטאם תדר שפורסם **לפני תחילת תוקפו** מקבל שורה משלו מתחת לתדרים, במסגרת מקווקוות: השעה (<span dir="ltr">UTC</span>), מספר
++הנוטאם והתדרים החדשים, למשל מגדל 125.60 · קלירנס 118.55. השורות עצמן נשארות עם התדרים של היום עד
++תחילת התוקף; אז השורה נעלמת והתדרים החדשים מוחלים כמתואר למעלה. גם מחוון הזמן משפיע על כך. לחיצה על
++השורה פותחת את הנוטאם.
++
+ <span dir="ltr"><code>featureNotamFreqRows</code></span> ב-gist מכבה את התדרים המוחלים; התג נשאר.
+ 
+ ## שליחת תיקון ל-NavAid
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 3d6234e..0e5bbe3 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -145,6 +145,15 @@ names the NOTAM and opens it, so you read and decide:
+ 
+ The badge is unaffected by any of this, and stays even when a frequency *was* read.
+ 
++A frequency NOTAM published **before it starts** gets a line of its own under the frequencies, with a
++dashed edge. The rows keep today's frequencies until it starts; then the line goes and the changed
++rows are applied as above. The time slider moves this too. Pressing the line opens the NOTAM.
++
++```
++⚠ From 01-01 00:01Z (C2761/26):
++  Tower 125.60 · Clearance 118.55
++```
++
+ `featureNotamFreqRows` in the tuning gist turns the applied frequencies off; the badge
+ remains.
+ 
 diff --git a/Toolbar-he.md b/Toolbar-he.md
 index 6e09a7c..0243b49 100644
 --- a/Toolbar-he.md
