@@ -74,7 +74,7 @@
       ends: (base.ends || []).slice(0, 4),
       route: base.route || [],
       etd: when ? when.getTime() : null,
-      known: base.known || [],
+      known: (base.known || []).concat(base.upcoming || []),
     };
   }
   // What a re-registration is for: the known list changes with every NOTAM refresh and is not.

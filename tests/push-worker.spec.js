@@ -23,7 +23,7 @@ const NOTAMS = [
   { id: 'A4/26', icao: 'LLLL', start: iso(-1), end: iso(5), geom: { type: 'polygon', coords: [[32.6, 34.9], [32.65, 35.1], [32.62, 35.2]] } }, // crosses a leg
   { id: 'A5/26', icao: 'LLLL', start: iso(-1), end: iso(5), geom: { type: 'line', coords: [[32.3, 34.7], [32.3, 35.1]] } },  // crosses
   { id: 'A6/26', icao: 'LLLL', start: iso(-9), end: iso(-1), geom: { type: 'circle', lat: 32.45, lng: 34.90, radiusNm: 5 } }, // expired
-  { id: 'A7/26', icao: 'LLLL', start: iso(3), end: iso(9), geom: { type: 'circle', lat: 32.45, lng: 34.90, radiusNm: 5 } },   // not yet
+  { id: 'A7/26', icao: 'LLLL', start: iso(3), end: iso(9), geom: { type: 'circle', lat: 32.45, lng: 34.90, radiusNm: 5 } },   // not started: told now, with its start
   { id: 'A8/26', icao: 'LLBG', start: iso(-1), end: iso(5) },                                                                  // home base
   { id: 'A9/26', icao: 'LLHA', start: iso(-1), end: iso(5) },                                                                  // destination field
 ];
@@ -81,6 +81,26 @@ test.describe('push worker: matching', () => {
     expect(ids).not.toContain('A2/26');
     expect(m.alerts(device, NOTAMS, SIGMETS, NOW, new Set(ids))).toEqual([]);
   });
+
+  // Published days ahead (a renewed frequency NOTAM): told now, with the start, not at the start.
+  for (const [lang, from] of [['en', 'from 01-01 00:01Z'], ['he', '\u2067מ־\u206601-01 00:01Z\u2069\u2069']]) {
+    test(`match: a NOTAM that has not started is announced with its start (${lang})`, async () => {
+      const m = await loadMatch();
+      const device = { lang, home: 'LLHZ', ends: [], route: [] };
+      const list = [
+        { id: 'C2761/26', icao: 'LLHZ', start: '2027-01-01T00:01:00Z', end: '2027-03-31T21:59:00Z' },
+        { id: 'C1/26', icao: 'LLHZ', start: iso(-9), end: iso(-1) },   // ended
+        { id: 'C2/26', icao: 'LLHZ', start: iso(-9), end: 'PERM' },    // in force
+      ];
+      const out = m.alerts(device, list, null, NOW, new Set());
+      expect(out).toHaveLength(1);
+      expect(out[0].body).toBe('C2761/26 LLHZ ' + from + ' · C2/26 LLHZ');
+      expect(out[0].ids).toEqual(['C2761/26', 'C2/26']);
+      expect(out.map(a => ({ title: a.title, body: a.body })))
+        .toEqual(await runnerNotifications({ on: true, ...device, known: [] }, list, []));
+      expect(m.alerts(device, list, null, Date.parse('2027-01-01T01:00:00Z'), new Set(out[0].ids))).toEqual([]);
+    });
+  }
 
   test('match: body caps at three lines', async () => {
     const m = await loadMatch();
@@ -312,7 +332,7 @@ test.describe('push worker: publish', () => {
     expect(res.status).toBe(200);
     const mine = d.sent.filter(s => s.token === TOKEN);
     expect(mine.map(s => s.kind)).toEqual(['route', 'home']);
-    expect(mine[0].title).toBe('5 new NOTAMs on your route');
+    expect(mine[0].title).toBe('6 new NOTAMs on your route');
     expect(mine[1].title).toBe('New NOTAM at your home base');
     expect(mine[1].body).toBe('A8/26 LLBG');
     expect(d.sent.filter(s => s.token === TOKEN + 'ios').map(s => s.kind)).toEqual(['home']);
@@ -337,7 +357,7 @@ test.describe('push worker: publish', () => {
     const d = deps();
     await registered(d, { lang: 'he' });
     await handle(signed('notam'), d);
-    expect(d.sent[0].title).toBe('5 הודעות NOTAM חדשות במסלול שלך');
+    expect(d.sent[0].title).toBe('6 הודעות NOTAM חדשות במסלול שלך');
     expect(d.sent[1].title).toBe('NOTAM חדש בשדה הבית שלך');
   });
 
