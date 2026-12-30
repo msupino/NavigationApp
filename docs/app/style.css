@@ -12260,3 +12260,97 @@ body.theme-light .assistant-icon-btn:hover { background: rgba(31, 37, 44, .08); 
 body.theme-light .assistant-assistant { background: #eef1f6; }
 body.theme-light .assistant-user { background: #dce9fc; border-color: #a9c8f5; }
 body.theme-light .assistant-help a { color: #1a56b0; }
+
+/* The inspector on a phone (asked: "try to give them a modern view"): a sheet that sits on the
+   deck, its rows gathered in cards by subject, a quiet header, and the actions as icon tiles --
+   a waypoint's eight took a third of the sheet as boxed buttons. The deck only: the desktop
+   panel is unchanged. Cards are drawn by the rows themselves (first and last of a run are
+   rounded), so the panel's structure stays as interact.js builds it. */
+body.deck-on #inspector {
+  --ic-sheet: #11181f; --ic-card: #1c2630; --ic-line: #2c3946; --ic-field: #283541;
+  --ic-text: #f1f4f7; --ic-dim: #aab6c2; --ic-link: #7db8ff; --ic-danger: #ff8f8f;
+  background: var(--ic-sheet); border: 0; border-radius: 18px;
+  box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.45);
+}
+body.theme-light.deck-on #inspector {
+  --ic-sheet: #edf1f6; --ic-card: #fff; --ic-line: #e3e8ee; --ic-field: #f1f4f8;
+  --ic-text: #17202a; --ic-dim: #566372; --ic-link: #1a62c6; --ic-danger: #b02a2a;
+  box-shadow: 0 -2px 24px rgba(20, 35, 55, 0.22);
+}
+/* Header: the name, and controls without boxes. */
+body.deck-on #insp-header { background: transparent; border-bottom: 0; padding: 6px 6px 2px 16px; padding-inline: 16px 6px; }
+body.deck-on #insp-title { font-size: 16px; font-weight: 700; color: var(--ic-text); }
+body.deck-on #insp-zoom { gap: 0; margin-inline: 4px 0; }
+body.deck-on #insp-zoom button { background: transparent; border: 0; color: var(--ic-dim); font-size: 17px; }
+body.deck-on :is(#insp-fold, #insp-close) { color: var(--ic-dim); border-radius: 50%; }
+body.deck-on #inspector .insp-time { border: 0; margin: 2px 12px 0; padding: 0 12px 2px; background: var(--ic-card); border-radius: 14px; }
+body.deck-on #insp-body { --insp-pad-b: 10px; padding: 0 12px var(--insp-pad-b); color: var(--ic-text); }
+
+/* Rows directly in the panel: one card per run. */
+body.deck-on #insp-body > .row {
+  margin: 0; padding: 4px 14px; min-height: 34px; gap: 12px; box-sizing: border-box;
+  background: var(--ic-card); border-radius: 0; font-size: 14px;
+}
+body.deck-on #insp-body > .row:not(.row + .row, .row + .vor-aip-info:empty + .row) { border-start-start-radius: 14px; border-start-end-radius: 14px; margin-top: 10px; }
+body.deck-on #insp-body > .row:not(:has(+ .row:not(.commchange-row), + .vor-aip-info:empty + .row)) { border-end-start-radius: 14px; border-end-end-radius: 14px; }
+body.deck-on #insp-body > :is(.row + .row, .row + .vor-aip-info:empty + .row) { border-top: 1px solid var(--ic-line); }
+body.deck-on #insp-body .row > :is(label, span:first-child):not(.insp-check) { color: var(--ic-dim); }
+body.deck-on #insp-body .row .val { color: var(--ic-text); font-weight: 600; }
+
+body.deck-on #insp-body > .vor-aip-info:empty { display: none; }
+body.deck-on #insp-body > .row.commchange-row { margin-top: 10px; padding-block: 10px; border: 1px solid var(--ic-danger); border-radius: 14px; }
+body.deck-on #insp-body .row > .val { text-align: end; }
+
+/* Titled groups: a card each, the title inside it. */
+body.deck-on #insp-body > :is(.insp-frame, .wx-section, .satellite-snippet-section, .airfield-refs) {
+  margin: 10px 0 0; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--ic-card);
+}
+body.deck-on #insp-body > .airfield-refs { padding-block: 4px; }
+body.deck-on #insp-body > .airfield-refs:not(:has(*)) { display: none; }
+body.deck-on #insp-body :is(.insp-frame, .airfield-refs) > .row { font-size: 14px; margin: 0; min-height: 44px; }
+body.deck-on #insp-body :is(.insp-frame, .airfield-refs) > .row + .row { border-top: 1px solid var(--ic-line); }
+body.deck-on #insp-body :is(.insp-frame-head, .wx-head, .satellite-snippet-head) > :first-child { font-size: 13px; font-weight: 700; color: var(--ic-text); }
+
+/* Fields: filled, no outline until focused. */
+body.deck-on #inspector #insp-body :is(.row, .insp-frame) :is(select, input[type="number"], input[type="text"]) {
+  background-color: var(--ic-field); border: 1px solid transparent; border-radius: 10px; min-height: 40px;
+}
+body.deck-on #inspector #insp-body :is(select, input):focus-visible { border-color: #1d6fe0; outline: 2px solid #4c9bff; outline-offset: 1px; }
+body.deck-on #inspector #insp-body :is(.row-reset, .commchange-freq-reset, .satellite-snippet-head button, .wx-refresh),
+body.deck-on #inspector .insp-time .map-time-now { background: transparent; border-color: transparent; box-shadow: none; color: var(--ic-link); }
+
+/* The map picture runs to the card's edges. */
+body.deck-on #insp-body > .satellite-snippet-section { padding: 0; overflow: hidden; }
+body.deck-on #insp-body .satellite-snippet-head { padding: 0 4px 0 14px; padding-inline: 14px 4px; margin: 0; min-height: 44px; }
+body.deck-on #insp-body .satellite-snippet { border-radius: 0; border: 0; margin: 0; }
+
+/* Actions: icon over a short label, up to four across, on a bar the rows pass under. */
+body.deck-on #inspector #insp-body .insp-actions {
+  gap: 8px; margin: 10px -12px 0; padding: 8px 12px var(--insp-pad-b);
+  background: var(--ic-sheet); border-top: 1px solid var(--ic-line);
+}
+body.deck-on #inspector #insp-body .insp-actions > .insp-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+  flex: 1 1 74px; min-width: 0; min-height: 56px; margin: 0; padding: 8px 2px 6px;
+  font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: break-word;
+  background: var(--ic-card); color: var(--ic-text); border: 1px solid transparent; border-radius: 12px;
+}
+body.deck-on #inspector #insp-body .insp-actions .mi-icon { margin: 0; color: var(--ic-link); }
+body.deck-on #inspector #insp-body .insp-actions .mi-icon svg { width: 20px; height: 20px; }
+body.deck-on #inspector #insp-body .insp-actions > .insp-btn-danger,
+body.deck-on #inspector #insp-body .insp-actions > .insp-btn-danger .mi-icon { color: var(--ic-danger); }
+body.deck-on #inspector #insp-body .insp-actions > .insp-btn-on { background: #1d6fe0; color: #fff; }
+body.deck-on #inspector #insp-body .insp-actions > .insp-btn-on .mi-icon { color: #fff; }
+body.deck-on #insp-body .insp-actions .mi-key { display: none; }   /* a keyboard's letter: no use on a phone */
+/* Large text: the pinned actions would cover the details, so they scroll with them. */
+body.deck-on #insp-body { container-type: inline-size; }
+@container (max-width: 250px) {
+  body.deck-on #inspector #insp-body .insp-actions { position: static; }
+  body.deck-on #insp-body > .row { flex-wrap: wrap; gap: 2px 12px; }
+  body.deck-on #inspector #insp-body .row :is(input, select) { max-width: 100%; }
+}
+/* One left over in a row of its own is a line, not a tall tile. */
+body.deck-on #inspector #insp-body .insp-actions > .insp-btn:nth-child(4n + 1):last-child { flex-direction: row; justify-content: center; min-height: 44px; font-size: 13px; }
+@media (max-width: 680px) {
+  body.deck-on #inspector:not(.insp-folded) { left: 0; right: 0; border-radius: 18px 18px 0 0; }
+}
