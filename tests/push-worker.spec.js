@@ -374,7 +374,6 @@ test.describe('push worker: publish', () => {
   });
 
   test('publish: the date format is kept with the device, and only a known one', async () => {
-    const { handle } = await loadWorker();
     const d = deps();
     await registered(d, { dateFormat: 'mdy' });
     expect(rows(d, 'SELECT date_format FROM devices')).toEqual([{ date_format: 'mdy' }]);
