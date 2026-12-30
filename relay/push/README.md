@@ -42,7 +42,7 @@ limit, 30 / minute) under a salted SHA-256 of the address (salt: `HOOK_SECRET`),
 itself; earlier minutes' counters are deleted on every registration. Worker logs
 (`[observability]`) are off; `wrangler tail` still shows live requests while you watch.
 
-**Retention:** the loaded route and its fields are cleared 12 hours after the departure time; a saved route when its *Notify me* is turned off; a device that
+**Retention:** the loaded route and its fields are cleared 12 hours after the departure time; a saved route when the phone next registers with its *Notify me* off; a device that
 has not registered for 30 days is deleted; announced ids are kept 30 days. A token the push
 service reports as invalid is deleted at once.
 

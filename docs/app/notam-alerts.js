@@ -5,7 +5,9 @@
 // when iOS / Android allow, downloads the NOTAM feed and posts ONE notification for NOTAMs
 // that it has not seen and that touch the pilot's route -- crossing it, or at its
 // departure or destination field. The same for up to SAVED_MAX saved routes the pilot marked
-// ("Notify me" in Saved routes, navaid.savedRouteAlerts: their ids, this device only).
+// ("Notify me" in Saved routes). The mark is on the library entry, `notify: {on, at}`, and goes
+// with it through Drive (gdrive.js merges it by `at`), so it can be set in a browser; whether a
+// phone notifies is still its own switch.
 //
 // This side tells the runner what to watch: whether alerts are on, the loaded route, its first
 // and last fields, the interface language, and every NOTAM the app already has (never announced:
@@ -23,7 +25,7 @@
   const LABEL = 'org.supino.navaid.notamcheck';
   const ASKED_KEY = 'navaid.notamAlertsAsked';
   const REFRESH_MS = 30000;
-  const SAVED_KEY = 'navaid.savedRouteAlerts';
+  const SAVED_ASKED_KEY = 'navaid.savedAlertsAsked';
   const SAVED_MAX = 10;          // as the push server's MAX_SAVED
   const SAVED_POINTS = 100;      // as its MAX_ROUTE: a longer one is thinned, ends kept
 
@@ -55,18 +57,12 @@
   }
 
   // --- saved routes marked "Notify me" -------------------------------------------------------
-  function savedIds() {
-    try {
-      const l = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-      return Array.isArray(l) ? l.map(String) : [];
-    } catch (e) { return []; }
-  }
-  // The marked entries still in the library: a deleted route stops by itself.
+  const isMarked = (e) => !!(e && !e.deleted && e.notify && e.notify.on === true && e.data && Array.isArray(e.data.waypoints));
+  // Two devices can mark more than SAVED_MAX between them: the first marked count.
   function savedEntries() {
-    const ids = savedIds();
-    if (!ids.length || typeof loadRouteLibrary !== 'function') return [];
-    return loadRouteLibrary().filter(e => e && !e.deleted && ids.includes(String(e.id)) &&
-      e.data && Array.isArray(e.data.waypoints)).slice(0, SAVED_MAX);
+    if (typeof loadRouteLibrary !== 'function') return [];
+    return loadRouteLibrary().filter(isMarked)
+      .sort((a, b) => String(a.notify.at || '').localeCompare(String(b.notify.at || ''))).slice(0, SAVED_MAX);
   }
   function savedPayload() {
     return savedEntries().map((e) => {
@@ -76,38 +72,50 @@
       return { name: String(e.name || '').slice(0, 60), ends: endsOf(e.data.waypoints), route };
     }).filter(r => r.route.length >= 2);
   }
-  // On is what happens: marked, and the alerts themselves switched on.
-  const savedOn = (id) => chosen() && !savedReason() && savedIds().includes(String(id));
-  // Why a route cannot be marked here, or ''.
   // The runner ships inside the store app: before SAVED_APP_VERSION it ignores saved routes, and
   // only the push server can watch them.
   const SAVED_APP_VERSION = 75;   // "1.75"
   function savedReason() {
     const T = typeof S !== 'undefined' ? S : {};
-    if (!runner()) return T.tbNotamAlertsAppOnly || '';
     const app = /^1\.(\d+)/.exec(NavAid.storeVersion || '');
     if ((app && Number(app[1]) >= SAVED_APP_VERSION) || (NavAid.pushAlerts && NavAid.pushAlerts.registered())) return '';
     return T.savedAlertNeedsApp || '';
   }
-  // Marks or unmarks one, and says what now happens. Marking one switches the alerts on.
-  async function toggleSaved(id, name) {
+  // How a row's button looks: marked or not; dim, with the reason, when this phone will not notify.
+  // A browser never does: there the mark is for the phones.
+  function savedState(entry) {
+    const T = typeof S !== 'undefined' ? S : {};
+    const on = isMarked(entry);
+    const why = !runner() ? '' : savedReason() || (on && !chosen() ? T.savedAlertPhoneOff : '');
+    return { on, dim: !!why, title: why || T.savedAlertTitle };
+  }
+  // A press on the button: marks or unmarks, and says what now happens.
+  async function toggleSaved(id) {
     const T = typeof S !== 'undefined' ? S : {};
     const say = (m) => { if (m && typeof showToast === 'function') showToast(m); };
-    const why = savedReason();
-    if (why) { say(why); return false; }
-    const want = !savedOn(id);
-    const live = savedEntries().map(e => String(e.id)).filter(x => x !== String(id));
-    if (want && live.length >= SAVED_MAX) { say(T.savedAlertMax && T.savedAlertMax(SAVED_MAX)); return false; }
-    try { localStorage.setItem(SAVED_KEY, JSON.stringify(want ? live.concat(String(id)) : live)); } catch (e) { return false; }
-    if (!want) say(T.savedAlertOff && T.savedAlertOff(name));
+    const all = loadRouteLibrary();
+    const entry = all.find(e => e && String(e.id) === String(id));
+    if (!entry) return;
+    const phone = !!runner(), on = isMarked(entry), why = phone ? savedReason() : '';
+    const pushes = NavAid.pushAlerts;
+    // Marked elsewhere, alerts off on this phone: the press turns them on here.
+    if (on && phone && !why && !chosen()) {
+      say(await choose(true) ? T.savedAlertOn(entry.name) : T.savedAlertDenied);
+      return;
+    }
+    if (!on && why) { say(why); return; }
+    if (!on && savedEntries().length >= SAVED_MAX) { say(T.savedAlertMax(SAVED_MAX)); return; }
+    entry.notify = { on: !on, at: new Date().toISOString() };
+    if (!persistRouteLibrary(all)) return;
+    const auto = typeof gdriveConnected === 'function' && gdriveConnected();   // sent by itself
+    if (on) say(T.savedAlertOff(entry.name) + (phone ? '' : ' ' + (auto ? T.savedAlertSyncPhone : T.savedAlertSyncBoth)));
+    else if (!phone) say(T.savedAlertMarked(entry.name) + ' ' + (auto ? T.savedAlertSyncPhone : T.savedAlertSyncBoth));
     else {
-      const allowed = chosen() ? true : await choose(true);
-      const server = window.NavAid.pushAlerts && NavAid.pushAlerts.active();
-      say(!allowed ? T.savedAlertDenied : T.savedAlertOn && T.savedAlertOn(name) + (server ? ' ' + T.savedAlertServer : ''));
+      const allowed = chosen() || await choose(true);
+      say(!allowed ? T.savedAlertDenied : T.savedAlertOn(entry.name) + (pushes && pushes.active() ? ' ' + T.savedAlertServer : ''));
     }
     sync();
-    if (window.NavAid.pushAlerts) NavAid.pushAlerts.sync(false);
-    return want;
+    if (pushes) pushes.sync(false);
   }
 
   function payload() {
@@ -198,20 +206,30 @@
 
   // --- the one-time offer --------------------------------------------------------------------
   // Only when nothing else is going on: no map tool, no other dialog, not in flight.
-  function offerDue() {
+  function calm() {
     if (!featureOn() || !runner() || typeof askYesNo !== 'function') return false;
     if (typeof tune === 'function' && tune('featureNotamAlertsOffer') === false) return false;
-    try {
-      // Any answer already given, here or in Settings, stands.
-      if (localStorage.getItem(KEY) !== null || localStorage.getItem(ASKED_KEY) !== null) return false;
-    } catch (e) { return false; }      // could not remember the answer: do not ask
     if (document.visibilityState === 'hidden' || (typeof state !== 'undefined' && state.mode)) return false;
     if (typeof window.editLockAutoNow === 'function' && window.editLockAutoNow()) return false;
     return !document.querySelector('.modal-back, .disclaimer-back, #map-tour');
   }
+  function offerDue() {
+    try {
+      // Any answer already given, here or in Settings, stands.
+      return localStorage.getItem(KEY) === null && localStorage.getItem(ASKED_KEY) === null && calm();
+    } catch (e) { return false; }      // could not remember the answer: do not ask
+  }
+  // Routes marked on another device reached a phone whose alerts are off: said once.
+  async function savedOffer() {
+    try {
+      if (chosen() || localStorage.getItem(SAVED_ASKED_KEY) !== null || !calm() || savedReason() || !savedEntries().length) return;
+      localStorage.setItem(SAVED_ASKED_KEY, '1');
+    } catch (e) { return; }
+    if (await askYesNo(S.tbNotamAlerts, S.savedAlertOffer, S.offerTurnOn, S.offerNotNow)) choose(true);
+  }
   let settled = '';      // the route and home base at the last look: asked only once they rest
   async function offerTick() {
-    if (!offerDue()) { settled = ''; return; }
+    if (!offerDue()) { settled = ''; savedOffer(); return; }
     const p = payload();
     const now = p.route.length >= 2 || p.home ? JSON.stringify([p.route, p.home]) : '';
     const rested = now && now === settled;
@@ -233,5 +251,5 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.notamAlerts = { sync, payload, offerTick, LABEL, featureOn, savedOn, savedReason, toggleSaved };
+  window.NavAid.notamAlerts = { sync, payload, offerTick, LABEL, featureOn, savedReason, savedState, toggleSaved };
 }());

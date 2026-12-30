@@ -377,26 +377,83 @@ test('saved route: a deleted one stops by itself, and an eleventh is refused', a
   await expect(bells(page).nth(10)).toHaveAttribute('aria-pressed', 'false');
   expect(await page.evaluate(() => NavAid.notamAlerts.payload().saved.length)).toBe(10);
   expect(await page.evaluate(() => {
-    const id = JSON.parse(localStorage.getItem('navaid.savedRouteAlerts'))[0];
+    const id = loadRouteLibrary().find(x => x.notify && x.notify.on).id;
     persistRouteLibrary(loadRouteLibrary().map(x => (x.id === id ? { id, name: x.name, savedAt: new Date().toISOString(), deleted: true } : x)));
     return NavAid.notamAlerts.payload().saved.length;
   })).toBe(9);
 });
 
-for (const [why, o, key] of [['in a browser', { native: false }, 'tbNotamAlertsAppOnly'], ['in a store app whose runner does not know them', { version: '1.74' }, 'savedAlertNeedsApp']]) {
-  test(`saved route: ${why} the button is dimmed and a tap says why`, async ({ page }) => {
-    await savedBoot(page, o);
+test('saved route: in a store app whose runner does not know them the button is dimmed and a tap says why', async ({ page }) => {
+  await savedBoot(page, { version: '1.74' });
+  const b = bells(page).first();
+  await expect(b).toHaveClass(/is-dim/);
+  const reason = await page.evaluate(() => S.savedAlertNeedsApp);
+  await expect(b).toHaveAttribute('title', reason);
+  await b.click();
+  await expect(b).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText(reason).first()).toBeVisible();
+});
+
+for (const lang of ['en', 'he']) {
+  test(`saved route: marked in a browser, it says to sync on both, and switches nothing on here (${lang})`, async ({ page }) => {
+    await savedBoot(page, { native: false, lang });
     const b = bells(page).first();
-    await expect(b).toHaveClass(/is-dim/);
-    const reason = await page.evaluate((k) => S[k], key);
-    expect(reason).toBeTruthy();
-    await expect(b).toHaveAttribute('title', reason);
-    await b.click({ force: true });               // aria-disabled, but it answers a tap
+    await expect(b).not.toHaveClass(/is-dim/);
+    await b.click();
+    await expect(b).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(await page.evaluate(() => S.savedAlertSyncBoth)).first()).toBeVisible();
+    // The words name the real button.
+    expect(await page.evaluate(() => [S.savedAlertSyncBoth, S.savedAlertSyncPhone].every(t =>
+      t.replace(/[\u2066-\u2069]/g, '').includes(S.routeLibraryGdriveSync.replace(/[\u2066-\u2069]/g, ''))))).toBe(true);
+    expect(await page.evaluate(() => localStorage.getItem('navaid.notamAlerts'))).not.toBe('1');
+    await b.click();
     await expect(b).toHaveAttribute('aria-pressed', 'false');
-    expect(await page.evaluate(() => localStorage.getItem('navaid.savedRouteAlerts'))).toBe(null);
-    await expect(page.getByText(reason).first()).toBeVisible();
   });
 }
+
+test('saved route: the mark and the route merge each by its own time', async ({ page }) => {
+  await savedBoot(page);
+  const r = await page.evaluate(() => {
+    const e = (savedAt, name, notify, over) => ({ id: 'x', name, savedAt, data: { waypoints: [] }, ...(notify ? { notify } : {}), ...over });
+    const on = { on: true, at: '2026-12-20T00:00:00Z' }, off = { on: false, at: '2026-12-21T00:00:00Z' };
+    const m = (a, b) => [mergeRouteLibraries([a], [b])[0], mergeRouteLibraries([b], [a])[0]].map(x => [x.name, x.notify && x.notify.on, !!x.deleted]);
+    const marked = e('2026-12-01', 'old', on), edited = e('2026-12-05', 'new');
+    return { edit: m(marked, edited), same: m(marked, e('2026-12-01', 'old')), off: m(marked, e('2026-12-01', 'old', off)),
+      gone: m(marked, { id: 'x', name: 'old', savedAt: '2026-12-09', deleted: true }), kept: marked.name + !!edited.notify };
+  });
+  expect(r.edit).toEqual([['new', true, false], ['new', true, false]]);
+  expect(r.same).toEqual([['old', true, false], ['old', true, false]]);
+  expect(r.off).toEqual([['old', false, false], ['old', false, false]]);
+  expect(r.gone).toEqual([['old', undefined, true], ['old', undefined, true]]);
+  expect(r.kept).toBe('oldfalse');               // the inputs are left as they were
+});
+
+// A mark that came from a computer, on a phone whose alerts are off.
+const syncedMark = (page) => page.evaluate(() => persistRouteLibrary(loadRouteLibrary().map((x, i) => (i ? x : { ...x, notify: { on: true, at: '2026-12-20T00:00:00Z' } }))));
+test('saved route: a synced mark on a phone with alerts off is dimmed, and a press turns them on', async ({ page }) => {
+  await savedBoot(page);
+  await syncedMark(page);
+  await page.evaluate(() => refreshRouteLibrary());
+  const b = bells(page).first();
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
+  await expect(b).toHaveClass(/is-dim/);
+  await b.click();
+  await expect(b).not.toHaveClass(/is-dim/);
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await lastWatch(page)).on).toBe(true);
+  expect((await lastWatch(page)).saved).toHaveLength(1);
+});
+
+test('saved route: a synced mark offers the alerts once, even where they were declined before', async ({ page }) => {
+  await savedBoot(page);
+  await syncedMark(page);
+  await page.evaluate(() => { localStorage.setItem('navaid.notamAlerts', '0'); window.__asked = [];
+    window.askYesNo = async (t, m) => { window.__asked.push(m); return false; };
+    document.querySelectorAll('.modal-back').forEach(m => m.remove()); });
+  await page.evaluate(async () => { await NavAid.notamAlerts.offerTick(); await NavAid.notamAlerts.offerTick(); });
+  expect(await page.evaluate(() => window.__asked)).toEqual([await page.evaluate(() => S.savedAlertOffer)]);
+  expect(await page.evaluate(() => localStorage.getItem('navaid.notamAlerts'))).toBe('0');
+});
 
 test('saved route: with instant alerts on, an older store app can mark one (the server watches it)', async ({ page }) => {
   await savedBoot(page, { version: '1.74' });

@@ -5022,23 +5022,19 @@ function showRouteLibraryModal(focusSave) {
         actions.append(loadBtn, profile, rename, gpx, json, del);  // Show/Hide + Profile + GPX + JSON
       } else {
         actions.append(loadBtn, profile, save, rename, dup, del);
-        // "Notify me": new NOTAMs on this route with the app closed (notam-alerts.js). Dimmed in a
-        // browser, and a tap says why.
+        // "Notify me": new NOTAMs on this route with the app closed (notam-alerts.js). Can
+        // be marked in a browser too: the mark goes to the phones with the route, through Drive.
         const A = window.NavAid && NavAid.notamAlerts;
         if (A && A.featureOn()) {
           const bell = document.createElement('button');
           bell.type = 'button';
           bell.className = 'route-library-alert';
           bell.textContent = S.savedAlertBtn;
-          const show = () => {
-            const why = A.savedReason();
-            bell.setAttribute('aria-pressed', String(A.savedOn(entry.id)));
-            bell.classList.toggle('is-dim', !!why);
-            bell.setAttribute('aria-disabled', String(!!why));
-            bell.title = why || S.savedAlertTitle;
-          };
-          show();
-          bell.onclick = async () => { await A.toggleSaved(entry.id, entry.name); show(); };
+          const st = A.savedState(entry);
+          bell.setAttribute('aria-pressed', String(st.on));
+          bell.classList.toggle('is-dim', st.dim);
+          bell.title = st.title;
+          bell.onclick = async () => { await A.toggleSaved(entry.id); render(); };
           actions.insertBefore(bell, del);
         }
       }

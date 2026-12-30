@@ -116,10 +116,10 @@ test('push: a saved route marked "Notify me" is registered with its name, and le
   });
   await page.waitForFunction(() => NavAid.pushAlerts.registered());
   expect((await registrations(page)).at(-1).body.saved).toEqual([]);
-  await page.evaluate(() => NavAid.notamAlerts.toggleSaved('s1', 'My loop'));
+  await page.evaluate(() => NavAid.notamAlerts.toggleSaved('s1'));
   await expect.poll(async () => (await registrations(page)).at(-1).body.saved)
     .toEqual([{ name: 'My loop', ends: ['LLBS', 'LLER'], route: [[31.29, 34.72], [29.72, 35.01]] }]);
-  await page.evaluate(() => NavAid.notamAlerts.toggleSaved('s1', 'My loop'));
+  await page.evaluate(() => NavAid.notamAlerts.toggleSaved('s1'));
   await expect.poll(async () => (await registrations(page)).at(-1).body.saved).toEqual([]);
 });
 
