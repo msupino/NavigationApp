@@ -9940,12 +9940,14 @@ function openAirfieldInspector(af, id) {
   showInspector();
   draw();
   // On a phone the frequencies are below the fold: bring them up when they are not in sight
-  // (the bottom quarter is behind the panel's action buttons).
+  // above the panel's action buttons, with room for the NOTAM's own line under it.
   const body = document.getElementById('insp-body');
   const at = body && (body.querySelector('.freq-notam-flash') || body.querySelector('.freq-notam-row') || body.querySelector('.clearance-row'));
   if (!at) return;
   const b = body.getBoundingClientRect(), r = at.getBoundingClientRect();
-  if (r.bottom > b.top + b.height * 0.75) body.scrollTop += r.top - b.top - b.height / 2;
+  const bar = body.querySelector('.insp-actions');
+  const room = (bar && getComputedStyle(bar).position === 'sticky' ? Math.min(b.bottom, bar.getBoundingClientRect().top) : b.bottom) - b.top;
+  if (r.bottom + r.height > b.top + room) body.scrollTop += r.top - b.top - room / 3;
 }
 function showNotamModal(only, opts) {
   // Read once, before an open list closes and marks its own: the badges must not move while the pilot
