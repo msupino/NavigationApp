@@ -2672,11 +2672,19 @@ const NOTAM_SUBJECT_OBSTACLE = /^OB/;
 function airfieldFreqNotams(icao) {
   const code = String(icao || '').toUpperCase();
   if (!code || typeof activeNotams !== 'function') return [];
-  return activeNotams().filter(function (n) {
-    if (!n || String(n.icao || '').toUpperCase() !== code) return false;
-    if (NOTAM_SUBJECT_OBSTACLE.test(String(n.type || '').toUpperCase())) return false;
-    return FREQ_MENTION_RE.test(String(n.text || '').toUpperCase());
-  });
+  return activeNotams().filter(n => n && String(n.icao || '').toUpperCase() === code && notamMentionsFreq(n));
+}
+function notamMentionsFreq(n) {
+  if (NOTAM_SUBJECT_OBSTACLE.test(String(n.type || '').toUpperCase())) return false;
+  return FREQ_MENTION_RE.test(String(n.text || '').toUpperCase());
+}
+// The airfield whose inspector a press on this NOTAM opens: a frequency NOTAM of a known field
+// (in force or not started), unless it draws an area or a line of its own to show instead.
+function notamFreqAirfield(n) {
+  if (!n || n.geom || (Array.isArray(n._routeLines) && n._routeLines.length)) return null;
+  if (!notamMentionsFreq(n) || notamBubbleAreas(n).length) return null;
+  const af = airfieldByIcao(n.icao);
+  return af && Number.isFinite(af.lat) && Number.isFinite(af.lng) ? af : null;
 }
 // ...and the narrow case where a value CAN be read out, because the CAA writes it the same
 // way every time. Two shapes are in the feed today:

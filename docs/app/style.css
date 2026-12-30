@@ -10845,7 +10845,7 @@ body.theme-light .insp-notam-card { background: #fff6e5; border-color: #d99a2b; 
    "Updated" line). They hold a handful of warnings, not fifty NOTAMs, so the box fits its
    content instead of the NOTAM list's tall default. */
 .modal.wide.notam-modal.met-modal { height: auto; min-height: 0; max-height: min(78vh, 860px); }
-.met-item.notam-item-clickable:focus-visible { outline: 2px solid #4c9bff; outline-offset: 1px; }
+.notam-item-clickable:focus-visible { outline: 2px solid #4c9bff; outline-offset: 1px; }
 
 /* A bubble a NOTAM has closed: its availability row says so, in the NOTAM's own amber. */
 .insp-row-closed .val { color: #ffb24d; font-weight: 700; }

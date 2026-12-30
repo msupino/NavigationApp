@@ -5477,7 +5477,10 @@ function runSearch() {
       if (!multi || !h.src.routable) clearGotoMarker();
       if (h.kind === 'notam') {
         closeSearch();
-        if (typeof notamMappable === 'function' && notamMappable(w)) {
+        const freqAf = typeof notamFreqAirfield === 'function' ? notamFreqAirfield(w) : null;
+        if (freqAf) {
+          openAirfieldInspector(freqAf);   // as pressing it in the list
+        } else if (typeof notamMappable === 'function' && notamMappable(w)) {
           // Same contract as clicking it in the list: overlay on if needed, then blink.
           if (!window.showNotam) {
             window.showNotam = true;
@@ -9917,6 +9920,21 @@ if (typeof window !== 'undefined') {
   window.notamIsNew = notamIsNew;
 }
 
+// Fly to an airfield and open its inspector at its frequencies (a frequency NOTAM pressed in the list or in search).
+function openAirfieldInspector(af) {
+  map.setView([af.lat, af.lng], Math.max(map.getZoom(), 12));
+  flashMapPoint(af.lat, af.lng);
+  state.selected = { type: 'airfield', index: airfields.indexOf(af) };
+  showInspector();
+  draw();
+  // On a phone the frequencies are below the fold: bring them up when they are not in sight
+  // (the bottom quarter is behind the panel's action buttons).
+  const body = document.getElementById('insp-body');
+  const at = body && (body.querySelector('.freq-notam-row') || body.querySelector('.clearance-row'));
+  if (!at) return;
+  const b = body.getBoundingClientRect(), r = at.getBoundingClientRect();
+  if (r.bottom > b.top + b.height * 0.75) body.scrollTop += r.top - b.top - b.height / 2;
+}
 function showNotamModal(only, opts) {
   // Read once, before an open list closes and marks its own: the badges must not move while the pilot
   // reads; marking happens on close.
@@ -10106,7 +10124,22 @@ function showNotamModal(only, opts) {
       it.appendChild(id); it.appendChild(tx);
       // Clicking a NOTAM that has a map presence closes the modal, turns the
       // overlay on if needed, and blinks it on the map.
-      if (typeof notamMappable === 'function' && notamMappable(n) && (!newFirst || activeNotams().includes(n))) {   // drawn on this chart
+      // One about an airfield's frequencies opens that airfield's inspector instead: the
+      // frequencies are there, and the map has only its badge to blink.
+      const freqAf = typeof notamFreqAirfield === 'function' ? notamFreqAirfield(n) : null;
+      if (freqAf) {
+        it.classList.add('notam-item-clickable');
+        it.title = S.notamOpenAirfield || 'Open the airfield';
+        it.tabIndex = 0;
+        it.setAttribute('role', 'button');
+        it.onclick = () => {
+          dismiss();
+          // A chart kept behind this list would cover the inspector.
+          if (keepCharts) closeOpenChartModals();
+          openAirfieldInspector(freqAf);
+        };
+        it.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.onclick(); } };
+      } else if (typeof notamMappable === 'function' && notamMappable(n) && (!newFirst || activeNotams().includes(n))) {   // drawn on this chart
         it.classList.add('notam-item-clickable');
         it.title = S.notamShowOnMap || 'Show on map';
         it.onclick = () => {

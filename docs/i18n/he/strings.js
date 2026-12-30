@@ -559,6 +559,7 @@ window.S = {
   notamSortStart: 'זמן התחלה',
   notamSortEnd: 'זמן סיום',
   notamShowOnMap: 'הצג על המפה',
+  notamOpenAirfield: 'פתח את שדה התעופה',
   sigmetReadout: function(n) { return '⚠ ' + n + ' SIGMET'; },
   sigmetNone: 'אין SIGMET בתוקף',
   sigmetUpdated: function(t) { return 'SIGMET עודכן \u2066' + t + '\u2069'; },

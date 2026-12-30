@@ -1,0 +1,39 @@
+From 1ae3949bfce785b5a2e200cb663327b5983c76f6 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 30 Dec 2026 07:07:09 +0000
+Subject: [PATCH] NOTAM list: a frequency NOTAM opens its airfield
+
+---
+ Toolbar-he.md | 2 +-
+ Toolbar.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 6e09a7c..0243b49 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -118,7 +118,7 @@
+ 
+ הסדר הולך לפי **שכבות נוספות**: קודם תבניות, ואחריהן רשימת ה-NOTAM, AIRMET, SIGMET, מפות הרוח/טמפרטורה ומזג האוויר המשמעותי — באותו סדר ששכבות נוספות מציגות את שכבות המפה שלהן — ואז בדיקת מסלול, טופס התכנון, דפיות השדות, רשימת LSA, הפסיפס והורדה לא מקוונת. **תכנית הטיסה** אינה בתפריט הזה: יש לה פריט משלה בסרגל, כדי שאותה פקודה לא תופיע פעמיים.
+ 
+-רשימות ה-NOTAM, ה-SIGMET וה-AIRMET זזות בגרירת שורת הכותרת ונפתחות שוב היכן שהשארתם אותן (נשמר לכל שפה). את שלושתן אפשר גם להגדיל ולהקטין מהפינה הימנית-תחתונה, והגודל נשמר. לחיצה על כרטיס שיש לו אזור סוגרת את הרשימה, מדליקה את השכבה במפה וממקדת את האזור.
++רשימות ה-NOTAM, ה-SIGMET וה-AIRMET זזות בגרירת שורת הכותרת ונפתחות שוב היכן שהשארתם אותן (נשמר לכל שפה). את שלושתן אפשר גם להגדיל ולהקטין מהפינה הימנית-תחתונה, והגודל נשמר. לחיצה על כרטיס שיש לו אזור סוגרת את הרשימה, מדליקה את השכבה במפה וממקדת את האזור. לחיצה על NOTAM שעוסק בתדרים של שדה תעופה פותחת את האינספקטור של השדה, במקום שבו מופיעים התדרים; כך גם בחירה בו בתיבת החיפוש.
+ 
+ ## הגדרות
+ 
+diff --git a/Toolbar.md b/Toolbar.md
+index a0fee33..4566adb 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -124,7 +124,7 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ The order follows **Extra layers**: Templates first, then the NOTAM list, AIRMET, SIGMET, the wind/temperature and significant-weather charts — the same order Extra layers lists their map layers — then route check, the planning form, airport charts, the LSA list, the mosaic and offline download. The **Flight plan** is not in this menu: it has its own menubar item, so the same command is not listed twice.
+ 
+-The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where you left them (remembered per language). All three also resize from their bottom-right corner, and remember that size. Clicking a card with an area closes the list, turns its map layer on and frames the area.
++The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where you left them (remembered per language). All three also resize from their bottom-right corner, and remember that size. Clicking a card with an area closes the list, turns its map layer on and frames the area. Clicking a NOTAM about an airfield's frequencies opens that airfield's inspector at its frequencies; picking one in the search box does the same.
+ 
+ ## Settings
+ 
+-- 
+2.43.0
+

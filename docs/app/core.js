@@ -2529,6 +2529,7 @@ window.S = Object.assign({
   notamSortStart: 'Start time',
   notamSortEnd: 'End time',
   notamShowOnMap: 'Show on map',
+  notamOpenAirfield: 'Open the airfield',
   sigmetReadout: function(n) { return '⚠ ' + n + ' SIGMET'; },
   sigmetNone: 'No SIGMET in effect',
   sigmetUpdated: function(t) { return 'SIGMET updated ' + t; },
