@@ -72,6 +72,7 @@ struct HomeWidgetSnapshot: Codable {
     }
     struct Route: Codable { var title: String; var etd: String?; var notams: Int? }
     var lang: String? = "en"
+    var dateFormat: String?     // Settings -> Date format: dmy, mdy or ymd
     var at: Double? = 0
     var home: Home? = nil
     // The other airfields the phone's widget can show instead.
@@ -494,7 +495,8 @@ struct HomeWidgetText {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         let made = Date(timeIntervalSince1970: at / 1000)
-        f.dateFormat = Calendar.current.isDate(made, inSameDayAs: now) ? "HH:mm" : "dd/MM HH:mm"
+        f.dateFormat = Calendar.current.isDate(made, inSameDayAs: now) ? "HH:mm"
+            : (s.dateFormat == "ymd" ? "MM-dd" : s.dateFormat == "mdy" ? "MM/dd" : "dd/MM") + " HH:mm"
         return rtl((he ? "עודכן " : "Updated ") + iso(f.string(from: made)))!
     }
 }

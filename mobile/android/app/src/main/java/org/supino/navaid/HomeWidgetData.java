@@ -10,6 +10,7 @@ import java.util.Set;
 // widget update. Plain fields so the widget's text (HomeWidgetText) is testable without Android.
 public class HomeWidgetData {
   public String lang = "en";
+  public String dateFormat = "dmy";   // Settings -> Date format: dmy, mdy or ymd
   public long at = 0;                 // when the app made it (ms); 0 = never
   public boolean hasHome = false;
   public long awayUntil = 0;          // another airfield is shown until then (HomeWidgetPick); 0 = the home base
@@ -112,6 +113,7 @@ public class HomeWidgetData {
     try {
       JSONObject o = new JSONObject(json);
       d.lang = "he".equals(o.optString("lang")) ? "he" : "en";
+      d.dateFormat = o.optString("dateFormat", "dmy");
       d.at = o.optLong("at", 0);
       d.awayUntil = o.optLong("awayUntil", 0);
       d.base = o.optString("base", "");

@@ -1,0 +1,188 @@
+From 6d33ce2c8de927c6d478c5ae492bdbfa3d018b76 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 30 Dec 2026 08:48:39 +0000
+Subject: [PATCH] Pressure unit and date format: followed everywhere
+
+---
+ Features-he.md       | 4 ++--
+ Features.md          | 4 ++--
+ Frequency-Changes.md | 2 +-
+ Inspector-he.md      | 2 +-
+ Inspector.md         | 6 +++---
+ Toolbar-he.md        | 6 +++---
+ Toolbar.md           | 6 +++---
+ Watch-App-he.md      | 2 +-
+ Watch-App.md         | 2 +-
+ 9 files changed, 17 insertions(+), 17 deletions(-)
+
+diff --git a/Features-he.md b/Features-he.md
+index 90baa83..7510b18 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -169,7 +169,7 @@
+ - **עובי קו קטע** — עובי קו המסלול.
+ - **עובי קו סחיפה** — עובי קווי ייחוס הסחיפה של 10° (כש-**הצג קווי סחיפה** פעיל).
+ - **נטייה מגנטית** (הגדרות, מתחת למהירות ברירת המחדל): **אוטומטי** או **ידני**, בשורה אחת. אוטומטי משתמש במודל המגנטי העולמי 2025 (NOAA/BGS, מחושב באפליקציה ללא חיבור) במיקום המטוס כשיש מיקום חי, אחרת באמצע המסלול, אחרת במרכז המפה — 5°E מעל ישראל, הערך שבמפות; כ-10°W באיסלנד. השדות מציגים את הערך שבשימוש, במעלות שלמות, לקריאה בלבד באוטומטי; מעבר לידני מתחיל ממנו. כל מספר מגנטי באפליקציה — רצועת הנתונים, כפתור מגמה-למעלה, החוגה, כיווני הקטעים והתכנית, יומן הניווט — משתמש בו. ברירות מחדל ב-gist: <span dir="ltr"><code>magVarAuto</code></span>, <span dir="ltr"><code>magneticVariationDeg</code></span>.
+-- **יחידת לחץ** (הגדרות): **inHg** או **hPa** ל-QNH ברצועה, לסקאלה הראשונה בשורות METAR ושדות, וללחץ התא. **גובה לפי**: **GPS** או **ברומטר + QNH** (אפליקציית אנדרואיד; קורא כמו מד הגובה, חוזר ל-GPS). ראו [סרגל הכלים](Toolbar-he#הגדרות).
++- **יחידת לחץ** (הגדרות): **inHg** או **hPa** לכל לחץ שמוצג: הרצועה, שורות METAR ושדות, לחץ התא, הווידג'ט בטלפון וה-QNH על פני השעון. **גובה לפי**: **GPS** או **ברומטר + QNH** (אפליקציית אנדרואיד; קורא כמו מד הגובה, חוזר ל-GPS). ראו [סרגל הכלים](Toolbar-he#הגדרות).
+ - **פאנל כוונון נסתר** — הוסיפו <span dir="ltr"><code>?tune=1</code></span> כדי לתצפת בכל קבועי הציור. ראו [פאנל הכוונון](Tuning-Panel-he).
+ 
+ ## סיבוב מפה
+@@ -316,7 +316,7 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ כשהוא גבוה ביותר מ-2,000 רגל מעל השדה — הגובה שהמטוס ״חושב״ שהשדה נמצא בו אחרי חישוב
+ הטמפרטורה והלחץ. מחוון מגיע **24 שעות קדימה** על התחזית השעתית, מפני שהשאלה בחיפה באוגוסט
+ היא לרוב לא ״מה המצב עכשיו״ אלא ״באיזו שעה אפשר להמריא״. בשעה אפס מועדף ה-METAR של השדה
+-עצמו, והחלונית מציינת באיזה מקור השתמשה. הלחץ מוצג בשתי הסקאלות (1009 hPa · 29.80״).
++עצמו, והחלונית מציינת באיזה מקור השתמשה. הלחץ מוצג ביחידה שנבחרה בהגדרות (<span dir="ltr">29.80″</span> או <span dir="ltr">1009 hPa</span>).
+ 
+ ## תעבורה חיה (אפליקציה)
+ 
+diff --git a/Features.md b/Features.md
+index 89f8967..62540f7 100644
+--- a/Features.md
++++ b/Features.md
+@@ -183,7 +183,7 @@ passes without calling (`commChangeSuppressions`).
+ - **Leg line width** slider — route line thickness.
+ - **Drift line width** slider — thickness of the 10° drift reference lines (when **Show drift lines** is on).
+ - **Magnetic variation** (Settings, under the default speed): **Automatic** or **Manual**, on one row. Automatic uses the World Magnetic Model 2025 (NOAA/BGS, computed offline in the app) at the aircraft when a position is live, else the middle of the route, else the map centre — 5°E over Israel, the charts' value; about 10°W in Iceland. The fields show the value in force, in whole degrees, read-only in Automatic; switching to Manual starts from it. Every magnetic number in the app — the data strip, the heading-up button, the dial, the leg and plan headings, the nav log — uses it. Gist defaults: `magVarAuto`, `magneticVariationDeg`.
+-- **Pressure unit** (Settings): **inHg** or **hPa** for the QNH on the strip, the first of the two scales on METAR and airfield lines, and the cabin pressure. **Altitude from**: **GPS** or **Barometer + QNH** (Android app; reads what the altimeter reads, falls back to GPS). See [Toolbar](Toolbar#settings).
++- **Pressure unit** (Settings): **inHg** or **hPa** for every pressure shown: the strip, METAR and airfield lines, the cabin pressure, the phone widget and the QNH on the watch face. **Altitude from**: **GPS** or **Barometer + QNH** (Android app; reads what the altimeter reads, falls back to GPS). See [Toolbar](Toolbar#settings).
+ - **Hidden tuning panel** — add `?tune=1` to preview every drawing constant. See [Tuning Panel](Tuning-Panel).
+ 
+ ## Map rotation
+@@ -338,7 +338,7 @@ corrects, in red once it is more than 2 000 ft above the field — what the aero
+ the field elevation is once temperature and pressure are counted. A slider runs **24 hours
+ ahead** on the hourly forecast, because the question at Haifa in August is rarely *what is
+ it now* but *what time can I get out of here*. Hour zero prefers the field's own METAR, and
+-the panel names which source it used. Pressure is shown in both scales (1009 hPa · 29.80″).
++the panel names which source it used. Pressure is shown in the unit chosen in Settings (29.80″ or 1009 hPa).
+ See [Inspector](Inspector#airfield-density-altitude).
+ 
+ ## Live traffic (app)
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 0e5bbe3..23ddd47 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -150,7 +150,7 @@ dashed edge. The rows keep today's frequencies until it starts; then the line go
+ rows are applied as above. The time slider moves this too. Pressing the line opens the NOTAM.
+ 
+ ```
+-⚠ From 01-01 00:01Z (C2761/26):
++⚠ From 01/01 00:01Z (C2761/26):
+   Tower 125.60 · Clearance 118.55
+ ```
+ 
+diff --git a/Inspector-he.md b/Inspector-he.md
+index eb5302d..23855e0 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -85,7 +85,7 @@ DA  = PA + 120 × (T − ISA)
+ כאשר <span dir="ltr"><code>ELEV</code></span> הוא גובה השדה (רגל), <span dir="ltr"><code>PA</code></span> גובה הלחץ, <span dir="ltr"><code>T</code></span> הטמפרטורה (°C),
+ <span dir="ltr"><code>ISA</code></span> הטמפרטורה התקנית באותו גובה, ו-<span dir="ltr"><code>DA</code></span> גובה הצפיפות.
+ 
+-מתחת לזה: הטמפרטורה וה־QNH ששימשו לחישוב, **בשתי הסקאלות** (`33 °C · 1009 hPa · 29.80״`),
++מתחת לזה: הטמפרטורה וה־QNH ששימשו לחישוב, ב**יחידת הלחץ** שבהגדרות (<span dir="ltr"><code>33 °C · 29.80″</code></span>),
+ ומהיכן הגיעו. בשעה אפס מועדף ה־METAR של השדה עצמו — נמדד שם — ובשדות שאינם מפרסמים תצפית,
+ והם הרוב, נלקחת התחזית השעתית (Open-Meteo).
+ 
+diff --git a/Inspector.md b/Inspector.md
+index deebcdc..8da56db 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -82,7 +82,7 @@ ISA = 15 − 1.98 × (PA / 1000)
+ DA  = PA + 120 × (OAT − ISA)
+ ```
+ 
+-Beneath it: the temperature and QNH used, in **both scales** (`33 °C · 1009 hPa · 29.80″`),
++Beneath it: the temperature and QNH used, in the **pressure unit** of Settings (`33 °C · 29.80″`),
+ and where they came from. Hour zero prefers the field's own **METAR** — measured there —
+ and falls back to the hourly **forecast** (Open-Meteo) at fields that publish no observation,
+ which is most of them.
+@@ -111,8 +111,8 @@ after the weather box: density altitude and head/crosswind answer one question b
+ ## Airfield: weather (METAR / TAF)
+ 
+ Below the density altitude, an ICAO-coded field shows its live **METAR** and **TAF**,
+-decoded into plain language — wind, visibility, weather, cloud, temperature and QNH (both
+-hPa and inches). A **Show raw** toggle swaps the decode for the original coded report;
++decoded into plain language — wind, visibility, weather, cloud, temperature and QNH (in
++the pressure unit of Settings). A **Show raw** toggle swaps the decode for the original coded report;
+ **Show decoded** switches back. The TAF reads one line per forecast period, with the change
+ indicators spelled out — **From** (FM), **Becoming** (BECMG) and **Temporary** (TEMPO); a
+ period that changes only wind or cloud omits an empty visibility rather than printing a bare
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index a5aea9f..5e127e5 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -126,16 +126,16 @@
+ |---|---|
+ | **שפה** | English / עברית. מוצע גם בהפעלה הראשונה (מסך התנאים), כך שגם מי שלא קורא אף אחד מהתפריטים יכול להחליף. |
+ | **מצב תצוגה** | **בהיר** (ברירת המחדל) או **כהה** (נשמר ב-<span dir="ltr"><code>navaid.theme</code></span>). ממש מתחת לשפה, באותה צורה של שורה. |
+-| **פורמט תאריך** | כיצד נכתב כל תאריך שהטייס רואה: **DD/MM/YYYY** (ברירת המחדל — הסדר האזרחי בישראל), **MM/DD/YYYY** או **YYYY-MM-DD**. חל בכל מקום שמוצג בו תאריך — שורות ה**עודכן** של NOTAM / SIGMET / AIRMET, חותמות דיווחי מזג האוויר וריצות המודל (יום וחודש), תאריך תכנית הטיסה, ושדות התאריך עצמם (תאריך ההמראה, *עד* בבקשת החנייה, טופס תוכנית לטיסת מרחב, פרטי הטייס), שמציגים את התאריך כך מעל בורר התאריך של המכשיר — בעוד השעה נשארת זולו. שמות קבצים ושדות התכנית המוגשת נשארים בתבנית ISO, והודעת החנייה לשדה שומרת על <span dir="ltr">DD/MM/YYYY</span> של הדלפק. נשמר ב-<span dir="ltr"><code>navaid.dateFormat</code></span>. |
++| **פורמט תאריך** | כיצד נכתב כל תאריך שהטייס רואה: **DD/MM/YYYY** (ברירת המחדל — הסדר האזרחי בישראל), **MM/DD/YYYY** או **YYYY-MM-DD**. חל בכל מקום שמוצג בו תאריך — שורות ה**עודכן** של NOTAM / SIGMET / AIRMET, חותמות דיווחי מזג האוויר וריצות המודל, תחילת NOTAM וסופו, תוקף AIRMET ושעון המבט קדימה (יום וחודש), תאריך יומן הניווט, תאריך תכנית הטיסה, ושדות התאריך עצמם (תאריך ההמראה, *עד* בבקשת החנייה, טופס תוכנית לטיסת מרחב, פרטי הטייס), שמציגים את התאריך כך מעל בורר התאריך של המכשיר — בעוד השעה נשארת זולו. שמות קבצים ושדות התכנית המוגשת נשארים בתבנית ISO, והודעת החנייה לשדה שומרת על <span dir="ltr">DD/MM/YYYY</span> של הדלפק. נשמר ב-<span dir="ltr"><code>navaid.dateFormat</code></span>. |
+ | **מהירות ברירת מחדל (קשר)** | מהירות ההתחלה לקטע שאין לפניו קטע להעתיק ממנו — קובעים פעם אחת למטוס. <span dir="ltr"><code>navaid.defaultSpeed</code></span>; **↻** מחזיר לברירת המחדל. |
+ | **נטייה מגנטית** | **אוטומטית** (מודל השדה המגנטי העולמי, ללא רשת) או **ידנית** (מעלות שלמות, E או W). <span dir="ltr"><code>navaid.magVarAuto</code></span> / <span dir="ltr"><code>navaid.magVarManual</code></span>. |
+ | **📡 טבלת תדרים** | עורך הניתן לחיפוש לברירות תדר מקומיות — דריסת תדר של אות-קריאה, איפוס שורה, או שחזור מקור. ראו [שינויי תדר](Frequency-Changes-he). |
+ | **🧭 נתיבים** | טבלה הניתנת לחיפוש של זוגות הגובה הנלמדים של CVFR; העתק JSON ללוח. |
+ | **💾 אחסון** | כמה מהמקום שהדפדפן נותן לאתר (כ-5 מ״ב, נקבע בדפדפן ולא ניתן להגדלה) תופס המידע השמור במכשיר, מפורק לפי סוג — כולל **שאריות תצוגות PR** שמצטברות מפתיחת תצוגות על המקור החי. **נקה מטמון** מוחק את מטמון המפה/הנתונים הניתן לשליפה מחדש ואת השאריות האלה, לעולם לא את המסלולים, ההקלטות, התדרים או ההגדרות שלכם. מתחתיו **נקה אחסון מקומי** כמוצא אחרון מוחק הכול במכשיר. לפינוי נוסף, מחקו הקלטות ישנות במסלולים שמורים. |
+-| **יחידת לחץ** | **inHg** או **hPa**. הרצועה בטיסה מציגה בה את ה-QNH (<span dir="ltr">`29.91″` / `1013 hPa`</span>); שורות METAR ושדות שומרות את שתי הסקאלות, הנבחרת ראשונה; לחץ התא בפרטי ה-GPS הולך אחריה. מסונכרנת עם שאר הגדרות הטייס (<span dir="ltr"><code>navaid.pressureUnit</code></span>; ברירת מחדל ב-gist: <span dir="ltr"><code>defaultPressureUnit</code></span>, inHg). |
++| **יחידת לחץ** | **inHg** או **hPa**. כל לחץ מוצג בה, ורק בה (<span dir="ltr"><code>29.91″</code> / <code>1013 hPa</code></span>): הרצועה בטיסה, שורות METAR ושדות, מפת הלחצים, לחץ התא בפרטי ה-GPS, הווידג'ט בטלפון וה-QNH על פני השעון. דיווח גולמי נשאר כפי שפורסם. מסונכרנת עם שאר הגדרות הטייס (<span dir="ltr"><code>navaid.pressureUnit</code></span>; ברירת מחדל ב-gist: <span dir="ltr"><code>defaultPressureUnit</code></span>, inHg). |
+ | **גובה לפי** | **GPS** (מתוקן למחוון, כמו קודם) או **ברומטר + QNH** — חיישן הלחץ של הטלפון עם ה-QNH שהאפליקציה כבר מביאה, החישוב של מד הגובה עצמו <span dir="ltr">`145366 × (1 − (p / QNH)^0.19)`</span> רגל. הגובה בטיסה והתראות הגובה הולכים אחריו. בלי קריאה עדכנית (5 שנ׳) או QNH — חוזר ל-GPS. לא לתא מופעל לחץ. מקומי למכשיר (<span dir="ltr"><code>navaid.altSource</code></span>; ב-gist: <span dir="ltr"><code>defaultAltSource</code></span>, gps). |
+ | **הקלטה אוטומטית עם מיקום** | מסומן כברירת מחדל: הצגת המיקום מקליטה גם את הטיסה, והקלטה קצרה מכדי להיות טיסה אינה נשמרת — ראו [הקלטת מסלול GPS](GPS-Track-Recording-he#הקלטה-אוטומטית-עם-מיקום). |
+-| **הודעה על NOTAM חדש במסלול שלי** | *(אפליקציית iPhone ו-Android; כבוי כברירת מחדל)* גם כשהאפליקציה סגורה: הודעה כש-NOTAM חדש נוגע במסלול הטעון — חוצה אותו, או בשדה ההמראה או היעד. ההתראות מכסות גם את **שדה הבית** (פרטי טייס), עם מסלול או בלעדיו, כך שסגירה או שינוי שעות שם מגיעים אליך, וגם **SIGMET** בתוקף מעל המסלול. הטלפון בודק בערך כל 30 דקות, כשהוא מאפשר (לפעמים מאוחר יותר); כמה חדשים מגיעים בהודעה אחת, כל אחד פעם אחת בלבד. NOTAM שפורסם לפני תחילת תוקפו מוכרז כבר עם פרסומו, עם שעת ההתחלה ב-UTC (<span dir="ltr">01-01 00:01Z</span>). NOTAM שהאפליקציה כבר הציגה לא מוכרז. ההפעלה מבקשת לאשר הודעות. האפליקציה מציעה זאת **פעם אחת**, כשיש מסלול או שדה בית; **לא עכשיו** הוא סופי, והמתג נשאר כאן. אחרי **הפעלה** היא מציעה בשאלה נפרדת את ההתראות המיידיות שבהמשך. בדפדפן — מעומעם, עם הסיבה. מקומי למכשיר (<span dir="ltr"><code>navaid.notamAlerts</code></span>). Gist: <span dir="ltr"><code>featureNotamAlerts</code></span>, <span dir="ltr"><code>featureNotamAlertsOffer</code></span> (ההצעה החד-פעמית). |
++| **הודעה על NOTAM חדש במסלול שלי** | *(אפליקציית iPhone ו-Android; כבוי כברירת מחדל)* גם כשהאפליקציה סגורה: הודעה כש-NOTAM חדש נוגע במסלול הטעון — חוצה אותו, או בשדה ההמראה או היעד. ההתראות מכסות גם את **שדה הבית** (פרטי טייס), עם מסלול או בלעדיו, כך שסגירה או שינוי שעות שם מגיעים אליך, וגם **SIGMET** בתוקף מעל המסלול. הטלפון בודק בערך כל 30 דקות, כשהוא מאפשר (לפעמים מאוחר יותר); כמה חדשים מגיעים בהודעה אחת, כל אחד פעם אחת בלבד. NOTAM שפורסם לפני תחילת תוקפו מוכרז כבר עם פרסומו, עם שעת ההתחלה ב-UTC (<span dir="ltr">01/01 00:01Z</span>). NOTAM שהאפליקציה כבר הציגה לא מוכרז. ההפעלה מבקשת לאשר הודעות. האפליקציה מציעה זאת **פעם אחת**, כשיש מסלול או שדה בית; **לא עכשיו** הוא סופי, והמתג נשאר כאן. אחרי **הפעלה** היא מציעה בשאלה נפרדת את ההתראות המיידיות שבהמשך. בדפדפן — מעומעם, עם הסיבה. מקומי למכשיר (<span dir="ltr"><code>navaid.notamAlerts</code></span>). Gist: <span dir="ltr"><code>featureNotamAlerts</code></span>, <span dir="ltr"><code>featureNotamAlertsOffer</code></span> (ההצעה החד-פעמית). |
+ | **התראות מיידיות (דרך שרת <span dir="ltr">NavAid</span>)** | *(אפליקציית iPhone ו-Android; כבוי כברירת מחדל; דורש את המתג שמעל)* אותן התראות תוך דקות מפרסום NOTAM או SIGMET, במקום כשהטלפון מריץ את הבדיקה שלו. נשלחים לשרת ההתראות של <span dir="ltr">NavAid</span> אסימון ההתראות של הטלפון, שדה הבית, המסלול הטעון (נקודות מעוגלות לכ-100 מ׳) עם שדה ההמראה והיעד, שעת ההמראה ושפת הממשק; השרת מתאים NOTAM ו-SIGMET חדשים ושולח את ההתראה. המסלול נמחק 12 שעות אחרי ההמראה, והכול — כשמכבים או אחרי 30 יום בלי שימוש — ראו [מדיניות הפרטיות](https://navaid.supino.org/privacy.html). כל עוד זה עובד, הבדיקה של הטלפון שקטה, כך ששום דבר לא מוכרז פעמיים; אם השרת לא עונה 36 שעות, הבדיקה של הטלפון חוזרת. מעומעם, עם הסיבה, בדפדפן, כשהשרת לא הוגדר, או כשהמתג שמעל כבוי. מקומי למכשיר (<span dir="ltr"><code>navaid.pushAlerts</code></span>). Gist: <span dir="ltr"><code>pushWorkerUrl</code></span> (כתובת השרת; ריק — כבוי). |
+ | **חלונית בזמן הצגת מיקום** | כבוי כברירת מחדל: מאפשר לנגיעה לפתוח את החלונית בזמן שהמיקום מוצג — ראו [החלונית למידע נוסף](Inspector-he). |
+ | **פתיחת החלונית אחרי הוספת נקודה** | כבוי כברירת מחדל: הוספת נקודת ציון (נגיעה במצב הוספה, נקודה שהוכנסה בקטע, או **הוסף למסלול**) משאירה את החלונית סגורה ואת המפה פנויה; הנקודה החדשה מסומנת, ונגיעה בה פותחת את החלונית שלה. הפעילו כדי שהחלונית תיפתח מיד. נשמר במכשיר הזה בלבד. |
+diff --git a/Toolbar.md b/Toolbar.md
+index 776bb39..6b9dc0a 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -132,16 +132,16 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ |---|---|
+ | **Language** | English / עברית. Also offered at first start (the terms screen), so a pilot who reads neither menu can still switch. |
+ | **Theme** | **Light** (the default) or **Dark** (persisted to `navaid.theme`). Right under Language, the same kind of row. |
+-| **Date format** | How every user-visible date is written: **DD/MM/YYYY** (the default — Israel's civil order), **MM/DD/YYYY** or **YYYY-MM-DD**. Applies everywhere a date shows — the NOTAM / SIGMET / AIRMET **Updated** lines, the weather report and model-run stamps (day and month), the flight-plan date, and the date boxes themselves (the departure date, the parking request's *until*, the cross-country flight plan form, the pilot details), which show their date this way over the phone's own picker — while the time stays Zulu. File names and the filed-plan fields keep the ISO form, and the parking message to the airfield keeps the desk's DD/MM/YYYY. Persists to `navaid.dateFormat`. |
++| **Date format** | How every user-visible date is written: **DD/MM/YYYY** (the default — Israel's civil order), **MM/DD/YYYY** or **YYYY-MM-DD**. Applies everywhere a date shows — the NOTAM / SIGMET / AIRMET **Updated** lines, the weather report and model-run stamps, a NOTAM's start and end, an AIRMET's validity and the look-ahead clock (day and month), the nav log's date, the flight-plan date, and the date boxes themselves (the departure date, the parking request's *until*, the cross-country flight plan form, the pilot details), which show their date this way over the phone's own picker — while the time stays Zulu. File names and the filed-plan fields keep the ISO form, and the parking message to the airfield keeps the desk's DD/MM/YYYY. Persists to `navaid.dateFormat`. |
+ | **Default speed (kt)** | Seed speed for a leg with no earlier leg to copy from — set it once for your aircraft. Drives the `defaultLegSpeedKt` tuning key and outranks the remote config, so it survives a reload. Accepts 20–400; anything else snaps back to the value in force. Persists to `navaid.defaultSpeed`. **↻** beside it returns to the default — the gist's speed if it sets one, else the built-in — and moves the legs that follow it; dimmed when the default is already in force. |
+ | **Magnetic variation** | **Automatic** (World Magnetic Model at the aircraft / route / map centre, offline) or **Manual** (whole degrees, E or W, read as a chart writes it: `5 E`). The fields always show the value in force — read-only in Automatic, with where it was taken in the tooltip. Persists to `navaid.magVarAuto` / `navaid.magVarManual`; outranks the gist. |
+ | **📡 Freq table** | Searchable editor for local frequency defaults — override any call sign's frequency, reset a row, or restore originals. See [Frequency Changes](Frequency-Changes). |
+ | **🧭 Alt pairs** | Searchable table of the learned CVFR altitude pairs; Copy JSON to clipboard. |
+ | **💾 Storage** | How much of the browser's per-site room (about 5 MB, set by the browser and not raisable) this device's saved data uses, broken down by kind — including **PR preview leftovers** that pile up from opening previews on the live origin. **Clear rebuildable cache** drops the refetchable map/feed cache and those leftovers, never your routes, recordings, frequencies or settings. A last-resort **Clear local store** below it wipes everything on the device. To free more, delete old recordings in Saved routes. |
+-| **Pressure unit** | **inHg** or **hPa**. The in-flight strip shows the QNH in it (`29.91″` / `1013 hPa`); METAR and airfield lines keep both scales with the chosen one first; the cabin pressure in the GPS details follows it. Syncs with the other pilot settings (`navaid.pressureUnit`; gist default `defaultPressureUnit`, `inHg`). |
++| **Pressure unit** | **inHg** or **hPa**. Every pressure is shown in it, and only in it (`29.91″` / `1013 hPa`): the in-flight strip, METAR and airfield lines, the surface chart, the cabin pressure in the GPS details, the phone widget and the QNH on the watch face. A raw report keeps the text as it was issued. Syncs with the other pilot settings (`navaid.pressureUnit`; gist default `defaultPressureUnit`, `inHg`). |
+ | **Altitude from** | **GPS** (corrected to indicated, as before) or **Barometer + QNH** — the phone's pressure sensor with the QNH the app already fetches, the altimeter's own sum `145366 × (1 − (p / QNH)^0.19)` ft. The in-flight altitude and the altitude alerts follow it. Without a fresh reading (5 s) or a QNH it falls back to GPS. Not for a pressurised cabin. Device-local (`navaid.altSource`; gist `defaultAltSource`, `gps`). |
+ | **Record automatically with location** | On by default: showing your location also records the flight, and a recording too short to be a flight is not kept — see [GPS Track Recording](GPS-Track-Recording#recording-automatically-with-location). |
+-| **Notify me of new NOTAMs on my route** | *(iPhone and Android app; off by default)* With the app closed, a notification when a new NOTAM touches the loaded route: crossing it, or at its departure or destination field. It also covers your **home base** (Pilot details), route or no route, so a closure or changed hours there reaches you, and a **SIGMET** in force over the route. The phone checks about every 30 minutes, when it allows (it may wait longer); several new ones come as one notification, each only once. A NOTAM published before it starts is announced when it is published, with its start time in UTC (*from 01-01 00:01Z*). NOTAMs the app already showed you are never announced. Turning it on asks to allow notifications. The app offers it **once**, when a route or a home base is set; **Not now** is final, and the switch stays here. After **Turn on** it offers the instant alerts below as a separate question. Dimmed, with its reason, in a browser. Device-local (`navaid.notamAlerts`). Gist: `featureNotamAlerts`, `featureNotamAlertsOffer` (the one-time offer). |
++| **Notify me of new NOTAMs on my route** | *(iPhone and Android app; off by default)* With the app closed, a notification when a new NOTAM touches the loaded route: crossing it, or at its departure or destination field. It also covers your **home base** (Pilot details), route or no route, so a closure or changed hours there reaches you, and a **SIGMET** in force over the route. The phone checks about every 30 minutes, when it allows (it may wait longer); several new ones come as one notification, each only once. A NOTAM published before it starts is announced when it is published, with its start time in UTC (*from 01/01 00:01Z*). NOTAMs the app already showed you are never announced. Turning it on asks to allow notifications. The app offers it **once**, when a route or a home base is set; **Not now** is final, and the switch stays here. After **Turn on** it offers the instant alerts below as a separate question. Dimmed, with its reason, in a browser. Device-local (`navaid.notamAlerts`). Gist: `featureNotamAlerts`, `featureNotamAlertsOffer` (the one-time offer). |
+ | **Instant alerts (via NavAid server)** | *(iPhone and Android app; off by default; needs the switch above)* The same alerts within minutes of a NOTAM or SIGMET being published, instead of whenever the phone runs its own check. It sends the NavAid alert server this phone's push token, your home base, the loaded route (points rounded to about 100 m) with its departure and destination fields, the departure time and the interface language; the server matches new NOTAMs and SIGMETs and sends the notification. The route is deleted 12 hours after departure, and everything when you turn it off or after 30 days unused — see the [privacy policy](https://navaid.supino.org/privacy.html). While it works the phone's own check stays quiet, so nothing is announced twice; if the server stops answering for 36 hours, the phone's check takes over again. Dimmed, with its reason, in a browser, while the server is not set up, or while the switch above is off. Device-local (`navaid.pushAlerts`). Gist: `pushWorkerUrl` (the server's address; empty keeps it off). |
+ | **Panel while showing position** | Off by default: lets a tap open the inspector while your position is on the map — see [Inspector](Inspector). |
+ | **Open the panel after adding a point** | Off by default: adding a waypoint (a tap in add mode, a point inserted on a leg, or **Add to route**) leaves the panel closed and the chart clear; the new point is selected, so a tap on it opens its panel. Switch it on to have the panel open straight away. Remembered on this device only. |
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index e4795e7..cce018d 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -95,7 +95,7 @@
+ 
+ **<span dir="ltr">QNH</span>** הוא סיבוך בפני עצמו בשני השעונים — **<span dir="ltr">NavAid: QNH</span> (ה-<span dir="ltr">METAR</span> הקרוב)** ב-<span dir="ltr">Wear OS</span>,
+ **<span dir="ltr">NavAid QNH</span>** ב-<span dir="ltr">Apple Watch</span> (עגול, פינה או בשורה): ה-<span dir="ltr">QNH</span> של השדה הקרוב עם <span dir="ltr">METAR</span> עדכני,
+-באינצ'ים עם קוד ה-<span dir="ltr">ICAO</span> שלו (**<span dir="ltr">LLHA 29.92</span>**). השעון מוריד אותו בעצמו בערך כל 15 דקות, דרך
++ביחידת הלחץ של האפליקציה, עם קוד ה-<span dir="ltr">ICAO</span> שלו (**<span dir="ltr">LLHA 29.92</span>** או **<span dir="ltr">LLHA 1013</span>**). השעון מוריד אותו בעצמו בערך כל 15 דקות, דרך
+ <span dir="ltr">Wi-Fi</span>, <span dir="ltr">LTE</span> או ה-<span dir="ltr">Bluetooth</span> של הטלפון, כך שיש ערך גם כשאפליקציית NavAid בטלפון סגורה; גם הטלפון
+ שולח ערך, ומוצג הדיווח החדש מביניהם. הקרוב למקום האחרון של השעון: ה-<span dir="ltr">GPS</span> שלו או מיקום הטלפון (מ-6
+ השעות האחרונות), אחרת השדה שממנו הטלפון לקח את ה-<span dir="ltr">QNH</span> לאחרונה, אחרת שדה הבית. הוא מתרוקן כשהדיווח
+diff --git a/Watch-App.md b/Watch-App.md
+index 8032150..5d97e78 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -104,7 +104,7 @@ rectangular ones; inline has room only for text), and the tile shows it on top.
+ 
+ **QNH** is a complication of its own on both watches — **NavAid: QNH (nearest METAR)** on Wear OS,
+ **NavAid QNH** on Apple Watch (round, corner or inline): the QNH of the nearest airfield with a
+-current METAR, in inches with its ICAO (**LLHA 29.92**). The watch fetches it itself about every
++current METAR, in the app's pressure unit with its ICAO (**LLHA 29.92**, or **LLHA 1013**). The watch fetches it itself about every
+ 15 minutes, over Wi-Fi, LTE or the phone's Bluetooth, so it keeps a setting with the NavAid phone
+ app closed; the phone sends one too, and the newer report is shown. Nearest to where the watch last
+ was: its own GPS or the phone's position (within the last 6 hours), else the airfield the phone
+-- 
+2.43.0
+

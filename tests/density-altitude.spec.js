@@ -95,7 +95,8 @@ test('hour zero uses the METAR, and says which numbers it used', async ({ page }
   await open(page, 'LLHA');
   const da = await readDa(page);
   expect(da.src).toContain('33 °C');
-  expect(da.src).toContain('1009 hPa');
+  expect(da.src).toContain('29.80\u2033');
+  expect(da.src).not.toContain('hPa');
   // Both scales: Israeli QNH is in hectopascals, the altimeter subscale is in inches, and
   // converting in your head on short final is nobody's idea of airmanship.
   expect(da.src).toContain('29.80\u2033');
@@ -191,7 +192,7 @@ test('a current-only answer still gives the present hour', async ({ page }) => {
   const da = await readDa(page);
   expect(da.value).toMatch(/ft$/);
   expect(da.src).toContain('31 °C');
-  expect(da.src).toContain('1007 hPa');
+  expect(da.src).toContain('29.74\u2033');
 
   // ...and it does not pretend to know a later hour it was never given.
   await page.evaluate(() => {
@@ -201,26 +202,28 @@ test('a current-only answer still gives the present hour', async ({ page }) => {
   expect((await readDa(page)).value).toBe('—');
 });
 
-// The same pair everywhere pressure is shown, decoded METAR included -- the pilot's unit first
-// (Settings -> Pressure unit; inches by default).
-test('pressure is given in both scales, the chosen one first', async ({ page }) => {
+// Only the pilot's unit, everywhere pressure is shown, decoded METAR included (Settings ->
+// Pressure unit; inches by default).
+test('pressure is given in the chosen unit only', async ({ page }) => {
   await boot(page);
   const read = () => page.evaluate(() => ({
-    hpa: fmtQnhBoth(1009),
-    inches: fmtQnhBoth(29.92),          // some feeds send inches; the pair still reads right
-    rubbish: fmtQnhBoth('x'),
+    hpa: fmtPressure(1009),
+    inches: fmtPressure(29.92),          // some feeds send inches; it still reads right
+    rubbish: fmtPressure('x'),
     metar: decodeMetar({ altim: 1013, temp: 20 }),
   }));
   let out = await read();
-  expect(out.hpa).toBe('29.80\u2033 · 1009 hPa');
-  expect(out.inches).toBe('29.92\u2033 · 1013 hPa');
+  expect(out.hpa).toBe('29.80\u2033');
+  expect(out.inches).toBe('29.92\u2033');
   expect(out.rubbish).toBe('');
-  expect(out.metar).toContain('QNH 29.91\u2033 · 1013 hPa');
+  expect(out.metar).toContain('QNH 29.91\u2033');
+  expect(out.metar).not.toContain('hPa');
   await page.evaluate(() => localStorage.setItem('navaid.pressureUnit', 'hPa'));
   out = await read();
-  expect(out.hpa).toBe('1009 hPa · 29.80\u2033');
-  expect(out.inches).toBe('1013 hPa · 29.92\u2033');
-  expect(out.metar).toContain('QNH 1013 hPa · 29.91\u2033');
+  expect(out.hpa).toBe('1009 hPa');
+  expect(out.inches).toBe('1013 hPa');
+  expect(out.metar).toContain('QNH 1013 hPa');
+  expect(out.metar).not.toContain('\u2033');
 });
 
 // The label is a date and a clock ("+24h · 08-26 14:00Z") and the panel is narrow. Left to
@@ -547,7 +550,7 @@ test('an assumed pressure says so', async ({ page }) => {
   await page.waitForFunction(() => !!(window.NavAid && NavAid.da) && !!window.airfields);
   await open(page, 'LLHA');
   const da = await readDa(page);
-  expect(da.src).toContain('1013 hPa');
+  expect(da.src).toContain('29.91\u2033');
   expect(da.src).toMatch(/\(standard\)/);
 });
 

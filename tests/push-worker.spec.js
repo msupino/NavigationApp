@@ -83,7 +83,7 @@ test.describe('push worker: matching', () => {
   });
 
   // Published days ahead (a renewed frequency NOTAM): told now, with the start, not at the start.
-  for (const [lang, from] of [['en', 'from 01-01 00:01Z'], ['he', '\u2067מ־\u206601-01 00:01Z\u2069\u2069']]) {
+  for (const [lang, from] of [['en', 'from 01/01 00:01Z'], ['he', '\u2067מ־\u206601/01 00:01Z\u2069\u2069']]) {
     test(`match: a NOTAM that has not started is announced with its start (${lang})`, async () => {
       const m = await loadMatch();
       const device = { lang, home: 'LLHZ', ends: [], route: [] };
@@ -99,6 +99,18 @@ test.describe('push worker: matching', () => {
       expect(out.map(a => ({ title: a.title, body: a.body })))
         .toEqual(await runnerNotifications({ on: true, ...device, known: [] }, list, []));
       expect(m.alerts(device, list, null, Date.parse('2027-01-01T01:00:00Z'), new Set(out[0].ids))).toEqual([]);
+    });
+  }
+
+  // The start is written in the phone's Settings -> Date format, by the server and the runner alike.
+  for (const [dateFormat, day] of [[undefined, '31/01'], ['dmy', '31/01'], ['mdy', '01/31'], ['ymd', '01-31']]) {
+    test(`match: a start time follows the date format (${dateFormat || 'not told'})`, async () => {
+      const m = await loadMatch();
+      const device = { lang: 'en', home: 'LLHZ', ends: [], route: [], dateFormat };
+      const list = [{ id: 'C5/27', icao: 'LLHZ', start: '2027-01-31T00:01:00Z', end: 'PERM' }];
+      const out = m.alerts(device, list, null, NOW, new Set()).map(a => ({ title: a.title, body: a.body }));
+      expect(out.map(a => a.body)).toEqual([`C5/27 LLHZ from ${day} 00:01Z`]);
+      expect(out).toEqual(await runnerNotifications({ on: true, ...device, known: [] }, list, []));
     });
   }
 
@@ -359,6 +371,16 @@ test.describe('push worker: publish', () => {
     await handle(signed('notam'), d);
     expect(d.sent[0].title).toBe('6 הודעות NOTAM חדשות במסלול שלך');
     expect(d.sent[1].title).toBe('NOTAM חדש בשדה הבית שלך');
+  });
+
+  test('publish: the date format is kept with the device, and only a known one', async () => {
+    const d = deps();
+    await registered(d, { dateFormat: 'mdy' });
+    expect(rows(d, 'SELECT date_format FROM devices')).toEqual([{ date_format: 'mdy' }]);
+    await registered(d, { dateFormat: 'x' });
+    expect(rows(d, 'SELECT date_format FROM devices')).toEqual([{ date_format: 'dmy' }]);
+    const { getDevice } = await import(require('url').pathToFileURL(path.join(ROOT, 'relay', 'push', 'store.mjs')).href);
+    expect((await getDevice(d.db, TOKEN)).dateFormat).toBe('dmy');
   });
 
   test('publish: a token the push service calls gone deletes the device', async () => {

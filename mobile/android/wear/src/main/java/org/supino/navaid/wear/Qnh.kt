@@ -3,8 +3,9 @@ package org.supino.navaid.wear
 import android.content.Context
 import org.json.JSONObject
 
-// QNH on the watch face: the nearest current METAR's setting, in inches of mercury with its
-// ICAO. Two sources, the newer report wins: the phone's (docs/app/home-widget.js qnhPart, in the
+// QNH on the watch face: the nearest current METAR's setting with its ICAO, in the
+// unit of the phone's Settings. Two sources, the newer report wins: the phone's
+// (docs/app/home-widget.js qnhPart, in the
 // home snapshot on /navaid/home) and the watch's own (QnhFeed, fetched by the watch itself so the
 // face keeps a setting without the phone). The same as the Apple Watch's (WatchQnh.swift).
 object Qnh {
@@ -40,8 +41,14 @@ object Qnh {
         if (v.icao.isEmpty() || v.inHg.isEmpty() || now - v.at > MAX_AGE_MS) null else v
     } catch (e: Exception) { null }
 
-    fun short(v: Value) = v.inHg
-    fun long(v: Value) = "QNH ${v.inHg} ${v.icao}"
+    // The phone's Settings -> Pressure unit, sent with its snapshot; inches until it says.
+    fun hPa(json: String?): Boolean = try { JSONObject(json ?: "").optString("pressureUnit") == "hPa" } catch (e: Exception) { false }
+
+    // The setting in that unit: "29.92" or "1013". Two decimals of inches give back the METAR's
+    // whole hPa exactly (0.005 inHg is 0.17 hPa).
+    fun short(v: Value, hPa: Boolean = false) =
+        if (hPa) v.inHg.toDoubleOrNull()?.let { Math.round(it * QnhFeed.HPA_PER_INHG).toString() } ?: v.inHg else v.inHg
+    fun long(v: Value, hPa: Boolean = false) = "QNH ${short(v, hPa)} ${v.icao}"
 
     fun read(ctx: Context, now: Long = System.currentTimeMillis()): Value? =
         newer(parse(HomeStore.raw(ctx), now), fromOwn(QnhStore.own(ctx), now))

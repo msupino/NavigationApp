@@ -11,20 +11,40 @@ const openSettings = async (page) => {
   await page.evaluate(() => { const s = document.querySelector('.tb-section[data-sec="settings"]'); if (s && !s.classList.contains('open')) s.querySelector('.tb-section-head').click(); });
 };
 
-test('pressure unit: inches by default, hectopascals when chosen, both scales with the chosen first; kept', async ({ page }) => {
+test('pressure unit: inches by default, hectopascals when chosen, only the chosen one; kept', async ({ page }) => {
   await boot(page);
-  expect(await page.evaluate(() => [fmtPressure(1012.9), fmtQnhBoth(1012.9), fmtPressure(1012.94, true)]))
-    .toEqual(['29.91″', '29.91″ · 1013 hPa', '29.91″']);
+  expect(await page.evaluate(() => [fmtPressure(1012.9), fmtPressure(1012.94, true)]))
+    .toEqual(['29.91″', '29.91″']);
   await openSettings(page);
   await page.locator('#pressure-unit').selectOption('hPa');
-  expect(await page.evaluate(() => [fmtPressure(1012.9), fmtQnhBoth(1012.9), fmtPressure(1012.94, true), fmtPressure(29.91)]))
-    .toEqual(['1013 hPa', '1013 hPa · 29.91″', '1012.9 hPa', '1013 hPa']);
+  expect(await page.evaluate(() => [fmtPressure(1012.9), fmtPressure(1012.94, true), fmtPressure(29.91)]))
+    .toEqual(['1013 hPa', '1012.9 hPa', '1013 hPa']);
   // The in-flight strip uses it.
   const strip = await page.evaluate(() => { gpsQnh = { hPa: 1012.9, inHg: 1012.9 / 33.8639, at: Date.now(), lat: 32, lng: 34.9 }; const p = []; gpsPushAltitudeParts(p); return p[1]; });
   expect(strip).toBe('1013 hPa');
   await page.reload();
   await page.waitForFunction(() => typeof pressureUnit === 'function');
   expect(await page.evaluate(() => [pressureUnit(), document.getElementById('pressure-unit').value])).toEqual(['hPa', 'hPa']);
+});
+
+test('changing the unit rewrites an open airfield panel at once, and tells the widget and the watch', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(async () => {
+    await loadAirfields();
+    window.__sent = [];
+    NavAid.homeWidget.sync = () => { window.__sent.push(NavAid.homeWidget.snapshot().pressureUnit); };
+  });
+  expect(await page.evaluate(() => NavAid.homeWidget.snapshot().pressureUnit)).toBe('inHg');
+  const rebuilt = await page.evaluate(() => {
+    state.selected = { type: 'airfield', index: airfields.findIndex(a => a.name === 'LLBG') };
+    showInspector();
+    const mark = document.createElement('i'); mark.id = 'old-mark';
+    document.getElementById('insp-body').appendChild(mark);
+    const el = document.getElementById('pressure-unit');
+    el.value = 'hPa'; el.dispatchEvent(new Event('change'));
+    return { old: !!document.getElementById('old-mark'), sent: window.__sent };
+  });
+  expect(rebuilt).toEqual({ old: false, sent: ['hPa'] });
 });
 
 test('altitude from the barometer: the altimeter sum with the QNH; GPS without a reading or QNH', async ({ page }) => {

@@ -789,11 +789,10 @@ test('a followed aircraft stays above a bottom sheet taller than half the map', 
   await boot(page);
   await page.evaluate(() => map.setView([32.10, 34.90], 10));
   await page.locator('.traffic-mark').first().click({ force: true });
-  // The sheet as the screenshot had it: from just above the middle down to the bottom.
+  // The sheet as the screenshot had it: from just above the middle down to the deck.
   await page.evaluate(() => {
     const el = document.getElementById('inspector');
     el.style.top = Math.round(window.innerHeight * 0.48) + 'px';
-    el.style.bottom = '0px';
     el.style.height = 'auto';
   });
   const sheet = await page.evaluate(() => {

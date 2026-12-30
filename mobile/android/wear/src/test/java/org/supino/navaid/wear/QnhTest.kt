@@ -20,6 +20,17 @@ class QnhTest {
         assertEquals(now - 10 * 60_000, q.at)
     }
 
+    // The phone's Settings -> Pressure unit.
+    @Test fun followsThePhonesPressureUnit() {
+        assertEquals(true, Qnh.hPa("""{"v":1,"pressureUnit":"hPa"}"""))
+        assertEquals(false, Qnh.hPa("""{"v":1,"pressureUnit":"inHg"}"""))
+        assertEquals(false, Qnh.hPa("""{"v":1}"""))
+        assertEquals(false, Qnh.hPa(null))
+        assertEquals("1013", Qnh.short(Qnh.Value("LLHA", "29.91"), true))
+        assertEquals("QNH 1013 LLHA", Qnh.long(Qnh.Value("LLHA", "29.91"), true))
+        for (h in 940..1060) assertEquals("$h", Qnh.short(Qnh.Value("LLHA", String.format(java.util.Locale.US, "%.2f", h / QnhFeed.HPA_PER_INHG)), true))
+    }
+
     @Test fun anOldReportIsNotASetting() {
         // Past 90 minutes the watch shows nothing rather than an old pressure.
         assertNull(Qnh.parse(json(now - 91 * 60_000), now))

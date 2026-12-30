@@ -4207,7 +4207,7 @@ function exportNavLog(scrollArea) {
     .join(' \u00b7 ');
 
   const ac = (typeof aircraft === 'object' && aircraft) ? aircraft : { gph: tune('defaultGph'), taxiGal: tune('defaultTaxiGal') };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = fmtDate(new Date());
   const title = (S.navLogTitle || 'NavAid \u2014 Nav Log') + ' \u00b7 ' + dep + ' \u2192 ' + dest;
 
   const html =
@@ -6454,11 +6454,7 @@ function showSigmetDecoded(only) {
 // validity or movement -- those are in the text. Opened from the Charts button and by tapping
 // an area (`only`: the AIRMETs under the tap).
 function airmetValidityText(a) {
-  const z = t => {
-    const d = new Date(t);
-    if (isNaN(d)) return '';
-    return d.toISOString().slice(5, 16).replace('T', ' ') + 'Z';   // MM-DD HH:MMZ
-  };
+  const z = t => wxHhmmZ(t);
   const from = z(a && a.validFrom), to = z(a && a.validTo);
   if (!from && !to) return '';
   return (S.airmetValid || 'Valid') + ' ' + from + ' → ' + to;

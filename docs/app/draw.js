@@ -2695,11 +2695,8 @@ function airfieldNotamKey(icao) {
   const ids = l => l.filter(n => String(n.icao || '').toUpperCase() === code).map(n => n.id).join();
   return ids(activeNotams()) + '|' + ids(comingNotams());
 }
-// '01-01 00:01Z', as the NOTAM list writes a start.
-function notamStamp(v) {
-  const d = new Date(v);
-  return isNaN(d) ? '' : d.toISOString().slice(5, 16).replace('T', ' ') + 'Z';
-}
+// '01/01 00:01Z', as the NOTAM list writes a start.
+function notamStamp(v) { return wxHhmmZ(v); }
 function notamMentionsFreq(n) {
   if (NOTAM_SUBJECT_OBSTACLE.test(String(n.type || '').toUpperCase())) return false;
   return FREQ_MENTION_RE.test(String(n.text || '').toUpperCase());

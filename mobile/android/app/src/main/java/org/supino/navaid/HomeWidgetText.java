@@ -135,7 +135,10 @@ public final class HomeWidgetText {
     Calendar today = Calendar.getInstance(tz);
     today.setTimeInMillis(now);
     if (c.get(Calendar.YEAR) != today.get(Calendar.YEAR) || c.get(Calendar.DAY_OF_YEAR) != today.get(Calendar.DAY_OF_YEAR)) {
-      t = String.format(Locale.ROOT, "%02d/%02d ", c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1) + t;
+      int day = c.get(Calendar.DAY_OF_MONTH), month = c.get(Calendar.MONTH) + 1;
+      t = ("ymd".equals(d.dateFormat) ? String.format(Locale.ROOT, "%02d-%02d ", month, day)
+        : "mdy".equals(d.dateFormat) ? String.format(Locale.ROOT, "%02d/%02d ", month, day)
+        : String.format(Locale.ROOT, "%02d/%02d ", day, month)) + t;
     }
     return rtl(d, (he(d) ? "עודכן " : "Updated ") + iso(d, t));
   }

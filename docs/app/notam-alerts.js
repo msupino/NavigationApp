@@ -71,6 +71,7 @@
       known,
       upcoming,
       lang: document.documentElement.lang === 'he' ? 'he' : 'en',
+      dateFormat: navDateFormat(),
       // Instant alerts (push-alerts.js) registered: the server sends them, the runner stays quiet.
       push: !!(window.NavAid && NavAid.pushAlerts && NavAid.pushAlerts.registered()),
       pushAt: window.NavAid && NavAid.pushAlerts ? NavAid.pushAlerts.confirmedAt() : 0,

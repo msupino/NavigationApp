@@ -1787,8 +1787,10 @@ test('stopping while disconnected retries and completes retained-position cleanu
     window.showToast = (message) => toasts.push(String(message));
     window.gpsLiveOn = true;
     document.getElementById('follow-me').click();   // pilot presses Stop
-    await new Promise(r => setTimeout(r, 20));
-    const pending = JSON.parse(localStorage.getItem('navaid.followMeSession') || 'null');
+    // The stop is written behind any publish already in hand, so wait for it, not for 20 ms.
+    const stored = () => JSON.parse(localStorage.getItem('navaid.followMeSession') || 'null');
+    for (let k = 0; k < 100 && !(stored() || {}).pendingStop; k++) await new Promise(r => setTimeout(r, 20));
+    const pending = stored();
     await new Promise(r => setTimeout(r, 2300));
     window.__sockets[1].autoPuback = false;
     window.__sockets[1].connack();                 // reconnect completes the retained delete

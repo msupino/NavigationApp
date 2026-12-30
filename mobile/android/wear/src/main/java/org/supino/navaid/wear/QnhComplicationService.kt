@@ -11,7 +11,8 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
-// QNH for any watch face, and the NavAid face's second slot: short "29.92" titled with the ICAO
+// QNH for any watch face, and the NavAid face's second slot: short "29.92" (or "1013", by the
+// phone's Settings) titled with the ICAO
 // of the METAR it comes from; long "QNH 29.92 LLHA". Empty when neither the watch nor the phone has
 // a current one.
 class QnhComplicationService : SuspendingComplicationDataSourceService() {
@@ -30,9 +31,10 @@ class QnhComplicationService : SuspendingComplicationDataSourceService() {
         if (q == null) return NoDataComplicationData()
         val tap = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val desc = text(Qnh.long(q))
+        val hPa = Qnh.hPa(HomeStore.raw(this))
+        val desc = text(Qnh.long(q, hPa))
         return when (type) {
-            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text(Qnh.short(q)), desc)
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text(Qnh.short(q, hPa)), desc)
                 .setTitle(text(q.icao))
                 .setTapAction(tap)
                 .build()

@@ -90,7 +90,7 @@ test('time slider scrubs the forecast hour (0..24 forward) and labels it in Zulu
   // Move +6h → label shows the offset then a Zulu time, layer stays.
   await slider.fill('6');
   await slider.dispatchEvent('input');
-  await expect(page.locator('#lookahead-time-val')).toHaveText(/\+6h · (\d{2}-\d{2} )?\d{2}:\d{2}Z/);
+  await expect(page.locator('#lookahead-time-val')).toHaveText(/\+6h · (\d{2}\/\d{2} )?\d{2}:\d{2}Z/);
   await expect(page.locator('.leaflet-windfield-pane canvas')).toHaveCount(1);
 });
 

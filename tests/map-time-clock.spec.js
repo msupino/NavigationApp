@@ -351,7 +351,7 @@ test('the Hebrew readout is not run together by the bidi algorithm', async ({ pa
   // A look-ahead that crosses midnight UTC names the day too, and must: "00:00Z" alone on
   // the evening of the 9th is a time the pilot would read as this morning. Caught by CI at
   // 18:xxZ, where +6h is tomorrow.
-  expect(got.read[1]).toMatch(/^(?:\d{2}-\d{2} )?\d{2}:\d{2}Z$/);
+  expect(got.read[1]).toMatch(/^(?:\d{2}\/\d{2} )?\d{2}:\d{2}Z$/);
   // The word, then the timestamp -- with the Z still on the end of the time.
   expect(got.charts.length).toBe(2);
   expect(got.charts[0]).not.toMatch(/\d/);

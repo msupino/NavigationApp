@@ -122,8 +122,8 @@ for (const lang of ['he', 'en']) {
         const text = [...row.querySelectorAll('.insp-line')].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
         out.push({ following: document.getElementById('insp-traffic-follow').getAttribute('aria-pressed'),
           inside: text.every((t) => t.left >= box.left && t.right <= box.right),
-          // At the same edge as the other values.
-          edge: Math.max(...text.map((t) => document.documentElement.dir === 'rtl' ? t.left - row.getBoundingClientRect().left : row.getBoundingClientRect().right - t.right)),
+          // At the same edge as the other values: the row's, less its padding.
+          edge: Math.max(...text.map((t) => document.documentElement.dir === 'rtl' ? t.left - row.getBoundingClientRect().left - parseFloat(getComputedStyle(row).paddingLeft) : row.getBoundingClientRect().right - t.right - parseFloat(getComputedStyle(row).paddingRight))),
           gap: Math.min(...text.map((t) => Math.max(t.left - lab.right, lab.left - t.right))) });
       }
       return out;

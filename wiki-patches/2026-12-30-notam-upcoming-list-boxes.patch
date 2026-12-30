@@ -1,0 +1,79 @@
+From e4412b69a3ba2e139453bfe1516feb8c4c0f32ac Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 30 Dec 2026 08:18:43 +0000
+Subject: [PATCH] NOTAM list: active and not yet active in two boxes
+
+---
+ Extra-Layers-he.md | 7 +++++--
+ Extra-Layers.md    | 5 ++++-
+ Toolbar-he.md      | 2 +-
+ Toolbar.md         | 2 +-
+ 4 files changed, 11 insertions(+), 5 deletions(-)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index c5f1ac1..8185c32 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -95,10 +95,13 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
+   את רשימת ה-NOTAM של השדה; הקשה עליו מציגה אותם.
+ - **NOTAM עתידיים** — כאלה שפורסמו וטרם נכנסו לתוקף נספרים בסוגריים ליד התג:
+   <span dir="ltr"><b>2 (1)</b></span> פירושו שניים בתוקף ואחד עתידי. שדה שיש בו רק עתידיים מציג
+-  <span dir="ltr"><b>(1)</b></span> בלבד. הקשה על הסוגריים פותחת את רשימת השדה כשהתיבה
+-  **כולל שטרם נכנסו לתוקף** מסומנת. כשמזיזים את מחוון הזמן אל מעבר לתחילת ה-NOTAM הוא עובר לתג.
++  <span dir="ltr"><b>(1)</b></span> בלבד. הקשה על הסוגריים פותחת את רשימת השדה
++  במקום שבו מופיעים העתידיים. כשמזיזים את מחוון הזמן אל מעבר לתחילת ה-NOTAM הוא עובר לתג.
+   אותה ספירה מופיעה בתפריטים (**רשימת NOTAM** <span dir="ltr"><b>(52 +20)</b></span>), בחלונית
+   השדה (**הצג** <span dir="ltr"><b>2 (+1)</b></span>) ובכותרת הרשימה.
++- **שתי מסגרות ברשימה** — **בתוקף**, ומתחתיה **טרם נכנסו לתוקף** עם שעת ההתחלה של כל אחד. ביטול
++  הסימון של **כולל שטרם נכנסו לתוקף** מסתיר את המסגרת השנייה; התיבה מסומנת בכל פתיחה של הרשימה.
++  הכותרת ותפריט השדות מציגים את שתי הספירות בכל מקרה.
+ - **לחיצה / מעבר עכבר** על אזור, קו או תג פותחים את טקסט ה-NOTAM. כשיש חפיפה עם
+   סימון אחר (VOR / שדה / ציון ניווט) ה-NOTAM מופיע בבורר **בחר נקודה**.
+ - **תצוגה מפוענחת** — הטקסט מפוענח מקוד ה-Q של ICAO עם הרחבת קיצורים; מתג **גולמי**
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index f6c4bb1..b663032 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -97,9 +97,12 @@ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
+   drawn as an area or a line too — so it matches the field's NOTAM list; tapping it lists them.
+ - **Upcoming NOTAMs** — published but not started yet, they are counted in brackets beside the
+   badge: **2 (1)** is two in force and one to come. A field with only upcoming ones shows **(1)**
+-  alone. Tapping the brackets opens the field's list with **Include not yet active** ticked. Move
++  alone. Tapping the brackets opens the field's list at the upcoming ones. Move
+   the time slider past a NOTAM's start and it joins the badge. The same count is in the menus
+   (**NOTAM list (52 +20)**), in the airfield inspector (**View 2 (+1)**) and in the list's title.
++- **Two boxes in the list** — **Active**, and under it **Not yet active** with each one's start
++  time. Clear **Include not yet active** to hide the second box; it is ticked whenever the list
++  opens. The title and the airfield menu keep both counts either way.
+ - **Click / hover** any area, line, or badge to open that NOTAM's text. Where a
+   NOTAM overlaps another marker (VOR / airfield / nav-WP), it appears in the
+   **Choose point** picker.
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 0243b49..a5aea9f 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -118,7 +118,7 @@
+ 
+ הסדר הולך לפי **שכבות נוספות**: קודם תבניות, ואחריהן רשימת ה-NOTAM, AIRMET, SIGMET, מפות הרוח/טמפרטורה ומזג האוויר המשמעותי — באותו סדר ששכבות נוספות מציגות את שכבות המפה שלהן — ואז בדיקת מסלול, טופס התכנון, דפיות השדות, רשימת LSA, הפסיפס והורדה לא מקוונת. **תכנית הטיסה** אינה בתפריט הזה: יש לה פריט משלה בסרגל, כדי שאותה פקודה לא תופיע פעמיים.
+ 
+-רשימות ה-NOTAM, ה-SIGMET וה-AIRMET זזות בגרירת שורת הכותרת ונפתחות שוב היכן שהשארתם אותן (נשמר לכל שפה). את שלושתן אפשר גם להגדיל ולהקטין מהפינה הימנית-תחתונה, והגודל נשמר. לחיצה על כרטיס שיש לו אזור סוגרת את הרשימה, מדליקה את השכבה במפה וממקדת את האזור. לחיצה על NOTAM שעוסק בתדרים של שדה תעופה פותחת את האינספקטור של השדה, במקום שבו מופיעים התדרים; כך גם בחירה בו בתיבת החיפוש.
++רשימות ה-NOTAM, ה-SIGMET וה-AIRMET זזות בגרירת שורת הכותרת ונפתחות שוב היכן שהשארתם אותן (נשמר לכל שפה). את שלושתן אפשר גם להגדיל ולהקטין מהפינה הימנית-תחתונה, והגודל נשמר. לחיצה על כרטיס שיש לו אזור סוגרת את הרשימה, מדליקה את השכבה במפה וממקדת את האזור. לחיצה על NOTAM שעוסק בתדרים של שדה תעופה פותחת את האינספקטור של השדה, במקום שבו מופיעים התדרים, והשורה הרלוונטית מהבהבת בכחול; כך גם בחירה בו בתיבת החיפוש.
+ 
+ ## הגדרות
+ 
+diff --git a/Toolbar.md b/Toolbar.md
+index 4566adb..776bb39 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -124,7 +124,7 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ The order follows **Extra layers**: Templates first, then the NOTAM list, AIRMET, SIGMET, the wind/temperature and significant-weather charts — the same order Extra layers lists their map layers — then route check, the planning form, airport charts, the LSA list, the mosaic and offline download. The **Flight plan** is not in this menu: it has its own menubar item, so the same command is not listed twice.
+ 
+-The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where you left them (remembered per language). All three also resize from their bottom-right corner, and remember that size. Clicking a card with an area closes the list, turns its map layer on and frames the area. Clicking a NOTAM about an airfield's frequencies opens that airfield's inspector at its frequencies; picking one in the search box does the same.
++The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where you left them (remembered per language). All three also resize from their bottom-right corner, and remember that size. Clicking a card with an area closes the list, turns its map layer on and frames the area. Clicking a NOTAM about an airfield's frequencies opens that airfield's inspector at its frequencies, where the line it is about blinks blue; picking one in the search box does the same.
+ 
+ ## Settings
+ 
+-- 
+2.43.0
+

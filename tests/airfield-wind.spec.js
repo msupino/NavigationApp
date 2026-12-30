@@ -580,7 +580,9 @@ for (const lang of ['en', 'he']) {
       const got = await page.evaluate(() => {
         const rowEl = document.querySelector('#insp-body .runway-wind-row');
         const box = (sel) => rowEl.querySelector(sel).getBoundingClientRect();
-        const row = rowEl.getBoundingClientRect();
+        // The row's content edge: it has padding of its own inside its card.
+        const edge = rowEl.getBoundingClientRect(), pad = getComputedStyle(rowEl);
+        const row = { left: edge.left + parseFloat(pad.paddingLeft), right: edge.right - parseFloat(pad.paddingRight) };
         const label = box('label'), when = box('.runway-wind-when'), line = box('.runway-wind-line');
         return {
           timeOnLabelLine: Math.abs(when.top - label.top) < 6,

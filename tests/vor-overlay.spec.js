@@ -1092,10 +1092,10 @@ test('each station is drawn with its own chart symbol: VOR/DME, DME, VOR', async
   expect(out.vor.dot).toBe(true);
 });
 
-// Asked: "also fix buttons of vor on desktop, rearrange". Four actions, two a row (Direct to +
-// Add to route, then VOR 1 + VOR 2), and a tuned slot's label short enough for one line: the
+// Asked: "also fix buttons of vor on desktop, rearrange", then "match mobile": four icon tiles in
+// one row, and a tuned slot's label short enough for one line: the
 // "tap to clear" is in its accessible name and tooltip.
-test('desktop VOR panel: four actions in two rows of two, one line each', async ({ page }) => {
+test('desktop VOR panel: four actions in one row of tiles, one line for a tuned slot', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => typeof loadVors === 'function' && typeof showInspector === 'function');
@@ -1105,12 +1105,13 @@ test('desktop VOR panel: four actions in two rows of two, one line each', async 
     const btns = [...document.querySelectorAll('#insp-body .insp-actions > .insp-btn')];
     const rows = [...new Set(btns.map(b => Math.round(b.getBoundingClientRect().top)))];
     const v1 = document.getElementById('insp-vor-use-ref');
+    const label = document.createRange(); label.selectNodeContents([...v1.childNodes].filter(n => n.textContent.trim()).pop());
     const lh = parseFloat(getComputedStyle(v1).lineHeight) || 14;
     return { n: btns.length, rows: rows.length, perRow: rows.map(t => btns.filter(b => Math.round(b.getBoundingClientRect().top) === t).length),
-      text: v1.textContent, label: v1.getAttribute('aria-label'), oneLine: v1.scrollHeight <= lh * 1.6 + 10 };
+      text: v1.textContent, label: v1.getAttribute('aria-label'), oneLine: label.getBoundingClientRect().height <= lh * 1.6 };
   });
   expect(r.n).toBe(4);
-  expect(r.perRow).toEqual([2, 2]);
+  expect(r.perRow).toEqual([4]);
   expect(r.text).toBe('✓ VOR 1');
   expect(r.label).toMatch(/tap to clear/);
   expect(r.oneLine).toBe(true);
