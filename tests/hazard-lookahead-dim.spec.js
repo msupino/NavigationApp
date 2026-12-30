@@ -34,8 +34,9 @@ function feed(page, from, to) {
 test('nothing in the next 24 h: buttons and rows dim, and a dimmed toggle does not toggle', async ({ page }) => {
   await boot(page);
   const r = await feed(page, 30, 34);          // starts after the look-ahead ends
-  expect(r.btn).toEqual([true, true, true]);
-  expect(r.row).toEqual([true, true, true]);
+  // Not the NOTAM ones: the list and the map count NOTAMs to come, however far ahead.
+  expect(r.btn).toEqual([true, true, false]);
+  expect(r.row).toEqual([true, true, false]);
   expect(r.toggles).toBe(false);
   expect(r.marked).toBe(true);
   await expect(page.locator('#toast-stack .toast').filter({ hasText: 'No SIGMET in force' }).first()).toBeAttached();

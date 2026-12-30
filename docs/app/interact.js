@@ -2764,7 +2764,7 @@ function appendAirfieldFrequencyRows(body, af) {
   // is" and the pilot decides.
   // `body` can be a frame inside the panel: the time slider reads this off the panel itself.
   const panel = document.getElementById('insp-body');
-  if (panel && typeof airfieldFreqNotamKey === 'function') panel.dataset.freqNotams = airfieldFreqNotamKey(af && af.name);
+  if (panel && typeof airfieldNotamKey === 'function') panel.dataset.notams = airfieldNotamKey(af && af.name);
   const freqNotams = (typeof airfieldFreqNotams === 'function')
     ? airfieldFreqNotams(af && af.name) : [];
   if (freqNotams.length) {
@@ -3600,9 +3600,6 @@ function appendAirfieldNotams(body, af) {
   const icao = String(af && af.name || '').toUpperCase();
   if (!/^[A-Z]{4}$/.test(icao)) return;
   let loadFailed = false;
-  const matchesAll = () => Array.isArray(notams)
-    ? notams.filter(n => String(n.icao || '').toUpperCase() === icao)
-    : (loadFailed ? [] : null);
   const matchesActive = () => {
     return (Array.isArray(notams) && typeof activeNotams === 'function')
       ? activeNotams().filter(n => String(n.icao || '').toUpperCase() === icao)
@@ -3616,17 +3613,16 @@ function appendAirfieldNotams(body, af) {
   val.className = 'val';
   const render = () => {
     const active = matchesActive();
-    const all = matchesAll();
     val.textContent = '';
-    if (active === null || all === null) { val.textContent = '…'; return; }
-    if (!all.length) { val.textContent = S.notamInspNone || 'N/A'; return; }
+    if (active === null) { val.textContent = '…'; return; }
+    const coming = comingNotams().filter(n => String(n.icao || '').toUpperCase() === icao).length;
+    if (!active.length && !coming) { val.textContent = S.notamInspNone || 'N/A'; return; }
     const link = document.createElement('button');
     link.type = 'button';
     link.className = 'insp-notam-link';
-    const count = active.length || all.length;
-    link.textContent = S.notamInspView ? S.notamInspView(count) : ('View ' + count);
+    link.textContent = S.notamInspView(active.length, coming);
     link.onclick = () => {
-      if (typeof showNotamModal === 'function') showNotamModal(null, { filterIcao: icao });
+      if (typeof showNotamModal === 'function') showNotamModal(null, { filterIcao: icao, timeFrame: active.length ? undefined : 'all' });
     };
     val.appendChild(link);
   };
@@ -3656,7 +3652,9 @@ function showNotamBadgeModal(entries) {
     .map(n => String(n && n.icao || '').toUpperCase())
     .filter(code => /^[A-Z]{4}$/.test(code))));
   if (codes.length === 1 && list.every(n => String(n && n.icao || '').toUpperCase() === codes[0])) {
-    showNotamModal(null, { filterIcao: codes[0] });
+    // The "(n)" beside the badge: those are only in the All view.
+    const ahead = list.every(n => Date.parse(n.start || '') > notamViewNow());
+    showNotamModal(null, { filterIcao: codes[0], timeFrame: ahead ? 'all' : undefined });
   } else {
     showNotamModal(list);
   }
@@ -7316,7 +7314,7 @@ map.on('mousemove', e => {
       map.getContainer().style.cursor = 'grab';
     } else if (window.showNotam && state.mode !== 'add' && state.mode !== 'note' && state.mode !== 'freq' &&
         typeof notamsAtLatLng === 'function') {
-      map.getContainer().style.cursor = notamsAtLatLng(e.latlng).length ? 'pointer' : '';
+      map.getContainer().style.cursor = notamsAtLatLng(e.latlng).length || notamBadgeNotamsAt(e.latlng).length ? 'pointer' : '';
     } else if (map.getContainer().style.cursor === 'grab') map.getContainer().style.cursor = '';
     return;
   }

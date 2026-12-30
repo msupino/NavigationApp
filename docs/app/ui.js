@@ -78,9 +78,10 @@ function setLayerIdle(cbId, idle, why) {
   if (cb) setButtonWhy(cb, idle ? (why || 'Nothing in force in the next 24 hours') : null);
 }
 window.setLayerIdle = setLayerIdle;
-function setLayerCount(id, n) {
+function setLayerCount(id, n, coming) {
   const el = document.getElementById(id);
-  if (el) el.textContent = Number.isFinite(n) ? ' (' + n + ')' : '';
+  // "(52 +20)": in force, then to come. Isolated, or Hebrew swaps the two.
+  if (el) el.textContent = !Number.isFinite(n) ? '' : coming ? ' \u2066(' + n + ' +' + coming + ')\u2069' : ' (' + n + ')';
 }
 window.setLayerCount = setLayerCount;
 function refreshEmptyRouteHint() {
@@ -9610,14 +9611,15 @@ function refreshNotamListBtn() {
   // ...and only when nothing is in force at any time in the look-ahead: a NOTAM starting in
   // three hours is worth the list (its All view shows it) even with the slider at now.
   const ahead = (typeof notamsInLookahead === 'function') ? notamsInLookahead() : shownHere;
+  const coming = comingNotams().length;   // the list opens on All when only these are there
   if (notamListBtn) {
     notamListBtn.hidden = false;
-    setButtonWhy(notamListBtn, (have && (shownHere.length || ahead.length)) ? null
+    setButtonWhy(notamListBtn, (have && (shownHere.length || ahead.length || coming)) ? null
       : (S.whyNoNotam || 'No NOTAM in force in the next 24 hours'));
   }
-  if (notams !== null) setLayerIdle('notam-cb', !ahead.length, S.whyNoNotam);
-  setLayerCount('notam-count', shownHere.length);
-  setLayerCount('notam-list-count', shownHere.length);
+  if (notams !== null) setLayerIdle('notam-cb', !ahead.length && !coming, S.whyNoNotam);
+  setLayerCount('notam-count', shownHere.length, coming);
+  setLayerCount('notam-list-count', shownHere.length, coming);
   // Gray out the NOTAM toggle when the feed has no data (source currently
   // unavailable). Data-driven: every call re-evaluates, so when a non-empty
   // feed is present the toggle is enabled again. (The feed is loaded once per
@@ -9709,11 +9711,11 @@ if (notamTimeEl) {
     // A bubble or leg panel lists the NOTAMs in force at this time: rebuild it.
     if (state.selected && (state.selected.type === 'lsaArea' || state.selected.type === 'leg') &&
         typeof showInspector === 'function') showInspector();
-    // An airfield's only when a frequency NOTAM starts or ends in between: a rebuild at every
+    // An airfield's only when one of its NOTAMs starts or ends in between: a rebuild at every
     // step would fold what the pilot opened. Scrolled where it was.
     const af = state.selected && state.selected.type === 'airfield' && airfields && airfields[state.selected.index];
     const body = document.getElementById('insp-body');
-    if (af && body && body.dataset.freqNotams !== airfieldFreqNotamKey(af.name)) {
+    if (af && body && body.dataset.notams !== airfieldNotamKey(af.name)) {
       const top = body.scrollTop;
       refreshInspectorIfVisible();
       body.scrollTop = top;
@@ -10006,7 +10008,7 @@ function showNotamModal(only, opts) {
   const h = document.createElement('h3');
   // Title scope: when the shown set is one airfield, name it; otherwise LLLL
   // (FIR-wide / mixed). Updates when the filter narrows the list.
-  const updateTitle = (subset) => {
+  const updateTitle = (subset, coming) => {
     const ic = Array.from(new Set(subset.map(n => String(n.icao || '').toUpperCase()).filter(Boolean)));
     const scope = ic.length === 1 ? notamAirfieldLabel(ic[0]) : 'LLLL';
     const fresh = subset.filter(n => notamIsNew(n, seenBefore, firstRun)).length;
@@ -10016,7 +10018,7 @@ function showNotamModal(only, opts) {
     // dash, the middot and the Hebrew "new" flow with the line. (U+2068 FSI, U+2069 PDI.)
     const fsi = (x) => '\u2068' + x + '\u2069';
     const word = S.notamNewWord || 'new';
-    const count = fsi(subset.length) + (fresh ? ' \u00b7 ' + fsi(fresh) + ' ' + word : '');
+    const count = fsi(subset.length + (coming ? ' (+' + coming + ')' : '')) + (fresh ? ' \u00b7 ' + fsi(fresh) + ' ' + word : '');
     h.textContent = (S.notamModalTitle || 'Active NOTAMs')
       + ' (' + fsi(scope) + ') \u2014 ' + count;
   };
@@ -10090,10 +10092,12 @@ function showNotamModal(only, opts) {
   const renderList = () => {
     list.textContent = '';
     const q = filterText.trim().toUpperCase();
-    const subset = shown.filter(n =>
-      (!filterIcao || String(n.icao || '').toUpperCase() === filterIcao) &&
-      (!q || notamHay(n).indexOf(q) !== -1));
-    updateTitle(subset);
+    const fits = n => (!filterIcao || String(n.icao || '').toUpperCase() === filterIcao) &&
+      (!q || notamHay(n).indexOf(q) !== -1);
+    const subset = shown.filter(fits);
+    // The active view says how many more "Include not yet active" would add.
+    updateTitle(subset, clicked || timeFrame === 'all' ? 0
+      : comingNotams(newFirst ? { allCharts: true, now: Date.now() } : undefined).filter(fits).length);
     // Nothing in this view at all: the box fits the sentence. A search that matches nothing keeps
     // its height, so the window does not jump while the pilot types.
     box.classList.toggle('notam-none', !shown.length);
