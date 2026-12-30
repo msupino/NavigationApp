@@ -402,3 +402,18 @@ test('saved route: with instant alerts on, an older store app can mark one (the 
   await savedBoot(page, { version: '1.74' });
   expect(await page.evaluate(() => { NavAid.pushAlerts.registered = () => true; return NavAid.notamAlerts.savedReason(); })).toBe('');
 });
+
+// Changing the language reloads the page and reopens the window before the alerts code has loaded:
+// the buttons were missing until it was closed and opened again (reported).
+test('saved route: the button is there when a language change reopens the window', async ({ page }) => {
+  await savedBoot(page);
+  await bells(page).first().click();
+  await expect(bells(page).first()).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => { const s = document.getElementById('lang-select'); s.value = 'he'; s.dispatchEvent(new Event('change')); });
+  await page.waitForFunction(() => document.documentElement.lang === 'he' && window.NavAid && NavAid.notamAlerts && NavAid.storeVersion);
+  await expect(page.locator('.route-library-row')).toHaveCount(2);
+  await expect(bells(page)).toHaveCount(2);
+  await expect(bells(page).first()).toHaveText('עדכן אותי');
+  await expect(bells(page).first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(bells(page).first()).not.toHaveClass(/is-dim/);
+});

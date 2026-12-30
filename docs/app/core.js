@@ -3857,7 +3857,7 @@ window.S = Object.assign({
   tbPushAlertsUnavailable: 'Not available yet: the alert server is not set up.',
   // Saved routes: the "Notify me" button on a row.
   savedAlertBtn: 'Notify me',
-  savedAlertTitle: 'A notification when a new NOTAM touches this saved route, even when it is not loaded. This device only.',
+  savedAlertTitle: 'Get a notification when a new NOTAM touches this saved route: crossing it, or at its departure or destination field. Works with the app closed and with another route loaded, and names the route. Each NOTAM is announced once; those already published are not. NOTAMs only, no weather warnings. Up to 10 routes, on this device only. Press again to stop.',
   savedAlertOn: function (name) { return 'You will be told of new NOTAMs on \u2068' + name + '\u2069.'; },
   savedAlertServer: 'The route and its name are sent to the NavAid alert server.',
   savedAlertOff: function (name) { return 'No more alerts for \u2068' + name + '\u2069.'; },

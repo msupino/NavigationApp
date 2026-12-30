@@ -384,6 +384,7 @@ async function showNativeAppVersion() {
     const info = await app.getInfo();
     if (!info || !info.version) return '';
     NavAid.storeVersion = info.version;      // the Settings row says it too
+    if (typeof window.refreshRouteLibrary === 'function') window.refreshRouteLibrary();   // "Notify me" depends on it
     const kind = typeof cap.getPlatform === 'function' && cap.getPlatform() === 'ios' ? 'iOS' : 'APK';
     const text = 'v' + NavAid.version + ' · ' + kind + ' ' + info.version;
     for (const id of ['app-version', 'legend-version']) {

@@ -212,4 +212,7 @@
 
   window.NavAid = window.NavAid || {};
   window.NavAid.pushAlerts = { sync, registered, confirmedAt, payload, choose, offerable, active };
+  // Saved routes reopened by a reload (a language change) was drawn before this file: its
+  // "Notify me" buttons come now.
+  if (typeof window.refreshRouteLibrary === 'function') window.refreshRouteLibrary();
 }());
