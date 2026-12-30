@@ -559,6 +559,7 @@ window.S = {
   notamSortStart: 'זמן התחלה',
   notamSortEnd: 'זמן סיום',
   notamShowOnMap: 'הצג על המפה',
+  notamOpenAirfield: 'פתח את שדה התעופה',
   sigmetReadout: function(n) { return '⚠ ' + n + ' SIGMET'; },
   sigmetNone: 'אין SIGMET בתוקף',
   sigmetUpdated: function(t) { return 'SIGMET עודכן \u2066' + t + '\u2069'; },
@@ -1115,6 +1116,7 @@ window.S = {
   warnFplDestNotAerodrome: 'המסלול אינו מסתיים בשדה מוכר — הוא יוגש כ־ZZZZ עם שם הנקודה בשדה 18, וסביר שיידחה. תוכנית טיסה מוגשת בדרך כלל משדה לשדה.',
   warnFplEarly: 'מוקדם מדי להגשה: טיסה הממריאה עד 17:00 מוגשת מ־18:00 ביום שלפניה, וטיסה מאוחרת יותר מוגשת באותו היום.',
   freqNotamNote: (ids) => 'נוטאם תדר: ' + (Array.isArray(ids) ? ids.join(', ') : ids),
+  freqNotamComing: (when, id, read) => 'מ־\u2066' + when + '\u2069' + (read ? ' (\u2066' + id + '\u2069):' : ': נוטאם תדר: \u2066' + id + '\u2069'),
   freqNotamRowTitle: (id, published) => 'נוטאם ' + id
     + (published ? ' \u00b7 AIP ' + published : ' \u00b7 לא מפורסם ב-AIP'),
   fplMailTitle: 'תוכנית טיסה בנתיבי תובלה נמוכים',

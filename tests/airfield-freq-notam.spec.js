@@ -117,3 +117,100 @@ test('the pointer opens only that field\'s frequency NOTAMs, not the whole feed'
   expect(out.txt).not.toContain('F2/26');
   expect(out.txt).not.toContain('F3/26');
 });
+
+// Pressing one opens its airfield's inspector, where the frequencies are (reported). It used to
+// move the map and blink the badge, and one that had not started did nothing at all.
+const PRESS = {
+  generatedAt: '2026-08-11T09:00:00Z', fir: 'LLLL',
+  notams: [
+    { id: 'P1/26', icao: 'LLHA', type: 'CACS', start: '2026-01-01T00:00:00Z', end: 'PERM', geom: null,
+      text: 'NEW FREQ INSTL FOR CLEARANCE BFR TAXI (CPT) 121.800MHZ.' },
+    { id: 'P2/26', icao: 'LLHZ', type: 'CACF', start: '2035-01-01T00:01:00Z', end: FAR, geom: null,
+      text: 'TWR FREQ TEMPO CHG TO 125.600MHZ.' },
+    { id: 'P3/26', icao: 'LLHZ', type: 'MRLT', start: '2026-01-01T00:00:00Z', end: FAR, geom: null,
+      text: 'FENCE PENETRATING NW OF RWY 10.' },
+    { id: 'P4/26', icao: 'LLHA', type: 'WULW', start: '2026-01-01T00:00:00Z', end: FAR,
+      geom: { type: 'circle', lat: 32.6, lng: 35.2, radiusNm: 3 }, text: 'UAS ACT. CTC TWR 121.800MHZ.' },
+    { id: 'P5/26', icao: 'LLLL', type: 'CACF', start: '2026-01-01T00:00:00Z', end: FAR, geom: null,
+      text: 'SHANUN CTL FREQ CHG TO 122.900MHZ.' },
+  ],
+};
+async function bootPress(page) {
+  await page.route(RE, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PRESS) }));
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof showNotamModal === 'function' && document.getElementById('notam-cb'));
+  await page.evaluate(() => { const cb = document.getElementById('notam-cb'); if (!cb.checked) cb.click(); });
+  await page.waitForFunction(() => Array.isArray(notams) && notams.length === 5, null, { timeout: 15000 });
+  await page.evaluate(() => loadAirfields());
+}
+const selected = (page) => page.evaluate(() => (state.selected && state.selected.type === 'airfield'
+  ? airfields[state.selected.index].name : null));
+const row = (page, id) => page.locator('.notam-modal .notam-item', { hasText: id });
+
+test('pressing a frequency NOTAM opens the inspector of its airfield', async ({ page }) => {
+  await bootPress(page);
+  await page.evaluate(() => showNotamModal());
+  await expect(row(page, 'P1/26')).toHaveAttribute('title', await page.evaluate(() => S.notamOpenAirfield));
+  await row(page, 'P1/26').click();
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  expect(await selected(page)).toBe('LLHA');
+  await expect(page.locator('#inspector')).toBeVisible();
+  await expect(page.locator('#inspector .freq-notam-btn')).toContainText('P1/26');
+  await expect.poll(() => page.evaluate(() => {
+    const af = airfieldByIcao('LLHA'); return map.getBounds().contains([af.lat, af.lng]);
+  })).toBe(true);
+});
+
+test('on a phone the frequencies are in sight, not below the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await bootPress(page);
+  await page.evaluate(() => showNotamModal());
+  await row(page, 'P1/26').click();
+  await page.waitForTimeout(800);   // the weather rows fill in: the scroll must hold
+  const seen = await page.evaluate(() => ['.clearance-row', '.freq-notam-row'].map((q) => {
+    const el = document.querySelector('#insp-body ' + q), r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!hit && el.contains(hit);
+  }));
+  expect(seen).toEqual([true, true]);
+});
+
+test('one that has not started opens it too, and from the keyboard', async ({ page }) => {
+  await bootPress(page);
+  await page.evaluate(() => showNotamModal(null, { timeFrame: 'all' }));
+  await row(page, 'P2/26').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  expect(await selected(page)).toBe('LLHZ');
+});
+
+test('other NOTAMs keep showing on the map; an FIR-wide frequency has no airfield to open', async ({ page }) => {
+  await bootPress(page);
+  for (const id of ['P3/26', 'P4/26']) {
+    await page.evaluate(() => { state.selected = null; showNotamModal(); });
+    await row(page, id).click();
+    await expect(page.locator('.notam-modal')).toHaveCount(0);
+    expect(await selected(page)).toBeNull();
+  }
+  await page.evaluate(() => showNotamModal());
+  await expect(row(page, 'P5/26')).not.toHaveClass(/notam-item-clickable/);
+});
+
+test('opened from a chart that stays behind, it closes that chart: the inspector is not left under it', async ({ page }) => {
+  await bootPress(page);
+  await page.evaluate(() => {
+    const b = document.createElement('div'); b.className = 'modal-back'; b.dataset.chartModal = 'freq';
+    b._navaidClose = () => b.remove(); document.body.appendChild(b);
+    showNotamModal(notams.filter(n => n.id === 'P1/26'), { keepCharts: true });
+  });
+  await row(page, 'P1/26').click();
+  await expect(page.locator('.modal-back')).toHaveCount(0);
+  expect(await selected(page)).toBe('LLHA');
+});
+
+test('found by search, it opens the airfield as well', async ({ page }) => {
+  await bootPress(page);
+  await page.locator('#wp-search').fill('P1/26');
+  await page.locator('#wp-search-results > *', { hasText: 'P1/26' }).first().click();
+  expect(await selected(page)).toBe('LLHA');
+});

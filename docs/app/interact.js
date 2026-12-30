@@ -2762,6 +2762,9 @@ function appendAirfieldFrequencyRows(body, af) {
   // frequency is true today, not in general, and a mis-parse would put a pilot on the wrong
   // frequency -- worse than making them read two lines. So this says "there is one, here it
   // is" and the pilot decides.
+  // `body` can be a frame inside the panel: the time slider reads this off the panel itself.
+  const panel = document.getElementById('insp-body');
+  if (panel && typeof airfieldFreqNotamKey === 'function') panel.dataset.freqNotams = airfieldFreqNotamKey(af && af.name);
   const freqNotams = (typeof airfieldFreqNotams === 'function')
     ? airfieldFreqNotams(af && af.name) : [];
   if (freqNotams.length) {
@@ -2782,6 +2785,29 @@ function appendAirfieldFrequencyRows(body, af) {
       // field's frequency NOTAMs, not just the first: if there are two, both are the answer.
       if (typeof showNotamModal === 'function') showNotamModal(freqNotams);
     };
+    row.appendChild(btn);
+    body.appendChild(row);
+  }
+  // One published but not started: when, and what changes. The rows above keep today's
+  // frequencies, so nobody calls the new one early; at its start this line goes and the
+  // changed row is ringed. A wording the reader does not know gives the date and the id only.
+  const values = typeof tune !== 'function' || tune('featureNotamFreqRows') !== false;
+  for (const n of (typeof airfieldFreqNotamsComing === 'function' ? airfieldFreqNotamsComing(af && af.name) : [])) {
+    const changes = values ? freqChangesIn([n]) : [];
+    const row = document.createElement('div');
+    row.className = 'insp-row freq-notam-row freq-notam-coming';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'freq-notam-btn';
+    btn.textContent = '\u26A0 ' + S.freqNotamComing(notamStamp(n.start), n.id, changes.length > 0);
+    if (changes.length) {
+      const what = document.createElement('span');
+      what.className = 'freq-notam-what';
+      what.textContent = changes.map(c => (c.service === 'tower' ? S.freqServiceTower : S.clearance)
+        + ' \u2066' + c.freq + '\u2069').join(' \u00b7 ');
+      btn.appendChild(what);
+    }
+    btn.onclick = () => showNotamModal([n]);
     row.appendChild(btn);
     body.appendChild(row);
   }
