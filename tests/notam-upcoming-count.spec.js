@@ -114,3 +114,34 @@ test('with only upcoming ones the list button is not dimmed and opens them', asy
   await expect(page.locator('.notam-modal .notam-item')).toHaveCount(1);
   expect(await page.evaluate(() => document.getElementById('notam-list-btn').getAttribute('aria-disabled'))).not.toBe('true');
 });
+
+// Reported with a screenshot: a frequency NOTAM not in force yet, pressed in the airfield inspector,
+// opened as "Active NOTAMs" with only its end time -- it read as already in force.
+for (const [lang, active, coming] of [['en', 'Active NOTAMs', 'NOTAMs not yet active'], ['he', 'NOTAM פעילים', 'NOTAM שטרם נכנסו לתוקף']]) {
+  test(`${lang}: one opened by itself says whether it is in force, and when it starts`, async ({ page }) => {
+    await boot(page, lang);
+    const look = (ids) => page.evaluate((ids) => {
+      showNotamModal(ids.map(id => notams.find(n => n.id === id)));
+      const m = document.querySelector('.notam-modal'), bare = (s) => s.replace(/[\u2066-\u2069]/g, '');
+      return { title: bare(m.querySelector('h3').textContent), groups: [...m.querySelectorAll('.notam-group-title')].map(g => g.textContent),
+        whens: [...m.querySelectorAll('.notam-item')].map(i => (i.querySelector('.notam-when') ? 'starts' : 'in force')),
+        starts: [...m.querySelectorAll('.notam-when')].map(w => w.textContent) };
+    }, ids);
+    const [now, later] = await page.evaluate(() => [S.notamGroupNow, S.notamGroupComing]);
+
+    const one = await look(['H3/26']);                    // not started
+    expect(one.title.startsWith(coming + ' (')).toBe(true);
+    expect(one.title).toMatch(/— 1( |$)/);
+    expect(one.groups).toEqual([later + ' (1)']);
+    expect(one.starts).toEqual([await page.evaluate(() => S.notamStartsAt(notamStamp(notams.find(n => n.id === 'H3/26').start)))]);
+
+    const live = await look(['H1/26']);                   // in force: as it was
+    expect(live.title.startsWith(active + ' (')).toBe(true);
+    expect([live.groups, live.whens]).toEqual([[], ['in force']]);
+
+    const both = await look(['H3/26', 'H1/26']);          // a press that covers both kinds
+    expect(both.title.startsWith(active + ' (')).toBe(true);
+    expect(both.title).toContain('1 (+1)');
+    expect([both.groups, both.whens]).toEqual([[now + ' (1)', later + ' (1)'], ['in force', 'starts']]);
+  });
+}
