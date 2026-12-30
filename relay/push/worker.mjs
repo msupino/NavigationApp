@@ -1,11 +1,13 @@
-// navaid-push -- instant NOTAM / SIGMET alerts for the installed app (spec:
+// navaid-push -- instant NOTAM / SIGMET / AIRMET alerts for the installed app (spec:
 // .ai/specs/2026-12-22-push-alerts-design.md).
 //
 //   POST   /v1/devices  the app, when the pilot turns on instant alerts and whenever the route,
 //                       home base, departure, language or date format change: {token, platform,
-//                       lang, dateFormat, home, ends, route, etd, known}. Upsert by token.
+//                       lang, dateFormat, home, ends, route, etd, saved, known}. Upsert by
+//                       token. saved: the saved routes marked for alerts, [{name, ends, route}].
 //   DELETE /v1/devices  the app, when the pilot turns them off: {token}.
-//   POST   /v1/publish  the data workflows, right after a changed feed: {kind: 'notam'|'sigmet'},
+//   POST   /v1/publish  the data workflows, right after a changed feed: {kind: 'notam'|'sigmet'|
+//                       'airmet'},
 //                       signed (X-NavAid-Signature: sha256=<hex HMAC of the body, HOOK_SECRET>).
 //                       The Worker fetches the feed itself, matches every device, pushes.
 //   GET    /v1/status   anyone (the owner, by curl): the deployed version, which platforms can
@@ -21,8 +23,10 @@ import { send, hasCredentials } from './send.mjs';
 const RAW = 'https://raw.githubusercontent.com/msupino/NavigationApp/';
 export const NOTAM_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/notam-data/notam.json';
 export const SIGMET_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/sigmet-data/sigmet.json';
-export const MAX_BODY = 16 * 1024;
+export const AIRMET_URL = 'https://raw.githubusercontent.com/msupino/NavigationApp/airmet-data/airmet.json';
+export const MAX_BODY = 48 * 1024;    // 10 saved routes of 100 points, and 500 known ids
 export const MAX_ROUTE = 100;
+export const MAX_SAVED = 10;
 const ORIGINS = ['https://navaid.supino.org', 'capacitor://localhost', 'https://localhost'];
 // A field name as the app sends it: an ICAO code or an Israeli strip's 5-letter code. A named
 // waypoint ("WP 3") or a free-text home base is dropped, not refused.
@@ -70,6 +74,19 @@ function cleanRoute(route) {
   return Array.from({ length: MAX_ROUTE }, (_, i) => pts[Math.round(i * (pts.length - 1) / (MAX_ROUTE - 1))]);
 }
 const icao = (s) => String(s || '').trim().toUpperCase();
+const cleanEnds = (ends) => (Array.isArray(ends) ? ends.map(icao) : []).filter(e => ICAO_RE.test(e)).slice(0, 4);
+// A saved route that is unusable is dropped, not refused: the rest still counts.
+function cleanSaved(saved) {
+  const out = [];
+  for (const r of (Array.isArray(saved) ? saved : []).slice(0, MAX_SAVED)) {
+    const route = r && typeof r === 'object' ? cleanRoute(r.route) : null;
+    if (!route || route.length < 2) continue;
+    // Control and direction characters would break the notification's own.
+    const name = String(r.name || '').replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60);
+    out.push({ name, ends: cleanEnds(r.ends), route });
+  }
+  return out;
+}
 
 // The registration as stored, or null when any field is unusable. Unknown fields are dropped.
 export function cleanDevice(b) {
@@ -78,13 +95,13 @@ export function cleanDevice(b) {
   if (!TOKEN_RE.test(token)) return null;
   if (b.platform !== 'android' && b.platform !== 'ios') return null;
   const home = ICAO_RE.test(icao(b.home)) ? icao(b.home) : '';
-  const ends = (Array.isArray(b.ends) ? b.ends.map(icao) : []).filter(e => ICAO_RE.test(e)).slice(0, 4);
+  const ends = cleanEnds(b.ends);
   const route = cleanRoute(b.route);
   if (!route) return null;
   const etd = typeof b.etd === 'number' && isFinite(b.etd) ? Math.round(b.etd) : null;
   const known = Array.isArray(b.known) ? [...new Set(b.known.map(String).filter(s => s && s.length <= 200))].slice(0, MAX_KNOWN) : [];
   return { token, platform: b.platform, lang: b.lang === 'he' ? 'he' : 'en',
-    dateFormat: b.dateFormat === 'mdy' || b.dateFormat === 'ymd' ? b.dateFormat : 'dmy', home, ends, route, etd, known };
+    dateFormat: b.dateFormat === 'mdy' || b.dateFormat === 'ymd' ? b.dateFormat : 'dmy', home, ends, route, etd, saved: cleanSaved(b.saved), known };
 }
 
 async function getFeed(deps, url, key) {
@@ -112,11 +129,12 @@ async function register(req, deps) {
   // First registration: what is in force and matching now was there before the pilot asked, so
   // it joins the announced list instead of arriving as a flood. A feed that is down is skipped.
   if (isNew) {
-    const [notams, sigmets] = await Promise.all([
+    const [notams, sigmets, airmets] = await Promise.all([
       getFeed(deps, NOTAM_URL, 'notams').catch(() => null),
       getFeed(deps, SIGMET_URL, 'sigmets').catch(() => null),
+      getFeed(deps, AIRMET_URL, 'airmets').catch(() => null),
     ]);
-    for (const a of alerts(dev, notams, sigmets, deps.now)) seen.push(...a.ids);
+    for (const a of alerts(dev, notams, sigmets, deps.now, new Set(), airmets)) seen.push(...a.ids);
   }
   // Only what is not announced yet is written: a re-registration (every route edit, daily)
   // costs no rows, and D1 Free allows 100k row writes a day.
@@ -150,7 +168,7 @@ async function signatureOk(text, header, secret) {
   return diff === 0;
 }
 
-const FEEDS = { notam: [NOTAM_URL, 'notams'], sigmet: [SIGMET_URL, 'sigmets'] };
+const FEEDS = { notam: [NOTAM_URL, 'notams'], sigmet: [SIGMET_URL, 'sigmets'], airmet: [AIRMET_URL, 'airmets'] };
 
 async function status(deps) {
   const env = deps.env || {};
@@ -193,7 +211,8 @@ async function publish(req, deps) {
   for (const dev of await store.listDevices(deps.db)) {
     tally.devices++;
     const seen = announced.get(dev.token) || new Set();
-    const list = alerts(dev, kind === 'notam' ? feed : null, kind === 'sigmet' ? feed : null, deps.now, seen);
+    const of = (k) => (kind === k ? feed : null);
+    const list = alerts(dev, of('notam'), of('sigmet'), deps.now, seen, of('airmet'));
     if (!list.length) continue;
     // A capped call: the rest is sent when the workflow calls again (it does while more).
     if (tally.sent + tally.errors + list.length > SENDS_PER_CALL) { tally.more = true; break; }

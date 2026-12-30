@@ -126,7 +126,7 @@
 
     <h2>Instant alerts (optional, installed app)</h2>
     <p>Off by default. Turned on in Settings, the app sends the NavAid alert server — a
-    Cloudflare Worker run by NavAid — what it needs to tell you about a new NOTAM or SIGMET within
+    Cloudflare Worker run by NavAid — what it needs to tell you about a new NOTAM, SIGMET or AIRMET within
     minutes:</p>
     <ul>
       <li>this phone's <strong>push token</strong> (an address for notifications, issued by
@@ -134,12 +134,14 @@
       <li>the interface language, the date format, your <strong>home base</strong>, the loaded <strong>route</strong>
         (its points rounded to about 100 m) with its first and last fields, and its
         <strong>departure time</strong>;</li>
+      <li>the <strong>saved routes</strong> you marked "Notify me", if any (up to 10): each one's name,
+        first and last fields and rounded points;</li>
       <li>the ids of the NOTAMs the app already shows, so they are not announced again.</li>
     </ul>
     <p>No name, email, account or pilot details are sent, and the server stores no IP address:
     to guard against abuse it counts sign-ups per minute under a scrambled one-way fingerprint
-    of the address, which is thrown away with the next minute's count. The route is deleted 12 hours after
-    its departure time; everything about the phone is deleted when you turn the alerts off, or
+    of the address, which is thrown away with the next minute's count. The loaded route is deleted 12 hours after
+    its departure time, and a saved route when you turn its "Notify me" off; everything about the phone is deleted when you turn the alerts off, or
     after 30 days without the app checking in. Notifications are delivered through Google
     Firebase Cloud Messaging (Android) or the Apple Push Notification service (iOS), which see
     the notification's text.</p>

@@ -34,7 +34,7 @@ async function signJwt(header, claims, pem, alg) {
   return input + '.' + b64url(sig);
 }
 
-const COLLAPSE = { route: 'notam-route', home: 'notam-home', sigmet: 'sigmet' };
+const COLLAPSE = { route: 'notam-route', home: 'notam-home', saved: 'notam-saved', sigmet: 'sigmet', airmet: 'airmet' };
 
 function serviceAccount(env) {
   try {

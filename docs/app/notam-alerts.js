@@ -4,7 +4,8 @@
 // background runner (@capacitor/background-runner, mobile/shell/runners/notam-alerts.js) wakes
 // when iOS / Android allow, downloads the NOTAM feed and posts ONE notification for NOTAMs
 // that it has not seen and that touch the pilot's route -- crossing it, or at its
-// departure or destination field.
+// departure or destination field. The same for up to SAVED_MAX saved routes the pilot marked
+// ("Notify me" in Saved routes, navaid.savedRouteAlerts: their ids, this device only).
 //
 // This side tells the runner what to watch: whether alerts are on, the loaded route, its first
 // and last fields, the interface language, and every NOTAM the app already has (never announced:
@@ -22,6 +23,9 @@
   const LABEL = 'org.supino.navaid.notamcheck';
   const ASKED_KEY = 'navaid.notamAlertsAsked';
   const REFRESH_MS = 30000;
+  const SAVED_KEY = 'navaid.savedRouteAlerts';
+  const SAVED_MAX = 10;          // as the push server's MAX_SAVED
+  const SAVED_POINTS = 100;      // as its MAX_ROUTE: a longer one is thinned, ends kept
 
   const featureOn = () => typeof tune !== 'function' || tune('featureNotamAlerts') !== false;
   // The plugin registers as CapacitorBackgroundRunner on both platforms (its Android
@@ -36,10 +40,10 @@
     try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
   }
 
-  function payload() {
-    const wps = (typeof state !== 'undefined' && Array.isArray(state.waypoints)) ? state.waypoints : [];
-    const route = wps.filter(w => w && Number.isFinite(w.lat) && Number.isFinite(w.lng))
-      .map(w => [w.lat, w.lng]);
+  const points = (wps) => wps.filter(w => w && Number.isFinite(w.lat) && Number.isFinite(w.lng))
+    .map(w => [w.lat, w.lng]);
+  // The names of the first and last fields.
+  function endsOf(wps) {
     const ends = [];
     for (const wp of [wps[0], wps[wps.length - 1]]) {
       for (const v of [wp && wp.name, wp && wp.icao]) {
@@ -47,6 +51,70 @@
         if (s && !ends.includes(s)) ends.push(s);
       }
     }
+    return ends;
+  }
+
+  // --- saved routes marked "Notify me" -------------------------------------------------------
+  function savedIds() {
+    try {
+      const l = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return Array.isArray(l) ? l.map(String) : [];
+    } catch (e) { return []; }
+  }
+  // The marked entries still in the library: a deleted route stops by itself.
+  function savedEntries() {
+    const ids = savedIds();
+    if (!ids.length || typeof loadRouteLibrary !== 'function') return [];
+    return loadRouteLibrary().filter(e => e && !e.deleted && ids.includes(String(e.id)) &&
+      e.data && Array.isArray(e.data.waypoints)).slice(0, SAVED_MAX);
+  }
+  function savedPayload() {
+    return savedEntries().map((e) => {
+      let route = points(e.data.waypoints);
+      const n = route.length;
+      if (n > SAVED_POINTS) route = Array.from({ length: SAVED_POINTS }, (_, i) => route[Math.round(i * (n - 1) / (SAVED_POINTS - 1))]);
+      return { name: String(e.name || '').slice(0, 60), ends: endsOf(e.data.waypoints), route };
+    }).filter(r => r.route.length >= 2);
+  }
+  // On is what happens: marked, and the alerts themselves switched on.
+  const savedOn = (id) => chosen() && !savedReason() && savedIds().includes(String(id));
+  // Why a route cannot be marked here, or ''.
+  // The runner ships inside the store app: before SAVED_APP_VERSION it ignores saved routes, and
+  // only the push server can watch them.
+  const SAVED_APP_VERSION = 75;   // "1.75"
+  function savedReason() {
+    const T = typeof S !== 'undefined' ? S : {};
+    if (!runner()) return T.tbNotamAlertsAppOnly || '';
+    const app = /^1\.(\d+)/.exec(NavAid.storeVersion || '');
+    if ((app && Number(app[1]) >= SAVED_APP_VERSION) || (NavAid.pushAlerts && NavAid.pushAlerts.registered())) return '';
+    return T.savedAlertNeedsApp || '';
+  }
+  // Marks or unmarks one, and says what now happens. Marking one switches the alerts on.
+  async function toggleSaved(id, name) {
+    const T = typeof S !== 'undefined' ? S : {};
+    const say = (m) => { if (m && typeof showToast === 'function') showToast(m); };
+    const why = savedReason();
+    if (why) { say(why); return false; }
+    const want = !savedOn(id);
+    const live = savedEntries().map(e => String(e.id)).filter(x => x !== String(id));
+    if (want && live.length >= SAVED_MAX) { say(T.savedAlertMax && T.savedAlertMax(SAVED_MAX)); return false; }
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(want ? live.concat(String(id)) : live)); } catch (e) { return false; }
+    if (!want) say(T.savedAlertOff && T.savedAlertOff(name));
+    else {
+      const allowed = chosen() ? true : await choose(true);
+      const server = window.NavAid.pushAlerts && NavAid.pushAlerts.active();
+      say(!allowed ? T.savedAlertDenied : T.savedAlertOn && T.savedAlertOn(name) + (server ? ' ' + T.savedAlertServer : ''));
+    }
+    sync();
+    if (window.NavAid.pushAlerts) NavAid.pushAlerts.sync(false);
+    return want;
+  }
+
+  function payload() {
+    const wps = (typeof state !== 'undefined' && Array.isArray(state.waypoints)) ? state.waypoints : [];
+    const route = points(wps);
+    const ends = endsOf(wps);
+    const saved = savedPayload();
     // Not loaded yet: nothing is known, so every NOTAM on the route would look new. Quiet
     // until the list is here (the next sync sends it).
     const loaded = typeof notams !== 'undefined' && Array.isArray(notams);
@@ -64,9 +132,10 @@
     // The pilot's home base (Pilot info): its NOTAMs are watched with or without a route.
     const home = (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
     return {
-      on: featureOn() && chosen() && loaded && (route.length >= 2 || !!home),
+      on: featureOn() && chosen() && loaded && (route.length >= 2 || !!home || saved.length > 0),
       route,
       ends,
+      saved,
       home,
       known,
       upcoming,
@@ -164,5 +233,5 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.notamAlerts = { sync, payload, offerTick, LABEL };
+  window.NavAid.notamAlerts = { sync, payload, offerTick, LABEL, featureOn, savedOn, savedReason, toggleSaved };
 }());

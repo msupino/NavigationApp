@@ -330,3 +330,75 @@ test('runner: a push confirmation older than 36 hours no longer silences it', as
   await fresh.fire('checkNotams', {});
   expect(fresh.sent).toHaveLength(0);
 });
+
+// --- saved routes marked "Notify me" ------------------------------------------------------------
+async function savedBoot(page, o = {}) {
+  await page.addInitScript((o) => {
+    window.__runner = []; window.__perm = 0;
+    if (o.native !== false) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {
+      App: { getInfo: async () => ({ version: o.version || '1.75' }), addListener: async () => ({ remove() {} }) },
+      CapacitorBackgroundRunner: { dispatchEvent: async (a) => { window.__runner.push(a); return {}; },
+        requestPermissions: async () => { window.__perm++; return { notifications: o.perm || 'granted' }; } } } };
+    const wps = (a, b) => ({ waypoints: [{ name: a, lat: 32.18, lng: 34.83 }, { name: b, lat: 32.98, lng: 35.57 }], legs: [{}], notes: [] });
+    if (!localStorage.getItem('navaid.routes')) localStorage.setItem(o.key, JSON.stringify(
+      Array.from({ length: o.n || 2 }, (_, i) => ({ id: 'r' + i, name: 'Route ' + i, savedAt: '2026-12-0' + (i % 9 + 1) + 'T00:00:00Z', data: wps('LLHZ', 'LLIB') }))));
+  }, { key: LIBRARY_KEY, ...o });
+  await page.goto('?lang=' + (o.lang || 'en') + '&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.notamAlerts && NavAid.pushAlerts && typeof showRouteLibraryModal === 'function');
+  if (o.native !== false) await page.waitForFunction(() => NavAid.storeVersion);
+  await page.evaluate(() => { window.notams = [{ id: 'K1/26', icao: 'LLLL' }]; showRouteLibraryModal(); });
+}
+const LIBRARY_KEY = /const ROUTE_LIBRARY_KEY = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', 'docs/app/io.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'docs/app/core.js'), 'utf8'))[1];
+const bells = (page) => page.locator('.route-library-alert');
+const lastWatch = (page) => page.evaluate(() => window.__runner.filter(e => e.event === 'setWatch').at(-1).details);
+
+test('saved route: "Notify me" switches the alerts on and hands the route to the runner; again takes it back', async ({ page }) => {
+  await savedBoot(page);
+  await expect(bells(page)).toHaveCount(2);
+  await expect(bells(page).first()).toHaveAttribute('aria-pressed', 'false');
+  const name = await page.locator('.route-library-row-name').first().textContent();
+  await bells(page).first().click();
+  await expect(bells(page).first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(bells(page).nth(1)).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => window.__perm)).toBe(1);
+  await expect.poll(async () => (await lastWatch(page)).saved.length).toBe(1);
+  const w = await lastWatch(page);
+  expect(w.on).toBe(true);                       // no route loaded, no home base: a saved one is enough
+  expect(w.saved).toEqual([{ name, ends: ['LLHZ', 'LLIB'], route: [[32.18, 34.83], [32.98, 35.57]] }]);
+  await bells(page).first().click();
+  await expect(bells(page).first()).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(async () => (await lastWatch(page)).saved.length).toBe(0);
+});
+
+test('saved route: a deleted one stops by itself, and an eleventh is refused', async ({ page }) => {
+  await savedBoot(page, { n: 11 });
+  for (let i = 0; i < 10; i++) { await bells(page).nth(i).click(); await expect(bells(page).nth(i)).toHaveAttribute('aria-pressed', 'true'); }
+  await bells(page).nth(10).click();
+  await expect(bells(page).nth(10)).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => NavAid.notamAlerts.payload().saved.length)).toBe(10);
+  expect(await page.evaluate(() => {
+    const id = JSON.parse(localStorage.getItem('navaid.savedRouteAlerts'))[0];
+    persistRouteLibrary(loadRouteLibrary().map(x => (x.id === id ? { id, name: x.name, savedAt: new Date().toISOString(), deleted: true } : x)));
+    return NavAid.notamAlerts.payload().saved.length;
+  })).toBe(9);
+});
+
+for (const [why, o, key] of [['in a browser', { native: false }, 'tbNotamAlertsAppOnly'], ['in a store app whose runner does not know them', { version: '1.74' }, 'savedAlertNeedsApp']]) {
+  test(`saved route: ${why} the button is dimmed and a tap says why`, async ({ page }) => {
+    await savedBoot(page, o);
+    const b = bells(page).first();
+    await expect(b).toHaveClass(/is-dim/);
+    const reason = await page.evaluate((k) => S[k], key);
+    expect(reason).toBeTruthy();
+    await expect(b).toHaveAttribute('title', reason);
+    await b.click({ force: true });               // aria-disabled, but it answers a tap
+    await expect(b).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('navaid.savedRouteAlerts'))).toBe(null);
+    await expect(page.getByText(reason).first()).toBeVisible();
+  });
+}
+
+test('saved route: with instant alerts on, an older store app can mark one (the server watches it)', async ({ page }) => {
+  await savedBoot(page, { version: '1.74' });
+  expect(await page.evaluate(() => { NavAid.pushAlerts.registered = () => true; return NavAid.notamAlerts.savedReason(); })).toBe('');
+});
