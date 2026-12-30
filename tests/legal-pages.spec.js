@@ -88,3 +88,12 @@ test('privacy policy says Drive sync includes recorded GPS tracks, EN and HE', a
   expect(text).toMatch(/navaid-routes\.json ?, containing your saved routes and recorded GPS tracks/);
   expect(text).toMatch(/navaid-routes\.json ?, המכיל את המסלולים השמורים שלך ואת המסלולים שהקלטת מ-GPS/);
 });
+
+test('privacy policy says what a saved route marked "Notify me" sends, EN and HE', async () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(require('path').join(__dirname, '../docs/privacy.html'), 'utf8');
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  expect(text).toMatch(/saved routes you marked "Notify me"/);
+  expect(text).toMatch(/המסלולים השמורים שסומנו "עדכן אותי"/);
+  expect(text.match(/AIRMET/g).length).toBeGreaterThanOrEqual(2);
+});
