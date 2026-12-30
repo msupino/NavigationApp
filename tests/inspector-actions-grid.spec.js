@@ -76,7 +76,7 @@ for (const lang of ['en', 'he']) {
     expect(out.leg.perRow).toEqual([4, 1]);
     expect(out.vor.perRow).toEqual([4]);
     for (const k of ['wp', 'leg', 'vor']) expect(out[k].wrapped, k).toEqual([]);
-    // Since Dec 30 the tiles of the phone ("match mobile"), in a panel 340 px wide, icon over label.
+    // Since Dec 30 the tiles of the phone ("match mobile"), in a panel 352 px wide, icon over label.
     // No taller than the three-across block was (152 px for the waypoint's eight): the panel's
     // details are what it is for ("inspector info was too small").
     expect(out.wp.height).toBeLessThanOrEqual(180);

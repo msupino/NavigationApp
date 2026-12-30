@@ -12265,7 +12265,7 @@ body.theme-light .assistant-help a { color: #1a56b0; }
    rows gathered in cards by subject and a quiet header. The actions are icon
    tiles, up to four across: a waypoint's eight took a third of the phone's sheet as boxed buttons.
    The desktop panel matches the phone's ("match mobile"); only what a finger needs differs, in
-   the --is-* sizes, and it is 340 px wide so four tiles fit. body[class] is always true: it carries a class's weight. Cards are drawn by the rows themselves (first and last of a run are
+   the --is-* sizes, and it is 352 px wide so four tiles fit. body[class] is always true: it carries a class's weight. Cards are drawn by the rows themselves (first and last of a run are
    rounded), so the panel's structure stays as interact.js builds it. */
 body[class] #inspector {
   --ic-sheet: #11181f; --ic-card: #1c2630; --ic-line: #2c3946; --ic-field: #283541;
@@ -12372,5 +12372,5 @@ body[class] #inspector #insp-body .insp-actions > .insp-btn:nth-child(4n + 1):la
 body[class] #inspector #insp-body .insp-actions > .insp-btn:not(:disabled, .insp-btn-on):hover { border-color: #1d6fe0; }
 body[class] #insp-body .satellite-snippet { width: 100%; box-sizing: border-box; }
 /* Desktop: a thin scrollbar in the room it always keeps, which stands in for that side's margin. */
-:where(html.menubar) body:not(.deck-on) #inspector { width: 340px; --is-side-end: 2px; }
+:where(html.menubar) body:not(.deck-on) #inspector { width: 352px; --is-side-end: 2px; }
 :where(html.menubar) body:not(.deck-on) #insp-body { scrollbar-width: thin; }
