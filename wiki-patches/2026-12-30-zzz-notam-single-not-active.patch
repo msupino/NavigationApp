@@ -1,0 +1,39 @@
+From c6de13cb1d3ecc25ae6b8a40d538afc96f61c6e6 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 30 Dec 2026 10:58:41 +0000
+Subject: [PATCH] NOTAM opened by itself: says when it is not yet active
+
+---
+ Extra-Layers-he.md | 2 ++
+ Extra-Layers.md    | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 8185c32..6886b42 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -102,6 +102,8 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
+ - **שתי מסגרות ברשימה** — **בתוקף**, ומתחתיה **טרם נכנסו לתוקף** עם שעת ההתחלה של כל אחד. ביטול
+   הסימון של **כולל שטרם נכנסו לתוקף** מסתיר את המסגרת השנייה; התיבה מסומנת בכל פתיחה של הרשימה.
+   הכותרת ותפריט השדות מציגים את שתי הספירות בכל מקרה.
++  גם NOTAM שנפתח לבדו (מהמפה, מהחלונית או מהחיפוש) אומר זאת: כזה שטרם החל נפתח תחת
++  **NOTAM שטרם נכנסו לתוקף**, עם שעת ההתחלה שלו.
+ - **לחיצה / מעבר עכבר** על אזור, קו או תג פותחים את טקסט ה-NOTAM. כשיש חפיפה עם
+   סימון אחר (VOR / שדה / ציון ניווט) ה-NOTAM מופיע בבורר **בחר נקודה**.
+ - **תצוגה מפוענחת** — הטקסט מפוענח מקוד ה-Q של ICAO עם הרחבת קיצורים; מתג **גולמי**
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index b663032..2a91d16 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -103,6 +103,8 @@ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
+ - **Two boxes in the list** — **Active**, and under it **Not yet active** with each one's start
+   time. Clear **Include not yet active** to hide the second box; it is ticked whenever the list
+   opens. The title and the airfield menu keep both counts either way.
++  A NOTAM opened by itself (from the map, the inspector or search) says the same: one that has not
++  started opens as **NOTAMs not yet active**, with its start time.
+ - **Click / hover** any area, line, or badge to open that NOTAM's text. Where a
+   NOTAM overlaps another marker (VOR / airfield / nav-WP), it appears in the
+   **Choose point** picker.
+-- 
+2.43.0
+

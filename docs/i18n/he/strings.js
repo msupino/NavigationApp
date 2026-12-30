@@ -534,6 +534,7 @@ window.S = {
   notamTimeNow: 'עכשיו',
   notamTimeAt: function(h, t) { return '+' + h + 'ש · ' + t; },
   notamModalTitle: 'NOTAM פעילים',
+  notamModalTitleComing: 'NOTAM שטרם נכנסו לתוקף',
   notamNew: 'חדש',
   notamNewCount: function (n) { return n + ' חדשים'; },
   notamNewWord: 'חדשים',
