@@ -9617,7 +9617,7 @@ function refreshNotamListBtn() {
     setButtonWhy(notamListBtn, (have && (shownHere.length || ahead.length || coming)) ? null
       : (S.whyNoNotam || 'No NOTAM in force in the next 24 hours'));
   }
-  if (notams !== null) setLayerIdle('notam-cb', !ahead.length, S.whyNoNotam);
+  if (notams !== null) setLayerIdle('notam-cb', !ahead.length && !coming, S.whyNoNotam);
   setLayerCount('notam-count', shownHere.length, coming);
   setLayerCount('notam-list-count', shownHere.length, coming);
   // Gray out the NOTAM toggle when the feed has no data (source currently
