@@ -40,7 +40,9 @@ test('speed has a ↻ that puts the leg back on the Default speed setting', asyn
     && state.legs.every(l => l.flightSpeed === _defaultLegSpeedKt() + 7))).toBe(true);
 });
 
-test('speed and altitude fields line up, sized for five digits', async ({ page }) => {
+for (const [where, vp] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]])
+test(`${where}: speed and altitude fields line up, sized for five digits`, async ({ page }) => {
+  await page.setViewportSize(vp);
   await boot(page);
   const boxes = await page.evaluate(() => [...document.querySelectorAll('#insp-body .row input[type=number]')]
     .slice(0, 3).map(i => { const r = i.getBoundingClientRect(); return { right: r.right, width: r.width }; }));

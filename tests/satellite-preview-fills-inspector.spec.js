@@ -25,12 +25,14 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     if (vp.width < 600) {
       expect(r.w).toBeCloseTo(Math.min(r.section, r.max), 0);
       expect(r.w).toBeGreaterThan(214);
+      expect(r.w / r.h).toBeCloseTo(r.ratio, 1);
     } else {
-      // The desktop's narrow side panel keeps the tunables' size: growing it there tipped the
-      // panel into scrolling under a status line (inspector-toggles-hold-position.spec.js).
-      expect(Math.round(r.w)).toBe(214);
+      // The desktop's panel: edge to edge in its card like the phone's, but no taller than the
+      // tunable -- a taller one tipped the panel into scrolling under a status line
+      // (inspector-toggles-hold-position.spec.js).
+      expect(r.w).toBeCloseTo(r.section, 0);
+      expect(Math.round(r.h)).toBe(118);
     }
-    expect(r.w / r.h).toBeCloseTo(r.ratio, 1);
     // The tile grid covers the half-diagonal: at least 3x3, more for a big box.
     const ring = Math.max(1, Math.ceil(Math.hypot(r.w, r.h) / 2 / 256));
     expect(r.tiles).toBe((2 * ring + 1) ** 2);
