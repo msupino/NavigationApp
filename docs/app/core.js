@@ -3854,6 +3854,8 @@ window.S = Object.assign({
   offerNotNow: 'Not now',
   tbPushAlerts: 'Instant alerts (via NavAid server)',
   tbPushAlertsTitle: 'Sends your home base, loaded route, departure time and the saved routes marked "Notify me" (with their names) to the NavAid alert server, so a new NOTAM, SIGMET or AIRMET reaches you within minutes. The loaded route is deleted 12 hours after departure, everything after 30 days unused. Off by default. This device only.',
+  tbNotamStart: 'Remind me before a NOTAM starts',
+  tbNotamStartTitle: 'A notification about 24 hours and again about 12 hours before the start of a NOTAM on your loaded route, at your home base or on a saved route marked "Notify me". One published less than 12 hours before its start gets only the usual alert.',
   tbPushAlertsUnavailable: 'Not available yet: the alert server is not set up.',
   // Saved routes: the "Notify me" button on a row.
   savedAlertBtn: 'Notify me',

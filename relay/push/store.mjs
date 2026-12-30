@@ -8,7 +8,7 @@ export const RATE_PER_MINUTE = 30;
 export const FAILS_UNDELIVERABLE = 3;   // sends in a row that failed
 
 const parse = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
-const toDevice = (r) => r && { ...r, dateFormat: r.date_format, ends: parse(r.ends, []), route: parse(r.route, []), saved: parse(r.saved, []) };
+const toDevice = (r) => r && { ...r, dateFormat: r.date_format, remind: r.remind !== 0, ends: parse(r.ends, []), route: parse(r.route, []), saved: parse(r.saved, []) };
 
 export async function getDevice(db, token) {
   return toDevice(await db.prepare('SELECT * FROM devices WHERE token = ?').bind(token).first());
@@ -16,12 +16,12 @@ export async function getDevice(db, token) {
 
 export async function upsertDevice(db, d, now) {
   await db.prepare(
-    `INSERT INTO devices (token, platform, lang, home, ends, route, etd, updated_at, date_format, saved)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO devices (token, platform, lang, home, ends, route, etd, updated_at, date_format, saved, remind)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(token) DO UPDATE SET platform = excluded.platform, lang = excluded.lang,
        home = excluded.home, ends = excluded.ends, route = excluded.route, etd = excluded.etd,
-       updated_at = excluded.updated_at, date_format = excluded.date_format, saved = excluded.saved`
-  ).bind(d.token, d.platform, d.lang, d.home, JSON.stringify(d.ends), JSON.stringify(d.route), d.etd, now, d.dateFormat || 'dmy', JSON.stringify(d.saved || [])).run();
+       updated_at = excluded.updated_at, date_format = excluded.date_format, saved = excluded.saved, remind = excluded.remind`
+  ).bind(d.token, d.platform, d.lang, d.home, JSON.stringify(d.ends), JSON.stringify(d.route), d.etd, now, d.dateFormat || 'dmy', JSON.stringify(d.saved || []), d.remind === false ? 0 : 1).run();
 }
 
 export async function deleteDevice(db, token) {

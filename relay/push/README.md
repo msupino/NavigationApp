@@ -35,7 +35,11 @@ Per device that turned instant alerts on, and nothing else:
   3 decimals (~100 m, at most 100 points), the departure time;
 - the saved routes marked *Notify me* (at most 10): name, first and last field names, points
   rounded as above;
-- the ids of NOTAMs / SIGMETs / AIRMETs already announced to it.
+- whether it wants reminders before a NOTAM starts;
+- the ids of NOTAMs / SIGMETs / AIRMETs already announced to it, and of the reminders sent.
+
+Reminders: every NOTAM publish (hourly) also looks for NOTAMs the device was already told about that
+start within 24 hours, then within 12, and sends one notification for all that are due.
 
 No name, email, account or IP address. Registrations are counted per address per minute (abuse
 limit, 30 / minute) under a salted SHA-256 of the address (salt: `HOOK_SECRET`), never the address
@@ -59,11 +63,12 @@ Same Cloudflare login as `relay/feeds`.
    ```
 
    An older database needs the columns added since **before** the Worker that writes them is
-   deployed (the older Worker ignores them): `date_format` (2026-12-30), then `saved` (2026-12-31):
+   deployed (the older Worker ignores them): `date_format` (2026-12-30), `saved` (2026-12-30), then `remind` (2026-12-30):
 
    ```bash
    npx wrangler d1 execute navaid-push --remote --command "ALTER TABLE devices ADD COLUMN date_format TEXT NOT NULL DEFAULT 'dmy'"
    npx wrangler d1 execute navaid-push --remote --command "ALTER TABLE devices ADD COLUMN saved TEXT NOT NULL DEFAULT '[]'"
+   npx wrangler d1 execute navaid-push --remote --command "ALTER TABLE devices ADD COLUMN remind INTEGER NOT NULL DEFAULT 1"
    ```
 
 2. **Firebase (Android).** console.firebase.google.com → new project → add an Android app with
