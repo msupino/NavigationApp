@@ -2507,6 +2507,7 @@ window.S = Object.assign({
   notamTimeNow: 'Now',
   notamTimeAt: function(h, t) { return '+' + h + 'h · ' + t; },
   notamModalTitle: 'Active NOTAMs',
+  notamModalTitleComing: 'NOTAMs not yet active',
   notamNew: 'NEW',
   notamNewCount: function (n) { return n + ' new'; },
   notamNewWord: 'new',

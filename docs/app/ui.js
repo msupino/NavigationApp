@@ -9988,15 +9988,18 @@ function showNotamModal(only, opts) {
   // Two boxes: the NOTAMs in force, then those published but not started -- one that begins in
   // twenty minutes is exactly the one worth reading (reported: an aerodrome closure starting in
   // 11 minutes "doesn't exist"). The checkbox takes the second box away; it opens on (asked).
-  // A map click is neither: it shows what was clicked.
+  // Those pressed one by one (the map, the inspector, search, the Freq table) are told apart the
+  // same way: one not started, shown as active, read as already in force (reported).
   const clicked = (Array.isArray(only) && only.length) ? only : null;
-  let timeFrame = clicked || (opts && opts.timeFrame === 'active') ? 'active' : 'all';
+  let timeFrame = opts && opts.timeFrame === 'active' ? 'active' : 'all';
   let sortMode = (opts && opts.sortMode) || 'relevance';
   // From the phone widget: every chart's, as it counts them, new ones first.
   const newFirst = !!(opts && opts.newFirst);
   const displayed = new Set();
   const scopeOpts = newFirst ? { allCharts: true, now: Date.now() } : undefined;
-  const inForce = clicked || activeNotams(scopeOpts), coming = clicked ? [] : comingNotams(scopeOpts);
+  const startsLater = n => Date.parse(n.start || '') > notamViewNow();
+  const inForce = clicked ? clicked.filter(n => !startsLater(n)) : activeNotams(scopeOpts);
+  const coming = clicked ? clicked.filter(startsLater) : comingNotams(scopeOpts);
   // " (2 +1)": in force, then to come. Isolated, or a Hebrew name beside it swaps the two.
   const countText = (fits) => {
     const n = inForce.filter(fits).length, c = coming.filter(fits).length;
@@ -10021,8 +10024,9 @@ function showNotamModal(only, opts) {
     // dash, the middot and the Hebrew "new" flow with the line. (U+2068 FSI, U+2069 PDI.)
     const fsi = (x) => '\u2068' + x + '\u2069';
     const word = S.notamNewWord || 'new';
-    const count = fsi(now + (ahead ? ' (+' + ahead + ')' : '')) + (fresh ? ' \u00b7 ' + fsi(fresh) + ' ' + word : '');
-    h.textContent = (S.notamModalTitle || 'Active NOTAMs')
+    const onlyAhead = clicked && !now && ahead;
+    const count = fsi(onlyAhead ? ahead : now + (ahead ? ' (+' + ahead + ')' : '')) + (fresh ? ' \u00b7 ' + fsi(fresh) + ' ' + word : '');
+    h.textContent = (onlyAhead ? S.notamModalTitleComing : S.notamModalTitle || 'Active NOTAMs')
       + ' (' + fsi(scope) + ') \u2014 ' + count;
   };
   box.appendChild(h);
@@ -10111,9 +10115,9 @@ function showNotamModal(only, opts) {
       list.appendChild(e);
       return;
     }
-    if (clicked) { addCards(list, now); return; }
+    if (clicked && !ahead.length) { addCards(list, now); return; }
     // No box saying "none in force" while searching: the search may just not match them.
-    if (now.length || !q) addGroup(S.notamGroupNow, now);
+    if (now.length || (!q && !clicked)) addGroup(S.notamGroupNow, now);
     if (timeFrame === 'all' && ahead.length) addGroup(S.notamGroupComing, inOrder(ahead), true);
   };
   const addGroup = (title, items, isAhead) => {
