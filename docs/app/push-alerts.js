@@ -77,11 +77,12 @@
       route: base.route || [],
       etd: when ? when.getTime() : null,
       saved: base.saved || [],
+      remind: base.remind !== false,
       known: (base.known || []).concat(base.upcoming || []),
     };
   }
   // What a re-registration is for: the known list changes with every NOTAM refresh and is not.
-  const fingerprint = (p) => JSON.stringify([p.token, p.platform, p.lang, p.dateFormat, p.home, p.ends, p.route, p.etd, p.saved]);
+  const fingerprint = (p) => JSON.stringify([p.token, p.platform, p.lang, p.dateFormat, p.home, p.ends, p.route, p.etd, p.saved, p.remind]);
 
   let lastSent = null;
   let timer = null;

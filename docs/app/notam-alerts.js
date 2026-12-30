@@ -24,6 +24,7 @@
   const KEY = 'navaid.notamAlerts';
   const LABEL = 'org.supino.navaid.notamcheck';
   const ASKED_KEY = 'navaid.notamAlertsAsked';
+  const REMIND_KEY = 'navaid.notamStartAlerts';   // '0': no reminders 24 and 12 hours before a start
   const REFRESH_MS = 30000;
   const SAVED_ASKED_KEY = 'navaid.savedAlertsAsked';
   const SAVED_MAX = 10;          // as the push server's MAX_SAVED
@@ -118,6 +119,9 @@
     if (pushes) pushes.sync(false);
   }
 
+  // Reminders before a NOTAM starts: on unless switched off.
+  const remind = () => { try { return localStorage.getItem(REMIND_KEY) !== '0'; } catch (e) { return true; } };
+
   function payload() {
     const wps = (typeof state !== 'undefined' && Array.isArray(state.waypoints)) ? state.waypoints : [];
     const route = points(wps);
@@ -147,6 +151,7 @@
       home,
       known,
       upcoming,
+      remind: remind(),
       lang: document.documentElement.lang === 'he' ? 'he' : 'en',
       dateFormat: navDateFormat(),
       // Instant alerts (push-alerts.js) registered: the server sends them, the runner stays quiet.
@@ -173,6 +178,7 @@
   // --- the Settings switch -------------------------------------------------------------------
   const cb = document.getElementById('notam-alerts-cb');
   const label = cb && cb.closest('label');
+  const startCb = document.getElementById('notam-start-cb');
   function refreshControl() {
     if (!cb) return;
     const T = typeof S !== 'undefined' ? S : {};
@@ -184,9 +190,25 @@
     }
     cb.disabled = !app;
     cb.checked = app && chosen();
+    if (!startCb) return;
+    // Needs the switch above, and someone who can send them: the runner of 1.75, or the server.
+    const why = !app ? T.tbNotamAlertsAppOnly : !chosen() ? T.tbPushAlertsNeedsAlerts : savedReason();
+    const row = startCb.closest('label');
+    row.hidden = !featureOn();
+    row.classList.toggle('navtoggle-disabled', !!why);
+    row.title = why || T.tbNotamStartTitle || '';
+    startCb.disabled = !!why;
+    startCb.checked = !why && remind();
   }
   if (cb) {
     cb.addEventListener('change', () => choose(cb.checked));
+  }
+  if (startCb) {
+    startCb.addEventListener('change', () => {
+      try { localStorage.setItem(REMIND_KEY, startCb.checked ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+      sync();
+      if (window.NavAid.pushAlerts) NavAid.pushAlerts.sync(false);
+    });
   }
   // The pilot's choice. Resolves false when the phone refused the permission just asked for.
   async function choose(want) {

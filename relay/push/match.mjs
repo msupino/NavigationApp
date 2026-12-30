@@ -8,9 +8,15 @@
 //   - else NOTAMs at the home base -> one "home" alert (route or no route);
 //   - either way, a NOTAM published before it starts is told at once, with its start time;
 //   - else NOTAMs that touch a saved route the pilot marked -> one "saved" alert, by its name;
+//   - one already told that starts within 24 hours, then within 12 -> one "start" reminder for all
+//     that are due, unless the pilot turned reminders off (device.remind === false). Told for the
+//     first time inside a window, that window's reminder is not sent: the alert just said so;
 //   - SIGMETs in force over the route (route of 2+ points only) -> one "sigmet" alert;
 //   - AIRMETs over the route that have not ended -> one "airmet" alert, once a day per hazard:
 //     the IMS reissues them every few hours under a new id. Saved routes get no weather.
+
+const hoursEn = (h) => (h === 1 ? '1 hour' : h + ' hours');
+const hoursHe = (h) => (h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות');
 
 export const TEXT = {
   en: {
@@ -26,6 +32,11 @@ export const TEXT = {
     savedOne: (s) => 'New NOTAM on saved route \u2068' + s + '\u2069',
     savedMany: (n, s) => n + ' new NOTAMs on saved route \u2068' + s + '\u2069',
     savedAll: (n) => n + ' new NOTAMs on your saved routes',
+    // Reminders before a start: h whole hours to go.
+    soonRoute: (h) => 'NOTAM on your route starts in ' + hoursEn(h),
+    soonHome: (h) => 'NOTAM at your home base starts in ' + hoursEn(h),
+    soonSaved: (h, s) => 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h),
+    soonMany: (n, h) => n + ' NOTAMs start within ' + hoursEn(h),
     more: (n) => 'and ' + n + ' more',
     from: (s) => 'from ' + s,
   },
@@ -41,6 +52,10 @@ export const TEXT = {
     savedOne: (s) => 'NOTAM חדש במסלול השמור \u2068' + s + '\u2069',
     savedMany: (n, s) => n + ' הודעות NOTAM חדשות במסלול השמור \u2068' + s + '\u2069',
     savedAll: (n) => n + ' הודעות NOTAM חדשות במסלולים השמורים שלך',
+    soonRoute: (h) => 'NOTAM במסלול שלך מתחיל בעוד ' + hoursHe(h),
+    soonHome: (h) => 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h),
+    soonSaved: (h, s) => 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h),
+    soonMany: (n, h) => n + ' הודעות NOTAM מתחילות בתוך ' + hoursHe(h),
     more: (n) => 'ועוד ' + n,
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: (s) => '\u2067מ־\u2066' + s + '\u2069\u2069',
@@ -113,6 +128,18 @@ export function startStamp(n, now, format) {
   if (!isFinite(s) || s <= now) return '';
   const iso = new Date(s).toISOString(), m = iso.slice(5, 7), d = iso.slice(8, 10);
   return (format === 'ymd' ? m + '-' + d : format === 'mdy' ? m + '/' + d : d + '/' + m) + ' ' + iso.slice(11, 16) + 'Z';
+}
+
+const HOUR_MS = 3600e3;
+// The reminder a NOTAM is due now, as the id it is announced under: 'START24|A1/26' from 24 hours
+// before its start, 'START12|A1/26' from 12; '' further ahead, started, or without a start.
+export function startKey(n, now) {
+  const left = Date.parse((n && n.start) || '') - now;
+  if (!(left > 0) || left > 24 * HOUR_MS) return '';
+  return (left > 12 * HOUR_MS ? 'START24|' : 'START12|') + n.id;
+}
+export function hoursLeft(n, now) {
+  return Math.max(1, Math.round((Date.parse(n.start) - now) / HOUR_MS));
 }
 
 // A SIGMET has no id: its raw text (else its hazard and validity) names it.
@@ -190,25 +217,38 @@ export function airmetMatches(device, airmets, now, announced = new Set()) {
 }
 
 // Every alert a device gets for these feeds:
-// [{kind:'route'|'home'|'saved'|'sigmet'|'airmet', title, body, ids}]. Pass a feed as null to skip it.
+// [{kind:'route'|'home'|'saved'|'start'|'sigmet'|'airmet', title, body, ids}]. Pass a feed as null to skip it.
 export function alerts(device, notams, sigmets, now, announced = new Set(), airmets = null) {
   const t = TEXT[device.lang] || TEXT.en;
   const label = (n) => {
     const from = startStamp(n, now, device.dateFormat);
     return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
   };
+  // Told now, a NOTAM needs no reminder of the window it is already in.
+  const told = (list) => list.flatMap(n => [String(n.id), startKey(n, now)].filter(Boolean));
   const out = [];
   const m = notams && notamMatches(device, notams, now, announced);
   if (m) {
-    if (m.route.length) out.push({ kind: 'route', title: m.route.length === 1 ? t.one : t.many(m.route.length), body: body(m.route.map(label), t), ids: m.route.map(n => String(n.id)) });
-    if (m.home.length) out.push({ kind: 'home', title: m.home.length === 1 ? t.homeOne : t.homeMany(m.home.length), body: body(m.home.map(label), t), ids: m.home.map(n => String(n.id)) });
+    if (m.route.length) out.push({ kind: 'route', title: m.route.length === 1 ? t.one : t.many(m.route.length), body: body(m.route.map(label), t), ids: told(m.route) });
+    if (m.home.length) out.push({ kind: 'home', title: m.home.length === 1 ? t.homeOne : t.homeMany(m.home.length), body: body(m.home.map(label), t), ids: told(m.home) });
   }
   if (m && m.saved.length) {
     const names = new Set(m.saved.map(([, name]) => name)), n = m.saved.length, name = m.saved[0][1];
     out.push({ kind: 'saved',
       title: names.size > 1 ? t.savedAll(n) : n === 1 ? t.savedOne(name) : t.savedMany(n, name),
       body: body(m.saved.map(([x, nm]) => label(x) + (names.size > 1 ? ' (\u2068' + nm + '\u2069)' : '')), t),
-      ids: m.saved.map(([x]) => String(x.id)) });
+      ids: told(m.saved.map(([x]) => x)) });
+  }
+  if (notams && device.remind !== false) {
+    const due = notamMatches(device, notams.filter(n => n && announced.has(String(n.id)) &&
+      startKey(n, now) && !announced.has(startKey(n, now))), now);
+    const list = due.route.concat(due.home, due.saved.map(([x]) => x));
+    if (list.length) {
+      const h = Math.max(...list.map(n => hoursLeft(n, now)));
+      out.push({ kind: 'start',
+        title: list.length > 1 ? t.soonMany(list.length, h) : due.route.length ? t.soonRoute(h) : due.home.length ? t.soonHome(h) : t.soonSaved(h, due.saved[0][1]),
+        body: body(list.map(label), t), ids: list.map(n => startKey(n, now)) });
+    }
   }
   if (sigmets) {
     const s = sigmetMatches(device, sigmets, now, announced);
