@@ -13,9 +13,10 @@ CREATE TABLE IF NOT EXISTS devices (
   updated_at INTEGER NOT NULL,          -- last registration; device dropped after 30 days
   fails      INTEGER NOT NULL DEFAULT 0,-- sends in a row that failed; 3+ = not deliverable
   date_format TEXT NOT NULL DEFAULT 'dmy', -- 'dmy' | 'mdy' | 'ymd': how a start time is written
-  saved      TEXT NOT NULL DEFAULT '[]' -- JSON: [{name, ends, route}], <= 10; the saved routes marked for alerts
+  saved      TEXT NOT NULL DEFAULT '[]',-- JSON: [{name, ends, route}], <= 10; the saved routes marked for alerts
+  remind     INTEGER NOT NULL DEFAULT 1 -- 0: no reminders before a NOTAM starts
 );
--- What a device was already told about (NOTAM ids, SIGMET keys): announced once.
+-- What a device was already told about (NOTAM ids, their start reminders, SIGMET keys): announced once.
 CREATE TABLE IF NOT EXISTS announced (
   token TEXT NOT NULL,
   id    TEXT NOT NULL,

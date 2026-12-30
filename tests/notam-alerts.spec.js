@@ -474,3 +474,35 @@ test('saved route: the button is there when a language change reopens the window
   await expect(bells(page).first()).toHaveAttribute('aria-pressed', 'true');
   await expect(bells(page).first()).not.toHaveClass(/is-dim/);
 });
+
+// --- reminders 24 and 12 hours before a NOTAM starts ---------------------------------------------
+const startCb = (page) => page.locator('#notam-start-cb');
+const flip = (page, id, on) => page.locator(id).evaluate((el, on) => { el.checked = on; el.dispatchEvent(new Event('change')); }, on);
+const startRow = (page) => startCb(page).evaluate(el => { const l = el.closest('label'); return { title: l.title, dim: l.classList.contains('navtoggle-disabled') }; });
+test('start reminders: need the alerts on, then on by default; off is told to the runner and the server, and kept', async ({ page }) => {
+  await savedBoot(page);
+  await expect(startCb(page)).toBeDisabled();
+  expect(await startRow(page)).toEqual({ dim: true, title: await page.evaluate(() => S.tbPushAlertsNeedsAlerts) });
+  await flip(page, '#notam-alerts-cb', true);
+  await expect(startCb(page)).toBeEnabled();
+  await expect(startCb(page)).toBeChecked();
+  expect(await startRow(page)).toEqual({ dim: false, title: await page.evaluate(() => S.tbNotamStartTitle) });
+  await expect.poll(async () => (await lastWatch(page)).remind).toBe(true);
+  await flip(page, '#notam-start-cb', false);
+  await expect.poll(async () => (await lastWatch(page)).remind).toBe(false);
+  expect(await page.evaluate(() => NavAid.pushAlerts.payload().remind)).toBe(false);
+  await page.reload();
+  await page.waitForFunction(() => window.NavAid && NavAid.notamAlerts && NavAid.storeVersion);
+  expect(await page.evaluate(() => NavAid.notamAlerts.payload().remind)).toBe(false);
+});
+
+test('start reminders: dimmed with the reason in a browser and in a store app that cannot', async ({ page, browser }) => {
+  await savedBoot(page, { version: '1.74' });
+  await flip(page, '#notam-alerts-cb', true);
+  await expect.poll(() => startRow(page)).toEqual({ dim: true, title: await page.evaluate(() => S.savedAlertNeedsApp) });
+  const p2 = await (await browser.newContext()).newPage();
+  await savedBoot(p2, { native: false, lang: 'he' });
+  expect(await startRow(p2)).toEqual({ dim: true, title: await p2.evaluate(() => S.tbNotamAlertsAppOnly) });
+  await expect(p2.locator('#notam-start-cb + span')).toHaveText('תזכורת לפני ש-NOTAM מתחיל');
+  await p2.context().close();
+});

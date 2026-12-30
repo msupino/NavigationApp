@@ -3,7 +3,7 @@
 //
 //   POST   /v1/devices  the app, when the pilot turns on instant alerts and whenever the route,
 //                       home base, departure, language or date format change: {token, platform,
-//                       lang, dateFormat, home, ends, route, etd, saved, known}. Upsert by
+//                       lang, dateFormat, home, ends, route, etd, saved, remind, known}. Upsert by
 //                       token. saved: the saved routes marked for alerts, [{name, ends, route}].
 //   DELETE /v1/devices  the app, when the pilot turns them off: {token}.
 //   POST   /v1/publish  the data workflows, right after a changed feed: {kind: 'notam'|'sigmet'|
@@ -101,7 +101,7 @@ export function cleanDevice(b) {
   const etd = typeof b.etd === 'number' && isFinite(b.etd) ? Math.round(b.etd) : null;
   const known = Array.isArray(b.known) ? [...new Set(b.known.map(String).filter(s => s && s.length <= 200))].slice(0, MAX_KNOWN) : [];
   return { token, platform: b.platform, lang: b.lang === 'he' ? 'he' : 'en',
-    dateFormat: b.dateFormat === 'mdy' || b.dateFormat === 'ymd' ? b.dateFormat : 'dmy', home, ends, route, etd, saved: cleanSaved(b.saved), known };
+    dateFormat: b.dateFormat === 'mdy' || b.dateFormat === 'ymd' ? b.dateFormat : 'dmy', home, ends, route, etd, saved: cleanSaved(b.saved), remind: b.remind !== false, known };
 }
 
 async function getFeed(deps, url, key) {

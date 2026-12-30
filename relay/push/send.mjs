@@ -35,6 +35,8 @@ async function signJwt(header, claims, pem, alg) {
 }
 
 const COLLAPSE = { route: 'notam-route', home: 'notam-home', saved: 'notam-saved', sigmet: 'sigmet', airmet: 'airmet' };
+// A start reminder stands by itself: a later one, for another NOTAM, must not replace it unread.
+const collapseOf = (kind) => (kind === 'start' ? '' : COLLAPSE[kind] || kind);
 
 function serviceAccount(env) {
   try {
@@ -90,7 +92,7 @@ export async function apnsJwt(ctx) {
 async function sendFcm(device, msg, ctx) {
   const sa = serviceAccount(ctx.env);
   if (!sa) return 'error';
-  const collapse = COLLAPSE[msg.kind] || msg.kind;
+  const collapse = collapseOf(msg.kind);
   const res = await ctx.fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', {
     method: 'POST',
     headers: { authorization: 'Bearer ' + await fcmToken(ctx), 'content-type': 'application/json' },
@@ -98,7 +100,7 @@ async function sendFcm(device, msg, ctx) {
       message: {
         token: device.token,
         notification: { title: msg.title, body: msg.body },
-        android: { priority: 'HIGH', collapse_key: collapse, notification: { tag: collapse } },
+        android: collapse ? { priority: 'HIGH', collapse_key: collapse, notification: { tag: collapse } } : { priority: 'HIGH' },
         data: { kind: msg.kind },
       },
     }),
@@ -124,7 +126,7 @@ async function sendApns(device, msg, ctx) {
       'apns-topic': env.APNS_TOPIC || 'org.supino.navaid',
       'apns-push-type': 'alert',
       'apns-priority': '10',
-      'apns-collapse-id': COLLAPSE[msg.kind] || msg.kind,
+      ...(collapseOf(msg.kind) ? { 'apns-collapse-id': collapseOf(msg.kind) } : {}),
       'content-type': 'application/json',
     },
     body: JSON.stringify({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default' }, kind: msg.kind }),

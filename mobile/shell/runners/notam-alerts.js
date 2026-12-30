@@ -15,6 +15,8 @@
 //                  its first or last field); one that has not started is told with its start time;
 //                - else NOTAMs at the home base (a closure, changed hours), route or no route;
 //                - else NOTAMs that touch a saved route the pilot marked, told with its name;
+//                - those already told that start within 24 hours, then within 12: one reminder
+//                  (unless the app says remind: false);
 //                - SIGMETs in force over the route, not announced before;
 //                - AIRMETs over the route that have not ended, once a day per hazard (the IMS
 //                  reissues them every few hours under a new id).
@@ -31,6 +33,9 @@ var NOTIFY_DELAY_MS = 5000;  // how far ahead the notification is dated
 var KNOWN_MAX = 3000;
 var PUSH_TRUST_MS = 36 * 3600e3;  // a push confirmation older than this no longer silences us        // the oldest ids drop off first; the feed holds a few hundred
 
+function hoursEn(h) { return h === 1 ? '1 hour' : h + ' hours'; }
+function hoursHe(h) { return h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות'; }
+
 var TEXT = {
   en: {
     one: 'New NOTAM on your route',
@@ -45,6 +50,11 @@ var TEXT = {
     savedOne: function (s) { return 'New NOTAM on saved route \u2068' + s + '\u2069'; },
     savedMany: function (n, s) { return n + ' new NOTAMs on saved route \u2068' + s + '\u2069'; },
     savedAll: function (n) { return n + ' new NOTAMs on your saved routes'; },
+    // Reminders before a start: h whole hours to go.
+    soonRoute: function (h) { return 'NOTAM on your route starts in ' + hoursEn(h); },
+    soonHome: function (h) { return 'NOTAM at your home base starts in ' + hoursEn(h); },
+    soonSaved: function (h, s) { return 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h); },
+    soonMany: function (n, h) { return n + ' NOTAMs start within ' + hoursEn(h); },
     more: function (n) { return 'and ' + n + ' more'; },
     from: function (s) { return 'from ' + s; },
   },
@@ -60,6 +70,10 @@ var TEXT = {
     savedOne: function (s) { return 'NOTAM חדש במסלול השמור \u2068' + s + '\u2069'; },
     savedMany: function (n, s) { return n + ' הודעות NOTAM חדשות במסלול השמור \u2068' + s + '\u2069'; },
     savedAll: function (n) { return n + ' הודעות NOTAM חדשות במסלולים השמורים שלך'; },
+    soonRoute: function (h) { return 'NOTAM במסלול שלך מתחיל בעוד ' + hoursHe(h); },
+    soonHome: function (h) { return 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h); },
+    soonSaved: function (h, s) { return 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h); },
+    soonMany: function (n, h) { return n + ' הודעות NOTAM מתחילות בתוך ' + hoursHe(h); },
     more: function (n) { return 'ועוד ' + n; },
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: function (s) { return '\u2067מ־\u2066' + s + '\u2069\u2069'; },
@@ -143,6 +157,18 @@ function startStamp(n, now, format) {
   return (format === 'ymd' ? m + '-' + d : format === 'mdy' ? m + '/' + d : d + '/' + m) + ' ' + iso.slice(11, 16) + 'Z';
 }
 
+var HOUR_MS = 3600e3;
+// The reminder a NOTAM is due now, as the id it is known under: 'START24|A1/26' from 24 hours
+// before its start, 'START12|A1/26' from 12; '' further ahead, started, or without a start.
+function startKey(n, now) {
+  var left = Date.parse(n && n.start || '') - now;
+  if (!(left > 0) || left > 24 * HOUR_MS) return '';
+  return (left > 12 * HOUR_MS ? 'START24|' : 'START12|') + n.id;
+}
+function hoursLeft(n, now) {
+  return Math.max(1, Math.round((Date.parse(n.start) - now) / HOUR_MS));
+}
+
 function cleanPoints(route) {
   return Array.isArray(route) ? route.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }) : [];
 }
@@ -168,6 +194,7 @@ addEventListener('setWatch', function (resolve, reject, args) {
     // When the server last confirmed it can deliver here: past PUSH_TRUST_MS the runner checks
     // again by itself, even if the app is never opened to say so.
     pushAt: Number(w.pushAt) || 0,
+    remind: w.remind !== false,
     lang: w.lang === 'he' ? 'he' : 'en',
     dateFormat: w.dateFormat === 'ymd' || w.dateFormat === 'mdy' ? w.dateFormat : 'dmy',
     route: cleanPoints(w.route),
@@ -241,17 +268,21 @@ addEventListener('checkNotams', function (resolve, reject) {
     for (var i = 0; i < w.known.length; i++) known[w.known[i]] = true;
     var ends = {};
     for (var j = 0; j < w.ends.length; j++) ends[w.ends[j]] = true;
-    var fresh = [], home = [], other = [], names = {}, nameCount = 0;   // other: [NOTAM, saved route's name]
+    var fresh = [], home = [], other = [], soon = [[], [], []], names = {}, nameCount = 0;   // other: [NOTAM, saved route's name]
     for (var k = 0; k < list.length; k++) {
       var n = list[k];
-      if (!n || !n.id || known[n.id] || ended(n, now)) continue;
+      if (!n || !n.id || ended(n, now)) continue;
+      var told = known[n.id] === true, sk0 = startKey(n, now);
+      // Already told: only a reminder of its start can be due.
+      if (told && (w.remind === false || !sk0 || known[sk0])) continue;
       var at = String(n.icao || '').toUpperCase();
-      if (hasRoute && (ends[at] || touchesRoute(n, w.route))) fresh.push(n);
-      else if (w.home && at === w.home) home.push(n);
+      if (hasRoute && (ends[at] || touchesRoute(n, w.route))) (told ? soon[0] : fresh).push(n);
+      else if (w.home && at === w.home) (told ? soon[1] : home).push(n);
       else {
         for (var v = 0; v < saved.length; v++) {
           if (saved[v].ends.indexOf(at) < 0 && !touchesRoute(n, saved[v].route)) continue;
           var name = saved[v].name;
+          if (told) { soon[2].push([n, name]); break; }
           other.push([n, name]);
           if (!names['$' + name]) { names['$' + name] = true; nameCount++; }
           break;
@@ -269,8 +300,19 @@ addEventListener('checkNotams', function (resolve, reject) {
       notify(base + 3, nameCount > 1 ? t.savedAll(other.length) : other.length === 1 ? t.savedOne(other[0][1]) : t.savedMany(other.length, other[0][1]),
         other.map(function (o) { return label(o[0]) + (nameCount > 1 ? ' (\u2068' + o[1] + '\u2069)' : ''); }), t, now);
     }
+    var due = soon[0].concat(soon[1], soon[2].map(function (o) { return o[0]; }));
+    if (due.length) {
+      var h = Math.max.apply(null, due.map(function (n) { return hoursLeft(n, now); }));
+      notify(base + 5, due.length > 1 ? t.soonMany(due.length, h) : soon[0].length ? t.soonRoute(h) : soon[1].length ? t.soonHome(h) : t.soonSaved(h, soon[2][0][1]),
+        due.map(label), t, now);
+      for (var d = 0; d < due.length; d++) { w.known.push(startKey(due[d], now)); changed = true; }
+    }
     var all = fresh.concat(home, other.map(function (o) { return o[0]; }));
-    for (var m = 0; m < all.length; m++) { w.known.push(String(all[m].id)); changed = true; }
+    for (var m = 0; m < all.length; m++) {
+      w.known.push(String(all[m].id)); changed = true;
+      // Told now, it needs no reminder of the window it is already in.
+      if (startKey(all[m], now)) w.known.push(startKey(all[m], now));
+    }
     if (w.known.length > KNOWN_MAX) w.known = w.known.slice(w.known.length - KNOWN_MAX);
     var sl = sf && Array.isArray(sf.sigmets) ? sf.sigmets : [];
     var sk = {};
