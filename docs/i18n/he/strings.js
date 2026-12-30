@@ -1990,7 +1990,7 @@ window.S = {
   inspOpenChartsTitle: 'פתח את שדה התעופה הזה בחלון הדפיות',
   notamInspLabel: 'NOTAM',
   notamInspNone: 'אין',
-  notamInspView: function (n) { return '📋 הצג ' + n; },
+  notamInspView: function (n, coming) { return '📋 הצג ' + (coming ? '\u2066' + n + ' (+' + coming + ')\u2069' : n); },
   runways: 'מסלולים',
   plateCategoryApproach: 'גישה',
   plateCategorySid: 'SID',

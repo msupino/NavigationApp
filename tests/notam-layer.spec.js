@@ -92,8 +92,8 @@ test('airfield NOTAM list can include future entries without leaving its ICAO', 
   await expect(page.locator('.notam-modal .notam-item')).toHaveCount(1);
   await page.locator('.notam-modal .modal-close-x').click();
 
-  // An airfield with no active entry can still open the normal sheet prefiltered
-  // to its ICAO and reveal its future one.
+  // An airfield with no active entry opens the normal sheet prefiltered to its ICAO, with its
+  // future one shown.
   await page.evaluate(() => {
     state.selected = { type: 'airfield', index: airfields.findIndex(a => a.name === 'LLHA') };
     showInspector();
@@ -101,8 +101,7 @@ test('airfield NOTAM list can include future entries without leaving its ICAO', 
   });
   await page.locator('#insp-body .insp-notam-link').click();
   await expect(page.locator('.notam-modal .notam-filter-sel')).toHaveValue('LLHA');
-  await expect(page.locator('.notam-modal .notam-item')).toHaveCount(0);
-  await page.locator('.notam-modal #notam-show-all').check();
+  await expect(page.locator('.notam-modal #notam-show-all')).toBeChecked();   // "View 0 (+1)": not an empty list
   await expect(page.locator('.notam-modal .notam-item')).toHaveCount(1);
   await expect(page.locator('.notam-modal')).toContainText('LLHA FUTURE');
 });

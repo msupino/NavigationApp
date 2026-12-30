@@ -2303,6 +2303,14 @@ function activeNotams(opts) {
   const prefix = (typeof layerDataPrefix === 'function') ? layerDataPrefix() : 'cvfr';
   return notams.filter(n => notamActive(n, now) && (everyChart || notamOnChart(n, prefix)));
 }
+// Published but not started at the viewed time, however far ahead: the "(+n)" of the counters and
+// the "(n)" beside an airfield's badge. Takes activeNotams' options.
+function comingNotams(opts) {
+  if (!Array.isArray(notams)) return [];
+  const now = (opts && opts.now) || notamViewNow();
+  const everyChart = !!(opts && opts.allCharts), prefix = layerDataPrefix();
+  return notams.filter(n => n && Date.parse(n.start || '') > now && (everyChart || notamOnChart(n, prefix)));
+}
 // The NOTAMs this chart shows at any time in the look-ahead (see inLookahead above).
 function notamsInLookahead() {
   if (!Array.isArray(notams)) return [];
@@ -2677,16 +2685,15 @@ function airfieldFreqNotams(icao) {
 // ...and those published but not started at the viewed time, soonest first.
 function airfieldFreqNotamsComing(icao) {
   const code = String(icao || '').toUpperCase();
-  if (!code || !Array.isArray(notams)) return [];
-  const now = notamViewNow(), prefix = layerDataPrefix();
-  return notams.filter(n => n && String(n.icao || '').toUpperCase() === code && Date.parse(n.start || '') > now
-    && notamOnChart(n, prefix) && notamMentionsFreq(n))
+  if (!code) return [];
+  return comingNotams().filter(n => String(n.icao || '').toUpperCase() === code && notamMentionsFreq(n))
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 }
-// Which of a field's frequency NOTAMs are in force and which are to come at the viewed time.
-function airfieldFreqNotamKey(icao) {
-  const ids = l => l.map(n => n.id).join();
-  return ids(airfieldFreqNotams(icao)) + '|' + ids(airfieldFreqNotamsComing(icao));
+// Which of a field's NOTAMs are in force and which are to come at the viewed time.
+function airfieldNotamKey(icao) {
+  const code = String(icao || '').toUpperCase();
+  const ids = l => l.filter(n => String(n.icao || '').toUpperCase() === code).map(n => n.id).join();
+  return ids(activeNotams()) + '|' + ids(comingNotams());
 }
 // '01-01 00:01Z', as the NOTAM list writes a start.
 function notamStamp(v) {
@@ -2770,6 +2777,17 @@ function notamsByAirfield(act) {
   return byIcao;
 }
 
+// Where an airfield's "(n)" of NOTAMs to come stands: beside the count badge, or in its place when
+// nothing is in force there. Painted and tapped from here, so the two agree.
+function notamComingLabel(p, count, hasBadge) {
+  octx.save();
+  octx.font = 'bold ' + mapTextPx('notamBadgeFontPx') + 'px sans-serif';
+  const text = '(' + count + ')', w = octx.measureText(text).width;
+  octx.restore();
+  const r = tune('notamBadgeRadiusPx');
+  return { text, w, r, y: p.y + tune('notamBadgeOffsetPx'),
+    x: hasBadge ? p.x + r + tune('notamBadgeRingWidthPx') + tune('notamComingGapPx') : p.x - w / 2 };
+}
 function drawNotamAirportMarkers() {
   if (!Array.isArray(airfields) || !airfields.length) return;
   const byIcao = notamsByAirfield(activeNotams());
@@ -2801,6 +2819,22 @@ function drawNotamAirportMarkers() {
     octx.fillText(String(byIcao[code].length), p.x, p.y + tune('notamBadgeOffsetPx'));
     octx.textBaseline = 'alphabetic';
   }
+  const coming = notamsByAirfield(comingNotams());
+  octx.textAlign = 'left';
+  octx.textBaseline = 'middle';
+  octx.lineJoin = 'round';
+  for (const code in coming) {
+    const af = airfieldByIcao(code);
+    if (!af || !Number.isFinite(af.lat) || !Number.isFinite(af.lng)) continue;
+    const l = notamComingLabel(proj({ lat: af.lat, lng: af.lng }), coming[code].length, !!byIcao[code]);
+    octx.font = 'bold ' + mapTextPx('notamBadgeFontPx') + 'px sans-serif';
+    octx.lineWidth = tune('overlayLabelHaloWidthPx');
+    octx.strokeStyle = colorWithAlpha(tune('overlayLabelHaloColor'), tune('metLabelHaloAlpha'));
+    octx.strokeText(l.text, l.x, l.y);
+    octx.fillStyle = col;
+    octx.fillText(l.text, l.x, l.y);
+  }
+  octx.textBaseline = 'alphabetic';
   octx.textAlign = 'left';
 }
 
@@ -2898,19 +2932,25 @@ function notamBadgeHit(pt, p) {
   return Math.hypot(pt.x - p.x, pt.y - (p.y + tune('notamBadgeOffsetPx'))) <= r;
 }
 
-// Just the airport count-badge NOTAMs under a point (the badge disc, see notamBadgeHit). Used to let the badge win a click over a route waypoint
+// Just the airport count-badge NOTAMs under a point (the badge disc, see notamBadgeHit), or those
+// to come when it is on the "(n)" beside it. Used to let the badge win a click over a route waypoint
 // sitting on the same field, without area NOTAMs stealing waypoint clicks.
 function notamBadgeNotamsAt(latlng) {
   if (!window.showNotam || !latlng || !Array.isArray(airfields) || !airfields.length) return [];
-  const act = (typeof activeNotams === 'function') ? activeNotams() : [];
-  if (!act.length) return [];
-  const byIcao = notamsByAirfield(act);
+  const byIcao = notamsByAirfield(activeNotams());
   const pt = proj(latlng);
   for (const code in byIcao) {
     const af = airfieldByIcao(code);
     if (!af || !Number.isFinite(af.lat) || !Number.isFinite(af.lng)) continue;
     const p = proj({ lat: af.lat, lng: af.lng });
     if (notamBadgeHit(pt, p)) return byIcao[code];
+  }
+  const coming = notamsByAirfield(comingNotams()), m = tune('notamBadgeRingWidthPx');
+  for (const code in coming) {
+    const af = airfieldByIcao(code);
+    if (!af || !Number.isFinite(af.lat) || !Number.isFinite(af.lng)) continue;
+    const l = notamComingLabel(proj({ lat: af.lat, lng: af.lng }), coming[code].length, !!byIcao[code]);
+    if (pt.x >= l.x - m && pt.x <= l.x + l.w + m && Math.abs(pt.y - l.y) <= l.r + m) return coming[code];
   }
   return [];
 }
