@@ -68,13 +68,12 @@ for (const lang of ['en', 'he']) {
   });
 }
 
-test('the desktop menu has none of the phone captions', async ({ page }) => {
+test('the desktop menu names the same groups, and keeps its keyboard hints', async ({ page }) => {
   await page.goto('?nogist&lang=en');
   await page.waitForFunction(() => window.NavAid);
   await page.locator('.tb-section[data-sec="settings"] .tb-section-head').click();
   await expect(page.locator('#theme-row')).toBeVisible();
-  for (const g of await page.locator('.tb-group-phone').all()) await expect(g).toBeHidden();
-  // ...and keeps its keyboard hints.
+  for (const g of await page.locator('.tb-group-phone').all()) await expect(g).toBeVisible();
   await page.locator('.tb-section[data-sec="build"] .tb-section-head').click();
   await expect(page.locator('#undo .mi-key')).toBeVisible();
   await expect(page.locator('#undo')).toContainText('Undo (Ctrl-Z)');

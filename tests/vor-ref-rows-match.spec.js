@@ -1,7 +1,7 @@
 // @ts-check
 // Reported with a screenshot of the View menu: "VOR 1" sat above its picker and "VOR 2" beside
-// its own. VOR 2's row was added later without VOR 1's layout rules. Both rows now share one
-// layout: the label above, the select the row's full width.
+// its own. VOR 2's row was added later without VOR 1's layout rules. Both rows share one
+// layout: on the desktop the name at the start and the picker at the end of one line, like every row.
 const { test, expect } = require('./_setup');
 
 for (const [name, size] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
@@ -28,7 +28,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 800 }], ['phone',
         });
       });
       for (const r of rows) {
-        expect(r.labelAbove, JSON.stringify(rows)).toBe(true);
+        expect(r.labelAbove, JSON.stringify(rows)).toBe(name === 'phone');
       }
       expect(Math.abs(rows[0].selW - rows[1].selW), JSON.stringify(rows)).toBeLessThanOrEqual(1);
     });
