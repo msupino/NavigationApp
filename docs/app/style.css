@@ -12372,7 +12372,7 @@ body[class] #inspector #insp-body .insp-actions {
 }
 body[class] #inspector #insp-body .insp-actions > .insp-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
-  flex: 1 1 var(--is-tile); width: auto; min-width: 0; min-height: 56px; margin: 0; padding: 8px 2px 6px;
+  flex: 1 1 max(var(--is-tile), 25% - 6px); width: auto; min-width: 0; min-height: 56px; margin: 0; padding: 8px 2px 6px;
   font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: break-word;
   background: var(--ic-card); color: var(--ic-text); border: 1px solid transparent; border-radius: 12px;
 }
@@ -12388,6 +12388,16 @@ body.deck-on #insp-body .insp-actions .mi-key { display: none; }   /* a keyboard
   body[class] #inspector #insp-body .insp-actions { position: static; }
   body[class] #insp-body > .row { flex-wrap: wrap; gap: 2px 12px; }
   body[class] #inspector #insp-body .row :is(input, select) { max-width: 100%; }
+}
+/* Four that do not fit in one row (4 tiles and 3 gaps) go two and two, never three and one: VOR 1
+   and VOR 2 stay side by side. A fifth, a leg's Delete, has a row of its own. */
+@container (max-width: 287.9px) {
+  body[class] #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)),
+  body[class] #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)) ~ .insp-btn { flex-basis: calc(50% - 4px); }
+}
+@container (max-width: 319.9px) {
+  body.deck-on #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)),
+  body.deck-on #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)) ~ .insp-btn { flex-basis: calc(50% - 4px); }
 }
 /* One left over in a row of its own is a line, not a tall tile. */
 body[class] #inspector #insp-body .insp-actions > .insp-btn:nth-child(4n + 1):last-child { flex-direction: row; justify-content: center; min-height: 44px; font-size: 13px; }
