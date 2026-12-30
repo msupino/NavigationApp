@@ -1,0 +1,42 @@
+From e0e906bfb00db062f83ef6da670ed11122f725b6 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 30 Dec 2026 09:27:56 +0000
+Subject: [PATCH] Inspector on a phone: cards and action tiles
+
+---
+ Inspector-he.md | 3 +++
+ Inspector.md    | 4 ++++
+ 2 files changed, 7 insertions(+)
+
+diff --git a/Inspector-he.md b/Inspector-he.md
+index 23855e0..c58ac59 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -205,6 +205,9 @@ DA  = PA + 120 × (T − ISA)
+ 
+ ## בטלפון
+ 
++השורות מקובצות בכרטיסים לפי נושא (מיקום, שעות פעילות, קשר, מזג אוויר), והפעולות הן אריחים עם סמל, עד
++ארבעה בשורה. כשהטקסט מוגדל (**+** בכותרת) הפעולות נגללות עם הפרטים ואינן מכסות אותם.
++
+ כדי להשתמש במפה כשפריט עדיין נבחר, הסתירו את הפרטים בחץ שבכותרת: החלונית מתכווצת לפס שמשאיר את
+ כפתורי הזום פנויים. את הנקודה של *מה יש כאן* גוררים באצבע, וכיוון ה-VOR מתעדכן.
+ 
+diff --git a/Inspector.md b/Inspector.md
+index 8da56db..c274ec3 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -219,6 +219,10 @@ the time the slider shows, as the NOTAM layer does, and rebuilds as you move it.
+ 
+ The inspector becomes a bottom sheet with a capped height, so the map stays visible above it, and its Delete / Reset actions stick to the bottom edge rather than sliding below the fold.
+ 
++Rows are gathered in cards by subject (position, hours, communication, weather), and the actions are
++icon tiles, up to four across. With the text enlarged (**+** in the header) the actions scroll with the
++details instead of covering them.
++
+ To use the map with an item still selected, hide the details with the arrow in the header: the sheet
+ shrinks to a bar that leaves the zoom buttons free. The spot of *What's here* drags by finger, and
+ its VOR course follows.
+-- 
+2.43.0
+

@@ -5,7 +5,7 @@
 const { test, expect } = require('./_setup');
 
 for (const [label, vp] of [['phone', { width: 390, height: 844 }]]) {
-  test(`${label}: the waypoint panel's eight actions sit three across, in three rows`, async ({ page }) => {
+  test(`${label}: the waypoint panel's eight actions sit four across, in two rows`, async ({ page }) => {
     await page.setViewportSize(vp);
     await page.goto('?lang=en&nogist');
     await page.waitForFunction(() => typeof state !== 'undefined' && typeof showInspector === 'function');
@@ -23,7 +23,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }]]) {
         minH: Math.min(...btns.map(b => b.getBoundingClientRect().height)) };
     });
     expect(r.count).toBe(8);
-    expect(r.perRow).toEqual([3, 3, 2]);
+    expect(r.perRow).toEqual([4, 4]);
     expect(r.minH).toBeGreaterThanOrEqual(44);
   });
 }
@@ -32,7 +32,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }]]) {
 // (280 px) three across squeezed "Reset waypoint name", "Mark as turning point" and "Add
 // identification-point marker" to three lines each, and the leg's five split 3 + 2. Two across,
 // as the VOR's four already were: no label over two lines, in either language. The phone keeps
-// its three-across grid (above).
+// its own grid (above; four across since Dec 30, icon over label).
 for (const lang of ['en', 'he']) {
   test(`desktop (${lang}): every panel's actions sit two a row, no label over two lines`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

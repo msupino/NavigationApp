@@ -12288,7 +12288,7 @@ body.deck-on #insp-body { --insp-pad-b: 10px; padding: 0 12px var(--insp-pad-b);
 
 /* Rows directly in the panel: one card per run. */
 body.deck-on #insp-body > .row {
-  margin: 0; padding: 4px 14px; min-height: 34px; gap: 12px; box-sizing: border-box;
+  margin: 0; padding: 3px 14px; min-height: 34px; gap: 12px; box-sizing: border-box;
   background: var(--ic-card); border-radius: 0; font-size: 14px;
 }
 body.deck-on #insp-body > .row:not(.row + .row, .row + .vor-aip-info:empty + .row) { border-start-start-radius: 14px; border-start-end-radius: 14px; margin-top: 10px; }
@@ -12299,7 +12299,8 @@ body.deck-on #insp-body .row .val { color: var(--ic-text); font-weight: 600; }
 
 body.deck-on #insp-body > .vor-aip-info:empty { display: none; }
 body.deck-on #insp-body > .row.commchange-row { margin-top: 10px; padding-block: 10px; border: 1px solid var(--ic-danger); border-radius: 14px; }
-body.deck-on #insp-body .row > .val { text-align: end; }
+body.deck-on #insp-body > .row:not(.insp-row-stack) > .val { text-align: right; }
+[dir="rtl"] body.deck-on #insp-body > .row:not(.insp-row-stack) > .val { text-align: left; }   /* not "end": a value takes its own text's direction */
 
 /* Titled groups: a card each, the title inside it. */
 body.deck-on #insp-body > :is(.insp-frame, .wx-section, .satellite-snippet-section, .airfield-refs) {
@@ -12313,7 +12314,7 @@ body.deck-on #insp-body :is(.insp-frame-head, .wx-head, .satellite-snippet-head)
 
 /* Fields: filled, no outline until focused. */
 body.deck-on #inspector #insp-body :is(.row, .insp-frame) :is(select, input[type="number"], input[type="text"]) {
-  background-color: var(--ic-field); border: 1px solid transparent; border-radius: 10px; min-height: 40px;
+  background-color: var(--ic-field); border: 1px solid transparent; border-radius: 10px; min-height: 44px;
 }
 body.deck-on #inspector #insp-body :is(select, input):focus-visible { border-color: #1d6fe0; outline: 2px solid #4c9bff; outline-offset: 1px; }
 body.deck-on #inspector #insp-body :is(.row-reset, .commchange-freq-reset, .satellite-snippet-head button, .wx-refresh),
