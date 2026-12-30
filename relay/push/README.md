@@ -18,7 +18,8 @@ platform. Never a token, secret, route or home base.
 On a publish the Worker fetches the feed itself (it never trusts feed data in the request),
 matches every device with the same rules as the app's on-device check (`match.mjs`, a port of
 `mobile/shell/runners/notam-alerts.js`), sends at most one notification per kind per device
-(route NOTAMs, home-base NOTAMs, SIGMETs), and remembers what it announced.
+(route NOTAMs, home-base NOTAMs, SIGMETs), and remembers what it announced. A NOTAM published
+before it starts is announced at once, with its start time (UTC); an ended one never.
 
 Android goes through Firebase Cloud Messaging (HTTP v1); iOS goes straight to APNs.
 

@@ -50,7 +50,7 @@ async function boot(page, o = {}) {
   }, o);
   await page.goto('?lang=' + (o.lang || 'en') + '&nogist');
   await page.waitForFunction(() => window.NavAid && NavAid.pushAlerts && NavAid.notamAlerts && typeof persist === 'function');
-  await page.evaluate(() => { window.notams = [{ id: 'K1/26', icao: 'LLLL' }]; });
+  await page.evaluate(() => { window.notams = [{ id: 'K1/26', icao: 'LLLL' }, { id: 'K2/26', icao: 'LLLL', start: '2099-01-01T00:00:00Z' }]; });
 }
 const toggle = (page, on) => page.locator('#push-alerts-cb').evaluate((el, on) => { el.checked = on; el.dispatchEvent(new Event('change')); }, on);
 const label = (page) => page.evaluate(() => { const l = document.getElementById('push-alerts-cb').closest('label'); return { title: l.title, dim: l.classList.contains('navtoggle-disabled'), hidden: l.hidden }; });
@@ -101,6 +101,7 @@ test('push: turned on, it asks permission and registers token, platform, languag
   });
   expect(r.body.ends).toEqual(expect.arrayContaining(['LLHZ', 'LLIB']));
   expect(r.body.known).toContain('K1/26');
+  expect(r.body.known).toContain('K2/26');   // not started, but the app lists it
   expect(await page.evaluate(() => window.__pushPerm)).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem('navaid.pushAlerts'))).toBe('1');
   await page.waitForFunction(() => NavAid.pushAlerts.registered());

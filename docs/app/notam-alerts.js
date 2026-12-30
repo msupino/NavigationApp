@@ -2,8 +2,8 @@
 
 // NOTAM alerts with the app closed (#3225, the local-only version). The installed app's
 // background runner (@capacitor/background-runner, mobile/shell/runners/notam-alerts.js) wakes
-// when iOS / Android allow, downloads the NOTAM feed and posts ONE notification for NOTAMs in
-// force that it has not seen and that touch the pilot's route -- crossing it, or at its
+// when iOS / Android allow, downloads the NOTAM feed and posts ONE notification for NOTAMs
+// that it has not seen and that touch the pilot's route -- crossing it, or at its
 // departure or destination field.
 //
 // This side tells the runner what to watch: whether alerts are on, the loaded route, its first
@@ -51,7 +51,16 @@
     // until the list is here (the next sync sends it).
     const loaded = typeof notams !== 'undefined' && Array.isArray(notams);
     const list = loaded ? notams : [];
-    const known = list.map(n => n && n.id).filter(Boolean).map(String);
+    // Those that have not started go apart: the runner in older store apps announces a NOTAM only
+    // once it is in force and never one it was told is known, so a renewal loaded here days ahead
+    // was never announced. It ignores `upcoming` and speaks up at the start; the current runner
+    // and the push worker announce at publication and take both lists as known.
+    const now = Date.now();
+    const notStarted = (n) => Date.parse(n.start || '') > now;
+    const ids = (l) => l.map(n => String(n.id));
+    const listed = list.filter(n => n && n.id);
+    const known = ids(listed.filter(n => !notStarted(n)));
+    const upcoming = ids(listed.filter(notStarted));
     // The pilot's home base (Pilot info): its NOTAMs are watched with or without a route.
     const home = (typeof pilotRead === 'function' ? String(pilotRead().homeBase || '') : '').trim().toUpperCase();
     return {
@@ -60,6 +69,7 @@
       ends,
       home,
       known,
+      upcoming,
       lang: document.documentElement.lang === 'he' ? 'he' : 'en',
       // Instant alerts (push-alerts.js) registered: the server sends them, the runner stays quiet.
       push: !!(window.NavAid && NavAid.pushAlerts && NavAid.pushAlerts.registered()),

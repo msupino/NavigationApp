@@ -70,15 +70,31 @@ test('one at the departure or destination field counts; one elsewhere does not',
   expect(w.sent[0].body).not.toContain('B2/26');
 });
 
-test('NOTAMs the app already knew are not announced, nor ones not in force', async () => {
+test('NOTAMs the app already knew are not announced, nor ones that ended', async () => {
   const w = runnerWorld({ notams: [
     notam('C1/26', { geom: onRoute }),
     notam('C2/26', { geom: onRoute, start: iso(NOW - 7200e3), end: iso(NOW - 3600e3) }),   // over
-    notam('C3/26', { geom: onRoute, start: iso(NOW + 30 * 3600e3), end: iso(NOW + 40 * 3600e3) }),   // not yet
+    notam('C3/26', { geom: onRoute, start: iso(NOW + 30 * 3600e3), end: iso(NOW + 40 * 3600e3) }),   // not yet, but listed in the app
   ] });
-  await w.fire('setWatch', watch({ known: ['C1/26'] }));
+  await w.fire('setWatch', watch({ known: ['C1/26'], upcoming: ['C3/26'] }));
   await w.fire('checkNotams', {});
   expect(w.sent).toHaveLength(0);
+});
+
+// A renewal is published days before it starts (C2761/26, the LLHZ frequencies). Waiting for the
+// start left time for the app to load it and mark it known, so it was never announced at all.
+test('a NOTAM that has not started is announced when published, once, with its start', async () => {
+  const start = NOW + 48 * 3600e3;
+  const feed = { notams: [notam('C4/26', { icao: 'LLHZ', start: iso(start), end: 'PERM' }), notam('C5/26', { icao: 'LLHZ' })] };
+  const w = runnerWorld(feed);
+  await w.fire('setWatch', watch({ route: [], ends: [], home: 'LLHZ' }));
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
+  const stamp = iso(start).slice(5, 16).replace('T', ' ') + 'Z';
+  expect(w.sent[0].body).toBe('C4/26 LLHZ from ' + stamp + ' · C5/26 LLHZ');
+  feed.notams[0].start = iso(NOW - 60e3);              // it starts: already announced
+  await w.fire('checkNotams', {});
+  expect(w.sent).toHaveLength(1);
 });
 
 test('several new ones go as one notification with the count', async () => {
@@ -199,6 +215,24 @@ async function setRoute(page) {
   });
   await page.evaluate(() => NavAid.notamAlerts.sync());
 }
+
+// The runner inside store apps already out there announces a NOTAM only once it is in force, and
+// takes `known` as never to be announced: one that has not started goes in `upcoming`, which it
+// ignores, so it still speaks up at the start.
+test('app: NOTAMs that have not started go apart from the known ones', async ({ page }) => {
+  await boot(page, { native: true, on: true });
+  const p = await page.evaluate(() => {
+    const at = (h) => new Date(Date.now() + h * 3600e3).toISOString();
+    notams = [
+      { id: 'U1/26', icao: 'LLHZ', text: 'X', start: at(-1), end: at(5) },
+      { id: 'U2/26', icao: 'LLHZ', text: 'X', start: at(20), end: at(50) },
+      { id: 'U3/26', icao: 'LLHZ', text: 'X', start: '', end: 'PERM' },
+    ];
+    return NavAid.notamAlerts.payload();
+  });
+  expect(p.known).toEqual(['U1/26', 'U3/26']);
+  expect(p.upcoming).toEqual(['U2/26']);
+});
 
 test('app: switched on, the route and the known NOTAMs go to the runner', async ({ page }) => {
   await boot(page, { native: true, on: true });
