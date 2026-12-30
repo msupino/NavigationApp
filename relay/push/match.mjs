@@ -37,7 +37,7 @@ export const TEXT = {
     soonHome: (h) => 'NOTAM at your home base starts in ' + hoursEn(h),
     soonSaved: (h, s) => 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h),
     soonMany: (n, h) => n + ' NOTAMs start within ' + hoursEn(h),
-    more: (n) => 'and ' + n + ' more',
+    more: (n, all) => 'and ' + n + ' more (' + all + ' in all)',
     from: (s) => 'from ' + s,
   },
   he: {
@@ -56,7 +56,7 @@ export const TEXT = {
     soonHome: (h) => 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h),
     soonSaved: (h, s) => 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h),
     soonMany: (n, h) => n + ' הודעות NOTAM מתחילות בתוך ' + hoursHe(h),
-    more: (n) => 'ועוד ' + n,
+    more: (n, all) => 'ועוד ' + n + ' (סה״כ ' + all + ')',
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: (s) => '\u2067מ־\u2066' + s + '\u2069\u2069',
   },
@@ -164,8 +164,11 @@ export function airmetLabel(a) {
   return (a.hazard || 'AIRMET') + (from && to ? ' ' + from + '-' + to + 'Z' : '');
 }
 
+// One a line, all of them up to five: "and 1 more" under a title that says 4 read as a fifth
+// (reported). Of six or more, four and how many are left out, with the total.
 export function body(lines, t) {
-  return lines.slice(0, 3).join(' · ') + (lines.length > 3 ? ' · ' + t.more(lines.length - 3) : '');
+  if (lines.length <= 5) return lines.join('\n');
+  return lines.slice(0, 4).concat(t.more(lines.length - 4, lines.length)).join('\n');
 }
 
 // device: {home, ends: string[], route: [[lat,lng]], saved: [{name, ends, route}]}; announced: Set of NOTAM ids.

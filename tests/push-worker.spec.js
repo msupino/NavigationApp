@@ -103,7 +103,7 @@ test.describe('push worker: matching', () => {
       const device = { lang, home: '', ends: [], route: ROUTE };
       const out = m.alerts(device, null, null, NOW, new Set(), AIRMETS);
       expect(out.map(a => a.kind)).toEqual(['airmet']);
-      expect(out[0].body).toBe('MT OBSC 09:00-13:00Z · ICE 12:00-16:00Z');   // not the far or the ended one
+      expect(out[0].body).toBe('MT OBSC 09:00-13:00Z\nICE 12:00-16:00Z');   // not the far or the ended one
       expect(out.map(a => ({ title: a.title, body: a.body })))
         .toEqual(await runnerNotifications({ on: true, ...device, known: [] }, [], [], AIRMETS));
       // Reissued four hours later under a new id: the same hazard, the same day.
@@ -146,7 +146,7 @@ test.describe('push worker: matching', () => {
       ];
       const out = m.alerts(device, list, null, NOW, new Set());
       expect(out).toHaveLength(1);
-      expect(out[0].body).toBe('C2761/26 LLHZ ' + from + ' · C2/26 LLHZ');
+      expect(out[0].body).toBe('C2761/26 LLHZ ' + from + '\nC2/26 LLHZ');
       expect(out[0].ids).toEqual(['C2761/26', 'C2/26']);
       expect(out.map(a => ({ title: a.title, body: a.body })))
         .toEqual(await runnerNotifications({ on: true, ...device, known: [] }, list, []));
@@ -211,10 +211,12 @@ test.describe('push worker: matching', () => {
     });
   }
 
-  test('match: body caps at three lines', async () => {
+  // Four NOTAMs with three listed "and 1 more" read as five (reported).
+  test('match: up to five are all listed, one a line; of more, four and the total', async () => {
     const m = await loadMatch();
-    expect(m.body(['A', 'B', 'C', 'D', 'E'], m.TEXT.en)).toBe('A · B · C · and 2 more');
-    expect(m.body(['A', 'B', 'C', 'D', 'E'], m.TEXT.he)).toBe('A · B · C · ועוד 2');
+    expect(m.body(['A', 'B', 'C', 'D', 'E'], m.TEXT.en)).toBe('A\nB\nC\nD\nE');
+    expect(m.body(['A', 'B', 'C', 'D', 'E', 'F'], m.TEXT.en)).toBe('A\nB\nC\nD\nand 2 more (6 in all)');
+    expect(m.body(['A', 'B', 'C', 'D', 'E', 'F', 'G'], m.TEXT.he)).toBe('A\nB\nC\nD\nועוד 3 (סה״כ 7)');
     expect(m.body(['A'], m.TEXT.en)).toBe('A');
   });
 });

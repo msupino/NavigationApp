@@ -91,7 +91,8 @@ test('a NOTAM that has not started is announced when published, once, with its s
   await w.fire('checkNotams', {});
   expect(w.sent).toHaveLength(1);
   const s = iso(start), stamp = `${s.slice(8, 10)}/${s.slice(5, 7)} ${s.slice(11, 16)}Z`;
-  expect(w.sent[0].body).toBe('C4/26 LLHZ from ' + stamp + ' · C5/26 LLHZ');
+  expect(w.sent[0].body).toBe('C4/26 LLHZ from ' + stamp + '\nC5/26 LLHZ');
+  expect(w.sent[0].largeBody).toBe(w.sent[0].body);
   feed.notams[0].start = iso(NOW - 60e3);              // it starts: already announced
   await w.fire('checkNotams', {});
   expect(w.sent).toHaveLength(1);
