@@ -55,7 +55,7 @@ var TEXT = {
     soonHome: function (h) { return 'NOTAM at your home base starts in ' + hoursEn(h); },
     soonSaved: function (h, s) { return 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h); },
     soonMany: function (n, h) { return n + ' NOTAMs start within ' + hoursEn(h); },
-    more: function (n) { return 'and ' + n + ' more'; },
+    more: function (n, all) { return 'and ' + n + ' more (' + all + ' in all)'; },
     from: function (s) { return 'from ' + s; },
   },
   he: {
@@ -74,7 +74,7 @@ var TEXT = {
     soonHome: function (h) { return 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h); },
     soonSaved: function (h, s) { return 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h); },
     soonMany: function (n, h) { return n + ' הודעות NOTAM מתחילות בתוך ' + hoursHe(h); },
-    more: function (n) { return 'ועוד ' + n; },
+    more: function (n, all) { return 'ועוד ' + n + ' (סה״כ ' + all + ')'; },
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: function (s) { return '\u2067מ־\u2066' + s + '\u2069\u2069'; },
   },
@@ -236,11 +236,13 @@ function getJson(url) {
   });
 }
 function notify(id, title, lines, t, now) {
-  var body = lines.slice(0, 3).join(' · ') + (lines.length > 3 ? ' · ' + t.more(lines.length - 3) : '');
+  // One a line, all of them up to five; of six or more, four and how many are left out.
+  var body = (lines.length <= 5 ? lines : lines.slice(0, 4).concat(t.more(lines.length - 4, lines.length))).join('\n');
   CapacitorNotifications.schedule([{
     id: id,
     title: title,
     body: body,
+    largeBody: body,   // Android: without it the text stays one line, even opened
     // Required on iOS, and must lie ahead: a zero delay throws there. Android takes it too.
     scheduleAt: new Date(now + NOTIFY_DELAY_MS),
   }]);
