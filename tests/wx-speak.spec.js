@@ -96,13 +96,18 @@ test('QNH is spoken digit-by-digit, but shown as a number', async ({ page }) => 
   await openLLBG(page);
 
   // Panel keeps the human-readable number.
-  await expect(page.locator('.wx-block', { hasText: 'METAR' })).toContainText('1013 hPa');
+  await expect(page.locator('.wx-block', { hasText: 'METAR' })).toContainText('29.91\u2033');
 
   await metarBtn(page).click();
   const said = (await spoken(page)).join(' ');
-  expect(said).toContain('1 0 1 3');            // hPa read as separate digits
-  expect(said).not.toContain('1013 hPa');       // not the cardinal number
   expect(said).toContain('2 9 9 1 inches');     // 29.91" read as digits + "inches"
+  expect(said).not.toContain('1 0 1 3');        // only the chosen unit
+
+  // The other unit, chosen with the panel open: it is written again, and read as digits too.
+  await page.evaluate(() => { const el = document.getElementById('pressure-unit'); el.value = 'hPa'; el.dispatchEvent(new Event('change')); });
+  await expect(page.locator('.wx-block', { hasText: 'METAR' })).toContainText('1013 hPa');
+  await metarBtn(page).click();
+  expect((await spoken(page)).join(' ')).toContain('1 0 1 3');
 });
 
 test('with the raw toggle on, each button speaks its own raw code', async ({ page }) => {

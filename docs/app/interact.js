@@ -2398,7 +2398,7 @@ function appendInspNotams(body, list) {
       // The stamp is one left-to-right token; in Hebrew the bidi algorithm split it in two.
       const stamp = document.createElement('bdi');
       stamp.dir = 'ltr';
-      stamp.textContent = new Date(end).toISOString().slice(5, 16).replace('T', ' ') + 'Z';
+      stamp.textContent = wxHhmmZ(end);
       until.append((S.inspNotamUntil || 'until') + ' ', stamp);
     } else if (n.end && /PERM/i.test(n.end)) {
       until.textContent = 'PERM';
@@ -2580,7 +2580,7 @@ function appendAirfieldDensityAltitude(body, af) {
     if (qnh === null) { qnh = DA.HPA_STD; qnhAssumed = true; }
     const da = DA.densityAltFt(elev, qnh, tempC);
     valEl.textContent = Math.round(da).toLocaleString() + ' ft';
-    srcEl.textContent = Math.round(tempC) + ' °C · ' + fmtQnhBoth(qnh)
+    srcEl.textContent = Math.round(tempC) + ' °C · ' + fmtPressure(qnh)
       + (qnhAssumed ? ' ' + (S.daQnhAssumed || '(standard)') : '')
       + (from ? ' · ' + from : '')
       + (elevFromModel ? ' · ' + (S.daElevFromModel || 'terrain elevation') : '');

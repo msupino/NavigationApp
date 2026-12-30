@@ -4876,7 +4876,7 @@ function showRouteLibraryModal(focusSave) {
       main.className = 'route-library-open';
       const isGps = entry.kind === 'gps';
       const wpN = (entry.data && entry.data.waypoints && entry.data.waypoints.length) || 0;
-      const when = (entry.savedAt || '').slice(0, 10);
+      const when = entry.savedAt ? fmtDate(entry.savedAt) : '';
       main.innerHTML = '';
       const nm = document.createElement('span');
       nm.className = 'route-library-row-name';
@@ -5158,7 +5158,7 @@ function showRouteLibraryModal(focusSave) {
         .then(res => (typeof gdriveBackupSettings !== 'function' || (res && res.needsChoice)) ? res
           : gdriveBackupSettings({
             resolveFirstBackup: async at => {
-              const when = at ? new Date(at).toLocaleString(window.__navLang === 'he' ? 'he-IL' : 'en-GB') : '';
+              const when = at ? fmtDate(at) + ' ' + new Date(at).toTimeString().slice(0, 5) : '';
               const ask = typeof S.routeLibraryGdriveFirstBackup === 'function' ? S.routeLibraryGdriveFirstBackup(when)
                 : 'Google Drive has a settings backup from ' + when + '. Restore it on this device?';
               if (await appConfirm(ask, S.routeLibraryGdriveRestore || 'Restore')) return 'restore';
@@ -9664,16 +9664,15 @@ function refreshNotamListBtn() {
     notamUpdatedEl.classList.toggle('notam-stale', stale && !!txt);
   }
 }
-// Shared time-slider clock: "HH:MMZ", prefixed with "MM-DD " when the instant
+// Shared time-slider clock: "HH:MMZ", prefixed with the day and month when the instant
 // falls on a different UTC date than today. Used by every look-ahead slider so
 // they read identically.
 function fmtViewClock(d) {
   if (!d || isNaN(d)) return '';
-  const iso = d.toISOString();
-  // Always carry the UTC date (MM-DD), today included. It used to appear only once a scrub
+  // Always carry the UTC date, today included. It used to appear only once a scrub
   // crossed midnight, so the readout jumped a date's width mid-drag and shoved the slider and
   // the Now button sideways (reported). A date that is always there keeps the readout one width.
-  return iso.slice(5, 10) + ' ' + iso.slice(11, 16) + 'Z';
+  return wxHhmmZ(d);
 }
 // Unified look-ahead readout: base (0) shows the clock; an offset shows
 // "+Nh · <clock>".
@@ -10143,7 +10142,7 @@ function showNotamModal(only, opts) {
       // actually about LLBG, LLHA and the rest, with nothing on the card saying which.
       // Redundant in the single-airfield view, which costs four characters.
       const where = String(n.icao || '').toUpperCase();
-      id.textContent = n.id + (where ? '  ·  ' + where : '') + (n.end ? '  ·  ' + n.end : '');
+      id.textContent = n.id + (where ? '  ·  ' + where : '') + (n.end ? '  ·  ' + (notamStampUtc(n.end) || n.end) : '');
       // Not seen on this device before. The badge is what makes the list answerable at a
       // glance: everything else on the card is as true today as it was last week.
       if (notamIsNew(n, seenBefore, firstRun)) {
@@ -12699,9 +12698,20 @@ if (DATE_FORMAT_EL) {
     const v = DATE_FORMAT_EL.value;
     try { localStorage.setItem('navaid.dateFormat', (v === 'mdy' || v === 'ymd') ? v : 'dmy'); }
     catch (err) { /* storage unavailable */ }
-    if (typeof draw === 'function') draw();
-    if (typeof refreshNotamListBtn === 'function') refreshNotamListBtn();
+    unitSettingChanged();
   };
+}
+// The date format or the pressure unit changed: everything on screen written with it is written
+// again, and the phone widget and the watch are told.
+function unitSettingChanged() {
+  if (typeof draw === 'function') draw();
+  if (typeof refreshNotamListBtn === 'function') refreshNotamListBtn();
+  syncNotamTime();                    // the look-ahead clock, and its copies on the map and the panel
+  if (window.NavAid && NavAid.refreshMapClock) NavAid.refreshMapClock();
+  if (typeof refreshInspectorIfVisible === 'function') refreshInspectorIfVisible();
+  if (window.NavAid && NavAid.homeWidget) NavAid.homeWidget.sync();
+  if (window.NavAid && NavAid.notamAlerts && NavAid.notamAlerts.sync) NavAid.notamAlerts.sync();
+  if (window.NavAid && NavAid.pushAlerts) NavAid.pushAlerts.sync(false);
 }
 // Clear store: wipe every navaid.* key (routes, saved-route library, all
 // settings) from local + session storage, then reload to a clean slate.
@@ -12823,7 +12833,7 @@ function reapplyStoredTuneOverrides() {
       try { localStorage.setItem(key, el.value); } catch (e) { /* storage off: this session only */ }
       if (typeof gpsUpdateReadout === 'function') gpsUpdateReadout();
       if (window.NavAid && NavAid.gpsStatus) NavAid.gpsStatus.tick();
-      if (typeof draw === 'function') draw();
+      unitSettingChanged();
     });
   }
 }());

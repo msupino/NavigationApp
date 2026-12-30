@@ -42,3 +42,22 @@ test('fmtDate honours the setting for a local date', async ({ page }) => {
   });
   expect(r).toEqual({ dmy: '09/03/2026', mdy: '03/09/2026', ymd: '2026-03-09' });
 });
+
+// Every day-and-month stamp too: the NOTAM list, the look-ahead clock, an AIRMET's validity.
+test('day-and-month stamps follow the setting, and an open clock changes at once', async ({ page }) => {
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof notamStamp === 'function' && typeof fmtViewClock === 'function' && NavAid.homeWidget);
+  const r = await page.evaluate(() => {
+    const t = Date.UTC(2026, 2, 9, 13, 45), out = {};
+    for (const f of ['dmy', 'mdy', 'ymd']) {
+      const el = document.getElementById('date-format');
+      el.value = f; el.dispatchEvent(new Event('change'));
+      out[f] = [notamStamp(t), fmtViewClock(new Date(t)), airmetValidityText({ validFrom: t, validTo: t }).split(' ')[1],
+        document.getElementById('map-time-read').textContent === notamTimeLabel(0), NavAid.homeWidget.snapshot().dateFormat, NavAid.notamAlerts.payload().dateFormat];
+    }
+    out.bad = [notamStamp('x'), notamStamp(undefined)];
+    return out;
+  });
+  const row = (d, f) => [d + ' 13:45Z', d + ' 13:45Z', d, true, f, f];
+  expect(r).toEqual({ dmy: row('09/03', 'dmy'), mdy: row('03/09', 'mdy'), ymd: row('03-09', 'ymd'), bad: ['', ''] });
+});

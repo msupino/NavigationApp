@@ -2,8 +2,8 @@
 // .ai/specs/2026-12-22-push-alerts-design.md).
 //
 //   POST   /v1/devices  the app, when the pilot turns on instant alerts and whenever the route,
-//                       home base, departure or language change: {token, platform, lang, home,
-//                       ends, route, etd, known}. Upsert by token.
+//                       home base, departure, language or date format change: {token, platform,
+//                       lang, dateFormat, home, ends, route, etd, known}. Upsert by token.
 //   DELETE /v1/devices  the app, when the pilot turns them off: {token}.
 //   POST   /v1/publish  the data workflows, right after a changed feed: {kind: 'notam'|'sigmet'},
 //                       signed (X-NavAid-Signature: sha256=<hex HMAC of the body, HOOK_SECRET>).
@@ -83,7 +83,8 @@ export function cleanDevice(b) {
   if (!route) return null;
   const etd = typeof b.etd === 'number' && isFinite(b.etd) ? Math.round(b.etd) : null;
   const known = Array.isArray(b.known) ? [...new Set(b.known.map(String).filter(s => s && s.length <= 200))].slice(0, MAX_KNOWN) : [];
-  return { token, platform: b.platform, lang: b.lang === 'he' ? 'he' : 'en', home, ends, route, etd, known };
+  return { token, platform: b.platform, lang: b.lang === 'he' ? 'he' : 'en',
+    dateFormat: b.dateFormat === 'mdy' || b.dateFormat === 'ymd' ? b.dateFormat : 'dmy', home, ends, route, etd, known };
 }
 
 async function getFeed(deps, url, key) {

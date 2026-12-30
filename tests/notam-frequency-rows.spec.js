@@ -637,7 +637,7 @@ test('a change that has not started is a dated line; the rows keep today\'s freq
   const rows = await openField(page, 'LLHZ');
   expect(rows.find(r => /clearance-row/.test(r.cls)).val).toBe('121.70');
   expect(rows.filter(r => /freq-notam-changed/.test(r.cls))).toEqual([]);
-  await expect(comingLine(page)).toHaveText('From 01-01 00:01Z (C2761/26):Tower \u2066125.60\u2069 \u00b7 Clearance \u2066118.55\u2069');
+  await expect(comingLine(page)).toHaveText('From 01/01 00:01Z (C2761/26):Tower \u2066125.60\u2069 \u00b7 Clearance \u2066118.55\u2069');
   await expect(page.locator('#insp-body .freq-notam-row')).toHaveCount(1);
   await comingLine(page).click();
   await expect(page.locator('.notam-modal .notam-item')).toHaveCount(1);
@@ -656,7 +656,7 @@ test('at a time after its start the line gives way to the ringed rows', async ({
 test('one whose wording is not read says when and which, never a frequency', async ({ page }) => {
   await boot(page, [{ ...COMING[0], text: 'TWR FREQ 122.10MHZ U/S.' }]);
   await openField(page, 'LLHZ');
-  await expect(comingLine(page)).toHaveText('From 01-01 00:01Z: Frequency NOTAM: C2761/26');
+  await expect(comingLine(page)).toHaveText('From 01/01 00:01Z: Frequency NOTAM: C2761/26');
   await openField(page, 'LLHA');
   await expect(comingLine(page)).toHaveCount(0);
 });

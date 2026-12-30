@@ -70,6 +70,7 @@
       token: token(),
       platform: platform(),
       lang: base.lang || 'en',
+      dateFormat: base.dateFormat || 'dmy',
       home: base.home || '',
       ends: (base.ends || []).slice(0, 4),
       route: base.route || [],
@@ -78,7 +79,7 @@
     };
   }
   // What a re-registration is for: the known list changes with every NOTAM refresh and is not.
-  const fingerprint = (p) => JSON.stringify([p.token, p.platform, p.lang, p.home, p.ends, p.route, p.etd]);
+  const fingerprint = (p) => JSON.stringify([p.token, p.platform, p.lang, p.dateFormat, p.home, p.ends, p.route, p.etd]);
 
   let lastSent = null;
   let timer = null;

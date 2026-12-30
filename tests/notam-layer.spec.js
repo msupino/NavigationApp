@@ -443,8 +443,8 @@ test('NOTAM time-slider label matches the unified look-ahead format', async ({ p
   }));
   // Base = a bare Zulu clock; offset = "+Nh · <clock>" (same as the windfield
   // time slider).
-  expect(labels.base).toMatch(/^(\d{2}-\d{2} )?\d{2}:\d{2}Z$/);
-  expect(labels.ahead).toMatch(/^\+5h · (\d{2}-\d{2} )?\d{2}:\d{2}Z$/);
+  expect(labels.base).toMatch(/^(\d{2}\/\d{2} )?\d{2}:\d{2}Z$/);
+  expect(labels.ahead).toMatch(/^\+5h · (\d{2}\/\d{2} )?\d{2}:\d{2}Z$/);
 });
 
 test('prose border NOTAMs are geocoded to buffer polygons', async ({ page }) => {

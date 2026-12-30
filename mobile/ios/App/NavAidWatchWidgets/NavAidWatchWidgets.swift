@@ -162,6 +162,7 @@ struct NavAidWatchHome: Widget {
 struct QnhEntry: TimelineEntry {
     let date: Date
     let qnh: WatchQnh?
+    var hPa = false     // the iPhone's Settings -> Pressure unit
 }
 
 struct QnhProvider: TimelineProvider {
@@ -174,7 +175,7 @@ struct QnhProvider: TimelineProvider {
     func placeholder(in context: Context) -> QnhEntry { QnhEntry(date: Date(), qnh: WatchQnh(icao: "LLHA", inHg: "29.92")) }
     func getSnapshot(in context: Context, completion: @escaping (QnhEntry) -> Void) {
         let now = Date()
-        completion(QnhEntry(date: now, qnh: current(now) ?? (context.isPreview ? placeholder(in: context).qnh : nil)))
+        completion(QnhEntry(date: now, qnh: current(now) ?? (context.isPreview ? placeholder(in: context).qnh : nil), hPa: WatchQnh.hPa(raw())))
     }
     // Fetches first (QnhStore, at most every 10 minutes), then asks to be called again in 15;
     // goes blank by itself when the report is 90 minutes old.
@@ -183,7 +184,7 @@ struct QnhProvider: TimelineProvider {
             if let g = group { await QnhStore(defaults: g).refresh(snapshot: raw(), now: nowMs(Date())) }
             let now = Date()
             let q = current(now)
-            var entries = [QnhEntry(date: now, qnh: q)]
+            var entries = [QnhEntry(date: now, qnh: q, hPa: WatchQnh.hPa(raw()))]
             if let q, q.at > 0 {
                 let gone = Date(timeIntervalSince1970: Double(q.at + WatchQnh.maxAgeMs) / 1000)
                 if gone > now { entries.append(QnhEntry(date: gone, qnh: nil)) }
@@ -202,14 +203,14 @@ struct QnhView: View {
             if let q = entry.qnh {
                 switch family {
                 case .accessoryInline:
-                    Text(q.long)
+                    Text(q.long(hPa: entry.hPa))
                 case .accessoryCorner:
-                    Text(q.inHg).font(.system(size: 14, weight: .semibold))
+                    Text(q.short(hPa: entry.hPa)).font(.system(size: 14, weight: .semibold))
                         .widgetLabel { Text("QNH " + q.icao) }
                 default:
                     VStack(spacing: 0) {
                         Text(q.icao).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                        Text(q.inHg).font(.system(size: 13, weight: .bold)).minimumScaleFactor(0.6).widgetAccentable()
+                        Text(q.short(hPa: entry.hPa)).font(.system(size: 13, weight: .bold)).minimumScaleFactor(0.6).widgetAccentable()
                     }
                 }
             } else {
@@ -227,7 +228,7 @@ struct NavAidWatchQnh: Widget {
             QnhView(entry: entry)
         }
         .configurationDisplayName("NavAid QNH")
-        .description("QNH of the nearest airfield with a METAR, in inches. Updates on the watch itself.")
+        .description("QNH of the nearest airfield with a METAR, in the iPhone app's pressure unit. Updates on the watch itself.")
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline])
     }
 }

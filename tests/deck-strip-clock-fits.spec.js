@@ -58,7 +58,7 @@ test('a wide phone shows the language name', async ({ page }) => {
   await expect(page.locator('.deck-strip-lang svg')).toBeHidden();
 });
 
-// Reported again from a phone in Hebrew, with the globe already alone: "12-14 05:00Z" came out
+// Reported again from a phone in Hebrew, with the globe already alone: "14/12 05:00Z" came out
 // as ".14 05:00Z" -- the date half cut -- with the record button live beside it. When even the
 // globe leaves too little, the Zulu clock gives up its seconds first, then the look-ahead its
 // date when that date is today; the hour itself is never cut.
@@ -88,6 +88,6 @@ for (const lang of ['he', 'en']) for (const [when, at] of [['morning', '2026-12-
     expect(r.btn[1], JSON.stringify(r)).toBeLessThanOrEqual(r.sub[1] + 0.5);
     expect(r.text, 'the look-ahead hour is there').toMatch(/\d\d:\d\dZ/);
     // Tomorrow's date stays on the button: 00:00Z alone would read as this morning.
-    if (when !== 'morning') await expect(page.locator('.deck-strip-clock')).toContainText('12-15 00:00Z');
+    if (when !== 'morning') await expect(page.locator('.deck-strip-clock')).toContainText('15/12 00:00Z');
   });
 }

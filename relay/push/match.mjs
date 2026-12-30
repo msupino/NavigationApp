@@ -92,10 +92,13 @@ export function ended(n, now) {
   const e = Date.parse((n && n.end) || '');
   return isFinite(e) && e <= now;
 }
-// '01-01 00:01Z' for a NOTAM that has not started (as the app's NOTAM list writes it), else ''.
-export function startStamp(n, now) {
+// '31/01 00:01Z' for a NOTAM that has not started, in the order of the app's Settings -> Date
+// format (day first until the app says), else ''.
+export function startStamp(n, now, format) {
   const s = Date.parse((n && n.start) || '');
-  return isFinite(s) && s > now ? new Date(s).toISOString().slice(5, 16).replace('T', ' ') + 'Z' : '';
+  if (!isFinite(s) || s <= now) return '';
+  const iso = new Date(s).toISOString(), m = iso.slice(5, 7), d = iso.slice(8, 10);
+  return (format === 'ymd' ? m + '-' + d : format === 'mdy' ? m + '/' + d : d + '/' + m) + ' ' + iso.slice(11, 16) + 'Z';
 }
 
 // A SIGMET has no id: its raw text (else its hazard and validity) names it.
@@ -149,7 +152,7 @@ export function sigmetMatches(device, sigmets, now, announced = new Set()) {
 export function alerts(device, notams, sigmets, now, announced = new Set()) {
   const t = TEXT[device.lang] || TEXT.en;
   const label = (n) => {
-    const from = startStamp(n, now);
+    const from = startStamp(n, now, device.dateFormat);
     return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
   };
   const out = [];
