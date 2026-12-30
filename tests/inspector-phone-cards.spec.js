@@ -1,5 +1,5 @@
 // @ts-check
-// The inspector on a phone: rows in cards, actions as tiles (style.css, "The inspector on a phone").
+// The inspector: rows in cards, actions as tiles, on a phone and on the desktop (style.css, "The inspector (asked").
 const { test, expect } = require('./_setup');
 
 async function openWaypoint(page, w, h, zoom) {
@@ -33,9 +33,15 @@ test('phone: at twice the text size nothing runs off the side, and the actions d
   expect(r.pos).toBe('static');
 });
 
-test('desktop: the panel is as it was', async ({ page }) => {
+// Asked: "get desktop also modern look", "match mobile".
+test('desktop: the same tiles, two rows of four, and nothing off the side at either text size', async ({ page }) => {
   await openWaypoint(page, 1280, 800);
-  const r = await page.evaluate(() => ({ dir: getComputedStyle(document.querySelector('#insp-body .insp-btn')).flexDirection,
-    radius: getComputedStyle(document.getElementById('inspector')).borderRadius }));
-  expect(r).toEqual({ dir: 'row', radius: '8px' });
+  const look = () => page.evaluate(() => {
+    const b = document.getElementById('insp-body'), t = [...b.querySelectorAll('.insp-actions > .insp-btn')];
+    return { dir: getComputedStyle(t[0]).flexDirection, rows: new Set(t.map(x => Math.round(x.getBoundingClientRect().top))).size,
+      over: b.scrollWidth - b.clientWidth, cut: t.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent) };
+  });
+  expect(await look()).toEqual({ dir: 'column', rows: 2, over: 0, cut: [] });
+  await page.evaluate(() => applyInspZoom(2));
+  expect((await look()).over).toBeLessThanOrEqual(1);
 });
