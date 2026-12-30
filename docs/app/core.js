@@ -2515,9 +2515,10 @@ window.S = Object.assign({
   notamUpdated: function(t) { return 'Updated ' + t; },
   notamStaleNote: 'may be out of date',
   notamShowAll: 'Include not yet active',
-  notamShowAllTitle: 'Also list NOTAMs that have not started yet, or have already ended',
+  notamShowAllTitle: 'Also list NOTAMs that are published but have not started yet',
+  notamGroupNow: 'Active',
+  notamGroupComing: 'Not yet active',
   notamStartsAt: (t) => 'from ' + t,
-  notamEnded: 'ended',
   notamRaw: 'Raw',
   notamDecoded: 'Decoded',
   notamFilterLabel: 'Filter NOTAMs by airfield',
@@ -7478,10 +7479,8 @@ function wxWind(dir, spd, gst) {
   return 'Wind ' + d + ' ' + spd + ' kt' + (gst ? ' gust ' + gst : '');
 }
 // Decode a METAR from AWC's JSON object into a plain-language line.
-// QNH as both scales. Israeli ATIS and METARs give hectopascals; a Cessna's altimeter has
-// an inches subscale, and converting in your head on short final is nobody's idea of
-// airmanship. The inches figure is the one you dial, so it gets the two decimals it is set
-// with, and the double-prime is how it is written on a plate.
+// Inches get the two decimals an altimeter subscale is set with, and the double-prime a plate
+// writes them with.
 const HPA_PER_INHG = 33.8639;
 // The unit the pilot reads pressure in (Settings -> Pressure unit), else the default from the gist.
 const PRESSURE_UNIT_KEY = 'navaid.pressureUnit';
@@ -7502,15 +7501,6 @@ function fmtPressure(hPa, precise) {
     : (v / HPA_PER_INHG).toFixed(2) + '\u2033';
 }
 window.fmtPressure = fmtPressure;
-// Both scales, the chosen one first: ATIS gives hectopascals, a Cessna subscale is in inches.
-function fmtQnhBoth(hPa) {
-  let v = Number(hPa);
-  if (!Number.isFinite(v)) return '';
-  if (v < 900) v *= HPA_PER_INHG;                    // already in inches
-  const hpa = Math.round(v) + ' hPa', inch = (v / HPA_PER_INHG).toFixed(2) + '\u2033';
-  return pressureUnit() === 'hPa' ? hpa + ' · ' + inch : inch + ' · ' + hpa;
-}
-window.fmtQnhBoth = fmtQnhBoth;
 
 // Visibility arrives already in kilometres from the feed (IAA is native metric; the AWC
 // fallback is converted at the feed), so it is just labelled. "10+" reads "10+ km".
@@ -7581,8 +7571,10 @@ function wxTafValidTo(raw, now) {
 // that turns out to be from yesterday reads as this morning. The IAA states the full date
 // ("Created: 03/09/2026 05:24") and shows it that way round, so the order matches the source
 // a pilot is comparing against. Year is omitted: nothing in a live weather feed is a year old.
+// Every day-and-time stamp in the app is written here, so all follow Settings -> Date format.
 function wxHhmmZ(epoch) {
   const d = new Date(epoch);
+  if (isNaN(d)) return '';
   const p2 = n => String(n).padStart(2, '0');
   return fmtDayMonth(d.getUTCMonth() + 1, d.getUTCDate()) + ' ' +
          p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + 'Z';
@@ -7616,7 +7608,7 @@ function decodeMetar(m) {
   const cl = wxClouds(m.clouds); if (cl) p.push(cl);
   if (m.temp != null) p.push('Temperature ' + Math.round(m.temp) + '°C' +
     (m.dewp != null ? ' / Dew point ' + Math.round(m.dewp) + '°C' : ''));
-  if (m.altim != null) p.push('QNH ' + fmtQnhBoth(m.altim));
+  if (m.altim != null) p.push('QNH ' + fmtPressure(m.altim));
   return p.join(' · ');
 }
 // Decode a TAF (AWC JSON) into one decoded line per forecast period.

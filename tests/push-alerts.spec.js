@@ -95,7 +95,7 @@ test('push: turned on, it asks permission and registers token, platform, languag
   const [r] = await registrations(page);
   expect(r.url).toBe(WORKER + '/v1/devices');
   expect(r.body).toMatchObject({
-    token: 'tok-' + 'x'.repeat(30), platform: 'ios', lang: 'en', home: 'LLBG',
+    token: 'tok-' + 'x'.repeat(30), platform: 'ios', lang: 'en', dateFormat: 'dmy', home: 'LLBG',
     route: [[32.18, 34.83], [32.98, 35.57]],
     etd: await page.evaluate(() => etdInstant().getTime()),
   });

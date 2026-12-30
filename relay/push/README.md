@@ -6,7 +6,7 @@ of the feed being published. Spec: `.ai/specs/2026-12-22-push-alerts-design.md`.
 
 | Who | Calls | When |
 |---|---|---|
-| The app | `POST /v1/devices` | the pilot turns on *Instant alerts*; route, home base, departure or language change; once a day |
+| The app | `POST /v1/devices` | the pilot turns on *Instant alerts*; route, home base, departure, language or date format change; once a day |
 | The app | `DELETE /v1/devices` | the pilot turns them off |
 | `notam.yml`, `aviation-data.yml` | `POST /v1/publish` (HMAC-signed) | right after a changed `notam.json` / `sigmet.json` |
 | Anyone (the owner) | `GET /v1/status` | to check the setup: `curl https://navaid-push.marco-956.workers.dev/v1/status` |
@@ -27,7 +27,8 @@ Android goes through Firebase Cloud Messaging (HTTP v1); iOS goes straight to AP
 
 Per device that turned instant alerts on, and nothing else:
 
-- the push token and platform (`android` / `ios`), and the language (`en` / `he`);
+- the push token and platform (`android` / `ios`), the language (`en` / `he`) and the date
+  format (`dmy` / `mdy` / `ymd`);
 - the home base ICAO, the route's first and last field names, the route points rounded to
   3 decimals (~100 m, at most 100 points), the departure time;
 - the ids of NOTAMs / SIGMETs already announced to it.
@@ -51,6 +52,13 @@ Same Cloudflare login as `relay/feeds`.
    cd relay/push
    npx wrangler d1 create navaid-push        # copy the database_id into wrangler.toml
    npx wrangler d1 execute navaid-push --remote --file schema.sql
+   ```
+
+   A database made before 2026-12-30 needs the date format column **before** the Worker that
+   writes it is deployed (the older Worker ignores it):
+
+   ```bash
+   npx wrangler d1 execute navaid-push --remote --command "ALTER TABLE devices ADD COLUMN date_format TEXT NOT NULL DEFAULT 'dmy'"
    ```
 
 2. **Firebase (Android).** console.firebase.google.com → new project → add an Android app with

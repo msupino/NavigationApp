@@ -178,7 +178,7 @@ test.describe('Bidi / mixed-direction UI regressions', () => {
     await clickToolbarControl(page, '#route-library');
     const row = page.locator('.route-library-row').first();
     await expect(row.locator('.route-library-row-name')).toHaveText('בדיקה BAZRA DEROR');
-    await expect(row.locator('.route-library-row-meta')).toHaveText('2 WP · 2026-06-15');
+    await expect(row.locator('.route-library-row-meta')).toHaveText('2 WP · 15/06/2026');
     let bidi = await cssSnapshot(row.locator('.route-library-row-name'));
     expect(bidi.dirAttr).toBe('auto');
     expect(bidi.unicodeBidi).toBe('plaintext');

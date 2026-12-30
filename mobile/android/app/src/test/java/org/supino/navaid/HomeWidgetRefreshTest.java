@@ -129,6 +129,10 @@ public class HomeWidgetRefreshTest {
     TimeZone utc = TimeZone.getTimeZone("UTC");
     assertEquals("Updated 08:00", HomeWidgetText.updated(d, utc, NOW));
     assertEquals("Updated 24/12 08:00", HomeWidgetText.updated(d, utc, NOW + 86_400_000L));
+    d.dateFormat = "mdy";
+    assertEquals("Updated 12/24 08:00", HomeWidgetText.updated(d, utc, NOW + 86_400_000L));
+    d.dateFormat = "ymd";
+    assertEquals("Updated 12-24 08:00", HomeWidgetText.updated(d, utc, NOW + 86_400_000L));
   }
 
   @Test

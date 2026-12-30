@@ -9,7 +9,8 @@ const { test, expect } = require('./_setup');
 async function boot(page) {
   await page.addInitScript(() => {
     try {
-      for (const s of ['build', 'view', 'display', 'charts', 'export', 'print', 'settings'])
+      // Not Settings: with every menu pinned open at once, it lies over the inspector.
+      for (const s of ['build', 'view', 'display', 'charts', 'export', 'print'])
         localStorage.setItem('navaid.sec.' + s, '1');
     } catch (e) {}
   });

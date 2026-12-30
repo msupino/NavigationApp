@@ -1,6 +1,6 @@
 -- navaid-push D1 schema. Apply once: npx wrangler d1 execute navaid-push --remote --file schema.sql
 -- One row per device that turned on instant alerts. No name, email or account: the push token,
--- the platform, the language, the home base and the loaded route (rounded to ~100 m).
+-- the platform, the language, the date format, the home base and the loaded route (rounded to ~100 m).
 CREATE TABLE IF NOT EXISTS devices (
   token      TEXT PRIMARY KEY,
   platform   TEXT NOT NULL,             -- 'android' (FCM) | 'ios' (APNs)
@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS devices (
   route      TEXT NOT NULL DEFAULT '[]',-- JSON: [[lat,lng]], 3 decimals, <= 100 points
   etd        INTEGER,                   -- departure, epoch ms; route cleared 12 h after
   updated_at INTEGER NOT NULL,          -- last registration; device dropped after 30 days
-  fails      INTEGER NOT NULL DEFAULT 0 -- sends in a row that failed; 3+ = not deliverable
+  fails      INTEGER NOT NULL DEFAULT 0,-- sends in a row that failed; 3+ = not deliverable
+  date_format TEXT NOT NULL DEFAULT 'dmy' -- 'dmy' | 'mdy' | 'ymd': how a start time is written
 );
 -- What a device was already told about (NOTAM ids, SIGMET keys): announced once.
 CREATE TABLE IF NOT EXISTS announced (

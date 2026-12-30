@@ -290,7 +290,7 @@
 
   function snapshot(now) {
     const t = Number.isFinite(now) ? now : Date.now();
-    return { v: 1, at: t, lang: lang(), home: homePart(t), others: otherIcaos().map(k => homePart(t, k)), route: routePart(), qnh: qnhPart(t) };
+    return { v: 1, at: t, lang: lang(), pressureUnit: pressureUnit(), dateFormat: navDateFormat(), home: homePart(t), others: otherIcaos().map(k => homePart(t, k)), route: routePart(), qnh: qnhPart(t) };
   }
 
   let lastBody = null;    // the snapshot last sent, without its time, to send only changes

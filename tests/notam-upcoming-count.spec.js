@@ -19,6 +19,8 @@ async function boot(page, lang = 'en') {
   await page.waitForFunction(() => Array.isArray(notams) && notams.length === 7);
   await page.evaluate(() => loadAirfields());
   await page.evaluate(() => { map.setView([32.1, 34.86], 11, { animate: false }); refreshNotamListBtn(); draw(); });
+  // Taps land on the map only once the loading screen lets them through.
+  await page.waitForFunction(() => { const b = document.getElementById('boot-loading'); return !b || getComputedStyle(b).pointerEvents === 'none'; });
 }
 // Every text the badges paint, by airfield position: [{ t, x, y }].
 const painted = (page) => page.evaluate(() => {
@@ -64,8 +66,7 @@ test('map: a tap on (n) lists the field with those not started; the badge lists 
   const b = await page.evaluate(() => { const af = airfieldByIcao('LLHZ'), q = proj({ lat: af.lat, lng: af.lng }), r = map.getContainer().getBoundingClientRect();
     return { x: r.left + q.x, y: r.top + q.y + tune('notamBadgeOffsetPx') + 3 }; });
   await page.mouse.click(b.x, b.y);
-  await expect(page.locator('#notam-show-all')).not.toBeChecked();
-  await expect(page.locator('.notam-modal .notam-item')).toHaveCount(2);
+  await expect(page.locator('.notam-group:not(.notam-group-coming) .notam-item')).toHaveCount(2);
 });
 
 for (const lang of ['en', 'he']) {
@@ -91,11 +92,21 @@ for (const lang of ['en', 'he']) {
     await page.evaluate(() => showNotamModal(null, { filterIcao: 'LLHZ' }));
     const title = page.locator('.notam-modal h3');
     await expect(title).toContainText('2 (+1)');
-    await page.locator('#notam-show-all').check();
-    await expect(title).toContainText('\u20683\u2069');
-    await expect(title).not.toContainText('(+');
+    await expect(page.locator('.notam-filter-sel option:checked')).toContainText('(2 +1)');
+    await page.locator('#notam-show-all').uncheck();       // the counts stay, the box goes
+    await expect(title).toContainText('2 (+1)');
+    await expect(page.locator('.notam-group')).toHaveCount(1);
   });
 }
+
+test('map: (n) opens a long list at the box of those to come', async ({ page }) => {
+  await boot(page);
+  await page.evaluate((more) => { notams = notams.concat(more); draw(); },
+    [...Array(25)].map((_, i) => N('H' + (50 + i) + '/26', 'LLHZ', -5, 500)));
+  const p = await labelAt(page, 'LLHZ', true);
+  await page.mouse.click(p.x, p.y);
+  await expect(page.locator('.notam-group-coming .notam-item')).toBeInViewport();
+});
 
 test('with only upcoming ones the list button is not dimmed and opens them', async ({ page }) => {
   await boot(page);

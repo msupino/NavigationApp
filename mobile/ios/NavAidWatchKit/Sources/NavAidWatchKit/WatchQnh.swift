@@ -1,6 +1,7 @@
 import Foundation
 
-// QNH on the watch face: the nearest current METAR's setting, in inches of mercury with its ICAO.
+// QNH on the watch face: the nearest current METAR's setting with its ICAO, in the unit of
+// the iPhone's Settings.
 // Two sources, the newer report wins: the iPhone's (docs/app/home-widget.js qnhPart, in the home
 // snapshot the watch app keeps in the App Group) and the watch's own (QnhFeed, fetched by the
 // watch face complication itself, so it keeps a setting without the iPhone). The same as the
@@ -16,7 +17,20 @@ public struct WatchQnh: Equatable {
     // Public: the watch face widget (another target) builds its preview from it.
     public init(icao: String, inHg: String, at: Int64 = 0) { self.icao = icao; self.inHg = inHg; self.at = at }
 
-    public var long: String { "QNH \(inHg) \(icao)" }
+    // The iPhone's Settings -> Pressure unit, sent with its snapshot; inches until it says.
+    public static func hPa(_ json: String?) -> Bool {
+        guard let data = json?.data(using: .utf8),
+              let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
+        return o["pressureUnit"] as? String == "hPa"
+    }
+
+    // The setting in that unit: "29.92" or "1013". Two decimals of inches give back the METAR's
+    // whole hPa exactly (0.005 inHg is 0.17 hPa).
+    public func short(hPa: Bool = false) -> String {
+        guard hPa, let v = Double(inHg) else { return inHg }
+        return String(Int((v * QnhFeed.hPaPerInHg).rounded()))
+    }
+    public func long(hPa: Bool = false) -> String { "QNH \(short(hPa: hPa)) \(icao)" }
 
     private struct Snap: Decodable {
         struct Q: Decodable { var icao: String?; var inHg: String?; var at: Double? }

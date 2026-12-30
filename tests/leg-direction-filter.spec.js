@@ -793,9 +793,10 @@ test.describe('manual turning point', () => {
       const css = getComputedStyle(el);
       return [css.color, css.backgroundColor, css.borderColor, Number(css.fontWeight) || 400];
     });
-    const destructive = await page.locator('.insp-actions .insp-btn:not(.insp-btn-safe)').first()
-      .evaluate(el => getComputedStyle(el).backgroundColor);
-    expect(idleStyle[1]).not.toBe(destructive);
+    // Tiles share one background; what destroys something is told apart by its colour.
+    const destructive = await page.locator('.insp-actions .insp-btn-danger').first()
+      .evaluate(el => getComputedStyle(el).color);
+    expect(idleStyle[0]).not.toBe(destructive);
     await page.locator('#insp-turn-btn').click();
     const out = await page.evaluate(() => ({
       marked: !!state.waypoints[1].turn,

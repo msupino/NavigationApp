@@ -13,8 +13,20 @@ final class QnhTests: XCTestCase {
         let q = try XCTUnwrap(WatchQnh.parse(json(at: now - 10 * 60_000), now: now))
         XCTAssertEqual(q.icao, "LLHA")
         XCTAssertEqual(q.inHg, "29.92")
-        XCTAssertEqual(q.long, "QNH 29.92 LLHA")
+        XCTAssertEqual(q.long(), "QNH 29.92 LLHA")
         XCTAssertEqual(q.at, now - 10 * 60_000)
+    }
+
+    // The iPhone's Settings -> Pressure unit.
+    func testFollowsTheIPhonesPressureUnit() {
+        XCTAssertTrue(WatchQnh.hPa("{\"v\":1,\"pressureUnit\":\"hPa\"}"))
+        XCTAssertFalse(WatchQnh.hPa("{\"v\":1,\"pressureUnit\":\"inHg\"}"))
+        XCTAssertFalse(WatchQnh.hPa("{\"v\":1}"))
+        XCTAssertFalse(WatchQnh.hPa(nil))
+        let q = WatchQnh(icao: "LLHA", inHg: "29.91")
+        XCTAssertEqual(q.short(), "29.91")
+        XCTAssertEqual(q.short(hPa: true), "1013")
+        XCTAssertEqual(q.long(hPa: true), "QNH 1013 LLHA")
     }
 
     func testAnOldReportIsNotASetting() {

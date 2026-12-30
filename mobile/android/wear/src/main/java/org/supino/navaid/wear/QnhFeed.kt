@@ -12,7 +12,7 @@ object QnhFeed {
     const val URL = "https://raw.githubusercontent.com/msupino/NavigationApp/wx-data/wx.json"
     const val STALE_MS = 75 * 60_000L          // the phone's wxStaleAfterMin
     const val FIX_MAX_AGE_MS = 6 * 3_600_000L   // an older fix says little about where the watch is
-    private const val HPA_PER_INHG = 33.8639
+    const val HPA_PER_INHG = 33.8639
 
     private class Station(val icao: String, val pos: Qnh.Pos, val hPa: Double?, val at: Long?)
 

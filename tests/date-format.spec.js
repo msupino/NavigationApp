@@ -42,3 +42,36 @@ test('fmtDate honours the setting for a local date', async ({ page }) => {
   });
   expect(r).toEqual({ dmy: '09/03/2026', mdy: '03/09/2026', ymd: '2026-03-09' });
 });
+
+// Every day-and-month stamp too: the NOTAM list, the look-ahead clock, an AIRMET's validity.
+test('day-and-month stamps follow the setting, and an open clock changes at once', async ({ page }) => {
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof notamStamp === 'function' && typeof fmtViewClock === 'function' && NavAid.homeWidget);
+  const r = await page.evaluate(() => {
+    const t = Date.UTC(2026, 2, 9, 13, 45), out = {};
+    for (const f of ['dmy', 'mdy', 'ymd']) {
+      const el = document.getElementById('date-format');
+      el.value = f; el.dispatchEvent(new Event('change'));
+      out[f] = [notamStamp(t), fmtViewClock(new Date(t)), airmetValidityText({ validFrom: t, validTo: t }).split(' ')[1],
+        document.getElementById('map-time-read').textContent === notamTimeLabel(0), NavAid.homeWidget.snapshot().dateFormat, NavAid.notamAlerts.payload().dateFormat];
+    }
+    out.bad = [notamStamp('x'), notamStamp(undefined)];
+    return out;
+  });
+  const row = (d, f) => [d + ' 13:45Z', d + ' 13:45Z', d, true, f, f];
+  expect(r).toEqual({ dmy: row('09/03', 'dmy'), mdy: row('03/09', 'mdy'), ymd: row('03-09', 'ymd'), bad: ['', ''] });
+});
+
+// Hebrew: "01/01 00:01Z" is one left-to-right token; unisolated, the time landed left of the day.
+test('Hebrew: a coming NOTAM\'s start keeps the day before the time', async ({ page }) => {
+  await page.goto('?lang=he&nogist');
+  await page.waitForFunction(() => typeof notamStamp === 'function' && S.notamStartsAt);
+  const [day, time] = await page.evaluate(() => {
+    const el = document.createElement('div'); el.dir = 'rtl';
+    el.textContent = S.notamStartsAt(notamStamp('2027-01-31T00:01:00Z'));
+    document.body.appendChild(el);
+    const t = el.firstChild, x = (s) => { const r = document.createRange(), i = t.data.indexOf(s); r.setStart(t, i); r.setEnd(t, i + s.length); return r.getBoundingClientRect().left; };
+    return [x('31/01'), x('00:01Z')];
+  });
+  expect(day).toBeLessThan(time);
+});

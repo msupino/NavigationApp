@@ -118,10 +118,13 @@ function ended(n, now) {
   var e = Date.parse(n && n.end || '');
   return isFinite(e) && e <= now;
 }
-// '01-01 00:01Z' for a NOTAM that has not started (as the app's NOTAM list writes it), else ''.
-function startStamp(n, now) {
+// '31/01 00:01Z' for a NOTAM that has not started, in the order of Settings -> Date format (as
+// the app's NOTAM list writes it), else ''.
+function startStamp(n, now, format) {
   var s = Date.parse(n && n.start || '');
-  return isFinite(s) && s > now ? new Date(s).toISOString().slice(5, 16).replace('T', ' ') + 'Z' : '';
+  if (!isFinite(s) || s <= now) return '';
+  var iso = new Date(s).toISOString(), m = iso.slice(5, 7), d = iso.slice(8, 10);
+  return (format === 'ymd' ? m + '-' + d : format === 'mdy' ? m + '/' + d : d + '/' + m) + ' ' + iso.slice(11, 16) + 'Z';
 }
 
 // --- events ----------------------------------------------------------------------------------
@@ -143,6 +146,7 @@ addEventListener('setWatch', function (resolve, reject, args) {
     // again by itself, even if the app is never opened to say so.
     pushAt: Number(w.pushAt) || 0,
     lang: w.lang === 'he' ? 'he' : 'en',
+    dateFormat: w.dateFormat === 'ymd' || w.dateFormat === 'mdy' ? w.dateFormat : 'dmy',
     route: Array.isArray(w.route) ? w.route.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }) : [],
     ends: Array.isArray(w.ends) ? w.ends.map(function (s) { return String(s).toUpperCase(); }) : [],
     home: w.home ? String(w.home).trim().toUpperCase() : '',
@@ -209,7 +213,7 @@ addEventListener('checkNotams', function (resolve, reject) {
       else if (w.home && at === w.home) home.push(n);
     }
     var label = function (n) {
-      var from = startStamp(n, now);
+      var from = startStamp(n, now, w.dateFormat);
       return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
     };
     var changed = false;
