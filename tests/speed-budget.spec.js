@@ -76,7 +76,8 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-30: 573, for the upcoming frequency change in the airfield inspector (572.1 KB).
 // 2026-12-30: 574, for the NOTAM list's two boxes and the blinking frequency line (573.1 KB).
 // 2026-12-30: 575, for the inspector's cards and tiles, phone and desktop.
-const CRITICAL_PATH_BUDGET_KB = 575;   // Dec 29: +our own map rotation, which was a plugin file not counted here (+2.3 KB); before: Dec 29: +one look for the windows and the assistant (+2 KB); before: Dec 28: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
+// 2026-12-30: 576, for the desktop menus as lists, like the phone's (575.1 KB).
+const CRITICAL_PATH_BUDGET_KB = 576;   // Dec 29: +our own map rotation, which was a plugin file not counted here (+2.3 KB); before: Dec 29: +one look for the windows and the assistant (+2 KB); before: Dec 28: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // Leaflet files (app/leaflet/) and the CDN's wind layer change only with a version bump.
