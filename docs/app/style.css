@@ -12372,7 +12372,7 @@ body[class] #inspector #insp-body .insp-actions {
 }
 body[class] #inspector #insp-body .insp-actions > .insp-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
-  flex: 1 1 var(--is-tile); width: auto; min-width: 0; min-height: 56px; margin: 0; padding: 8px 2px 6px;
+  flex: 1 1 max(var(--is-tile), 25% - 6px); width: auto; min-width: 0; min-height: 56px; margin: 0; padding: 8px 2px 6px;
   font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: break-word;
   background: var(--ic-card); color: var(--ic-text); border: 1px solid transparent; border-radius: 12px;
 }
@@ -12389,6 +12389,16 @@ body.deck-on #insp-body .insp-actions .mi-key { display: none; }   /* a keyboard
   body[class] #insp-body > .row { flex-wrap: wrap; gap: 2px 12px; }
   body[class] #inspector #insp-body .row :is(input, select) { max-width: 100%; }
 }
+/* Four that do not fit in one row (4 tiles and 3 gaps) go two and two, never three and one: VOR 1
+   and VOR 2 stay side by side. A fifth, a leg's Delete, has a row of its own. */
+@container (max-width: 287.9px) {
+  body[class] #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)),
+  body[class] #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)) ~ .insp-btn { flex-basis: calc(50% - 4px); }
+}
+@container (max-width: 319.9px) {
+  body.deck-on #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)),
+  body.deck-on #inspector #insp-body .insp-actions > .insp-btn:first-child:is(:nth-last-child(4), :nth-last-child(5)) ~ .insp-btn { flex-basis: calc(50% - 4px); }
+}
 /* One left over in a row of its own is a line, not a tall tile. */
 body[class] #inspector #insp-body .insp-actions > .insp-btn:nth-child(4n + 1):last-child { flex-direction: row; justify-content: center; min-height: 44px; font-size: 13px; }
 @media (max-width: 680px) {
@@ -12399,3 +12409,74 @@ body[class] #insp-body .satellite-snippet { width: 100%; box-sizing: border-box;
 /* Desktop: a thin scrollbar in the room it always keeps, which stands in for that side's margin. */
 :where(html.menubar) body:not(.deck-on) #inspector { width: 352px; --is-side-end: 2px; }
 :where(html.menubar) body:not(.deck-on) #insp-body { scrollbar-width: thin; }
+
+/* The desktop menus, like the phone's Menu (asked: "desktop menus also use a modern layout, like
+   mobile"): a list with named groups, the name at the start and its value, swatch or switch at the
+   end, all on one edge. Denser than the phone's: a mouse needs no 52px rows. */
+:where(html.menubar) body:not(.deck-on) #toolbar {
+  --mn-line: rgba(127, 140, 153, .22); --mn-hover: rgba(127, 140, 153, .16); --mn-cap: #8fc0ff; --mn-off: #7d8896;
+}
+:where(html.menubar) body.theme-light:not(.deck-on) #toolbar { --mn-cap: #1d6fe0; }
+:where(html.menubar) body:not(.deck-on) #toolbar .tb-section .tb-section-body { gap: 0; padding: 4px 8px 8px; border-radius: 0 0 14px 14px; scrollbar-width: thin; }
+:where(html.menubar) body:not(.deck-on) #toolbar:not(.multi-open) .tb-section:is([data-sec="view"], [data-sec="weather"], [data-sec="settings"]) .tb-section-body { width: min(330px, calc(100vw - 16px)); max-width: none; }
+:where(html.menubar) body:not(.deck-on) #toolbar:not(.multi-open) .tb-section[data-sec="display"] .tb-section-body { width: min(380px, calc(100vw - 16px)); max-width: none; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .tb-group-phone { display: block; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > *, :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body :is(.tb-group-box, .tb-frames) > * { flex-shrink: 0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body [data-sec="settings"] .tb-group-separator, :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .tb-print-separator { display: none; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .tb-group-separator { height: 8px; margin: 0; background: none; border: 0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body :is(.tb-layer-frame, .tb-group-box, .tb-frames) { border: 0; margin: 0; padding: 0; gap: 0; background: none; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body :is(.tb-group, .tb-frame-title) {
+  display: block; margin: 0; padding: 12px 8px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--mn-cap);
+}
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body :is(.tb-group, .tb-frame-title)::after { content: none; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > :is(.tb-group, .tb-group-phone):first-child { padding-top: 6px; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle:not([hidden]), :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button:not([hidden]), :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .offline-tiles-group > button:not([hidden]), :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > .mi-select {
+  display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 0 8px; width: 100%; box-sizing: border-box;
+  min-height: 32px; margin: 0; padding: 2px 8px; border: 0; border-bottom: 1px solid var(--mn-line); border-radius: 0;
+  background: none; box-shadow: none; font-size: 13px; font-weight: 600; text-align: start;
+}
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > :is(.navtoggle, button):is(:last-child, :has(+ .tb-group), :has(+ .tb-group-separator)), :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .tb-group-box > .navtoggle:last-child { border-bottom-color: transparent; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle:hover, :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button:not(:disabled, [aria-pressed="true"]):hover, :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .offline-tiles-group > button:not(:disabled):hover { background: var(--mn-hover); border-radius: 8px; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > span:first-child, :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > input[type="checkbox"] + span { flex: 1 1 0; min-width: 0; font-size: inherit; white-space: normal; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > :is(.slider-val, .layer-count) { margin: 0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button:not([hidden]), :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .offline-tiles-group > button:not([hidden]), :where(html.menubar) body:not(.deck-on) #toolbar#toolbar:not(.multi-open) .tb-section-body .navtoggle { flex-wrap: nowrap; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button > span:not(.mi-icon, .mi-key) { min-width: 0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar:not(.multi-open) .tb-section-body .navtoggle > input[type="range"] { flex: 0 1 100px; width: 100px; min-width: 56px; margin: 0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > .slider-val { flex: none; text-align: end; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle select {
+  width: auto; max-width: 62%; border-color: transparent; background-color: transparent; font-weight: 600; text-align: end; text-align-last: end;
+}
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle select:focus-visible { border-color: #1d6fe0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle input[type="number"] { border-radius: 8px; text-align: center; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle input[type="color"] { flex: none; margin: 0; border-radius: 8px; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .slider-reset { border-color: transparent; background: none; }
+/* On or off: a switch at the row's end. */
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; order: 2; flex: none; position: relative;
+  width: 34px !important; height: 20px !important; margin: 0; border: 0; border-radius: 10px; background: var(--mn-off); transition: background .15s;
+}
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > input[type="checkbox"]::before {
+  content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: inset-inline-start .15s;
+}
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > input[type="checkbox"]:checked { background: #1d6fe0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > input[type="checkbox"]:checked::before { inset-inline-start: 16px; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button[data-toggle-for]::after {
+  content: ''; flex: none; width: 34px; height: 20px; margin-inline-start: auto; border-radius: 10px;
+  background: radial-gradient(circle at 10px 10px, #fff 7.5px, transparent 8.5px) var(--mn-off);
+}
+html.menubar[dir="rtl"] body:not(.deck-on) #toolbar#toolbar .tb-section-body > button[data-toggle-for]::after, :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button[data-toggle-for][aria-pressed="true"]::after { background-image: radial-gradient(circle at 24px 10px, #fff 7.5px, transparent 8.5px); }
+html.menubar[dir="rtl"] body:not(.deck-on) #toolbar#toolbar .tb-section-body > button[data-toggle-for][aria-pressed="true"]::after { background-image: radial-gradient(circle at 10px 10px, #fff 7.5px, transparent 8.5px); }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button[data-toggle-for][aria-pressed="true"]::after { background-color: #1d6fe0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body > button[aria-pressed="true"]:not([data-toggle-for]) { background: #1d6fe0; color: #fff; border-radius: 8px; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body button > .mi-icon { color: var(--mn-cap); }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body button[aria-pressed="true"]:not([data-toggle-for]) > .mi-icon { color: inherit; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .mi-key { margin-inline-start: auto; opacity: .7; font-weight: 500; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .tb-group-box > :is(p, .hint, .notam-updated, .wind-fetch-status, .af-wind-legend, [id^="public-pilots"]:not(#public-pilots-mode)) { padding-inline: 8px; }
+/* A hidden row's -3px cancelled a gap these lists do not have. */
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body :is(.navtoggle, [id$="-controls"])[hidden] { margin-top: 0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body #public-pilots-mode { margin: 4px 8px; width: auto; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .tb-print-submenu { padding: 6px 8px; margin: 0; height: auto; overflow: visible; }
+/* Several menus open at once are a seventh of the window each: the slider goes under its name. */
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar.multi-open .tb-section-body .navtoggle > input[type="range"] { order: 3; flex: 1 0 100%; min-width: 0; margin: 0; }
+:where(html.menubar) body:not(.deck-on) #toolbar#toolbar.multi-open .tb-section-body .mi-key { display: none; }
+@media (prefers-reduced-motion: reduce) { :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > input[type="checkbox"], :where(html.menubar) body:not(.deck-on) #toolbar#toolbar .tb-section-body .navtoggle > input[type="checkbox"]::before { transition: none; } }

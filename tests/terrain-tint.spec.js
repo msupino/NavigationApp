@@ -202,14 +202,15 @@ test('ticking the toggle paints immediately, without waiting for a pan', async (
 // .tb-group-separator had a light-theme colour — so on a light background those lines stayed
 // dark-theme charcoal while every other separator went pale grey. Reported as "the line above
 // Terrain doesn't look like the other separators".
-test('in light theme every toolbar separator is the same colour', async ({ page }) => {
+// The menus are lists now: a named group needs no line, so no title or separator draws one.
+test('no group title or separator draws a line of its own', async ({ page }) => {
   await page.goto('?lang=en&nogist');
   await page.waitForSelector('#msa-cb', { state: 'attached' });
   const colours = await page.evaluate(() => {
     document.body.classList.add('theme-light');
     const after = (sel) => {
       const el = document.querySelector(sel);
-      return el ? getComputedStyle(el, '::after').backgroundColor : null;
+      return el ? getComputedStyle(el, '::after').content : null;
     };
     const sep = document.querySelector('#toolbar .tb-group-separator');
     return {
@@ -218,6 +219,5 @@ test('in light theme every toolbar separator is the same colour', async ({ page 
       separator: sep ? getComputedStyle(sep).backgroundColor : null,
     };
   });
-  expect(colours.frameTitle).toBe(colours.separator);
-  expect(colours.group).toBe(colours.separator);
+  expect(colours).toEqual({ frameTitle: 'none', group: 'none', separator: 'rgba(0, 0, 0, 0)' });
 });
