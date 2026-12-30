@@ -19,7 +19,8 @@ about a new NOTAM on their route or at their home base within minutes of it bein
 
 ## Goals
 
-- A new NOTAM in force that touches the route (crosses it, or is at its first / last field),
+- A new NOTAM (not ended; one that has not started is told at once, with its start time -- changed
+  2026-12-30) that touches the route (crosses it, or is at its first / last field),
   or is at the home base, reaches the phone within a few minutes of `notam.yml` publishing it.
 - A SIGMET in force over the route, likewise after `aviation-data.yml` publishes it.
 - Same rules and same notification text (EN / HE) as the on-device runner, so the pilot cannot
@@ -104,7 +105,7 @@ phone (app open) ──POST /v1/devices (register / update)──────┘
   subrequests a call (D1 included): announced ids are read in one query and results written in
   one batch, at most 40 sends a call, then `{more: true}` -- the workflow calls again (≤ 10
   rounds). The workflow calls after every data push, changed or not, so failed sends retry.
-- Matching: `relay/push/match.mjs`, a port of the runner's `touchesRoute` / `inForce` /
+- Matching: `relay/push/match.mjs`, a port of the runner's `touchesRoute` / `ended` / `startStamp` /
   `sigmetInForce` / `sigmetKey`. A parity test runs both on the same fixtures.
 - Text: the runner's EN / HE strings, same `id ICAO · id ICAO · and N more` body.
 - Clean-up on every publish: delete devices whose token FCM / APNs reports invalid
