@@ -61,3 +61,17 @@ test('day-and-month stamps follow the setting, and an open clock changes at once
   const row = (d, f) => [d + ' 13:45Z', d + ' 13:45Z', d, true, f, f];
   expect(r).toEqual({ dmy: row('09/03', 'dmy'), mdy: row('03/09', 'mdy'), ymd: row('03-09', 'ymd'), bad: ['', ''] });
 });
+
+// Hebrew: "01/01 00:01Z" is one left-to-right token; unisolated, the time landed left of the day.
+test('Hebrew: a coming NOTAM\'s start keeps the day before the time', async ({ page }) => {
+  await page.goto('?lang=he&nogist');
+  await page.waitForFunction(() => typeof notamStamp === 'function' && S.notamStartsAt);
+  const [day, time] = await page.evaluate(() => {
+    const el = document.createElement('div'); el.dir = 'rtl';
+    el.textContent = S.notamStartsAt(notamStamp('2027-01-31T00:01:00Z'));
+    document.body.appendChild(el);
+    const t = el.firstChild, x = (s) => { const r = document.createRange(), i = t.data.indexOf(s); r.setStart(t, i); r.setEnd(t, i + s.length); return r.getBoundingClientRect().left; };
+    return [x('31/01'), x('00:01Z')];
+  });
+  expect(day).toBeLessThan(time);
+});

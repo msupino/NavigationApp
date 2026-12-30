@@ -547,7 +547,7 @@ window.S = {
   notamShowAllTitle: 'הצג גם NOTAM שפורסמו וטרם נכנסו לתוקף',
   notamGroupNow: 'בתוקף',
   notamGroupComing: 'טרם נכנסו לתוקף',
-  notamStartsAt: (t) => 'מ־' + t,
+  notamStartsAt: (t) => 'מ־\u2066' + t + '\u2069',
   notamRaw: 'גולמי',
   notamDecoded: 'מפוענח',
   notamFilterLabel: 'סינון NOTAM לפי שדה תעופה',
