@@ -161,6 +161,26 @@ test('pressing a frequency NOTAM opens the inspector of its airfield', async ({ 
   })).toBe(true);
 });
 
+// Asked: "highlight the line in inspector on freq change? it currently blinks on the airfield".
+test('the line the NOTAM is about blinks, not the airfield on the map, and only that line', async ({ page }) => {
+  await bootPress(page);
+  const flashed = page.locator('#insp-body .freq-notam-flash');
+  await page.evaluate(() => showNotamModal());
+  await row(page, 'P1/26').click();
+  await expect(flashed).toHaveCount(1);
+  await expect(flashed).toHaveClass(/clearance-row/);     // the changed frequency, not the pointer under it
+  await expect(page.locator('.search-flash-ring')).toHaveCount(0);
+  await page.evaluate(() => showInspector());             // the panel rebuilds while call signs load
+  await expect(flashed).toHaveCount(1);
+  await expect(flashed).toHaveCount(0, { timeout: 6000 });
+  await page.evaluate(() => showInspector());
+  await expect(flashed).toHaveCount(0);
+  await page.evaluate(() => showNotamModal());
+  await row(page, 'P2/26').click();                       // not started: its dated line
+  await expect(flashed).toHaveCount(1);
+  await expect(flashed).toHaveClass(/freq-notam-coming/);
+});
+
 test('on a phone the frequencies are in sight, not below the fold', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await bootPress(page);

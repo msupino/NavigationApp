@@ -2173,6 +2173,31 @@ function airfieldFreqNotamTitle(change, published) {
     : 'NOTAM ' + change.id + (published ? ' \u00b7 AIP ' + published : '');
 }
 
+// A frequency row a NOTAM changed: ringed, with the NOTAM and the published value in the title.
+function markFreqNotamRow(row, change, published) {
+  row.classList.add('freq-notam-changed');
+  row.title = airfieldFreqNotamTitle(change, published);
+  row.dataset.notam = change.id;
+}
+// The NOTAM just pressed: its line in the inspector blinks for searchFlashMs. Kept here and not
+// put on the row once, because the panel is rebuilt while the call signs load; a rebuilt row
+// carries on from where the blink was. A NOTAM whose new frequency is not read has only its
+// pointer line.
+let freqNotamFlash = null;
+function flashFreqNotamRows(id) { freqNotamFlash = { id, at: performance.now() }; }
+function applyFreqNotamFlash(body) {
+  const ms = Number(tune('searchFlashMs')), f = freqNotamFlash;
+  const gone = f ? performance.now() - f.at : Infinity;
+  if (!(gone < ms)) return;
+  const rows = [...body.querySelectorAll('[data-notam]')].filter(r => r.dataset.notam.split(' ').includes(f.id));
+  const changed = rows.filter(r => r.classList.contains('freq-notam-changed'));
+  for (const r of changed.length ? changed : rows) {
+    r.classList.add('freq-notam-flash');
+    r.style.animationDuration = ms + 'ms';
+    r.style.animationDelay = -Math.round(gone) + 'ms';
+    setTimeout(() => r.classList.remove('freq-notam-flash'), ms - gone);
+  }
+}
 function freqEditRow(label, opts) {
   const row = document.createElement('div');
   row.className = 'row' + (opts.rowClass ? ' ' + opts.rowClass : '');
@@ -2659,8 +2684,7 @@ function appendAirfieldFrequencyRows(body, af) {
       onReset: () => { if (typeof commResetCallSignFreqOverride === 'function') commResetCallSignFreqOverride(id); return template; },
     });
     if (towerChange) {
-      row.classList.add('freq-notam-changed');
-      row.title = airfieldFreqNotamTitle(towerChange, published);
+      markFreqNotamRow(row, towerChange, published);
     }
     body.appendChild(row);
   } else {
@@ -2670,8 +2694,7 @@ function appendAirfieldFrequencyRows(body, af) {
         towerChange ? towerChange.freq + ' MHz' : primary);
       row.classList.add('primary-row');
       if (towerChange) {
-        row.classList.add('freq-notam-changed');
-        row.title = airfieldFreqNotamTitle(towerChange, primary);
+        markFreqNotamRow(row, towerChange, primary);
       }
       body.appendChild(row);
     } else {
@@ -2718,8 +2741,7 @@ function appendAirfieldFrequencyRows(body, af) {
         value: chg.freq, def: chg.freq, rowClass,
         isOverride: () => false, commit: n => n, onReset: () => chg.freq,
       });
-      row.classList.add('freq-notam-changed');
-      row.title = airfieldFreqNotamTitle(chg, '');
+      markFreqNotamRow(row, chg, '');
       body.appendChild(row);
       return;
     }
@@ -2747,8 +2769,7 @@ function appendAirfieldFrequencyRows(body, af) {
         onReset: () => { setAirfieldFreqOverride(p.key, ''); p.freq = def; p.overridden = false; return def; },
       });
       if (c) {
-        row.classList.add('freq-notam-changed');
-        row.title = airfieldFreqNotamTitle(c, published);
+        markFreqNotamRow(row, c, published);
       }
       body.appendChild(row);
     }
@@ -2770,6 +2791,7 @@ function appendAirfieldFrequencyRows(body, af) {
   if (freqNotams.length) {
     const row = document.createElement('div');
     row.className = 'insp-row freq-notam-row';
+    row.dataset.notam = freqNotams.map(n => n.id).join(' ');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'freq-notam-btn';
@@ -2796,6 +2818,7 @@ function appendAirfieldFrequencyRows(body, af) {
     const changes = values ? freqChangesIn([n]) : [];
     const row = document.createElement('div');
     row.className = 'insp-row freq-notam-row freq-notam-coming';
+    row.dataset.notam = n.id;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'freq-notam-btn';
@@ -2811,6 +2834,7 @@ function appendAirfieldFrequencyRows(body, af) {
     row.appendChild(btn);
     body.appendChild(row);
   }
+  applyFreqNotamFlash(body);
 }
 
 const SATELLITE_TILE_SIZE = 256;

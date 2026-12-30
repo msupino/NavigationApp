@@ -8857,6 +8857,18 @@ body.theme-light .search-flash-ring {
 .freq-notam-coming .freq-notam-btn { background: none; border-style: dashed; }
 .freq-notam-what { display: block; font-weight: 600; }
 .freq-notam-btn .nav-icon { margin-inline-end: 4px; }
+/* The line of the NOTAM just pressed (its time and place in the blink are set by
+   applyFreqNotamFlash). A shadow, not an outline: the outline is the red ring of a changed row. */
+.freq-notam-flash { border-radius: 4px; animation: freq-notam-flash 3500ms ease-in-out 1 both; }
+@keyframes freq-notam-flash {
+  0%, 30%, 60%, 100% { background: transparent; box-shadow: 0 0 0 4px transparent; }
+  15%, 45%, 75%, 88% { background: rgba(29, 111, 224, 0.32); box-shadow: 0 0 0 4px rgba(29, 111, 224, 0.85); }
+}
+@keyframes freq-notam-flash-steady {
+  0%, 85% { background: rgba(29, 111, 224, 0.32); box-shadow: 0 0 0 4px rgba(29, 111, 224, 0.85); }
+  100% { background: transparent; box-shadow: 0 0 0 4px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .freq-notam-flash { animation-name: freq-notam-flash-steady; } }
 
 /* The ✕ that puts a chart overlay away, sitting on the sheet's own north-west corner. Big
    enough for a fingertip, and it never draws over the chart's own ink for long: it goes with

@@ -5480,7 +5480,7 @@ function runSearch() {
         closeSearch();
         const freqAf = typeof notamFreqAirfield === 'function' ? notamFreqAirfield(w) : null;
         if (freqAf) {
-          openAirfieldInspector(freqAf);   // as pressing it in the list
+          openAirfieldInspector(freqAf, w.id);   // as pressing it in the list
         } else if (typeof notamMappable === 'function' && notamMappable(w)) {
           // Same contract as clicking it in the list: overlay on if needed, then blink.
           if (!window.showNotam) {
@@ -9931,17 +9931,19 @@ if (typeof window !== 'undefined') {
   window.notamIsNew = notamIsNew;
 }
 
-// Fly to an airfield and open its inspector at its frequencies (a frequency NOTAM pressed in the list or in search).
-function openAirfieldInspector(af) {
+// Fly to an airfield and open its inspector at the frequency line a NOTAM is about, which blinks
+// (that NOTAM pressed in the list or in search).
+function openAirfieldInspector(af, id) {
   map.setView([af.lat, af.lng], Math.max(map.getZoom(), 12));
-  flashMapPoint(af.lat, af.lng);
   state.selected = { type: 'airfield', index: airfields.indexOf(af) };
+  flashFreqNotamRows(id);
+  setInspFolded(false);   // folded, the line would blink out of sight
   showInspector();
   draw();
   // On a phone the frequencies are below the fold: bring them up when they are not in sight
   // (the bottom quarter is behind the panel's action buttons).
   const body = document.getElementById('insp-body');
-  const at = body && (body.querySelector('.freq-notam-row') || body.querySelector('.clearance-row'));
+  const at = body && (body.querySelector('.freq-notam-flash') || body.querySelector('.freq-notam-row') || body.querySelector('.clearance-row'));
   if (!at) return;
   const b = body.getBoundingClientRect(), r = at.getBoundingClientRect();
   if (r.bottom > b.top + b.height * 0.75) body.scrollTop += r.top - b.top - b.height / 2;
@@ -9997,7 +9999,7 @@ function showNotamModal(only, opts) {
   // " (2 +1)": in force, then to come. Isolated, or a Hebrew name beside it swaps the two.
   const countText = (fits) => {
     const n = inForce.filter(fits).length, c = coming.filter(fits).length;
-    return ' \u2066(' + n + (c ? ' +' + c : '') + ')\u2069';
+    return c ? ' \u2066(' + n + ' +' + c + ')\u2069' : ' (' + n + ')';
   };
   const inOrder = (feed) => {
     const sorted = sortNotamsForFlight(feed, sortMode), old = n => (notamIsNew(n, seenBefore, firstRun) ? 0 : 1);
@@ -10171,7 +10173,7 @@ function showNotamModal(only, opts) {
           dismiss();
           // A chart kept behind this list would cover the inspector.
           if (keepCharts) closeOpenChartModals();
-          openAirfieldInspector(freqAf);
+          openAirfieldInspector(freqAf, n.id);
         };
         it.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.onclick(); } };
       } else if (typeof notamMappable === 'function' && notamMappable(n) && (!newFirst || activeNotams().includes(n))) {   // drawn on this chart
