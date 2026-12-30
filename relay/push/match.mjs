@@ -3,9 +3,10 @@
 // fire for the same things; tests/push-worker.spec.js runs both on one fixture set.
 //
 // Rules (as the runner):
-//   - NOTAMs in force, not announced, that touch the route (cross it, or sit at its first or last
-//     field) -> one "route" alert;
+//   - NOTAMs that have not ended, not announced, that touch the route (cross it, or sit at its
+//     first or last field) -> one "route" alert;
 //   - else NOTAMs at the home base -> one "home" alert (route or no route);
+//   - either way, a NOTAM published before it starts is told at once, with its start time;
 //   - SIGMETs in force over the route (route of 2+ points only) -> one "sigmet" alert.
 
 export const TEXT = {
@@ -17,6 +18,7 @@ export const TEXT = {
     sigOne: 'SIGMET on your route',
     sigMany: (n) => n + ' SIGMETs on your route',
     more: (n) => 'and ' + n + ' more',
+    from: (s) => 'from ' + s,
   },
   he: {
     one: 'NOTAM חדש במסלול שלך',
@@ -26,6 +28,8 @@ export const TEXT = {
     sigOne: 'SIGMET במסלול שלך',
     sigMany: (n) => n + ' הודעות SIGMET במסלול שלך',
     more: (n) => 'ועוד ' + n,
+    // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
+    from: (s) => '\u2067מ־\u2066' + s + '\u2069\u2069',
   },
 };
 
@@ -84,11 +88,14 @@ export function touchesRoute(n, route) {
   return false;
 }
 
-export function inForce(n, now) {
-  const s = Date.parse((n && n.start) || ''), e = Date.parse((n && n.end) || '');
-  if (isFinite(s) && s > now) return false;
-  if (isFinite(e) && e <= now) return false;
-  return true;
+export function ended(n, now) {
+  const e = Date.parse((n && n.end) || '');
+  return isFinite(e) && e <= now;
+}
+// '01-01 00:01Z' for a NOTAM that has not started (as the app's NOTAM list writes it), else ''.
+export function startStamp(n, now) {
+  const s = Date.parse((n && n.start) || '');
+  return isFinite(s) && s > now ? new Date(s).toISOString().slice(5, 16).replace('T', ' ') + 'Z' : '';
 }
 
 // A SIGMET has no id: its raw text (else its hazard and validity) names it.
@@ -115,7 +122,7 @@ export function notamMatches(device, notams, now, announced = new Set()) {
   const home = String(device.home || '').toUpperCase();
   const out = { route: [], home: [] };
   for (const n of Array.isArray(notams) ? notams : []) {
-    if (!n || !n.id || announced.has(String(n.id)) || !inForce(n, now)) continue;
+    if (!n || !n.id || announced.has(String(n.id)) || ended(n, now)) continue;
     const at = String(n.icao || '').toUpperCase();
     if (hasRoute && (ends.has(at) || touchesRoute(n, route))) out.route.push(n);
     else if (home && at === home) out.home.push(n);
@@ -141,7 +148,10 @@ export function sigmetMatches(device, sigmets, now, announced = new Set()) {
 // Pass notams or sigmets as null to skip that kind.
 export function alerts(device, notams, sigmets, now, announced = new Set()) {
   const t = TEXT[device.lang] || TEXT.en;
-  const label = (n) => n.id + ' ' + (n.icao || '');
+  const label = (n) => {
+    const from = startStamp(n, now);
+    return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
+  };
   const out = [];
   if (notams) {
     const m = notamMatches(device, notams, now, announced);

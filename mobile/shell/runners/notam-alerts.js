@@ -7,11 +7,11 @@
 //   setWatch     from the app (docs/app/notam-alerts.js) whenever it runs: whether alerts are on,
 //                whether instant (push) alerts are registered -- then this runner stays quiet --
 //                the route, its departure and destination fields, the pilot's home base, the
-//                interface language, and the NOTAMs the app already had (never announced). Kept
-//                in CapacitorKV.
+//                interface language, and the NOTAMs the app already had (never announced): `known`,
+//                and `upcoming` for those that have not started. Kept in CapacitorKV.
 //   checkNotams  from the system: download the feeds and post at most one notification per kind:
-//                - NOTAMs in force, not known, that touch the route (crossing it, or at its first
-//                  or last field);
+//                - NOTAMs that have not ended, not known, that touch the route (crossing it, or at
+//                  its first or last field); one that has not started is told with its start time;
 //                - else NOTAMs at the home base (a closure, changed hours), route or no route;
 //                - SIGMETs in force over the route, not announced before.
 //                Each joins its known list, so it is announced once.
@@ -35,6 +35,7 @@ var TEXT = {
     sigOne: 'SIGMET on your route',
     sigMany: function (n) { return n + ' SIGMETs on your route'; },
     more: function (n) { return 'and ' + n + ' more'; },
+    from: function (s) { return 'from ' + s; },
   },
   he: {
     one: 'NOTAM חדש במסלול שלך',
@@ -44,6 +45,8 @@ var TEXT = {
     sigOne: 'SIGMET במסלול שלך',
     sigMany: function (n) { return n + ' הודעות SIGMET במסלול שלך'; },
     more: function (n) { return 'ועוד ' + n; },
+    // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
+    from: function (s) { return '\u2067מ־\u2066' + s + '\u2069\u2069'; },
   },
 };
 
@@ -111,11 +114,14 @@ function touchesRoute(n, route) {
   if (g.type === 'line' && c.length >= 2) return lineHitsRoute(c, route);
   return false;
 }
-function inForce(n, now) {
-  var s = Date.parse(n && n.start || ''), e = Date.parse(n && n.end || '');
-  if (isFinite(s) && s > now) return false;
-  if (isFinite(e) && e <= now) return false;
-  return true;
+function ended(n, now) {
+  var e = Date.parse(n && n.end || '');
+  return isFinite(e) && e <= now;
+}
+// '01-01 00:01Z' for a NOTAM that has not started (as the app's NOTAM list writes it), else ''.
+function startStamp(n, now) {
+  var s = Date.parse(n && n.start || '');
+  return isFinite(s) && s > now ? new Date(s).toISOString().slice(5, 16).replace('T', ' ') + 'Z' : '';
 }
 
 // --- events ----------------------------------------------------------------------------------
@@ -125,7 +131,7 @@ addEventListener('setWatch', function (resolve, reject, args) {
   var known = Array.isArray(prev.known) ? prev.known.slice() : [];
   var seen = {};
   for (var i = 0; i < known.length; i++) seen[known[i]] = true;
-  var add = Array.isArray(w.known) ? w.known : [];
+  var add = (Array.isArray(w.known) ? w.known : []).concat(Array.isArray(w.upcoming) ? w.upcoming : []);
   for (var j = 0; j < add.length; j++) if (!seen[add[j]]) { seen[add[j]] = true; known.push(String(add[j])); }
   if (known.length > KNOWN_MAX) known = known.slice(known.length - KNOWN_MAX);
   saveWatch({
@@ -197,12 +203,15 @@ addEventListener('checkNotams', function (resolve, reject) {
     var fresh = [], home = [];
     for (var k = 0; k < list.length; k++) {
       var n = list[k];
-      if (!n || !n.id || known[n.id] || !inForce(n, now)) continue;
+      if (!n || !n.id || known[n.id] || ended(n, now)) continue;
       var at = String(n.icao || '').toUpperCase();
       if (hasRoute && (ends[at] || touchesRoute(n, w.route))) fresh.push(n);
       else if (w.home && at === w.home) home.push(n);
     }
-    var label = function (n) { return n.id + ' ' + (n.icao || ''); };
+    var label = function (n) {
+      var from = startStamp(n, now);
+      return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
+    };
     var changed = false;
     if (fresh.length) notify(base, fresh.length === 1 ? t.one : t.many(fresh.length), fresh.map(label), t, now);
     if (home.length) notify(base + 1, home.length === 1 ? t.homeOne : t.homeMany(home.length), home.map(label), t, now);
