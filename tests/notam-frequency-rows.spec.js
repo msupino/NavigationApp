@@ -624,3 +624,67 @@ test('Hebrew names the field in Hebrew', async ({ page }) => {
   expect(hz.some(l => l.endsWith('מגדל'))).toBe(true);
   expect(hz.some(l => l.endsWith('קלירנס'))).toBe(true);
 });
+
+// One published before it starts (C2761/26, Herzliya): the rows keep today's frequencies, and a
+// line of its own says what changes and when. It goes when the NOTAM starts and the ring comes.
+const COMING = [{ id: 'C2761/26', icao: 'LLHZ', type: 'CACF',
+  text: 'TWR FREQ TEMPO CHG TO 125.600MHZ, CLEARANCE (CPT) FREQ CHG TO 118.550MHZ.',
+  start: '2035-01-01T00:01:00Z', end: '2035-03-31T21:59:00Z', geom: null }];
+const comingLine = (page) => page.locator('#insp-body .freq-notam-coming .freq-notam-btn');
+
+test('a change that has not started is a dated line; the rows keep today\'s frequencies', async ({ page }) => {
+  await boot(page, COMING);
+  const rows = await openField(page, 'LLHZ');
+  expect(rows.find(r => /clearance-row/.test(r.cls)).val).toBe('121.70');
+  expect(rows.filter(r => /freq-notam-changed/.test(r.cls))).toEqual([]);
+  await expect(comingLine(page)).toHaveText('From 01-01 00:01Z (C2761/26):Tower \u2066125.60\u2069 \u00b7 Clearance \u2066118.55\u2069');
+  await expect(page.locator('#insp-body .freq-notam-row')).toHaveCount(1);
+  await comingLine(page).click();
+  await expect(page.locator('.notam-modal .notam-item')).toHaveCount(1);
+  await expect(page.locator('.notam-modal .notam-item')).toContainText('C2761/26');
+});
+
+test('at a time after its start the line gives way to the ringed rows', async ({ page }) => {
+  await boot(page, COMING);
+  await page.evaluate(() => { window.notamViewTime = Date.parse('2035-01-02T00:00:00Z'); });
+  const rows = await openField(page, 'LLHZ');
+  expect(rows.find(r => /clearance-row/.test(r.cls)).val).toBe('118.55');
+  await expect(comingLine(page)).toHaveCount(0);
+  await expect(page.locator('#insp-body .freq-notam-row')).toHaveCount(1);
+});
+
+test('one whose wording is not read says when and which, never a frequency', async ({ page }) => {
+  await boot(page, [{ ...COMING[0], text: 'TWR FREQ 122.10MHZ U/S.' }]);
+  await openField(page, 'LLHZ');
+  await expect(comingLine(page)).toHaveText('From 01-01 00:01Z: Frequency NOTAM: C2761/26');
+  await openField(page, 'LLHA');
+  await expect(comingLine(page)).toHaveCount(0);
+});
+
+test('with the applied frequencies switched off the line carries none either', async ({ page }) => {
+  await boot(page, COMING);
+  await page.evaluate(() => { const t = tune; window.tune = k => (k === 'featureNotamFreqRows' ? false : t(k)); });
+  await openField(page, 'LLHZ');
+  await expect(comingLine(page)).not.toContainText('125.60');
+});
+
+test('the time slider past the start swaps an open inspector over', async ({ page }) => {
+  const start = new Date(Date.now() + 3 * 3600e3).toISOString();
+  await boot(page, [{ ...COMING[0], start }]);
+  await openField(page, 'LLHZ');
+  await expect(comingLine(page)).toHaveCount(1);
+  const slide = (h) => page.evaluate((v) => {
+    const el = document.getElementById('map-time-slider');
+    el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, h);
+  // A step that changes nothing here leaves the panel alone (what the pilot opened stays open).
+  await page.evaluate(() => { document.querySelector('#insp-body .clearance-row').dataset.kept = '1'; });
+  await slide(1);
+  await expect(page.locator('#insp-body .clearance-row')).toHaveAttribute('data-kept', '1');
+  await slide(6);
+  await expect(comingLine(page)).toHaveCount(0);
+  await expect(page.locator('#insp-body .clearance-row input')).toHaveValue('118.55');
+  await slide(0);
+  await expect(comingLine(page)).toHaveCount(1);
+  await expect(page.locator('#insp-body .clearance-row input')).toHaveValue('121.70');
+});

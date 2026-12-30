@@ -1,0 +1,77 @@
+From 99b79890d38bdc887b59cae4bcdaf3c76d9d5314 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Wed, 30 Dec 2026 07:07:09 +0000
+Subject: [PATCH] NOTAM list and inspector: frequency NOTAMs, now and upcoming
+
+---
+ Frequency-Changes-he.md | 5 +++++
+ Frequency-Changes.md    | 9 +++++++++
+ Toolbar-he.md           | 2 +-
+ Toolbar.md              | 2 +-
+ 4 files changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index 2717724..4491e3d 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -196,6 +196,11 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ 
+ התג אינו מושפע מכל זה, ונשאר גם כשתדר *כן* נקרא.
+ 
++נוטאם תדר שפורסם **לפני תחילת תוקפו** מקבל שורה משלו מתחת לתדרים, במסגרת מקווקוות: השעה (<span dir="ltr">UTC</span>), מספר
++הנוטאם והתדרים החדשים, למשל מגדל 125.60 · קלירנס 118.55. השורות עצמן נשארות עם התדרים של היום עד
++תחילת התוקף; אז השורה נעלמת והתדרים החדשים מוחלים כמתואר למעלה. גם מחוון הזמן משפיע על כך. לחיצה על
++השורה פותחת את הנוטאם.
++
+ <span dir="ltr"><code>featureNotamFreqRows</code></span> ב-gist מכבה את התדרים המוחלים; התג נשאר.
+ 
+ ## שליחת תיקון ל-NavAid
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 3d6234e..0e5bbe3 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -145,6 +145,15 @@ names the NOTAM and opens it, so you read and decide:
+ 
+ The badge is unaffected by any of this, and stays even when a frequency *was* read.
+ 
++A frequency NOTAM published **before it starts** gets a line of its own under the frequencies, with a
++dashed edge. The rows keep today's frequencies until it starts; then the line goes and the changed
++rows are applied as above. The time slider moves this too. Pressing the line opens the NOTAM.
++
++```
++⚠ From 01-01 00:01Z (C2761/26):
++  Tower 125.60 · Clearance 118.55
++```
++
+ `featureNotamFreqRows` in the tuning gist turns the applied frequencies off; the badge
+ remains.
+ 
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 6e09a7c..0243b49 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -118,7 +118,7 @@
+ 
+ הסדר הולך לפי **שכבות נוספות**: קודם תבניות, ואחריהן רשימת ה-NOTAM, AIRMET, SIGMET, מפות הרוח/טמפרטורה ומזג האוויר המשמעותי — באותו סדר ששכבות נוספות מציגות את שכבות המפה שלהן — ואז בדיקת מסלול, טופס התכנון, דפיות השדות, רשימת LSA, הפסיפס והורדה לא מקוונת. **תכנית הטיסה** אינה בתפריט הזה: יש לה פריט משלה בסרגל, כדי שאותה פקודה לא תופיע פעמיים.
+ 
+-רשימות ה-NOTAM, ה-SIGMET וה-AIRMET זזות בגרירת שורת הכותרת ונפתחות שוב היכן שהשארתם אותן (נשמר לכל שפה). את שלושתן אפשר גם להגדיל ולהקטין מהפינה הימנית-תחתונה, והגודל נשמר. לחיצה על כרטיס שיש לו אזור סוגרת את הרשימה, מדליקה את השכבה במפה וממקדת את האזור.
++רשימות ה-NOTAM, ה-SIGMET וה-AIRMET זזות בגרירת שורת הכותרת ונפתחות שוב היכן שהשארתם אותן (נשמר לכל שפה). את שלושתן אפשר גם להגדיל ולהקטין מהפינה הימנית-תחתונה, והגודל נשמר. לחיצה על כרטיס שיש לו אזור סוגרת את הרשימה, מדליקה את השכבה במפה וממקדת את האזור. לחיצה על NOTAM שעוסק בתדרים של שדה תעופה פותחת את האינספקטור של השדה, במקום שבו מופיעים התדרים; כך גם בחירה בו בתיבת החיפוש.
+ 
+ ## הגדרות
+ 
+diff --git a/Toolbar.md b/Toolbar.md
+index a0fee33..4566adb 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -124,7 +124,7 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ The order follows **Extra layers**: Templates first, then the NOTAM list, AIRMET, SIGMET, the wind/temperature and significant-weather charts — the same order Extra layers lists their map layers — then route check, the planning form, airport charts, the LSA list, the mosaic and offline download. The **Flight plan** is not in this menu: it has its own menubar item, so the same command is not listed twice.
+ 
+-The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where you left them (remembered per language). All three also resize from their bottom-right corner, and remember that size. Clicking a card with an area closes the list, turns its map layer on and frames the area.
++The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where you left them (remembered per language). All three also resize from their bottom-right corner, and remember that size. Clicking a card with an area closes the list, turns its map layer on and frames the area. Clicking a NOTAM about an airfield's frequencies opens that airfield's inspector at its frequencies; picking one in the search box does the same.
+ 
+ ## Settings
+ 
+-- 
+2.43.0
+

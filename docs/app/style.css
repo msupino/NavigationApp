@@ -8841,6 +8841,10 @@ body.theme-light .search-flash-ring {
   color: inherit; border-radius: 4px; padding: 4px 6px; font-size: 12px;
 }
 .freq-notam-row .freq-notam-btn:hover { background: rgba(255, 176, 32, 0.26); }
+/* Not started yet: quieter than one in force -- no fill, a dashed edge. */
+.freq-notam-coming .freq-notam-btn { background: none; border-style: dashed; }
+.freq-notam-what { display: block; font-weight: 600; }
+.freq-notam-btn .nav-icon { margin-inline-end: 4px; }
 
 /* The ✕ that puts a chart overlay away, sitting on the sheet's own north-west corner. Big
    enough for a fingertip, and it never draws over the chart's own ink for long: it goes with
@@ -10845,7 +10849,7 @@ body.theme-light .insp-notam-card { background: #fff6e5; border-color: #d99a2b; 
    "Updated" line). They hold a handful of warnings, not fifty NOTAMs, so the box fits its
    content instead of the NOTAM list's tall default. */
 .modal.wide.notam-modal.met-modal { height: auto; min-height: 0; max-height: min(78vh, 860px); }
-.met-item.notam-item-clickable:focus-visible { outline: 2px solid #4c9bff; outline-offset: 1px; }
+.notam-item-clickable:focus-visible { outline: 2px solid #4c9bff; outline-offset: 1px; }
 
 /* A bubble a NOTAM has closed: its availability row says so, in the NOTAM's own amber. */
 .insp-row-closed .val { color: #ffb24d; font-weight: 700; }
