@@ -8,7 +8,8 @@
 // Opt-in, off by default, per device (navaid.pushAlerts), and only on top of "Notify me of new
 // NOTAMs on my route". Turned on, it gets this phone's push token (@capacitor/push-notifications:
 // FCM on Android, APNs on iOS) and registers it with the server together with the home base, the
-// loaded route, its first / last fields, the departure time and the language -- again whenever
+// loaded route, its first / last fields, the departure time, the saved routes marked "Notify me"
+// (name, fields, points) and the language -- again whenever
 // any of those change (debounced) and once a day. Turned off, it tells the runner to take over
 // at once and deletes the registration.
 //
@@ -75,11 +76,12 @@
       ends: (base.ends || []).slice(0, 4),
       route: base.route || [],
       etd: when ? when.getTime() : null,
+      saved: base.saved || [],
       known: (base.known || []).concat(base.upcoming || []),
     };
   }
   // What a re-registration is for: the known list changes with every NOTAM refresh and is not.
-  const fingerprint = (p) => JSON.stringify([p.token, p.platform, p.lang, p.dateFormat, p.home, p.ends, p.route, p.etd]);
+  const fingerprint = (p) => JSON.stringify([p.token, p.platform, p.lang, p.dateFormat, p.home, p.ends, p.route, p.etd, p.saved]);
 
   let lastSent = null;
   let timer = null;
@@ -197,6 +199,8 @@
     refreshControl();
   }
   // Worth offering (notam-alerts.js offerTick): it can be used, and was never answered.
+  // Chosen and usable: what the app watches goes to the server.
+  const active = () => chosen() && !reason();
   const offerable = () => !reason() && read(KEY) === null;
 
   refreshControl();
@@ -207,5 +211,8 @@
   window.addEventListener('online', () => sync(false));
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.pushAlerts = { sync, registered, confirmedAt, payload, choose, offerable };
+  window.NavAid.pushAlerts = { sync, registered, confirmedAt, payload, choose, offerable, active };
+  // Saved routes reopened by a reload (a language change) was drawn before this file: its
+  // "Notify me" buttons come now.
+  if (typeof window.refreshRouteLibrary === 'function') window.refreshRouteLibrary();
 }());

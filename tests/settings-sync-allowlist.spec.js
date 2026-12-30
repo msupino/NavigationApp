@@ -108,6 +108,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.correctionsOff$/,    '"Don\'t offer this" about sending corrections -- said on this device'],
   [/^navaid\.notamAlertsAsked$/,  'the one-time offer of NOTAM alerts is made once per device, as the permission is'],
   [/^navaid\.notamAlerts$/,       'NOTAM alerts need this phone to allow notifications: switched on per device'],
+  [/^navaid\.savedAlertsAsked$/,  'the offer to switch alerts on for synced marked routes is made once per phone'],
   [/^navaid\.push(Alerts|AlertsAt|Token|Delete)$/, "instant alerts: this phone's push token and its registration -- this device only"],
   [/^navaid\.gistCache$/,         'a copy of the remote config, refetched on every load'],
   [/^navaid\.navlog$/,            'exercise scratch: a met table and a compass card from another day are worse than none'],

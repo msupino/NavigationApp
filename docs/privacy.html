@@ -82,7 +82,7 @@
     <p>If — and only if — you choose to connect Google Drive, NavAid uses the
     <code>drive.appdata</code> permission to store <code>navaid-routes.json</code>,
     containing your saved routes and recorded GPS tracks, in a hidden application-specific folder in
-    <em>your own</em> Google Drive. If you separately enable “Sync settings too”,
+    <em>your own</em> Google Drive. A route's "Notify me" mark is stored with it. If you separately enable “Sync settings too”,
     portable preferences are stored in <code>navaid-settings.json</code>. This includes
     the flight-plan pilot, aircraft, licence and contact profile so it is available on
     your other connected devices. Current versions exclude AI API keys and the
@@ -126,7 +126,7 @@
 
     <h2>Instant alerts (optional, installed app)</h2>
     <p>Off by default. Turned on in Settings, the app sends the NavAid alert server — a
-    Cloudflare Worker run by NavAid — what it needs to tell you about a new NOTAM or SIGMET within
+    Cloudflare Worker run by NavAid — what it needs to tell you about a new NOTAM, SIGMET or AIRMET within
     minutes:</p>
     <ul>
       <li>this phone's <strong>push token</strong> (an address for notifications, issued by
@@ -134,12 +134,14 @@
       <li>the interface language, the date format, your <strong>home base</strong>, the loaded <strong>route</strong>
         (its points rounded to about 100 m) with its first and last fields, and its
         <strong>departure time</strong>;</li>
+      <li>the <strong>saved routes</strong> you marked "Notify me", on this phone or on another device synced through your Google Drive, if any (up to 10): each one's name,
+        first and last fields and rounded points;</li>
       <li>the ids of the NOTAMs the app already shows, so they are not announced again.</li>
     </ul>
     <p>No name, email, account or pilot details are sent, and the server stores no IP address:
     to guard against abuse it counts sign-ups per minute under a scrambled one-way fingerprint
-    of the address, which is thrown away with the next minute's count. The route is deleted 12 hours after
-    its departure time; everything about the phone is deleted when you turn the alerts off, or
+    of the address, which is thrown away with the next minute's count. The loaded route is deleted 12 hours after
+    its departure time, and a saved route once this phone learns that its "Notify me" is off; everything about the phone is deleted when you turn the alerts off, or
     after 30 days without the app checking in. Notifications are delivered through Google
     Firebase Cloud Messaging (Android) or the Apple Push Notification service (iOS), which see
     the notification's text.</p>
@@ -198,7 +200,7 @@
     <p>אם — ורק אם — תבחר לחבר את Google Drive, ‏NavAid משתמשת בהרשאת
     <code>drive.appdata</code> כדי לשמור את <code>navaid-routes.json</code>, המכיל את
     המסלולים השמורים שלך ואת המסלולים שהקלטת מ-GPS, בתיקייה מוסתרת וייעודית לאפליקציה בתוך Google Drive
-    <em>שלך</em>. אם הפעלת בנפרד ״סנכרן גם הגדרות״, העדפות ניידות נשמרות
+    <em>שלך</em>. סימון "עדכן אותי" של מסלול נשמר איתו. אם הפעלת בנפרד ״סנכרן גם הגדרות״, העדפות ניידות נשמרות
     ב-<code>navaid-settings.json</code>. הן כוללות את פרטי הטייס, המטוס, הרישיון
     והקשר של תכנית הטיסה, כדי שיהיו זמינים במכשירים מחוברים אחרים. הגרסאות הנוכחיות
     אינן כוללות מפתחות API של כלי ה-AI או את כתובת היעד להגשת תכנית הטיסה. אם גרסה
@@ -237,17 +239,19 @@
 
     <h2>התראות מיידיות (אופציונלי, באפליקציה המותקנת)</h2>
     <p>כבוי כברירת מחדל. כשמפעילים אותו בהגדרות, האפליקציה שולחת לשרת ההתראות של NavAid —
-    <span dir="ltr">Cloudflare Worker</span> שמפעילה NavAid — את מה שנדרש כדי להודיע לך על NOTAM
-    או SIGMET חדש תוך דקות:</p>
+    <span dir="ltr">Cloudflare Worker</span> שמפעילה NavAid — את מה שנדרש כדי להודיע לך על NOTAM,
+    SIGMET או AIRMET חדש תוך דקות:</p>
     <ul>
       <li><strong>אסימון ההתראות</strong> של הטלפון (כתובת להתראות, שמנפיקים
         <span dir="ltr">Google Firebase</span> באנדרואיד או Apple ב-iOS), ואם זה אנדרואיד או iOS;</li>
       <li>שפת הממשק, תבנית התאריך, <strong>שדה הבית</strong>, <strong>המסלול</strong> הטעון (נקודותיו מעוגלות
         לכ-100 מ׳) עם שדה ההמראה והיעד, ו<strong>שעת ההמראה</strong>;</li>
+      <li><strong>המסלולים השמורים</strong> שסומנו "עדכן אותי", בטלפון הזה או במכשיר אחר שמסונכרן דרך
+        Google Drive שלך, אם יש (עד 10): השם, השדה הראשון והאחרון והנקודות המעוגלות של כל אחד;</li>
       <li>מזהי ה-NOTAM שהאפליקציה כבר מציגה, כדי שלא יוכרזו שוב.</li>
     </ul>
     <p>לא נשלחים שם, דוא״ל, חשבון או פרטי טייס, והשרת אינו שומר כתובת IP: כדי למנוע שימוש לרעה
-    הוא סופר הרשמות לדקה לפי טביעה חד-כיוונית ומעורבלת של הכתובת, שנזרקת עם הספירה של הדקה הבאה. המסלול נמחק 12 שעות אחרי שעת ההמראה; כל מה שנוגע לטלפון
+    הוא סופר הרשמות לדקה לפי טביעה חד-כיוונית ומעורבלת של הכתובת, שנזרקת עם הספירה של הדקה הבאה. המסלול הטעון נמחק 12 שעות אחרי שעת ההמראה, ומסלול שמור אחרי שהטלפון הזה מתעדכן שהסימון "עדכן אותי" שלו כבוי; כל מה שנוגע לטלפון
     נמחק כשמכבים את ההתראות, או אחרי 30 יום שבהם האפליקציה לא התעדכנה. ההתראות נמסרות דרך
     <span dir="ltr">Google Firebase Cloud Messaging</span> (אנדרואיד) או שירות ההתראות של Apple
     ‏(iOS), שרואים את נוסח ההתראה.</p>

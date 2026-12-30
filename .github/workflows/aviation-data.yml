@@ -69,11 +69,14 @@ jobs:
           publish airmet airmet-data airmet-bot airmet.json
           publish wx     wx-data     wx-bot     wx.json
 
-      # Instant alerts (relay/push): the worker matches the new SIGMETs to pilots' routes and
-      # pushes. Skips while the worker or its secret is not set up; never fails the job.
+      # Instant alerts (relay/push): the worker matches the new SIGMETs and AIRMETs to pilots'
+      # routes and pushes. Skips while the worker or its secret is not set up; never fails the job.
       - name: Tell the push worker
-        if: hashFiles('sigmet.sha') != ''
+        if: hashFiles('sigmet.sha', 'airmet.sha') != ''
         continue-on-error: true
         env:
           PUSH_HOOK_SECRET: ${{ secrets.PUSH_HOOK_SECRET }}
-        run: bash scripts/push-publish.sh sigmet sigmet/sigmet.json prev-sigmet.json "$(cat sigmet.sha)"
+        run: |
+          for k in sigmet airmet; do
+            [ -f "$k.sha" ] && bash scripts/push-publish.sh "$k" "$k/$k.json" "prev-$k.json" "$(cat "$k.sha")" || true
+          done

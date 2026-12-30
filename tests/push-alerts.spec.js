@@ -107,6 +107,22 @@ test('push: turned on, it asks permission and registers token, platform, languag
   await page.waitForFunction(() => NavAid.pushAlerts.registered());
 });
 
+test('push: a saved route marked "Notify me" is registered with its name, and leaves when unmarked', async ({ page }) => {
+  await boot(page, { native: true, push: true });
+  await setRoute(page);
+  await page.evaluate(async () => {
+    persistRouteLibrary([{ id: 's1', name: 'My loop', savedAt: '2026-12-01T00:00:00Z', data: { waypoints: [{ name: 'LLBS', lat: 31.29, lng: 34.72 }, { name: 'LLER', lat: 29.72, lng: 35.01 }], legs: [{}], notes: [] } }]);
+    NavAid.pushAlerts.sync(true);
+  });
+  await page.waitForFunction(() => NavAid.pushAlerts.registered());
+  expect((await registrations(page)).at(-1).body.saved).toEqual([]);
+  await page.evaluate(() => NavAid.notamAlerts.toggleSaved('s1'));
+  await expect.poll(async () => (await registrations(page)).at(-1).body.saved)
+    .toEqual([{ name: 'My loop', ends: ['LLBS', 'LLER'], route: [[31.29, 34.72], [29.72, 35.01]] }]);
+  await page.evaluate(() => NavAid.notamAlerts.toggleSaved('s1'));
+  await expect.poll(async () => (await registrations(page)).at(-1).body.saved).toEqual([]);
+});
+
 test('push: while registered the runner is told push:true and goes quiet', async ({ page }) => {
   await boot(page, { native: true });
   await setRoute(page);
@@ -202,7 +218,7 @@ test('native: google-services.json is never committed, and the Android builds wr
 test('privacy: the page describes the optional push service and no longer says there is no NavAid server', () => {
   const html = read('docs/privacy.html');
   expect(html).not.toMatch(/There is no NavAid server/);
-  for (const s of ['Instant alerts', 'push token', 'home base', 'route', 'departure time', '12 hours', '30 days', 'Cloudflare', 'Firebase', 'Apple']) {
+  for (const s of ['Instant alerts', 'push token', 'home base', 'route', 'departure time', 'saved routes', '12 hours', '30 days', 'Cloudflare', 'Firebase', 'Apple']) {
     expect(html, s).toContain(s);
   }
 });

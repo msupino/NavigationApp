@@ -250,6 +250,13 @@ function gdriveUpload(fileId, library) {
 // beats the route on every device — so deletes propagate instead of being
 // resurrected by the union. Stale tombstones (older than 90 days) are pruned.
 const ROUTE_TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+//
+// The "Notify me" mark (`notify: {on, at}`, notam-alerts.js) is newer or older on its own: marking
+// a route in one place must not undo an edit made in another, nor the other way round.
+function newerMark(a, b) {
+  const at = (e) => String((e.notify && e.notify.at) || '');
+  return at(b) > at(a) ? b.notify : a.notify;
+}
 function mergeRouteLibraries(a, b) {
   const byId = new Map();
   const sigSeen = new Set();
@@ -263,10 +270,13 @@ function mergeRouteLibraries(a, b) {
       const prev = byId.get(entry.id);
       if (!prev) { byId.set(entry.id, entry); out.push(entry); return; }
       // Replace in place if this one is newer.
-      if ((entry.savedAt || '') > (prev.savedAt || '')) {
+      let win = (entry.savedAt || '') > (prev.savedAt || '') ? entry : prev;
+      const mark = newerMark(prev, entry);
+      if (!win.deleted && mark && mark !== win.notify) win = Object.assign({}, win, { notify: mark });
+      if (win !== prev) {
         const i = out.indexOf(prev);
-        if (i >= 0) out[i] = entry;
-        byId.set(entry.id, entry);
+        if (i >= 0) out[i] = win;
+        byId.set(entry.id, win);
       }
     } else {
       if (sigSeen.has(sig)) return;
