@@ -162,6 +162,39 @@
   }
   const turnOff = forget;
 
+  // --- a tap on an alert ---------------------------------------------------------------------
+  // Opens what it told of; it used to open the app and no more (reported). The plugin keeps a tap
+  // that started the app until this listens. Kept for the tab until its list is shown: an update
+  // taken at the start reloads the page, and the plugin tells a tap once.
+  const TAP_KEY = 'navaid.alertTap';
+  async function openTap() {
+    let tap = null;
+    try { tap = JSON.parse(sessionStorage.getItem(TAP_KEY)); } catch (e) { /* no storage */ }
+    if (!tap) return;
+    const W = NavAid.homeWidget;
+    if (!W) { setTimeout(openTap, 200); return; }        // loaded after this file
+    if (tap.kind === 'sigmet' || tap.kind === 'airmet') {
+      const load = tap.kind === 'sigmet' ? loadSigmets : loadAirmets;
+      try { await load(true); } catch (e) { /* what there is */ }
+      await W.noticeGone();
+      document.getElementById(tap.kind + '-btn').onclick();
+    } else if (tap.ids.length) await W.openNotams(tap.ids);
+    else await W.openLink('navaid://notams/route');      // an alert sent before they carried numbers
+    // Another alert tapped meanwhile is its own.
+    try { if (sessionStorage.getItem(TAP_KEY) === JSON.stringify(tap)) sessionStorage.removeItem(TAP_KEY); } catch (e) { /* no storage */ }
+  }
+  function tapped(e) {
+    const d = (e && e.notification && e.notification.data) || {};
+    if (!d.kind) return;
+    const tap = { kind: String(d.kind), ids: String(d.notams || '').split(',').filter(Boolean) };
+    try { sessionStorage.setItem(TAP_KEY, JSON.stringify(tap)); } catch (err) { return; }
+    openTap();
+  }
+  async function listenForTaps() {
+    const P = plugin();
+    try { if (P) await P.addListener('pushNotificationActionPerformed', tapped); } catch (e) { /* plugin gone */ }
+  }
+
   // --- the Settings switch -------------------------------------------------------------------
   const cb = document.getElementById('push-alerts-cb');
   const label = cb && cb.closest('label');
@@ -206,6 +239,8 @@
 
   refreshControl();
   if (chosen() && !reason()) getToken();
+  openTap();
+  listenForTaps();
   sendDelete();
   setInterval(() => sync(false), REFRESH_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(false); });

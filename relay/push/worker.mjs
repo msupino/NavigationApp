@@ -218,7 +218,7 @@ async function publish(req, deps) {
     if (tally.sent + tally.errors + list.length > SENDS_PER_CALL) { tally.more = true; break; }
     let failed = false;
     for (const a of list) {
-      const r = await deps.send(dev, { kind: a.kind, title: a.title, body: a.body }, ctx).catch(() => 'error');
+      const r = await deps.send(dev, { kind: a.kind, title: a.title, body: a.body, notams: a.notams }, ctx).catch(() => 'error');
       if (r === 'ok') { tally.sent++; for (const id of a.ids) results.announce.push([dev.token, id]); }
       else if (r === 'gone') { tally.gone++; results.gone.push(dev.token); failed = false; break; }
       else { tally.errors++; failed = true; }   // not announced: the next publish tries again

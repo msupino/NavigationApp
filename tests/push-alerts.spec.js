@@ -15,7 +15,7 @@ async function boot(page, o = {}) {
     const Push = {
       requestPermissions: async () => { window.__pushPerm++; return { receive: 'granted' }; },
       register: async () => { setTimeout(() => listeners.registration && listeners.registration({ value: 'tok-' + 'x'.repeat(30) }), 10); },
-      addListener: async (name, fn) => { listeners[name] = fn; return { remove() {} }; },
+      addListener: async (name, fn) => { listeners[name] = fn; if (name === 'pushNotificationActionPerformed') window.__tap = fn; return { remove() {} }; },
     };
     window.Capacitor = {
       isNativePlatform: () => !!o.native, getPlatform: () => (o.native ? (o.platform || 'android') : 'web'),
@@ -390,3 +390,77 @@ for (const [why, o, prep] of [
     expect((await stored(page))[1]).toBe(null);               // not used up: it can still be made later
   });
 }
+
+// A tap only opened the app (reported). A tap that starts it is told as soon as it listens.
+const FEED = [
+  { id: 'C1/26', icao: 'LLLL', type: 'ARLC', text: 'CVFR RTE AFULA-EITAN CLSD.' },
+  { id: 'C2/26', icao: 'LLHZ', type: 'CACF', text: 'TWR FREQ CHG', start: '2099-01-01T00:00:00Z' },
+  { id: 'C3/26', icao: 'LLBG', type: 'MXLC', text: 'TWY B CLSD' }];
+async function tapBoot(page, o = {}) {
+  await boot(page, { native: true, push: true, ...o });
+  await page.waitForFunction(() => window.__tap && NavAid.homeWidget);
+  await page.evaluate((feed) => { notamMeta = { generatedAt: '2026-12-27T00:00:00Z' }; window.loadNotam = async () => { notams = feed; return feed; }; }, FEED);
+}
+const tap = (page, data) => page.evaluate((d) => window.__tap({ actionId: 'tap', notification: { data: d } }), data);
+const listed = (page) => page.evaluate(() => [...document.querySelectorAll('.notam-item .notam-id')].map(e => e.textContent.split(' ')[0]).sort());
+const kept = (page) => page.evaluate(() => sessionStorage.getItem('navaid.alertTap'));
+
+test('push: a tap on an alert opens the NOTAMs it told of, and only those', async ({ page }) => {
+  await tapBoot(page);
+  await tap(page, { kind: 'start', notams: 'C1/26,C2/26' });
+  await expect.poll(() => listed(page)).toEqual(['C1/26', 'C2/26']);
+  await expect(page.locator('.notam-modal')).toContainText('AFULA-EITAN');
+  await expect.poll(() => kept(page)).toBe(null);
+});
+test('push: a tap waits for a slow feed when the app does not hold that NOTAM yet', async ({ page }) => {
+  await tapBoot(page);
+  await page.evaluate((feed) => {
+    const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 50 : ms, ...a);
+    notams = [feed[2]]; window.loadNotam = () => new Promise((r) => { window.__feed = () => { notams = feed; r(feed); }; });
+  }, FEED);
+  await tap(page, { kind: 'home', notams: 'C1/26' });
+  await page.waitForTimeout(400);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  await page.evaluate(() => window.__feed());
+  await expect.poll(() => listed(page)).toEqual(['C1/26']);
+});
+test('push: a tap on an alert whose NOTAMs are gone, or an older one without numbers, opens the list', async ({ page }) => {
+  await tapBoot(page);
+  for (const data of [{ kind: 'route', notams: 'Z9/26' }, { kind: 'route' }]) {
+    await tap(page, data);
+    await expect.poll(() => listed(page)).toEqual(['C1/26', 'C2/26', 'C3/26']);
+    await page.locator('.notam-modal .modal-close-x').click();
+  }
+  await tap(page, {});       // not one of ours
+  await page.waitForTimeout(300);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+});
+for (const kind of ['sigmet', 'airmet']) {
+  test(`push: a tap on a ${kind.toUpperCase()} alert opens that list, from a fresh feed`, async ({ page }) => {
+    await tapBoot(page);
+    await page.evaluate((k) => {
+      window.__got = [];
+      window.loadSigmets = async (f) => { window.__got.push(['load sigmet', f]); return []; };
+      window.loadAirmets = async (f) => { window.__got.push(['load airmet', f]); return []; };
+      document.getElementById(k + '-btn').onclick = () => window.__got.push(['open ' + k]);
+    }, kind);
+    await tap(page, { kind });
+    await expect.poll(() => page.evaluate(() => window.__got)).toEqual([['load ' + kind, true], ['open ' + kind]]);
+  });
+}
+test('push: a tap is not lost when an update reloads the page before its list is shown', async ({ page }) => {
+  await tapBoot(page);
+  await page.evaluate(() => { NavAid.disclaimerDone = false; });
+  await tap(page, { kind: 'route', notams: 'C1/26' });
+  await page.waitForTimeout(300);
+  await expect(page.locator('.notam-modal')).toHaveCount(0);
+  expect(await kept(page)).not.toBe(null);
+  await page.route('**/notam-data/notam.json*', r => r.fulfill({ json: { generatedAt: '2026-12-27T00:00:00Z', notams: FEED }, headers: { 'access-control-allow-origin': '*' } }));
+  await page.reload();
+  await expect.poll(() => listed(page), { timeout: 10000 }).toEqual(['C1/26']);
+  await expect.poll(() => kept(page)).toBe(null);
+});
+test('push: taps are heard with Instant alerts off too: an alert can still be in the tray', async ({ page }) => {
+  await boot(page, { native: true });
+  await page.waitForFunction(() => window.__tap);
+});

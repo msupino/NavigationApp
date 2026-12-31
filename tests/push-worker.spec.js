@@ -211,6 +211,43 @@ test.describe('push worker: matching', () => {
     });
   }
 
+  // Numbers alone said nothing (reported): each line opens with what the NOTAM says.
+  for (const lang of ['en', 'he']) {
+    test(`match: each line says what the NOTAM is about, then its number and start (${lang})`, async () => {
+      const m = await loadMatch();
+      const device = { lang, home: 'LLHZ', ends: ['LLHA', 'LLIB'], route: ROUTE };
+      const text = (id, icao, words, h = -1) => ({ id, icao, start: iso(h), end: 'PERM', text: words });
+      const long = 'AN AREA N OF ROAD NR 85 AND ROAD NR 91 CLSD TO ALL DOM FLT, '.repeat(9);
+      const run = async (list) => {
+        const out = m.alerts(device, list, null, NOW, new Set());
+        expect(out.map(a => ({ title: a.title, body: a.body }))).toEqual(await runnerNotifications({ on: true, ...device, known: [] }, list, []));
+        return out[0].body.split('\n');
+      };
+      const from = lang === 'he' ? '\u2067מ־\u206622/12 20:00Z\u2069\u2069' : 'from 22/12 20:00Z';
+      expect(await run([text('T1/26', 'LLHA', 'RWY 12  CLSD\n FOR TKOF ONLY.', 10)])).toEqual(['LLHA: RWY 12 CLSD FOR TKOF ONLY · T1/26 · ' + from]);
+      // FIR-wide: no field to name. Without words, as before.
+      const wide = { ...NOTAMS[0], id: 'T2/26', text: 'CVFR RTE AFULA-EITAN CLSD.' };
+      expect(await run([wide])).toEqual(['CVFR RTE AFULA-EITAN CLSD · T2/26']);
+      expect(await run([text('T3/26', 'LLHA', '')])).toEqual(['T3/26 LLHA']);
+      // Cut at a word, and shorter the more there are to list.
+      const [alone] = await run([text('T4/26', 'LLHA', long)]);
+      expect(alone).toMatch(/\S… · T4\/26$/);
+      expect(alone.length).toBeGreaterThan(200);
+      expect(alone.length).toBeLessThan(270);
+      const five = await run([1, 2, 3, 4, 5].map(i => text('F' + i + '/26', 'LLHA', long)));
+      expect(five).toHaveLength(5);
+      for (const l of five) expect(l.length).toBeLessThan(80);
+    });
+  }
+
+  test('match: a NOTAM alert carries the NOTAMs a tap opens, reminders too', async () => {
+    const m = await loadMatch();
+    const device = { lang: 'en', home: 'LLHZ', ends: [], route: [] };
+    const list = [at('R1/26', 11), at('R2/26', 20)];
+    expect(m.alerts(device, list, null, NOW, new Set()).map(a => a.notams)).toEqual([['R1/26', 'R2/26']]);
+    expect(m.alerts(device, list, null, NOW, new Set(['R1/26', 'R2/26'])).map(a => a.notams)).toEqual([['R1/26', 'R2/26']]);
+  });
+
   // Four NOTAMs with three listed "and 1 more" read as five (reported).
   test('match: up to five are all listed, one a line; of more, four and the total', async () => {
     const m = await loadMatch();
@@ -621,7 +658,7 @@ test.describe('push worker: delivery', () => {
     };
     return { calls, ctx: { env, fetch, now: NOW } };
   }
-  const msg = { kind: 'route', title: 'New NOTAM on your route', body: 'A1/26 LLLL' };
+  const msg = { kind: 'route', title: 'New NOTAM on your route', body: 'A1/26 LLLL', notams: ['A1/26', 'A2/26'] };
 
   test('send: FCM v1 request shape, OAuth assertion signed with the service account', async () => {
     const { send } = await loadSend();
@@ -640,7 +677,7 @@ test.describe('push worker: delivery', () => {
     expect(m.token).toBe(TOKEN);
     expect(m.notification).toEqual({ title: msg.title, body: msg.body });
     expect(m.android).toMatchObject({ priority: 'HIGH', collapse_key: 'notam-route', notification: { tag: 'notam-route' } });
-    expect(m.data).toEqual({ kind: 'route' });
+    expect(m.data).toEqual({ kind: 'route', notams: 'A1/26,A2/26' });   // strings only, or FCM refuses it
   });
 
   test('send: APNs request shape, JWT verifies with the key', async () => {
@@ -654,7 +691,7 @@ test.describe('push worker: delivery', () => {
     const [h, c] = verifyJwt(a.headers.authorization.replace(/^bearer /, ''), ec.publicKey, 'ES256');
     expect(h).toEqual({ alg: 'ES256', kid: 'KEY123' });
     expect(c).toEqual({ iss: 'TEAM456', iat: NOW / 1000 });
-    expect(JSON.parse(a.body)).toEqual({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default' }, kind: 'sigmet' });
+    expect(JSON.parse(a.body)).toEqual({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default' }, kind: 'sigmet', notams: 'A1/26,A2/26' });
   });
 
   test('send: a start reminder never replaces another one still unread', async () => {
