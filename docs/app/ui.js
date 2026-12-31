@@ -6092,6 +6092,7 @@ document.getElementById('reverse').onclick = () => {
     const next = { a: -(Number.isFinite(src.a) ? src.a : 0) };
     if (Number.isFinite(src.p)) next.p = -src.p;
     if (src._m !== undefined) next._m = src._m;
+    if (src._g !== undefined) next._g = src._g;
     if (src._default !== undefined) next._default = src._default;
     return next;
   };

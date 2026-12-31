@@ -978,7 +978,7 @@ function clampLegLabelAlong(legIdx, label) {
   if (!limitLegKites) return;
   if (!label || !state.waypoints[legIdx] || !state.waypoints[legIdx + 1]) return;
   if (!Number.isFinite(label.a)) label.a = 0;
-  const sc = legZoomScale() || 1;                 // o.a is stored in this unit
+  const sc = legLabelUnitPx(label) || 1;          // label.a is stored in this unit
   // Clamp against the kite's ACTUAL drawn width (kiteDrawScale), not the old
   // zoom scale, so a bigger ground-sized kite is kept fully on the leg.
   const drawSc = (typeof kiteDrawScale === 'function') ? kiteDrawScale() : sc;
@@ -1028,7 +1028,7 @@ function legLabelDragGrab(legIdx, which, px, py) {
   if (!c) return { grabA: 0, grabP: 0 };
   const f = legFrame(legIdx);
   if (!f) return { grabA: 0, grabP: 0 };
-  const sc = legZoomScale() || 1;
+  const sc = groundZoomScale();
   return {
     grabA: ((px - c.x) * f.dx + (py - c.y) * f.dy) / sc,
     grabP: ((px - c.x) * f.nx + (py - c.y) * f.ny) / sc,
@@ -1040,7 +1040,8 @@ function setLegLabelFromPoint(dragState, px, py) {
   if (!o) return false;                // malformed leg / label
   const f = legFrame(dragState.i);
   if (!f) return false;                // degenerate leg — nothing to drag along
-  const sc = legZoomScale() || 1;
+  const sc = groundZoomScale();
+  o._g = 1;                            // both offsets are written here, in map distance
   o.a = ((px - f.mx) * f.dx + (py - f.my) * f.dy) / sc - (dragState.grabA || 0);
   clampLegLabelAlong(dragState.i, o);
   o.p = ((px - f.mx) * f.nx + (py - f.my) * f.ny) / sc - (dragState.grabP || 0);
@@ -1052,7 +1053,7 @@ function legLabelCenter(i, which) {
   if (!f) return null;                 // zero-length leg → no kite position
   const o = (which === 'in' ? state.legs[i].inLabel : state.legs[i].outLabel)
             || { a: 0, p: 0 };
-  const sc = legZoomScale();
+  const sc = legLabelUnitPx(o);
   // A default (unmodified) label has no stored `p`; its
   // perpendicular is computed at render time from the live leg length
   // so it stays just outside the 10° drift cone. Mirror the renderer's
@@ -1094,10 +1095,10 @@ function _materialiseDefaultLegLabel(legIdx, which) {
   const b = proj(state.waypoints[legIdx + 1]);
   if (!a || !b) return;
   const legLen = Math.hypot(b.x - a.x, b.y - a.y);
-  const sc = legZoomScale() || 1;          // never let scale be 0 here
+  const sc = groundZoomScale();
   const sign = which === 'in' ? 1 : -1;
   const perpPx = sign * legDefaultLabelPerp(legLen);
-  leg[key] = { a: o.a || 0, p: perpPx / sc, _m: 1 };
+  leg[key] = { a: (o.a || 0) * legLabelUnitPx(o) / sc, p: perpPx / sc, _m: 1, _g: 1 };
 }
 function hitLegLabel(px, py) {
   // The kite is a wide rectangle+triangle, not a disc — a circular hit zone
@@ -1159,14 +1160,12 @@ function cumLabelCenter(i) {
   const nx = -dy, ny = dx;
   const leg = state.legs[i];
   const o = (leg && leg.cumLabel) || { a: 0, _default: 1, _m: 1 };
-  const sc = legZoomScale();
   // Use own driftPerp (not inLabel's perp) so the cum kite is independent
   // of the navigation kite position when in default state.
   // Default placement comes from draw.js's own helper so the box is always where the kite
   // was painted -- cumKiteAngleDeg moves it off the pure perpendicular.
   const def = cumDefaultLabelOffset();
-  const perp  = o._default ? def.perp : (o.p || 0) * sc;
-  const along = o._default ? def.along : (o.a || 0) * sc;
+  const { perp, along } = o._default ? def : cumLabelOffsetPx(o, i + 1);
   return { x: b.x + dx * along + nx * perp,
            y: b.y + dy * along + ny * perp };
 }
@@ -1179,9 +1178,9 @@ function _materialiseDefaultCumLabel(legIdx) {
   const a = proj(state.waypoints[legIdx]);
   const b = proj(state.waypoints[legIdx + 1]);
   if (!a || !b) return;
-  const sc = legZoomScale() || 1;
+  const sc = groundZoomScale();
   const def = cumDefaultLabelOffset();
-  leg.cumLabel = { a: def.along / sc, p: def.perp / sc, _m: 1 };
+  leg.cumLabel = { a: def.along / sc, p: def.perp / sc, _m: 1, _g: 1 };
 }
 // Point inside a rotated box: center (cx,cy), unit along-axis (ux,uy) toward
 // `anchor`, half-length halfL, half-height halfW.
@@ -1245,10 +1244,8 @@ function cumLabelRetCenter(i) {
   const nx = -dy, ny = dx;
   const leg = state.legs[i];
   const o = (leg && leg.cumLabelRet) || { a: 0, _default: 1, _m: 1 };
-  const sc = legZoomScale();
   const def = cumDefaultLabelOffset();            // mirrored, as the renderer mirrors it
-  const perp  = o._default ? -def.perp : (o.p || 0) * sc;
-  const along = o._default ? -def.along : (o.a || 0) * sc;
+  const { perp, along } = o._default ? { perp: -def.perp, along: -def.along } : cumLabelOffsetPx(o, i);
   return { x: a.x + dx * along + nx * perp,
            y: a.y + dy * along + ny * perp };
 }
@@ -1260,9 +1257,9 @@ function _materialiseDefaultCumLabelRet(legIdx) {
   const a = proj(state.waypoints[legIdx]);
   const b = proj(state.waypoints[legIdx + 1]);
   if (!a || !b) return;
-  const sc = legZoomScale() || 1;
+  const sc = groundZoomScale();
   const def = cumDefaultLabelOffset();
-  leg.cumLabelRet = { a: -def.along / sc, p: -def.perp / sc, _m: 1 };  // mirror of the inbound one
+  leg.cumLabelRet = { a: -def.along / sc, p: -def.perp / sc, _m: 1, _g: 1 };  // mirror of the inbound one
 }
 function cumLabelDragFrame(legIdx, isReturn) {
   if (!state.waypoints[legIdx] || !state.waypoints[legIdx + 1]) return null;
@@ -1305,7 +1302,8 @@ function setCumLabelFromPoint(legIdx, isReturn, px, py) {
   } else if (dist === 0) {
     vy = clear;                       // dropped exactly on the waypoint: park it below
   }
-  const sc = legZoomScale() || 1;
+  const sc = groundZoomScale();
+  label._g = 1;
   label.a = (vx * frame.dx + vy * frame.dy) / sc;
   label.p = (vx * frame.nx + vy * frame.ny) / sc;
   label._m = 1;

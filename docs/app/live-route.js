@@ -11,10 +11,15 @@
 // Only a pilot's own edit is sent. Each device also touches a route by itself (its default speed,
 // its frequency callouts), and sending those would have two devices correcting each other for ever.
 //
+// The Display menu's sizes, widths, opacities and colours go with it (asked: "make all display
+// settings affect in sync phone"), setting by setting, and apply at once. On the first meeting the
+// phone takes the computer's. The chart itself is not one of them: in flight it must not change
+// under the pilot.
+//
 // Never replaces a route by itself while a position is live: the new one waits behind Load. When
 // both devices changed the route, the pilot picks one. Undo brings the earlier route back.
 (function () {
-  const KEY = 'navaid.liveRoute';          // {code, rev, base, dirty}: device-local, holds the code
+  const KEY = 'navaid.liveRoute';          // {code, rev, base, dirty, met, view}: device-local, holds the code
   const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // no I, L, O, U
   const CODE_LEN = 12;                     // 60 bits, behind PBKDF2
   const ITERATIONS = 210000;
@@ -25,6 +30,16 @@
   const LINK = 'https://navaid.supino.org/pair';
   const HOLD_MAX_MS = 20000;               // a field being typed in holds a new route this long
 
+  const GRACE_MS = 6000;                   // a break shorter than this is not shown
+  // Setting -> its control in the Display menu.
+  const VIEW = {
+    mapTextScale: 'map-text-size', mapTextZoom: 'map-text-zoom-cb', wpSize: 'wp-size', wpLineWidth: 'wp-line-width',
+    yellowAlpha: 'yellow-alpha', waypointColor: 'waypoint-color', legArrowSize: 'leg-arrow-size', legArrowAlpha: 'kite-alpha',
+    legArrowColor: 'leg-arrow-color', returnArrowColor: 'return-arrow-color', rpLineWidth: 'rp-line-width', rpAlpha: 'rp-alpha',
+    rpColor: 'rp-color', vorFixColor: 'vor-fix-color', minuteMarkerSize: 'minute-size', minuteToColor: 'minute-to-color',
+    minuteFromColor: 'minute-from-color', legLineWidth3: 'leg-line-width', vorTextScale: 'vor-text-size', driftLineWidth2: 'drift-line-width',
+  };
+
   const T = (k, d) => (typeof S !== 'undefined' && S[k]) || d || '';
   const url = () => (typeof tune === 'function' ? String(tune('liveRouteUrl') || '') : '').trim().replace(/\/+$/, '');
   const inFlight = () => typeof gpsPositionLive === 'function' && !!gpsPositionLive();
@@ -33,6 +48,8 @@
   let keys = null;               // {id, key}
   let ws = null, up = false, peers = 0, tries = 0, retryTimer = 0, pingTimer = 0, pongTimer = 0;
   let inflight = null;           // the hash of the route on its way
+  let inflightView = null;
+  let pingAt = 0, graceTimer = 0;
   let pending = null;            // {rev, route}: arrived, waiting for the pilot
   let asking = false;
   let touched = false;           // the pilot did something here since the route last arrived
@@ -75,13 +92,14 @@
       const b = b64.to(text);
       const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, keys.key, b.subarray(12));
       const m = JSON.parse(new TextDecoder().decode(pt));
-      return m && m.route && validateRoute(m.route) === null ? m.route : null;
+      return m && m.route && validateRoute(m.route) === null ? m : null;
     } catch (e) { return null; }
   }
   function load() {
     try {
       const o = JSON.parse(localStorage.getItem(KEY));
-      if (o && cleanCode(o.code)) return { code: o.code, rev: Number(o.rev) || 0, base: String(o.base || ''), dirty: o.dirty === true };
+      if (o && cleanCode(o.code)) return { code: o.code, rev: Number(o.rev) || 0, base: String(o.base || ''), dirty: o.dirty === true, met: o.met !== false,
+        view: o.view && typeof o.view === 'object' ? o.view : null };
     } catch (e) { /* none */ }
     return null;
   }
@@ -116,6 +134,55 @@
   }
   const isEmpty = (d) => !d.waypoints.length && !d.notes.length;
 
+  // --- the display settings ---------------------------------------------------
+  // As stored: a setting the pilot left alone is not there, and is not there on the other device.
+  function view() {
+    const v = {};
+    for (const k in VIEW) {
+      try { const s = localStorage.getItem('navaid.' + k); if (s !== null) v[k] = s; } catch (e) { /* none */ }
+    }
+    return v;
+  }
+  const viewChanged = () => { const v = view(), b = st.view || {}; return !st.view || Object.keys(VIEW).some(k => v[k] !== b[k]); };
+  // Through its own control, which checks nothing it could not have shown -> false when it cannot.
+  function setView(k, val) {
+    const e = document.getElementById(VIEW[k]);
+    if (!e) return false;
+    if (val === undefined) {
+      const reset = e.parentElement.querySelector('.slider-reset');
+      if (reset) reset.click(); else { e.checked = e.defaultChecked; e.dispatchEvent(new Event('change', { bubbles: true })); }
+    } else if (e.type === 'checkbox') {
+      if (!/^[01]$/.test(val)) return false;
+      e.checked = val === '1'; e.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (e.type === 'color') {
+      if (!/^#[0-9a-f]{6}$/i.test(val)) return false;
+      e.value = val; e.dispatchEvent(new Event('input', { bubbles: true }));
+    } else {
+      const n = Number(val) * (e.max === '100' ? 100 : 1);
+      if (!val.trim() || !(n >= Number(e.min) - 1e-9 && n <= Number(e.max) + 1e-9)) return false;
+      e.value = String(n); e.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    // Kept to the letter, so the two devices agree on what is the same.
+    try { if (val === undefined) localStorage.removeItem('navaid.' + k); else localStorage.setItem('navaid.' + k, val); } catch (err) { /* full */ }
+    return true;
+  }
+  const onComputer = () => !document.body.classList.contains('deck-on');
+  // Setting by setting: one changed here and not sent yet stays, and goes out next.
+  function takeView(m) {
+    const theirs = m.view;
+    if (!theirs || typeof theirs !== 'object') return;           // an older version sent it
+    const mine = view(), base = st.view;
+    if (base || !onComputer() || m.computer) {
+      for (const k in VIEW) {
+        const t = typeof theirs[k] === 'string' ? theirs[k] : undefined;
+        if (t !== mine[k] && (!base || mine[k] === base[k])) setView(k, t);
+      }
+    }
+    st.view = {};
+    for (const k in VIEW) if (typeof theirs[k] === 'string') st.view[k] = theirs[k];
+    save();
+  }
+
   // Every change of the route comes here (io.js persist).
   function routeChanged() {
     if (!st || sendTimer) return;
@@ -125,17 +192,17 @@
     if (!st) return;
     if (liveDragging) { routeChanged(); return; }
     const h = hash(current());
-    if (h === st.base) { if (st.dirty && !inflight) { st.dirty = false; save(); } return; }
-    if (!touched && !st.dirty) { st.base = h; save(); return; }     // this device's own doing
-    if (!st.dirty) { st.dirty = true; save(); }
+    if (h === st.base) { if (st.dirty && !inflight) { st.dirty = false; save(); } }
+    else if (!touched && !st.dirty) { st.base = h; save(); }        // this device's own doing
+    else if (!st.dirty) { st.dirty = true; save(); }
     send();
   }
   async function send() {
-    if (!st || !st.dirty || !up || inflight || pending || asking) return;
-    const d = current(), h = hash(d), sock = ws, rev = st.rev;
-    inflight = h;
+    if (!st || !up || inflight || pending || asking || !(st.dirty || viewChanged())) return;
+    const d = current(), h = hash(d), v = view(), sock = ws, rev = st.rev;
+    inflight = h; inflightView = v;
     let data;
-    try { data = await seal({ v: 1, route: d }); } catch (e) { inflight = null; return; }
+    try { data = await seal({ v: 1, route: d, view: v, computer: onComputer() }); } catch (e) { inflight = null; return; }
     if (sock !== ws || !up || !st || st.rev !== rev || pending) { inflight = null; return; }
     ws.send(JSON.stringify({ t: 'put', base: rev, data }));
   }
@@ -148,6 +215,7 @@
     st.rev = rev; st.dirty = false; st.base = hash(current());
     touched = false;
     save(); paint();
+    send();                                     // a display setting changed here meanwhile
   }
   // Not under the pilot's hand: a waypoint being dragged, a field of the route being typed in.
   const busy = () => {
@@ -171,6 +239,10 @@
       return;
     }
     // Just paired, only a route of its own is something to lose; after that, only an unsent edit.
+    if (!st.base && isEmpty(pending.route)) {   // the other one has no route: this one goes there
+      st.rev = pending.rev; st.dirty = true; pending = null; save(); paint(); send();
+      return;
+    }
     if (st.base ? st.dirty : !isEmpty(mine)) { choose(); return; }
     if (inFlight() && !isEmpty(mine)) { showOffer(); return; }
     apply(pending.rev, pending.route);
@@ -185,11 +257,15 @@
       return;
     }
     if (m.rev === st.rev && !m.stale) { paint(); check(); send(); return; }
-    const route = await unseal(m.data);
-    if (!route || !st) return;
+    const got = await unseal(m.data);
+    if (!got || !st) return;
     inflight = null;
-    pending = { rev: m.rev, route };
-    settle();
+    takeView(got);
+    // Only the display settings are new: a route already waiting for the pilot is not offered again.
+    const again = pending && hash(pending.route) === hash(got.route);
+    pending = { rev: m.rev, route: got.route };
+    if (!again) settle();
+    if (!pending) send();
     paint();
   }
 
@@ -220,11 +296,22 @@
   function ping() {
     if (!up) return;
     try { ws.send('ping'); } catch (e) { /* closing */ }
-    if (!pongTimer) pongTimer = setTimeout(() => { pongTimer = 0; drop(); retry(); }, PONG_MS);
+    if (!pongTimer) { pingAt = Date.now(); pongTimer = setTimeout(noPong, PONG_MS); }
+  }
+  // Fired late, the device was asleep: the answer may be here and not read yet. Asked again.
+  function noPong() {
+    pongTimer = 0;
+    if (Date.now() - pingAt > PONG_MS + 2000) { ping(); return; }
+    drop(); retry();
+  }
+  // A short break (a phone changing network, a glance at another app) is not worth a word.
+  function lost() {
+    if (up && peers > 1 && !graceTimer) graceTimer = setTimeout(() => { graceTimer = 0; paint(); }, GRACE_MS);
   }
   function drop() {
     clearInterval(pingTimer); clearTimeout(pongTimer); pongTimer = 0;
     const old = ws;
+    lost();
     ws = null; up = false; peers = 0; inflight = null;
     if (old) { old.onclose = null; try { old.close(); } catch (e) { /* closed */ } }
     paint();
@@ -235,7 +322,7 @@
   }
   function wake() {
     if (!st) return;
-    if (up) { ping(); return; }
+    if (up) { clearTimeout(pongTimer); pongTimer = 0; ping(); return; }
     if (!ws) { tries = 0; connect(); }
   }
   async function onMessage(text) {
@@ -244,9 +331,9 @@
     if (!st || !m) return;
     if (m.t === 'state') await onState(m);
     else if (m.t === 'ok') {
-      st.rev = m.rev; st.base = inflight || st.base; inflight = null;
+      st.rev = m.rev; st.base = inflight || st.base; st.view = inflightView || st.view; inflight = inflightView = null;
       st.dirty = hash(current()) !== st.base; save(); paint(); send();
-    } else if (m.t === 'peers') { peers = m.n; paint(); }
+    } else if (m.t === 'peers') { if (m.n < 2) lost(); peers = m.n; paint(); if (peers > 1 && !st.met) met(); }
     else if (m.t === 'refused') { inflight = null; st.dirty = false; save(); showToast(T('liveRouteTooBig'), { warn: true }); }
     else if (m.t === 'gone') { forget(); showToast(T('liveRouteStopped')); }
   }
@@ -283,9 +370,17 @@
     yes.focus();
   }
 
+  // The two devices found each other for the first time: the window has done its job, on both.
+  // Opened later, to look or to stop, it stays.
+  function met() {
+    st.met = true; save();
+    if (panel) panel.close();
+    if (!pending) showToast(T('liveRouteLive'));
+  }
+
   async function pair(code) {
     if (st) forget();
-    st = { code, rev: 0, base: '', dirty: false };
+    st = { code, rev: 0, base: '', dirty: false, met: false, view: null };
     const k = await derive(code);
     if (!st || st.code !== code) return;         // stopped, or another code, meanwhile
     keys = k;
@@ -293,6 +388,7 @@
   }
   function forget() {
     st = null; keys = null; pending = null; asking = false;
+    clearTimeout(graceTimer); graceTimer = 0;
     clearTimeout(retryTimer); retryTimer = 0; clearTimeout(sendTimer); sendTimer = 0;
     hideOffer(); drop(); save(); paint();
   }
@@ -314,11 +410,12 @@
   function status() {
     if (!st) return 'off';
     if (pending) return 'waiting';
+    if (graceTimer) return 'live';
     if (!up) return 'offline';
     return peers > 1 ? 'live' : 'alone';
   }
   const statusText = () => ({
-    waiting: T('liveRouteWaiting'), offline: T('liveRouteOffline'), live: T('liveRouteLive'), alone: T('liveRouteAlone'),
+    waiting: T('liveRouteWaiting'), offline: T('liveRouteOffline'), live: T('liveRouteLive'), alone: T(st && st.met ? 'liveRouteApart' : 'liveRouteAlone'),
   }[status()] || '');
 
   // The waiting route, asked for. An edit made here since is asked about, not dropped.
@@ -364,7 +461,7 @@
     if (b) {
       b.dataset.live = status();
       const state = b.querySelector('.live-route-state');
-      if (state) state.textContent = st ? T({ live: 'liveRouteTagOn', waiting: 'liveRouteTagNew' }[status()] || 'liveRouteTagWait') : '';
+      if (state) state.textContent = st ? T({ live: 'liveRouteTagOn', waiting: 'liveRouteTagNew' }[status()] || (st.met ? 'liveRouteTagOff' : 'liveRouteTagWait')) : '';
     }
     if (panel) fill();
   }
@@ -413,10 +510,10 @@
       go.onclick = loadPending;
       row.append(go);
     }
-    const qr = peers < 2 && NavAid.pairQr && NavAid.pairQr.svg(LINK + '?lang=' + (document.documentElement.lang === 'en' ? 'en' : 'he') + '#' + st.code, T('liveRouteQr'));
+    const qr = !st.met && peers < 2 && NavAid.pairQr && NavAid.pairQr.svg(LINK + '?lang=' + (document.documentElement.lang === 'en' ? 'en' : 'he') + '#' + st.code, T('liveRouteQr'));
     panel.body.append(line);
     if (qr) { qr.classList.add('live-route-qr'); panel.body.append(el('p', 'live-route-hint', T('liveRouteScan')), qr); }
-    panel.body.append(el('p', 'live-route-hint', T(peers > 1 ? 'liveRouteCodeMore' : 'liveRouteCodeHint')), code, row);
+    panel.body.append(el('p', 'live-route-hint', T(st.met || peers > 1 ? 'liveRouteCodeMore' : 'liveRouteCodeHint')), code, row);
   }
   function open() {
     if (!url()) { refuse(T('liveRouteUnavailable')); return; }
@@ -431,6 +528,10 @@
   // --- start ----------------------------------------------------------------
   for (const t of ['pointerdown', 'keydown', 'drop']) {
     window.addEventListener(t, () => { touched = true; }, { capture: true, passive: true });
+  }
+  // The Display menu, by hand or through its reset buttons. Not every control ends in a new draw.
+  for (const t of ['input', 'change', 'click']) {
+    window.addEventListener(t, (e) => { if (e.target instanceof Element && e.target.closest('[data-sec="display"]')) routeChanged(); });
   }
   window.addEventListener('online', wake);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
