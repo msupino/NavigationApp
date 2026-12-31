@@ -1,6 +1,6 @@
 // Delivery: FCM HTTP v1 (Android) and APNs (iOS), signed with WebCrypto -- no SDK.
 //
-//   send(device, {kind, title, body}, ctx) -> 'ok' | 'gone' | 'error'
+//   send(device, {kind, title, body, notams}, ctx) -> 'ok' | 'gone' | 'error'
 //     'gone'  the push service says the token is no longer valid: the caller drops the device;
 //     'error' anything else (busy, network, missing credentials): tried again next publish.
 //
@@ -37,6 +37,11 @@ async function signJwt(header, claims, pem, alg) {
 const COLLAPSE = { route: 'notam-route', home: 'notam-home', saved: 'notam-saved', sigmet: 'sigmet', airmet: 'airmet' };
 // A start reminder stands by itself: a later one, for another NOTAM, must not replace it unread.
 const collapseOf = (kind) => (kind === 'start' ? '' : COLLAPSE[kind] || kind);
+
+// What a tap on the notification opens (docs/app/push-alerts.js): its kind and NOTAM numbers. As one
+// string: FCM's data takes nothing else. A message holds 4 KB, so a long list is cut.
+const MAX_TAP_IDS = 100;
+const tapData = (msg) => ({ kind: msg.kind, ...(msg.notams && msg.notams.length ? { notams: msg.notams.slice(0, MAX_TAP_IDS).join(',') } : {}) });
 
 function serviceAccount(env) {
   try {
@@ -101,7 +106,7 @@ async function sendFcm(device, msg, ctx) {
         token: device.token,
         notification: { title: msg.title, body: msg.body },
         android: collapse ? { priority: 'HIGH', collapse_key: collapse, notification: { tag: collapse } } : { priority: 'HIGH' },
-        data: { kind: msg.kind },
+        data: tapData(msg),
       },
     }),
   });
@@ -129,7 +134,7 @@ async function sendApns(device, msg, ctx) {
       ...(collapseOf(msg.kind) ? { 'apns-collapse-id': collapseOf(msg.kind) } : {}),
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default' }, kind: msg.kind }),
+    body: JSON.stringify({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default' }, ...tapData(msg) }),
   });
   if (res.ok) return 'ok';
   const err = await res.json().catch(() => ({}));
