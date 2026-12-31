@@ -22,6 +22,8 @@ export const MAX_DATA = 256 * 1024;
 export const MAX_SOCKETS = 4;
 export const MAX_PER_MINUTE = 120;
 export const KEEP_MS = 30 * 24 * 3600e3;
+// An app pings every 25 s, once a minute from a tab in the background. Silent this long: gone.
+export const SILENT_MS = 150e3;
 const ORIGINS = ['https://navaid.supino.org', 'https://navaid-pr.supino.org', 'capacitor://localhost', 'https://localhost'];
 
 const json = (status, obj) =>
@@ -43,6 +45,11 @@ export class Pair {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  // When this device was last heard: its last ping, or when it connected.
+  heard(ws) {
+    const t = this.ctx.getWebSocketAutoResponseTimestamp ? this.ctx.getWebSocketAutoResponseTimestamp(ws) : null;
+    return Math.max(since(ws), t ? t.getTime() : 0);
+  }
   say(ws, msg) { try { ws.send(JSON.stringify(msg)); } catch (e) { /* closing */ } }
   others(ws) { return this.ctx.getWebSockets().filter(s => s !== ws); }
   peers(leaving) {
@@ -57,13 +64,13 @@ export class Pair {
   async join(ws) {
     const cur = await this.state();
     this.ctx.acceptWebSocket(ws);
-    // A phone that lost its network leaves a dead socket behind: the oldest makes room.
-    const all = this.ctx.getWebSockets();
-    if (all.length > MAX_SOCKETS) {
-      const oldest = all.filter(s => s !== ws).sort((a, b) => since(a) - since(b))[0];
-      try { oldest.close(1013, 'too many devices'); } catch (e) { /* gone */ }
-    }
     ws.serializeAttachment({ at: Date.now() });
+    // A phone that slept or lost its network leaves a dead socket behind. Those go first; the
+    // computer, connected longest and still answering, must not be the one to make room.
+    const rest = this.ctx.getWebSockets().filter(s => s !== ws).sort((a, b) => this.heard(a) - this.heard(b));
+    while (rest.length && (rest.length >= MAX_SOCKETS || Date.now() - this.heard(rest[0]) > SILENT_MS)) {
+      try { rest.shift().close(1013, 'too many devices'); } catch (e) { /* gone */ }
+    }
     if (cur.gone) { this.say(ws, { t: 'gone' }); return; }
     if (cur.rev) await this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
     this.say(ws, { t: 'state', rev: cur.rev, data: cur.data });

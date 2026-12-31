@@ -3716,9 +3716,9 @@ window.S = Object.assign({
   tbImportTitle: 'Import route from JSON or GPX file',
   tbShare: '🔗 Share route',
   tbLiveRoute: '🔄 Route sync',
-  tbLiveRouteTitle: 'The same route on your computer and your phone: edit it on one and the other follows. The watch follows the phone',
+  tbLiveRouteTitle: 'The same route and Display settings on your computer and your phone: change them on one and the other follows. The watch follows the phone',
   liveRouteTitle: 'Route sync',
-  liveRouteAbout: 'Edit the route on one device and your other device follows. The route is encrypted on your devices; the NavAid server cannot read it.',
+  liveRouteAbout: 'Edit the route or the Display settings on one device and your other device follows. At first the phone takes the computer\'s Display settings. All of it is encrypted on your devices; the NavAid server cannot read it.',
   liveRouteMake: 'Make a code on this device',
   liveRouteHaveCode: 'Have a code from your other device?',
   liveRouteJoin: 'Connect',
@@ -3733,6 +3733,7 @@ window.S = Object.assign({
   liveRouteStop: 'Stop',
   liveRouteLive: 'In sync: both devices are connected',
   liveRouteAlone: 'Waiting for your other device to open NavAid',
+  liveRouteApart: 'Your other device is disconnected. It gets your changes when it opens NavAid again',
   liveRouteOffline: 'No connection. Changes are sent when it is back',
   liveRouteWaiting: 'A new route from your other device is waiting',
   liveRouteOffer: 'New route from your other device',
@@ -3746,6 +3747,7 @@ window.S = Object.assign({
   liveRouteUnavailable: 'Route sync is not available right now',
   liveRouteTagOn: 'on',
   liveRouteTagWait: 'waiting',
+  liveRouteTagOff: 'disconnected',
   liveRouteTagNew: 'new route',
   errRouteChartLocked: function (chart) {
     return 'This route was planned on the ' + chart + ' chart. CVFR, ATS and Low Alt each have '

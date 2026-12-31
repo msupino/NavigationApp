@@ -32,7 +32,7 @@ async function server() {
     queue = p.pair.join(sock);
     hub.links.add(sock);
     page.onMessage((text) => {
-      if (text === 'ping') { page.send('pong'); return; }
+      if (text === 'ping') { const pong = () => page.send('pong'); if (hub.hold) hub.hold.push(pong); else pong(); return; }
       if (String(text).includes('"put"')) { hub.puts++; hub.blobs.push(String(text)); }
       queue = queue.then(() => p.pair.webSocketMessage(sock, text));
     });
@@ -312,4 +312,107 @@ test('live route: the QR code itself, and the phones that open the app with it',
   const deploy = read('.github/workflows/deploy.yml');
   expect(deploy).toContain("'/.well-known/apple-app-site-association' '  Content-Type: application/json'");
   expect(deploy).toContain('s/__APPLE_TEAM_ID__/$APPLE_TEAM_ID/');
+});
+
+const look = (page) => page.evaluate(() => ({ arrow: legArrowSize, wp: wpSize, color: tune('waypointFillColor'), alpha: tune('kiteNoteAlpha'),
+  zoom: mapTextZoomOn, stored: ['legArrowSize', 'wpSize', 'waypointColor', 'legArrowAlpha', 'mapTextZoom'].map(k => localStorage.getItem('navaid.' + k)) }));
+const turn = (page, id, v) => page.evaluate(([id, v]) => {
+  const e = document.getElementById(id);
+  if (e.type === 'checkbox') { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); } else { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }
+}, [id, v]);
+
+test('live route: the Display settings go with it, both ways, and then it is quiet', async ({ browser }) => {
+  const hub = await server();
+  const pc = await device(browser, hub), phone = await device(browser, hub, { phone: true });
+  await turn(pc, 'leg-arrow-size', '1.4'); await turn(phone, 'leg-arrow-size', '0.6'); await turn(phone, 'wp-size', '1.7');
+  // The phone made the code: still, on the first meeting it takes the computer's.
+  await phone.evaluate(() => NavAid.liveRoute.pair('0123456789AB')); await settled(phone);
+  await pc.evaluate(() => NavAid.liveRoute.pair('0123456789AB'));
+  await expect.poll(async () => (await look(phone)).arrow).toBe(1.4);
+  expect((await look(phone)).stored).toEqual(['1.4', null, null, null, null]);
+  expect((await look(pc)).arrow).toBe(1.4);
+  for (const [id, v] of [['waypoint-color', '#123456'], ['kite-alpha', '80'], ['map-text-zoom-cb', false]]) await turn(pc, id, v);
+  await expect.poll(async () => { const l = await look(phone); return [l.color, l.alpha, l.zoom]; }).toEqual(['#123456', 0.8, false]);
+  await turn(phone, 'leg-arrow-size', '0.8');
+  await expect.poll(async () => (await look(pc)).arrow).toBe(0.8);
+  await expect(pc.locator('#leg-arrow-size')).toHaveValue('0.8');
+  await pc.evaluate(() => document.getElementById('waypoint-color').parentElement.querySelector('.slider-reset').click());
+  await expect.poll(async () => (await look(phone)).stored[2]).toBe(null);
+  expect((await look(phone)).color).toBe((await look(pc)).color);
+  await settled(pc); await settled(phone);
+  const n = hub.puts;
+  await pc.waitForTimeout(2500);
+  expect(hub.puts).toBe(n);
+  expect((await look(pc)).stored).toEqual((await look(phone)).stored);
+  await closeAll(pc, phone);
+});
+
+test('live route: display settings changed on both while apart are joined; junk is not applied', async ({ browser }) => {
+  const { hub, pc, phone } = await paired(browser);
+  await expect.poll(() => names(phone)).toBe('LLHZ LLHA'); await settled(phone);
+  hub.cut();
+  await expect.poll(async () => (await live(phone)).up || (await live(pc)).up).toBe(false);
+  await turn(pc, 'leg-arrow-size', '1.5'); await turn(phone, 'wp-size', '1.3');
+  hub.down = false;
+  for (const p of [pc, phone]) await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  for (const p of [pc, phone]) await expect.poll(async () => { const l = await look(p); return [l.arrow, l.wp]; }).toEqual([1.5, 1.3]);
+  await expect(phone.locator('.live-route-choose')).toHaveCount(0);
+  await pc.evaluate(() => { localStorage.setItem('navaid.legArrowSize', '99'); localStorage.setItem('navaid.waypointColor', 'red;x'); NavAid.liveRoute.routeChanged(); });
+  await expect.poll(async () => (await look(pc)).stored.slice(0, 3)).toEqual(['1.5', '1.3', null]);
+  expect((await look(phone)).arrow).toBe(1.5);
+  await closeAll(pc, phone);
+});
+
+test('live route: in flight the settings apply, the route still waits and is offered once', async ({ browser }) => {
+  const { pc, phone } = await paired(browser);
+  await expect.poll(() => names(phone)).toBe('LLHZ LLHA');
+  await phone.evaluate(() => { window.gpsPositionLive = () => true; });
+  await edit(pc, B);
+  const bar = phone.locator('.live-route-offer');
+  await bar.getByRole('button', { name: 'Later' }).click();
+  await turn(pc, 'leg-arrow-size', '1.6');
+  await expect.poll(async () => (await look(phone)).arrow).toBe(1.6);
+  await expect(bar).toHaveCount(0);
+  expect(await names(phone)).toBe('LLHZ LLHA');
+  await closeAll(pc, phone);
+});
+
+test('live route: a pair that met says disconnected, not waiting, and only after a real break', async ({ browser }) => {
+  const { hub, pc, phone } = await paired(browser, { lang: 'he' });
+  const tag = pc.locator('#live-route .live-route-state');
+  await expect(tag).toHaveText('פעיל');
+  hub.down = 'phone';
+  await phone.goto('about:blank');
+  await expect.poll(async () => (await live(pc)).peers).toBe(1);
+  await expect(tag).toHaveText('פעיל');                          // a moment without it is not shown
+  await expect(tag).toHaveText('מנותק', { timeout: 9000 });
+  await pc.evaluate(() => NavAid.liveRoute.open());
+  await expect(pc.locator('.live-route-status')).toContainText('המכשיר השני מנותק');
+  await expect(pc.locator('.live-route-qr')).toHaveCount(0);
+  await closeAll(pc, phone);
+});
+
+test('live route: an answer read late after sleep does not drop the connection', async ({ browser }) => {
+  const hub = await server();
+  const pc = await device(browser, hub);
+  await pc.clock.install();
+  await pc.evaluate(() => NavAid.liveRoute.pair('0123456789AB'));
+  await expect.poll(async () => { await pc.clock.runFor(100); return (await live(pc)).up; }).toBe(true);
+  const links = hub.links.size;
+  hub.hold = [];
+  await pc.clock.runFor(26e3);                                     // asked, and asleep before the answer is read
+  await expect.poll(() => hub.hold.length).toBe(1);
+  await pc.clock.fastForward(5 * 60e3);                            // awake: the timer is long overdue
+  expect((await live(pc)).up).toBe(true);
+  hub.hold.splice(0).forEach(f => f()); hub.hold = null;
+  await pc.waitForTimeout(200);
+  await pc.clock.runFor(12e3);
+  expect((await live(pc)).up).toBe(true);
+  // No answer at all is still a dead connection.
+  hub.hold = [];
+  expect(hub.links.size).toBe(links);
+  hub.down = true;
+  for (let i = 0; i < 8; i++) await pc.clock.runFor(5e3);
+  expect((await live(pc)).up).toBe(false);
+  await closeAll(pc);
 });
