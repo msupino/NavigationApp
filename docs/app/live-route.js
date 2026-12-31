@@ -19,7 +19,7 @@
 // Never replaces a route by itself while a position is live: the new one waits behind Load. When
 // both devices changed the route, the pilot picks one. Undo brings the earlier route back.
 (function () {
-  const KEY = 'navaid.liveRoute';          // {code, rev, base, dirty, met, view}: device-local, holds the code
+  const KEY = 'navaid.liveRoute';          // {code, rev, base, dirty, met, view, google}: device-local, holds the code
   const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // no I, L, O, U
   const CODE_LEN = 12;                     // 60 bits, behind PBKDF2
   const ITERATIONS = 210000;
@@ -55,6 +55,8 @@
   let touched = false;           // the pilot did something here since the route last arrived
   let sendTimer = 0;
   let panel = null, offer = null;
+  let googling = false, googleErr = false;
+  let fromGoogle = null;         // the code just taken from Drive, until the server answers for it
 
   // --- the pairing ----------------------------------------------------------
   function cleanCode(text) {
@@ -98,7 +100,7 @@
   function load() {
     try {
       const o = JSON.parse(localStorage.getItem(KEY));
-      if (o && cleanCode(o.code)) return { code: o.code, rev: Number(o.rev) || 0, base: String(o.base || ''), dirty: o.dirty === true, met: o.met !== false,
+      if (o && cleanCode(o.code)) return { code: o.code, rev: Number(o.rev) || 0, base: String(o.base || ''), dirty: o.dirty === true, met: o.met !== false, google: o.google === true,
         view: o.view && typeof o.view === 'object' ? o.view : null };
     } catch (e) { /* none */ }
     return null;
@@ -249,6 +251,7 @@
   }
 
   async function onState(m) {
+    fromGoogle = null;
     if (m.stale) inflight = null;
     if (!m.rev || !m.data) {                    // nothing there yet, or it was dropped as unused
       st.rev = 0; inflight = null;
@@ -335,7 +338,13 @@
       st.dirty = hash(current()) !== st.base; save(); paint(); send();
     } else if (m.t === 'peers') { if (m.n < 2) lost(); peers = m.n; paint(); if (peers > 1 && !st.met) met(); }
     else if (m.t === 'refused') { inflight = null; st.dirty = false; save(); showToast(T('liveRouteTooBig'), { warn: true }); }
-    else if (m.t === 'gone') { forget(); showToast(T('liveRouteStopped')); }
+    else if (m.t === 'gone') {
+      // The code waiting in Drive is of a pairing stopped since: a new one takes its place.
+      const dead = fromGoogle === st.code && fromGoogle;
+      fromGoogle = null;
+      forget();
+      if (dead) google(dead); else showToast(T('liveRouteStopped'));
+    }
   }
 
   // The QR code's link, given to the app by the phone (file-open.js) -> true when it is one. The
@@ -378,13 +387,29 @@
     if (!pending) showToast(T('liveRouteLive'));
   }
 
-  async function pair(code) {
+  async function pair(code, google) {
     if (st) forget();
-    st = { code, rev: 0, base: '', dirty: false, met: false, view: null };
+    st = { code, rev: 0, base: '', dirty: false, met: false, view: null, google: !!google };
     const k = await derive(code);
     if (!st || st.code !== code) return;         // stopped, or another code, meanwhile
     keys = k;
     save(); paint(); connect();
+  }
+  // The same Google account on both devices: the code goes through the pilot's own Drive
+  // (gdrive.js). Paired already, this device's code is saved there for the next one.
+  const canGoogle = () => typeof gdrivePairCode === 'function' && gdriveConfigured();
+  async function google(dead) {
+    if (googling) return;
+    const had = st && st.code;
+    googling = true; googleErr = false; paint();
+    let c = null;
+    try { c = await gdrivePairCode(had || newCode(), { replace: !!had, dead }); } catch (e) { googleErr = true; }
+    googling = false;
+    if ((st ? st.code : null) !== (had || null)) { paint(); return; }   // stopped, or paired by code, meanwhile
+    if (!c) { if (!panel) showToast(T('liveRouteGoogleFailed'), { warn: true }); paint(); return; }
+    if (had) { st.google = true; save(); paint(); return; }
+    fromGoogle = c;
+    await pair(c, true);
   }
   function forget() {
     st = null; keys = null; pending = null; asking = false;
@@ -465,9 +490,21 @@
     }
     if (panel) fill();
   }
+  function googlePart() {
+    const b = el('button', 'live-route-google', T(googling ? 'liveRouteGoogleBusy' : st ? 'liveRouteGoogleAdd' : 'liveRouteGoogle'));
+    b.disabled = googling;
+    b.onclick = () => google();
+    const err = el('p', 'follow-me-ask-err', googleErr ? T('liveRouteGoogleFailed') : '');
+    err.setAttribute('role', 'alert');
+    return [b, el('p', 'live-route-hint', T('liveRouteGoogleHint')), err];
+  }
   function fill() {
     const typed = panel.body.querySelector('input');
-    if (typed && !st) return;                   // the code being typed stays
+    if (typed && !st) {                         // the code being typed stays
+      const at = panel.body.querySelector('.live-route-by-google');
+      if (at) at.replaceChildren(...googlePart());
+      return;
+    }
     panel.body.textContent = '';
     if (!st) {
       const make = el('button', 'follow-me-ask-ok', T('liveRouteMake'));
@@ -491,7 +528,9 @@
       };
       label.appendChild(input);
       form.append(label, err, join);
-      panel.body.append(el('p', 'follow-me-ask-text', T('liveRouteAbout')), make, form);
+      panel.body.append(el('p', 'follow-me-ask-text', T('liveRouteAbout')), make);
+      if (canGoogle()) { const box = el('div', 'live-route-by-google'); box.append(...googlePart()); panel.body.append(box); }
+      panel.body.append(form);
       return;
     }
     const line = el('p', 'live-route-status', statusText());
@@ -512,12 +551,15 @@
     }
     const qr = !st.met && peers < 2 && NavAid.pairQr && NavAid.pairQr.svg(LINK + '?lang=' + (document.documentElement.lang === 'en' ? 'en' : 'he') + '#' + st.code, T('liveRouteQr'));
     panel.body.append(line);
+    if (st.google && !st.met && peers < 2) panel.body.append(el('p', 'live-route-hint live-route-google-next', T('liveRouteGoogleNext')));
     if (qr) { qr.classList.add('live-route-qr'); panel.body.append(el('p', 'live-route-hint', T('liveRouteScan')), qr); }
     panel.body.append(el('p', 'live-route-hint', T(st.met || peers > 1 ? 'liveRouteCodeMore' : 'liveRouteCodeHint')), code, row);
+    if (canGoogle() && !st.google) { const box = el('div', 'live-route-by-google'); box.append(...googlePart()); panel.body.append(box); }
   }
   function open() {
     if (!url()) { refuse(T('liveRouteUnavailable')); return; }
     if (panel) return;
+    googleErr = false;
     const modal = createDraggableModal(T('liveRouteTitle'), 'modal follow-me-ask-modal live-route-modal', () => { panel = null; });
     panel = { body: el('div', 'live-route-body'), close: () => modal.close() };
     modal.box.appendChild(panel.body);

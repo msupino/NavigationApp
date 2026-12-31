@@ -82,7 +82,7 @@ async function paired(browser, o = {}) {
   const phone = await device(browser, hub, { ...o, ...o.phone, phone: true });
   if (o.route !== null) await edit(pc, o.route || A);
   await pc.evaluate(() => NavAid.liveRoute.open());
-  await pc.locator('.live-route-body > button').click();
+  await pc.locator('.live-route-body > .follow-me-ask-ok').click();
   const code = await pc.locator('.live-route-code').textContent();
   await settled(pc);
   await phone.evaluate(() => NavAid.liveRoute.open());
@@ -249,7 +249,7 @@ test('live route: the QR code is a link with the code after the #, and goes once
   const hub = await server();
   const pc = await device(browser, hub), phone = await device(browser, hub, { phone: true });
   await pc.evaluate(() => { const f = NavAid.pairQr.svg; NavAid.pairQr.svg = (t, l) => { window.__qr = t; return f(t, l); }; NavAid.liveRoute.open(); });
-  await pc.locator('.live-route-body > button').click();
+  await pc.locator('.live-route-body > .follow-me-ask-ok').click();
   await expect(pc.locator('.live-route-qr')).toBeVisible();
   const code = (await pc.locator('.live-route-code').textContent()).replace(/-/g, '');
   const link = await pc.evaluate(() => window.__qr);
@@ -415,4 +415,116 @@ test('live route: an answer read late after sleep does not drop the connection',
   for (let i = 0; i < 8; i++) await pc.clock.runFor(5e3);
   expect((await live(pc)).up).toBe(false);
   await closeAll(pc);
+});
+
+// Pair with Google: the code goes through the pilot's own Drive. Google's sign-in is stood in
+// for; the Drive calls are the app's own, answered by one folder both devices share.
+function drive() {
+  const d = { files: [], n: 0, fail: 0, slow: 0 };
+  const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  d.attach = async (page) => {
+    await page.context().route(/^https:\/\/www\.googleapis\.com\//, async (r) => {
+      const q = r.request(), u = new URL(q.url()), id = u.pathname.split('/files/')[1];
+      if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+      if (d.fail) return json(r, {}, d.fail);
+      if (q.method() === 'POST') {
+        const f = { id: 'f' + (++d.n), createdTime: new Date(1e12 + d.n).toISOString(), code: JSON.parse(/\{"code".*?\}/.exec(q.postData() || '')[0]).code };
+        d.files.push(f);
+        return json(r, { id: f.id });
+      }
+      if (!id) {
+        expect(u.searchParams.get('q')).toBe("name='navaid-route-sync.json'");
+        const files = d.files.map(({ id, createdTime }) => ({ id, createdTime }));
+        if (d.slow) await new Promise(ok => setTimeout(ok, d.slow));      // both look before either saves
+        return json(r, { files });
+      }
+      const f = d.files.find(x => x.id === id);
+      if (!f) return json(r, {}, 404);
+      if (q.method() === 'DELETE') { d.files.splice(d.files.indexOf(f), 1); return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } }); }
+      return json(r, { code: f.code });
+    });
+    await page.evaluate(() => { _gdriveToken = { access_token: 'test', expiry: Date.now() + 3600e3 }; });
+  };
+  return d;
+}
+const byGoogle = async (page) => {
+  await page.evaluate(() => NavAid.liveRoute.open());
+  await page.locator('.live-route-google').click();
+};
+async function two(browser, o) {
+  const hub = await server(), d = drive();
+  const pc = await device(browser, hub, o), phone = await device(browser, hub, { ...o, phone: true });
+  await d.attach(pc); await d.attach(phone);
+  return { hub, d, pc, phone };
+}
+
+test('live route: Pair with Google on both devices pairs them, with nothing to type', async ({ browser }) => {
+  const { hub, d, pc, phone } = await two(browser);
+  await edit(pc, A);
+  await byGoogle(pc);
+  await expect(pc.locator('.live-route-google-next')).toContainText('press Pair with Google');
+  await expect(pc.locator('.live-route-qr')).toBeVisible();       // the QR code stays
+  await settled(pc);
+  await byGoogle(phone);
+  await expect.poll(() => names(phone)).toBe('LLHZ LLHA');
+  for (const p of [pc, phone]) await expect(p.locator('#live-route')).toHaveAttribute('data-live', 'live');
+  expect(d.files.map(f => f.code)).toEqual([(await live(pc)).st.code]);
+  expect([...hub.pairs.keys()].join()).not.toContain(d.files[0].code);
+  await closeAll(pc, phone);
+});
+
+test('live route: Pair with Google pressed on both at the same moment still gives one code', async ({ browser }) => {
+  const { d, pc, phone } = await two(browser);
+  d.slow = 600;
+  await Promise.all([byGoogle(pc), byGoogle(phone)]);
+  await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
+  await expect(phone.locator('#live-route')).toHaveAttribute('data-live', 'live');
+  expect(d.n).toBe(2);
+  expect(d.files).toHaveLength(1);
+  await closeAll(pc, phone);
+});
+
+test('live route: after Stop, the dead code in Google Drive is replaced by itself', async ({ browser }) => {
+  const { d, pc, phone } = await two(browser);
+  await byGoogle(pc); await settled(pc); await byGoogle(phone);
+  await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
+  const first = d.files[0].code;
+  await pc.evaluate(() => NavAid.liveRoute.stop());
+  await expect.poll(async () => (await live(phone)).st).toBe(null);
+  await byGoogle(phone);
+  await expect.poll(async () => { const s = await live(phone); return s.up && s.st.code !== first; }).toBe(true);
+  await byGoogle(pc);
+  await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
+  expect(d.files).toHaveLength(1);
+  expect(d.files[0].code).not.toBe(first);
+  await closeAll(pc, phone);
+});
+
+test('live route: a pair made by code saves its code to Google for the next device', async ({ browser }) => {
+  const { hub, pc, phone, code } = await paired(browser);
+  const d = drive();
+  await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
+  await d.attach(pc);
+  d.files.push({ id: 'old', createdTime: '2020-01-01T00:00:00Z', code: '0123456789AB' });
+  await byGoogle(pc);
+  await expect.poll(() => d.files.map(f => f.code)).toEqual([code.replace(/-/g, '')]);
+  await expect(pc.locator('.live-route-google')).toHaveCount(0);
+  const third = await device(browser, hub);
+  await d.attach(third);
+  await byGoogle(third);
+  await expect.poll(async () => (await live(third)).peers).toBe(3);
+  await closeAll(pc, phone, third);
+});
+
+test('live route: when Google fails it says so, and typing a code still works', async ({ browser }) => {
+  const { d, pc, phone } = await two(browser);
+  d.fail = 500;
+  await pc.evaluate(() => NavAid.liveRoute.open());
+  await pc.locator('.live-route-join input').fill('0123');
+  await pc.locator('.live-route-google').click();
+  await expect(pc.locator('.live-route-by-google [role=alert]')).toHaveText(/Google did not connect/);
+  await expect(pc.locator('.live-route-google')).toBeEnabled();
+  await expect(pc.locator('.live-route-join input')).toHaveValue('0123');
+  expect((await live(pc)).st).toBe(null);
+  await closeAll(pc, phone);
 });

@@ -12494,6 +12494,10 @@ html.menubar[dir="rtl"] body:not(.deck-on) #toolbar#toolbar .tb-section-body > b
 .live-route-body button { min-height: 44px; padding: 6px 14px; border: 1px solid; border-radius: 8px; font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; }
 .live-route-body button:not(.follow-me-ask-ok), .live-route-offer .live-route-later { background: transparent; color: inherit; border-color: rgba(128, 140, 152, .6); }
 .live-route-body .follow-me-ask-ok, .live-route-offer .follow-me-ask-ok { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
+.live-route-by-google { margin-top: 12px; }
+.live-route-by-google button { width: 100%; }
+.live-route-by-google button:disabled { opacity: .6; cursor: default; }
+.live-route-by-google .follow-me-ask-err:empty { display: none; }
 .live-route-join { display: grid; gap: 8px; margin-top: 16px; }
 .live-route-join label { display: grid; gap: 6px; font-size: 13px; }
 .live-route-join input { width: 100%; box-sizing: border-box; text-align: center; letter-spacing: .08em; }
