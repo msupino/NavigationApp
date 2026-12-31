@@ -1,7 +1,7 @@
 // A kite the pilot moved keeps its place on the MAP: the same at every zoom, and on another
 // device with another zoom or arrow size (Route sync). The offset used to be kept in units of the
 // kite's drawn size, which stops at both ends of the zoom range and follows "Leg arrow size".
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./_setup');
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
