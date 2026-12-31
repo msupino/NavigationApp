@@ -1216,6 +1216,7 @@ NavAid.tuningDefaults = {
   featureNotamAlerts: { value: true, type: 'bool', label: 'Feature: Settings offers a notification for new NOTAMs on the loaded route, with the app closed (app)' },
   featureNotamAlertsOffer: { value: true, type: 'bool', label: 'Feature: offer the NOTAM alerts once, when a route or home base is set (app)' },
   pushWorkerUrl: { value: '', type: 'text', label: 'Instant alerts: push worker URL (relay/push); empty = off' },
+  liveRouteUrl: { value: 'https://navaid-live-route.marco-956.workers.dev', type: 'text', label: 'Route sync: server URL (relay/live); empty = off' },
   featureOrientationLock: { value: true, type: 'bool', label: 'Feature: the Screen orientation lock in Settings (app; dimmed in a browser)' },
   featureKeyboardScroll: { value: true, type: 'bool', label: 'Feature: the field being typed in scrolls above the keyboard; a map tap closes the keyboard (app)' },
   featureLiveActivity: { value: true, type: 'bool', label: 'Feature: the lock screen and Dynamic Island show the next waypoint and a route sketch in flight (iPhone app)' },
@@ -1602,7 +1603,7 @@ NavAid.tuningGroups = [
     'defaultViewZoom', 'defaultViewLat', 'defaultViewLng'] },
   { name: 'Export', keys: ['exportBgColor', 'fpTableBorderWidthPx', 'fpTableGridWidthPx'] },
   { name: 'Global palette', keys: ['inkColor', 'selectedColor', 'labelFillColor', 'kiteTextColor', 'legKiteHaloColor', 'kiteNoteAlpha', 'rpNoteAlpha', 'rpNoteFillColor'] },
-  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureNotamAlertsOffer', 'pushWorkerUrl', 'featureSpeechInput', 'featureVoiceQuestions', 'featureCorrections', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'watchAlertWpAheadSec', 'watchAlertAltDevFt', 'watchAlertAltDevSec', 'watchFuelReminderMin', 'watchAirspaceLookaheadSec', 'watchMinCeilingFt', 'watchMinVisKm', 'watchMaxCrosswindKt', 'watchTakeoffKt', 'watchLandingKt', 'watchLandingSec', 'watchLogFieldNm', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featureOtaQuietReload', 'otaQuietReloadMinutes', 'featureDataRefresh', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'pilotNudgeMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
+  { name: 'Default layer visibility', keys: ['defaultShowNavWP', 'defaultShowAirfields', 'defaultShowVor', 'defaultShowHotspots', 'defaultShowWpNames', 'defaultAutoWpNameAngle', 'defaultShowCumTime', 'defaultShowDrift', 'defaultShowCommChange', 'featureWaypointDiscClear', 'featureVorFixLines', 'vorFixLineLenPx', 'vorFixFontPx', 'vorFixLineWidthPx', 'vorFixArrowPx', 'vorFixArrowPadPx', 'vorFixDefaultHeadingDeg', 'vorFixTipGapPx', 'vorFixHaloColor', 'vorFixColor', 'vorFixMinDmeNm', 'defaultVoiceAlerts', 'defaultShowMidLeg', 'defaultHighlightDiff', 'defaultLimitLegKites', 'defaultShowMsa', 'defaultShowReporting', 'defaultForceSnap', 'defaultShowReturn', 'featureShowReturn', 'featureFplReturnJoin', 'offlineAutoCvfr', 'offlineCvfrUnmeteredOnly', 'offlineCvfrMinZoom', 'offlineCvfrMaxZoom', 'offlineCvfrStartSec', 'featureRouteIntro', 'featureTour', 'defaultPressureUnit', 'defaultAltSource', 'featureGpsStatus', 'featureKeepAwake', 'featureHaptics', 'featureBrightness', 'featureBarometer', 'featureBatteryWarn', 'featureFullscreenFlight', 'featureLockScreenMap', 'featureLiveActivity', 'featureOrientationLock', 'featureKeyboardScroll', 'featureNotamBadge', 'featureNotamAlerts', 'featureNotamAlertsOffer', 'pushWorkerUrl', 'liveRouteUrl', 'featureSpeechInput', 'featureVoiceQuestions', 'featureCorrections', 'featureGdl90', 'featureBleGps', 'featureWear', 'watchRouteColor', 'watchRouteWidthPx', 'watchWaypointColor', 'watchWaypointRadiusPx', 'watchWaypointOutlineColor', 'watchWaypointOutlinePx', 'watchNextWaypointColor', 'watchNextWaypointRadiusPx', 'watchNextRingColor', 'watchOwnshipColor', 'watchChartDim', 'watchAlertWpAheadSec', 'watchAlertAltDevFt', 'watchAlertAltDevSec', 'watchFuelReminderMin', 'watchAirspaceLookaheadSec', 'watchMinCeilingFt', 'watchMinVisKm', 'watchMaxCrosswindKt', 'watchTakeoffKt', 'watchLandingKt', 'watchLandingSec', 'watchLogFieldNm', 'featureSatZoomButtons', 'featureInspectorResize', 'featureInspectorWhileTracking', 'featureAssistant', 'featureAutoRecord', 'defaultAutoRecord', 'autoRecordMinSec', 'autoRecordMinNm', 'recordResumeMin', 'featureSearchClose', 'featureTabletDesktop', 'featureMenubarDrag', 'featureSearchDrag', 'featureDisclaimer', 'featureOtaUpdates', 'featureOtaQuietReload', 'otaQuietReloadMinutes', 'featureDataRefresh', 'featurePlayInAppUpdate', 'featureNavLog', 'reverseWarnMs', 'notamSeenDays', 'toastReadWpm', 'toastNoticeMs', 'toastMinMs', 'toastWarnMinMs', 'toastMaxMs', 'pilotNudgeMs', 'reverseWarnBlink', 'reverseRotatesMap', 'addToRouteOpensInspector', 'defaultShowNotam', 'defaultShowAirmet', 'defaultShowSigmet', 'defaultShowWind', 'defaultWindField', 'defaultAirfieldWind', 'defaultSurfaceWx', 'defaultImsPwx', 'defaultSigwxOv', 'defaultShowLsaBubbles', 'defaultAutoRoute', 'defaultShowCircuit', 'defaultShowTraining', 'defaultShowCvfr', 'defaultShowHeli', 'defaultShowCommfail', 'defaultShowAdc', 'defaultShowIfr', 'plateFieldZoom'] },
 ];
 // Padding pair + maxZoom for a fitBounds call, from the tuning registry. Every "frame the
 // map on X" call goes through this instead of carrying its own literals.
@@ -3714,6 +3715,38 @@ window.S = Object.assign({
   tbImport: '⬆ Import JSON/GPX/PLN',
   tbImportTitle: 'Import route from JSON or GPX file',
   tbShare: '🔗 Share route',
+  tbLiveRoute: '🔄 Route sync',
+  tbLiveRouteTitle: 'The same route on your computer and your phone: edit it on one and the other follows. The watch follows the phone',
+  liveRouteTitle: 'Route sync',
+  liveRouteAbout: 'Edit the route on one device and your other device follows. The route is encrypted on your devices; the NavAid server cannot read it.',
+  liveRouteMake: 'Make a code on this device',
+  liveRouteHaveCode: 'Have a code from your other device?',
+  liveRouteJoin: 'Connect',
+  liveRouteBadCode: 'The code has 12 letters and digits. Check it and try again.',
+  liveRouteCodeHint: 'Or open Route sync there and enter this code:',
+  liveRouteScan: 'Point your phone\'s camera at this:',
+  liveRouteQr: 'QR code that connects your other device',
+  liveRouteJoinAsk: 'Connect to the device that shows this code? Whoever has it sees this route and can change it.',
+  liveRouteCodeMore: 'To add another device, enter this code there:',
+  liveRouteCopy: 'Copy code',
+  liveRouteCopied: 'Code copied',
+  liveRouteStop: 'Stop',
+  liveRouteLive: 'In sync: both devices are connected',
+  liveRouteAlone: 'Waiting for your other device to open NavAid',
+  liveRouteOffline: 'No connection. Changes are sent when it is back',
+  liveRouteWaiting: 'A new route from your other device is waiting',
+  liveRouteOffer: 'New route from your other device',
+  liveRouteLater: 'Later',
+  liveRouteLoadNew: 'Load the new route',
+  liveRouteBoth: 'The routes on your two devices are different. Which one do you want on both?',
+  liveRouteKeepMine: 'This device',
+  liveRouteTakeTheirs: 'The other device',
+  liveRouteStopped: 'Route sync was stopped on your other device. Your route stays here.',
+  liveRouteTooBig: 'This route is too big to sync',
+  liveRouteUnavailable: 'Route sync is not available right now',
+  liveRouteTagOn: 'on',
+  liveRouteTagWait: 'waiting',
+  liveRouteTagNew: 'new route',
   errRouteChartLocked: function (chart) {
     return 'This route was planned on the ' + chart + ' chart. CVFR, ATS and Low Alt each have '
       + 'their own waypoints, so the route would not mean the same thing on another one. '
@@ -4698,6 +4731,7 @@ window.S = Object.assign({
 // Always rendered with an explicit width and height: a sizeless inline SVG collapsed to
 // nothing in the APK once (see the sim button in index.html).
 const NAV_ICONS = {
+  sync: '<path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/>',
   storage: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   memory: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',

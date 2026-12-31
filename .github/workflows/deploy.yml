@@ -793,6 +793,8 @@ jobs:
           path: repo
       - name: Prepare the Cloudflare copy
         if: steps.cfg.outputs.skip != 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           mkdir site
@@ -833,7 +835,16 @@ jobs:
           printf '%s\n' \
             '/sw.js' '  Cache-Control: no-cache' \
             '/ota/manifest.json' '  Cache-Control: no-cache' \
+            '/.well-known/apple-app-site-association' '  Content-Type: application/json' \
             > site/_headers
+          # Apple's side of the Route sync QR code names the app by team ID, kept as a secret here.
+          # Without it the file would name no app: leave it out, the QR then opens the page.
+          aasa=site/.well-known/apple-app-site-association
+          if [ -f "$aasa" ]; then
+            if printf '%s' "${APPLE_TEAM_ID:-}" | grep -Eq '^[A-Z0-9]{10}$'; then
+              sed -i "s/__APPLE_TEAM_ID__/$APPLE_TEAM_ID/" "$aasa"
+            else echo "::warning::no APPLE_TEAM_ID: the Route sync QR code will not open the iPhone app"; rm -f "$aasa"; fi
+          fi
           # Which paths run the request-log Function; the asset folders stay static (quota).
           cp repo/cloudflare/_routes.json site/_routes.json
           echo "files: $(find site -type f | wc -l), size: $(du -sh site | cut -f1)"
