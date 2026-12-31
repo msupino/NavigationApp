@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <title>NavAid — Live route</title>
-  <!-- Where the Live route QR code leads (docs/app/live-route.js). A phone with the NavAid app
+  <title>NavAid — Route sync</title>
+  <!-- Where the Route sync QR code leads (docs/app/live-route.js). A phone with the NavAid app
        opens the app instead of this page (.well-known/, AndroidManifest.xml, App.entitlements).
        The code is after the #, which a browser never sends; no analytics here, so it goes nowhere. -->
   <script>
@@ -14,7 +14,7 @@
       var p = new URLSearchParams(location.search).get('lang');
       var lang = p === 'en' ? 'en' : 'he', h = document.documentElement;
       h.lang = lang; h.dir = lang === 'he' ? 'rtl' : 'ltr';
-      if (lang === 'he') document.title = 'NavAid — מסלול חי';
+      if (lang === 'he') document.title = 'NavAid — סנכרון מסלול';
     }());
   </script>
   <style>
@@ -36,10 +36,10 @@
   </style>
 </head>
 <body>
-  <h1><span data-lang="en">NavAid Live route</span><span data-lang="he">מסלול חי ב-<bdi>NavAid</bdi></span></h1>
+  <h1><span data-lang="en">NavAid Route sync</span><span data-lang="he">סנכרון מסלול ב-<bdi>NavAid</bdi></span></h1>
   <div id="good" hidden>
-    <p><span data-lang="en">In the NavAid app on this phone, open Export/import → Live route and enter this code:</span>
-       <span data-lang="he">באפליקציית <bdi>NavAid</bdi> בטלפון הזה, פתח ייצוא/ייבוא ← מסלול חי והזן את הקוד:</span></p>
+    <p><span data-lang="en">In the NavAid app on this phone, open Export/import → Route sync and enter this code:</span>
+       <span data-lang="he">באפליקציית <bdi>NavAid</bdi> בטלפון הזה, פתח ייצוא/ייבוא ← סנכרון מסלול והזן את הקוד:</span></p>
     <bdi id="code" dir="ltr"></bdi>
     <p><span data-lang="en">No app on this phone?</span><span data-lang="he">אין אפליקציה בטלפון הזה?</span></p>
     <button id="here" type="button"><span data-lang="en">Use NavAid in this browser</span><span data-lang="he">השתמש ב-<bdi>NavAid</bdi> בדפדפן הזה</span></button>

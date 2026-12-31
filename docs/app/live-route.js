@@ -1,6 +1,6 @@
 'use strict';
 
-// Live route: the route open on the computer is the route open on the phone, both ways, and the
+// Route sync: the route open on the computer is the route open on the phone, both ways, and the
 // phone's watch follows by itself (wear.js). Asked: "can computer sync to watch and phone ? a
 // live route".
 //
@@ -337,7 +337,7 @@
     const go = el('button', 'follow-me-ask-ok', T('routeLibraryLoad', 'Load'));
     go.onclick = loadPending;
     const later = el('button', 'live-route-later', T('liveRouteLater'));
-    later.onclick = hideOffer;                  // still waiting in the Live route window
+    later.onclick = hideOffer;                  // still waiting in the Route sync window
     offer.append(text, go, later);
     document.body.appendChild(offer);
   }

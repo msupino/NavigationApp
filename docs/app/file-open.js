@@ -64,7 +64,7 @@
 
   // A tap on the phone widget's NOTAM count comes the same way (home-widget.js). One listener for both: an
   // event from before the page was ready goes to the first listener only.
-  // So does the Live route QR code (live-route.js).
+  // So does the Route sync QR code (live-route.js).
   const widgetLink = (url, launch) => !!((NavAid.homeWidget && NavAid.homeWidget.follow(url, launch))
     || (NavAid.liveRoute && NavAid.liveRoute.follow(url, launch)));
 

@@ -1,6 +1,6 @@
 # navaid-live-route
 
-Cloudflare Worker behind **Live route** (`docs/app/live-route.js`): the route open on one of a
+Cloudflare Worker behind **Route sync** (`docs/app/live-route.js`): the route open on one of a
 pilot's devices is open on the other. The phone passes it to the watch, as it always has.
 
 - **Pairing:** one device makes a 12-character code, the other is given it. Both derive the same

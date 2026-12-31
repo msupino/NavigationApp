@@ -40,7 +40,7 @@
                 <data android:mimeType="application/vnd.google-earth.kmz" />
             </intent-filter>
 
-            <!-- The Live route QR code (docs/app/live-route.js). Verified against the site's
+            <!-- The Route sync QR code (docs/app/live-route.js). Verified against the site's
                  .well-known/assetlinks.json, so the camera opens the app without asking. Only
                  this page: every other NavAid link stays in the browser. -->
             <intent-filter android:autoVerify="true">

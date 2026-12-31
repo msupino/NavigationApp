@@ -1,5 +1,5 @@
 // @ts-check
-// The Live route server (relay/live/, a Cloudflare Worker): one Durable Object per pair of devices
+// The Route sync server (relay/live/, a Cloudflare Worker): one Durable Object per pair of devices
 // keeps the newest encrypted route. Run here in Node on a stand-in for the object's storage and
 // sockets; nothing goes to the network.
 const { test, expect } = require('./_setup');

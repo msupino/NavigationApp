@@ -1,6 +1,6 @@
 'use strict';
 
-// The QR code of a Live route link (live-route.js). One size only, which is all that link needs:
+// The QR code of a Route sync link (live-route.js). One size only, which is all that link needs:
 // version 3, error correction L, bytes: 29 x 29 modules, up to 53 characters (ISO/IEC 18004).
 (function () {
   const N = 29, DATA = 55, EC = 15, MAX = 53;

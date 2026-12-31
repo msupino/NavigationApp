@@ -78,7 +78,7 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-30: 575, for the inspector's cards and tiles, phone and desktop.
 // 2026-12-30: 576, for the desktop menus as lists, like the phone's (575.1 KB).
 // 2026-12-30: 577, for "Notify me" on saved routes and its explanation.
-// 2026-12-31: 579, for Live route's menu entry, window and texts (578.5 KB); its code loads later.
+// 2026-12-31: 579, for Route sync's menu entry, window and texts (578.5 KB); its code loads later.
 const CRITICAL_PATH_BUDGET_KB = 579;   // Dec 29: +our own map rotation, which was a plugin file not counted here (+2.3 KB); before: Dec 29: +one look for the windows and the assistant (+2 KB); before: Dec 28: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the

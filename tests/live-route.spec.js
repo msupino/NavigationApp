@@ -1,5 +1,5 @@
 // @ts-check
-// Live route (docs/app/live-route.js): the route open on the computer is the route open on the
+// Route sync (docs/app/live-route.js): the route open on the computer is the route open on the
 // phone. Two browsers, joined by the server's own code (relay/live) running here in the test.
 const { test, expect } = require('./_setup');
 const path = require('path');
@@ -97,7 +97,7 @@ test('live route: a code pairs two devices, and an edit on either one shows on t
   expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
   await expect.poll(() => names(phone)).toBe('LLHZ LLHA');
   await expect(pc.locator('.live-route-status')).toHaveAttribute('data-live', 'live');
-  await expect(phone.locator('.live-route-status')).toHaveText('Live: both devices are connected');
+  await expect(phone.locator('.live-route-status')).toHaveText('In sync: both devices are connected');
   await edit(phone, B);
   await expect.poll(() => names(pc)).toBe('LLHZ LLIB');
   await pc.evaluate(() => { window.dispatchEvent(new PointerEvent('pointerdown')); state.legs[0].outboundAltitude = 2300; persist(); });
