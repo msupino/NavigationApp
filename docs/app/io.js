@@ -3383,8 +3383,12 @@ async function askReplaceRoute(text, okLabel, title) {
 // Apply a parsed, validated route blob (the shape serializeRoute() emits) to
 // the live state and redraw. Shared by file import (load) and the route
 // library. Caller is responsible for validateRoute() first.
-function applyRouteData(d) {
-  routeAltPrefix = null;    // replacing the route unpins its altitude layer
+// opts (live-route.js, the same route edited on another device): keepView leaves the map and the
+// selection where they are; altPin is the altitude layer the route came with.
+function applyRouteData(d, opts) {
+  const keep = !!(opts && opts.keepView), selected = state.selected;
+  // Replacing the route unpins its altitude layer.
+  routeAltPrefix = opts && typeof opts.altPin === 'string' ? opts.altPin : null;
   currentRouteLibraryId = null;   // default: loaded route isn't a library entry
                                   // (routeLibraryApply re-sets it right after)
   state.waypoints = d.waypoints.map(w => ({
@@ -3454,10 +3458,14 @@ function applyRouteData(d) {
   state.wind = storedWind(d);
   if (typeof window.refreshWindInputs === 'function') window.refreshWindInputs();
   syncLegs();
-  state.selected = null;
+  const list = keep && selected && { wp: state.waypoints, leg: state.legs, note: state.notes }[selected.type];
+  // An open airfield (or anything else that is not the route's) stays as it is.
+  state.selected = keep && selected && (!list || selected.index < list.length) ? selected : null;
   showInspector();
-  fitView();
-  applyMapBearing(d);            // restore the saved map orientation
+  if (!keep) {
+    fitView();
+    applyMapBearing(d);          // restore the saved map orientation
+  }
   // A route can be loaded WHILE already tracking (live location or a recording running),
   // and not necessarily from its own start -- a pilot picking a plan mid-flight is already
   // somewhere along it. The leg pointer these alerts use is keyed to the PREVIOUS route's
@@ -8193,6 +8201,8 @@ function persist() {
   if (window.NavAid && NavAid.wear && typeof NavAid.wear.routeChanged === 'function') {
     NavAid.wear.routeChanged();
   }
+  // The pilot's other devices (live-route.js).
+  if (window.NavAid && NavAid.liveRoute) NavAid.liveRoute.routeChanged();
   // Save's label and its unsaved-changes dot follow the route.
   if (typeof window.refreshRouteFileRows === 'function') window.refreshRouteFileRows();
   if (persistTimer || quotaWarned) return;

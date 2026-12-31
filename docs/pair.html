@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>NavAid — Route sync</title>
+  <!-- Where the Route sync QR code leads (docs/app/live-route.js). A phone with the NavAid app
+       opens the app instead of this page (.well-known/, AndroidManifest.xml, App.entitlements).
+       The code is after the #, which a browser never sends; no analytics here, so it goes nowhere. -->
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search).get('lang');
+      var lang = p === 'en' ? 'en' : 'he', h = document.documentElement;
+      h.lang = lang; h.dir = lang === 'he' ? 'rtl' : 'ltr';
+      if (lang === 'he') document.title = 'NavAid — סנכרון מסלול';
+    }());
+  </script>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 420px; margin: 12vh auto 2rem; padding: 0 1.25rem; text-align: center;
+           font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1f252c; background: #fff; }
+    h1 { font-size: 1.4rem; }
+    #code { display: block; margin: 1rem 0; padding: .7rem; border-radius: 8px; background: #e6eaef;
+            font: 700 1.35rem/1.3 ui-monospace, Menlo, Consolas, monospace; user-select: all; }
+    button { min-height: 48px; width: 100%; padding: .5rem 1rem; border: 0; border-radius: 8px;
+             background: #1d6fe0; color: #fff; font: 600 1rem/1.2 system-ui, sans-serif; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #1d6fe0; outline-offset: 3px; }
+    html[lang="en"] [data-lang="he"], html[lang="he"] [data-lang="en"] { display: none; }
+    [hidden] { display: none; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #e8eef3; background: #161e26; }
+      #code { background: #2a3540; }
+    }
+  </style>
+</head>
+<body>
+  <h1><span data-lang="en">NavAid Route sync</span><span data-lang="he">סנכרון מסלול ב-<bdi>NavAid</bdi></span></h1>
+  <div id="good" hidden>
+    <p><span data-lang="en">In the NavAid app on this phone, open Export/import → Route sync and enter this code:</span>
+       <span data-lang="he">באפליקציית <bdi>NavAid</bdi> בטלפון הזה, פתח ייצוא/ייבוא ← סנכרון מסלול והזן את הקוד:</span></p>
+    <bdi id="code" dir="ltr"></bdi>
+    <p><span data-lang="en">No app on this phone?</span><span data-lang="he">אין אפליקציה בטלפון הזה?</span></p>
+    <button id="here" type="button"><span data-lang="en">Use NavAid in this browser</span><span data-lang="he">השתמש ב-<bdi>NavAid</bdi> בדפדפן הזה</span></button>
+  </div>
+  <p id="bad" hidden><span data-lang="en">This link has no code. Scan the QR code again.</span><span data-lang="he">אין קוד בקישור הזה. סרוק שוב את קוד ה-<bdi>QR</bdi>.</span></p>
+  <script>
+    (function () {
+      var code = location.hash.slice(1).toUpperCase(), ok = /^[0-9A-HJKMNP-TV-Z]{12}$/.test(code);
+      document.getElementById(ok ? 'good' : 'bad').hidden = false;
+      if (!ok) return;
+      document.getElementById('code').textContent = code.replace(/(.{4})(?=.)/g, '$1-');
+      document.getElementById('here').addEventListener('click', function () {
+        // Not in the address: the planner's page has analytics, which would read it there.
+        try { sessionStorage.setItem('navaid.liveRouteJoin', code); } catch (e) { /* typed instead */ }
+        location.replace('./?lang=' + document.documentElement.lang);
+      });
+    }());
+  </script>
+</body>
+</html>

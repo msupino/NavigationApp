@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.supino.navaid",
+      "sha256_cert_fingerprints": [
+        "2C:A1:B9:CE:59:79:B4:EA:80:B7:28:53:4C:9A:24:8E:74:6B:8D:20:E5:5F:06:91:5C:44:B6:4C:A5:69:69:65",
+        "59:6F:67:37:B7:A5:06:C9:F7:8A:DA:A9:C1:65:0E:38:06:F4:30:34:03:D4:42:C9:5E:45:D6:8F:3F:5B:E2:CD",
+        "4F:F5:AA:E4:19:1F:11:97:0E:29:89:EA:7B:62:08:23:AC:AB:F4:6F:42:E8:39:C2:22:F5:44:87:08:F8:40:74"
+      ]
+    }
+  }
+]
