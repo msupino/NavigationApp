@@ -31,6 +31,7 @@ export async function readListing({ api }) {
     for (const t of ['production', 'wear:production']) {
       for (const r of (await api('GET', `/edits/${edit.id}/tracks/${encodeURIComponent(t)}`)).releases || []) {
         production.push(`${t}: ${r.name} (${r.versionCodes}) ${r.status}, notes ${(r.releaseNotes || []).map((n) => n.language)}`);
+        for (const n of r.releaseNotes || []) production.push(`${t}: What's New ${n.language}: ${n.text}`);
       }
     }
     const pictures = await playCounts({ api, E: `/edits/${edit.id}`, languages: listings.map((l) => l.language) });
