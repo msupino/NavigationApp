@@ -31,6 +31,8 @@ fuel. Terrain along the route is drawn as a profile, with minimum safe altitudes
 • Airfield plates, circuits and reporting points
 • Live position, GPS track recording, and a terrain and airspace profile
 • Follow me: share your position with someone on the ground, end-to-end encrypted
+• Apple Watch app: the next waypoint, the map and alerts on your wrist, with complications
+  for the watch face
 • Offline route planning and CVFR charts after the CVFR download reports ready
 • Hebrew and English
 

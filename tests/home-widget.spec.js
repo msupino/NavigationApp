@@ -207,6 +207,13 @@ test('the watch halves are wired: Wear OS path and tile/complication, Apple Watc
   expect(ext).toContain('.accessoryRectangular');
   expect(ext).toContain('.accessoryInline');
   expect(ext).toContain('.accessoryCircular');
+  // The corner too (#3223), offered by the NavAid complication itself and drawn in flight and at
+  // home; and the distance in the rectangular one, as in the Pixel Watch's long complication.
+  expect(ext).toMatch(/supportedFamilies\(\[\.accessoryRectangular[^\]]*\.accessoryCorner/);
+  expect((ext.match(/case \.accessoryCorner:/g) || []).length).toBe(3);
+  expect(ext).toContain('f.distText(at:');
+  expect(ext).toContain('f.redraws(from:');
+  expect(r('mobile/android/wear/src/main/java/org/supino/navaid/wear/NavComplicationService.kt')).toContain('complicationDist(g)');
   expect(ext).toContain('HomeWidgetStore.read()');
   for (const f of ['NavAidWatch/NavAidWatch.entitlements', 'NavAidWatchWidgets/NavAidWatchWidgets.entitlements']) {
     expect(r('mobile/ios/App/' + f)).toContain('<string>group.org.supino.navaid</string>');
