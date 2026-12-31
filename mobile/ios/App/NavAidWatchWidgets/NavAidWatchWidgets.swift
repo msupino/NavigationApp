@@ -25,7 +25,15 @@ struct WatchHomeEntry: TimelineEntry {
 struct WatchHomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> WatchHomeEntry { WatchHomeEntry(date: Date(), snap: HomeWidgetSnapshot()) }
     func getSnapshot(in context: Context, completion: @escaping (WatchHomeEntry) -> Void) {
-        completion(WatchHomeEntry(date: Date(), snap: HomeWidgetStore.read().at(Date())))
+        let now = Date()
+        let snap = HomeWidgetStore.read().at(now)
+        // The watch's list of complications: an example until there is a home base, not an empty slot.
+        completion(WatchHomeEntry(date: now, snap: context.isPreview && snap.home == nil ? Self.example(now) : snap))
+    }
+    static func example(_ now: Date) -> HomeWidgetSnapshot {
+        let ms = now.timeIntervalSince1970 * 1000
+        return HomeWidgetSnapshot(at: ms, home: .init(icao: "LLHZ", state: "open", until: "17:00",
+                                                      wind: .init(dir: 280, kt: 8), ceilFt: 3500, notams: 0, wxAt: ms))
     }
     // Redrawn when the watch app reloads it. In flight: the flight now, the home base once the
     // flight's time is up (two minutes past the ETA) unless a reload comes first. The home base
@@ -77,7 +85,7 @@ struct WatchHomeView: View {
                 Group {
                     if let eta { Text(eta, style: .timer).multilineTextAlignment(.center) } else { Text("--:--") }
                 }
-                .font(.system(size: 14, weight: .semibold)).minimumScaleFactor(0.5)
+                .font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
                 .widgetLabel { Text(name) }
             default:
                 VStack(alignment: .leading, spacing: 1) {
@@ -117,7 +125,7 @@ struct WatchHomeView: View {
                         Text(t.short).font(.system(size: 10, weight: .semibold)).foregroundStyle(col).minimumScaleFactor(0.6)
                     }
                 case .accessoryCorner:
-                    Text(t.short).font(.system(size: 14, weight: .semibold)).foregroundStyle(col).minimumScaleFactor(0.5)
+                    Text(t.short).font(.system(size: 14, weight: .semibold)).foregroundStyle(col).lineLimit(1).minimumScaleFactor(0.5)
                         .widgetLabel { Text(entry.snap.home?.icao ?? "--") }
                 default:
                     VStack(alignment: .leading, spacing: 0) {
@@ -220,7 +228,7 @@ struct QnhView: View {
                 case .accessoryInline:
                     Text(q.long(hPa: entry.hPa))
                 case .accessoryCorner:
-                    Text(q.short(hPa: entry.hPa)).font(.system(size: 14, weight: .semibold))
+                    Text(q.short(hPa: entry.hPa)).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
                         .widgetLabel { Text("QNH " + q.icao) }
                 default:
                     VStack(spacing: 0) {

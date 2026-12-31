@@ -211,6 +211,10 @@ test('the watch halves are wired: Wear OS path and tile/complication, Apple Watc
   // home; and the distance in the rectangular one, as in the Pixel Watch's long complication.
   expect(ext).toMatch(/supportedFamilies\(\[\.accessoryRectangular[^\]]*\.accessoryCorner/);
   expect((ext.match(/case \.accessoryCorner:/g) || []).length).toBe(3);
+  // One line in the small corner: "29.92" broke into "29.9" and "2".
+  expect((ext.match(/\.lineLimit\(1\)\.minimumScaleFactor\(0\.5\)\s*\.widgetLabel/g) || []).length).toBe(3);
+  // The list of complications shows an example, not an empty slot, before there is a home base.
+  expect(ext).toContain('context.isPreview && snap.home == nil ? Self.example(now) : snap');
   expect(ext).toContain('f.distText(at:');
   expect(ext).toContain('f.redraws(from:');
   expect(r('mobile/android/wear/src/main/java/org/supino/navaid/wear/NavComplicationService.kt')).toContain('complicationDist(g)');
