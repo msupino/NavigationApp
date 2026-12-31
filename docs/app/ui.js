@@ -214,7 +214,7 @@ const MENU_ICONS = {
   'nav-log': 'form', charts: 'charts', 'sigwx-btn': 'globe', 'pwx-btn': 'wind',
   'sigmet-btn': 'warn', 'airmet-btn': 'warn', 'route-check-btn': 'check', 'notam-list-btn': 'list',
   'lsa-list-btn': 'list', 'mosaic-btn': 'mosaic', 'offline-tiles-btn': 'download',
-  load: 'upload', 'route-library': 'folder', share: 'link', fly: 'plane', 'follow-me-new': 'key',
+  load: 'upload', 'route-library': 'folder', share: 'link', 'live-route': 'sync', fly: 'plane', 'follow-me-new': 'key',
   'clear-store': 'trash', 'print-fit-screen': 'fit', 'print-fit': 'expand', print: 'print',
   'tour-replay': 'map', 'storage-manage': 'storage', 'memory-status': 'memory', 'ble-gps-btn': 'broadcast',
 };
@@ -14291,6 +14291,7 @@ function refreshMapAfterToolbarModeChange() {
       'load',
       'route-library',
       'share',
+      'live-route',
       'fly',
       'print',
     ]);

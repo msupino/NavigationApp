@@ -1014,6 +1014,11 @@
         <button id="load" data-i18n="tbImport" data-i18n-title="tbImportTitle"></button>
         <button id="route-library" type="button" data-i18n="tbRouteLibrary" data-i18n-title="tbRouteLibraryTitle"></button>
         <button id="share" data-i18n="tbShare" data-i18n-title="tbShareTitle"></button>
+        <!-- The same route on the computer and the phone (live-route.js). -->
+        <button id="live-route" type="button" data-i18n-title="tbLiveRouteTitle">
+          <span data-i18n="tbLiveRoute"></span>
+          <span class="live-route-state"></span>
+        </button>
         <button id="fly" data-i18n="tbFly" data-i18n-title="tbFlyTitle"></button>
         <!-- Follow me: a live position link, relayed by a public broker and encrypted before
              it gets there. Hidden until the gist offers it (featureFollowMe). -->
@@ -1697,6 +1702,8 @@
         'app/push-alerts.js' + v,
         // The home-screen widgets' snapshot (home base, route), handed to the native widget.
         'app/home-widget.js' + v,
+        'app/pair-qr.js' + v,
+        'app/live-route.js' + v,
         'app/geo-import.js' + v,
         'app/file-open.js' + v,
         'app/clipboard.js' + v,

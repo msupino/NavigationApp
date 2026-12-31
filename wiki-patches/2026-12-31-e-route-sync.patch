@@ -1,0 +1,115 @@
+From cb95e3198ba4ecb55adc91f79c0c29bdcefea760 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 31 Dec 2026 10:59:43 +0000
+Subject: [PATCH] Toolbar and Watch app: Route sync, the same route on the
+ computer and the phone (EN + HE)
+
+---
+ Toolbar-he.md   | 21 +++++++++++++++++++++
+ Toolbar.md      | 25 +++++++++++++++++++++++++
+ Watch-App-he.md |  3 ++-
+ Watch-App.md    |  2 ++
+ 4 files changed, 50 insertions(+), 1 deletion(-)
+
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 575eccd..84ea716 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -157,8 +157,29 @@
+ | **⬆ ייבוא** | טוען מסלול מ-**JSON / GPX / PLN** (לפי סיומת). בדיקת סכמה קפדנית ל-JSON; גודל קובץ מוגבל ל-2 MB. |
+ | **💾 מסלולים שמורים** | פותח את ספריית המסלולים לשמירה / טעינה / ניהול מסלולים ומסלולי [GPS מוקלטים](GPS-Track-Recording-he). **מסלולים שמורים** ו**הקלטות** יושבים במסגרות נפרדות, עם תפריט **הצג** לצמצום לסוג אחד; לכל רשומה יש כפתור **פרופיל** שמצייר אותה בלי לטעון אותה. כולל **סנכרון עם Google Drive** (כשמוגדר) — גיבוי הספרייה לאזור app-data הפרטי של Drive של המשתמש. ראו [תכונות](Features-he#סנכרון-google-drive). |
+ | **🔗 שתף מסלול** | מעתיק קישור URL שמקודד את המסלול במחרוזת השאילתה (עד 64 ציוני דרך). קרוי על שם מה שהוא משתף: הוא יושב ליד **עקבו אחריי**, שמשתף מיקום חי. |
++| **🔄 סנכרון מסלול** | שומר על אותו מסלול פתוח במחשב ובטלפון (להלן). |
+ | **✈️ פתח ב-Google Earth** | שומר סיור <span dir="ltr"><code>.kml</code></span>; שואל אם לפתוח ב-Pro (KML) או ב-Web. ראו [Google Earth](Google-Earth-he). |
+ 
++### סנכרון מסלול
++
++עורכים את המסלול במכשיר אחד והשני מתעדכן בתוך כשנייה. [השעון](Watch-App-he) מתעדכן מהטלפון שלו.
++
++1. במכשיר אחד פתחו **ייצוא/ייבוא ← סנכרון מסלול** ולחצו **צור קוד במכשיר הזה**.
++2. כוונו את מצלמת הטלפון לקוד ה-QR ופתחו את הקישור. אפליקציית NavAid נפתחת ושואלת פעם אחת: לחצו **התחבר**.
++3. או פתחו במכשיר השני **סנכרון מסלול**, הקלידו את הקוד בן 12 התווים ולחצו **התחבר**. כך גם אם קוד ה-QR נפתח
++   בדפדפן: גרסת האפליקציה בטלפון הזה ישנה יותר מקוד ה-QR.
++
++- **על הקרקע** שינוי מופיע מעצמו, והמפה נשארת במקומה. **בטל** מחזיר את המסלול הקודם.
++- **כשיש מיקום חי** שום מסלול לא מוחלף מעצמו: מופיע **מסלול חדש מהמכשיר השני** עם **טען** ו**אחר כך**.
++  אחרי **אחר כך** הוא עדיין ממתין בחלון סנכרון המסלול.
++- **אם שיניתם בשני המכשירים כשלא היה חיבור**, או שבשניהם היה מסלול בזמן החיבור: NavAid שואל איזה מהם
++  יישאר בשניהם.
++- **בלי רשת** ממשיכים לעבוד; השינוי נשלח כשהחיבור חוזר.
++- **הפסק** מסיים בכל המכשירים ומוחק את העותק שבשרת. בכל מכשיר המסלול שלו נשאר.
++
++המסלול מוצפן במכשירים שלכם, ושרת NavAid שומר רק את העותק המוצפן האחרון, שהוא אינו יכול לקרוא. כל מי
++שיש לו את הקוד יכול לראות את המסלול ולשנות אותו. אחרי 30 יום שבהם אף מכשיר לא התחבר, העותק נמחק.
++
+ ## הדפסה
+ 
+ | פקד | פעולה |
+diff --git a/Toolbar.md b/Toolbar.md
+index 8b69ea9..c317607 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -163,8 +163,33 @@ The aircraft and its figures are in the flight plan's **Aircraft** row now, not
+ | **⬆ Import** | Loads a route from **JSON / GPX / PLN** (dispatched by file extension). Strict schema check for JSON; file size capped at 2 MB before parsing. |
+ | **💾 Saved routes** | Opens the route library to save / load / manage named routes and recorded [GPS tracks](GPS-Track-Recording). **Saved routes** and **Recordings** are framed separately, with a **Show** dropdown to narrow to one; every entry has a **Profile** button that draws it without loading it. Includes **Sync with Google Drive** (when configured) — backs up the library to the user's own private Drive app-data area. See [Features](Features#google-drive-sync). |
+ | **🔗 Share route** | Copies a shareable URL that encodes the route in the query string (≤ 64 waypoints). Named for what it shares: it sits beside **Follow me**, which shares a live position instead. |
++| **🔄 Route sync** | Keeps the same route open on your computer and your phone (below). |
+ | **✈️ Open in Google Earth** | Saves a `.kml` flythrough tour; prompts to open Pro (KML) or Web. See [Google Earth](Google-Earth). |
+ 
++### Route sync
++
++Edit the route on one device and the other follows within a second or so. The
++[watch](Watch-App) follows its phone.
++
++1. On one device open **Export/import → Route sync** and press **Make a code on this device**.
++2. Point the phone's camera at the QR code and open the link. The NavAid app opens and asks once:
++   press **Connect**.
++3. Or, on the other device, open **Route sync**, type the 12-character code and press **Connect**.
++   Do this too when the QR code opens the browser: that phone's app is older than the QR code.
++
++- **On the ground** a change shows by itself, with the map left where it is. **Undo** brings the
++  earlier route back.
++- **With a live position** nothing is replaced by itself: **New route from your other device**
++  appears with **Load** and **Later**. After **Later** it still waits in the Route sync window.
++- **Changed on both while apart**, or both had a route when you paired: NavAid asks which one to
++  keep on both.
++- **Without a network** you keep working; the change is sent when the connection is back.
++- **Stop** ends it on all the devices and deletes the copy on the server. Each device keeps its route.
++
++The route is encrypted on your devices, and NavAid's server keeps only the newest encrypted copy,
++which it cannot read. Anyone who has the code can see and change the route. After 30 days in which
++no device connected, the copy is deleted.
++
+ ## Extra layers
+ 
+ Planning aids, layered on the map. Full detail in [Extra layers](Extra-Layers).
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 1061fc6..16db546 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -16,7 +16,8 @@
+ ## מה הטלפון שולח
+ 
+ - **המסלול** נשלח מיד כשהוא נוצר, משתנה או נמחק, בהפעלת האפליקציה וכשהמפה על המסך מתחלפת — גם
+-  כש**מיקום** כבוי. מסלול ריק מנקה את השעון.
++  כש**מיקום** כבוי. מסלול ריק מנקה את השעון. כש[סנכרון מסלול](Toolbar-he#סנכרון-מסלול)
++  פעיל, מסלול שנערך במחשב מגיע לטלפון וממנו לשעון.
+ - **המיקום החי**, נקודת הציון הבאה והזמנים נשלחים כל עוד מיקום מוצג: מיקום, הקלטה או הסימולטור.
+ - **המפה** שנבחרה בטלפון, ומראה המסלול (להלן).
+ 
+diff --git a/Watch-App.md b/Watch-App.md
+index f64ab5c..1f9cc62 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -17,6 +17,8 @@ the phone's data has loaded, at most 2.5 seconds), then fades to the map.
+ 
+ - **The route** is sent as soon as it is made, changed or deleted, when the app starts and when the
+   chart on the map changes, whether or not Location is on. An empty route clears the watch.
++  With [Route sync](Toolbar#route-sync) on, a route edited on the computer reaches the phone, and from
++  it the watch.
+ - **The live position**, the next waypoint and the times go while a position shows: Location, a
+   recording or the simulator.
+ - **The chart** picked on the phone, and the look of the route (below).
+-- 
+2.43.0
+

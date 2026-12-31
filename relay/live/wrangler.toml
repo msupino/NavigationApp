@@ -1,0 +1,20 @@
+name = "navaid-live-route"
+main = "index.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "PAIRS"
+class_name = "Pair"
+
+# SQLite-backed: the kind the free plan has.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Pair"]
+
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+# Off: stored request logs would hold callers' addresses (see the privacy page).
+[observability]
+enabled = false

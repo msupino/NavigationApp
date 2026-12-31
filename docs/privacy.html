@@ -47,18 +47,18 @@
   <!-- English -->
   <div data-lang="en">
     <h1>NavAid — Privacy Policy</h1>
-    <p class="muted">Last updated: 22 December 2026</p>
+    <p class="muted">Last updated: 31 December 2026</p>
 
     <p><strong>NavAid</strong> is a free, open-source CVFR flight-route planner that runs
     entirely in your web browser. There is no NavAid account — the app is static files served
-    from GitHub Pages. The one NavAid server is the optional instant-alert service described
-    below, and it is used only if you turn it on.</p>
+    from GitHub Pages. NavAid runs two small servers, for the optional instant alerts and the
+    optional Route sync described below, and each is used only if you turn it on.</p>
 
     <h2>What we collect</h2>
     <p><strong>None of your flying is sent to us.</strong> NavAid has no backend and no
     account. Your routes, waypoints, notes and settings are stored only in your browser's
     local storage on your own device unless you explicitly enable optional Google Drive sync,
-    Follow Me or Instant alerts, as described below.</p>
+    Follow Me, Route sync or Instant alerts, as described below.</p>
 
     <h2>Google Analytics</h2>
     <p>The public web site at <code>navaid.supino.org</code> loads <strong>Google Analytics
@@ -146,6 +146,19 @@
     Firebase Cloud Messaging (Android) or the Apple Push Notification service (iOS), which see
     the notification's text and the numbers of the NOTAMs it is about.</p>
 
+    <h2>Route sync (optional)</h2>
+    <p>Off by default. It keeps the same route open on your computer and your phone. You pair them
+    with a 12-character code that one of them makes, typed in or read by the camera as a QR code. The QR code is a
+    link to our site with the code after the #, a part that is never sent to it. From the code, each device works out an
+    encryption key; neither the code nor the key is sent to us. The route — its points, altitudes,
+    speeds and notes — is encrypted on your device and passed through the NavAid Route sync server,
+    a Cloudflare Worker run by NavAid.</p>
+    <p>The server keeps only the newest <strong>encrypted</strong> copy, with a version number and
+    the date to delete it, so a device that was off gets it when it is back. It cannot read it, does not know whose
+    it is, and stores no IP address. The copy is deleted at once when you press Stop, or
+    after 30 days in which neither device connected. Anyone you give the code to can see and change
+    the route, so treat it like a password.</p>
+
     <h2>Map and chart data</h2>
     <p>Map tiles and aeronautical charts are loaded directly from their providers
     (flight-maps.com, Esri, OpenStreetMap). Those providers may receive standard web
@@ -167,17 +180,17 @@
   <!-- Hebrew -->
   <div data-lang="he" dir="rtl">
     <h1>NavAid — מדיניות פרטיות</h1>
-    <p class="muted">עודכן לאחרונה: 22 בדצמבר 2026</p>
+    <p class="muted">עודכן לאחרונה: 31 בדצמבר 2026</p>
 
     <p><strong>NavAid</strong> הוא מתכנן מסלולי טיסה CVFR חופשי ובקוד פתוח, הפועל כולו
     בדפדפן שלך. אין חשבון NavAid — האפליקציה מורכבת מקבצים סטטיים המוגשים מ-GitHub Pages.
-    השרת היחיד של NavAid הוא שירות ההתראות המיידיות האופציונלי המתואר להלן, והוא פועל רק אם
-    הפעלת אותו.</p>
+    NavAid מפעילה שני שרתים קטנים, להתראות המיידיות ולסנכרון המסלול, שניהם אופציונליים ומתוארים להלן,
+    וכל אחד מהם פועל רק אם הפעלת אותו.</p>
 
     <h2>מה אנו אוספים</h2>
     <p><strong>שום דבר מהטיסה שלך אינו נשלח אלינו.</strong> ל-NavAid אין צד-שרת ואין חשבון.
     המסלולים, נקודות הציון, ההערות וההגדרות שלך נשמרים באחסון המקומי של הדפדפן, על המכשיר
-    שלך, אלא אם הפעלת במפורש סנכרון אופציונלי עם Google Drive, את ״עקבו אחריי״ או את
+    שלך, אלא אם הפעלת במפורש סנכרון אופציונלי עם Google Drive, את ״עקבו אחריי״, את סנכרון המסלול או את
     ההתראות המיידיות, כמתואר להלן.</p>
 
     <h2>Google Analytics</h2>
@@ -255,6 +268,17 @@
     נמחק כשמכבים את ההתראות, או אחרי 30 יום שבהם האפליקציה לא התעדכנה. ההתראות נמסרות דרך
     <span dir="ltr">Google Firebase Cloud Messaging</span> (אנדרואיד) או שירות ההתראות של Apple
     ‏(iOS), שרואים את נוסח ההתראה ואת מספרי ה-NOTAM שהיא עוסקת בהם.</p>
+
+    <h2>סנכרון מסלול (אופציונלי)</h2>
+    <p>כבוי כברירת מחדל. הוא שומר על אותו מסלול פתוח במחשב ובטלפון. מחברים ביניהם בקוד בן 12 תווים
+    שאחד מהם יוצר, בהקלדה או בסריקת קוד QR במצלמה. קוד ה-QR הוא קישור לאתר שלנו והקוד נמצא בו אחרי הסימן #, חלק
+    שאינו נשלח לאתר. כל מכשיר מחשב מהקוד מפתח הצפנה; לא הקוד ולא המפתח נשלחים אלינו. המסלול —
+    נקודותיו, הגבהים, המהירויות וההערות — מוצפן במכשיר שלך ועובר דרך שרת סנכרון המסלול של NavAid,
+    <span dir="ltr">Cloudflare Worker</span> שמפעילה NavAid.</p>
+    <p>השרת שומר רק את העותק ה<strong>מוצפן</strong> האחרון, עם מספר גרסה ותאריך המחיקה, כדי שמכשיר שהיה כבוי
+    יקבל אותו כשיחזור. הוא אינו יכול לקרוא אותו, אינו יודע של מי הוא ואינו שומר כתובת IP. העותק
+    נמחק מיד כשלוחצים "הפסק", או אחרי 30 יום שבהם אף אחד מהמכשירים לא התחבר. כל מי שמקבל ממך את
+    הקוד יכול לראות את המסלול ולשנות אותו, לכן יש להתייחס אליו כמו לסיסמה.</p>
 
     <h2>נתוני מפה ותרשימים</h2>
     <p>אריחי המפה והתרשימים האווירונאוטיים נטענים ישירות מהספקים שלהם
