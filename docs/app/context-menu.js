@@ -5,9 +5,10 @@
    at the cursor with what can be done to whatever is under it:
      - open map: add a waypoint here (or start a route), add a note, Direct to, point details,
        distance from the aircraft;
-     - a route waypoint, a leg, a chart point (nav point, airfield, VOR) or a note: it is
-       selected, as a click would, and the menu carries the actions of its own inspector, plus
-       the one or two only a pointer can give (insert here, rename / edit).
+     - a route waypoint, a leg, a chart point (nav point, airfield, VOR) or a note: the menu
+       carries the actions of its own inspector, plus the one or two only a pointer can give
+       (insert here, rename / edit). The inspector itself stays as it was, closed or on another
+       item: only the menu opens (reported: "right click on llhz opens both menus").
 
    The item actions are the inspector's own buttons -- the menu mirrors them, label, pressed
    state and dimming reason included, and pressing an item presses that button -- so the two can
@@ -138,13 +139,53 @@
       run: () => btn.click(),
     }, extra || {});
   }
-  function inspectorActions() {
+  function inspectorButtons() {
     const body = document.getElementById('insp-body');
     const insp = document.getElementById('inspector');
     if (!body || !insp || insp.classList.contains('hidden')) return [];
-    return [...body.querySelectorAll('.insp-actions button.insp-btn')]
-      .filter(b => b.offsetParent !== null || b.closest('.insp-actions'))
-      .map(b => mirror(b));
+    return [...body.querySelectorAll('.insp-actions button.insp-btn')];
+  }
+  // The target's own actions. Its panel is gone again by the time one is chosen, so choosing
+  // builds it once more, presses the button there, and puts the panel back.
+  function inspectorActions(target) {
+    return inspectorButtons().map((b, at) => {
+      const words = b.textContent;
+      return mirror(b, { run: () => withInspectorOf(target, () => {
+        const now = inspectorButtons();
+        const btn = now[at] && now[at].textContent === words ? now[at] : now.find(x => x.textContent === words);
+        if (btn) btn.click();
+      }) });
+    });
+  }
+  const selKey = (s) => (s ? [s.type, s.index, s.id, s.hex, s.lat, s.lng].join('|') : '');
+  // Run fn with the target's inspector built, then put back what was on screen. All in one go, so
+  // nothing of it is painted. An action that selected something else (a new frequency change)
+  // keeps that open.
+  function withInspectorOf(target, fn) {
+    if (typeof showInspector !== 'function') return fn();
+    const insp = document.getElementById('inspector'), body = document.getElementById('insp-body');
+    const prev = insp.classList.contains('hidden') ? null : state.selected;
+    const lists = { wp: 'waypoints', leg: 'legs', note: 'notes' };
+    const list = prev && lists[prev.type];
+    const item = list ? state[list][prev.index] : null;
+    const was = { folded: insp.classList.contains('insp-folded'), top: body.scrollTop, vor: window.inspectorVorRef };
+    if (selKey(prev) !== selKey(target)) {
+      state.selected = Object.assign({}, target);
+      showInspector();
+    }
+    const mine = selKey(state.selected);
+    const out = fn();
+    if ((state.selected && selKey(state.selected) !== mine) || (prev && selKey(prev) === mine)) return out;
+    // The action may have added or removed points: the same item, wherever it is now.
+    const at = item ? state[list].indexOf(item) : -1;
+    state.selected = !list ? prev : at >= 0 ? Object.assign({}, prev, { index: at }) : null;
+    window.inspectorVorRef = was.vor;
+    showInspector();
+    if (state.selected) {
+      if (was.folded && typeof setInspFolded === 'function') setInspFolded(true);
+      body.scrollTop = was.top;
+    }
+    return out;
   }
   function lockWhy() {
     return (typeof routeEditLocked === 'function' && routeEditLocked())
@@ -238,8 +279,8 @@
       return { title: '', items };
     }
 
-    select(target);
-    const own = inspectorActions();
+    const { own, title } = withInspectorOf(target, () => ({ own: inspectorActions(target),
+      title: (document.getElementById('insp-title') || {}).value || '' }));
     const extra = [];
     if (target.type === 'wp') {
       const i = target.index;
@@ -252,7 +293,7 @@
       });
       extra.push({
         label: t('ctxRename', 'Rename'), icon: 'edit',
-        run: () => focusInspectorField('.row input[type="text"]'),
+        run: () => { select(target); focusInspectorField('.row input[type="text"]'); },
       });
     } else if (target.type === 'leg') {
       extra.push({
@@ -263,7 +304,7 @@
       // Delete is the note inspector's own button, mirrored below.
       const arrow = isFreqArrow(state.notes[target.index]);
       extra.push({ label: t('ctxEditNote', 'Edit text'), icon: 'edit',
-        run: () => focusInspectorField(arrow ? '.freq-arrow-station-row select' : 'textarea') });
+        run: () => { select(target); focusInspectorField(arrow ? '.freq-arrow-station-row select' : 'textarea'); } });
     }
     // The ready-made routes from this airfield: one dropdown, and choosing in it builds the route.
     const field = target.type === 'airfield' && Array.isArray(airfields) ? airfields[target.index] : null;
@@ -272,7 +313,6 @@
       dest.addEventListener('change', () => { const id = dest.value; closeMenu(); buildRouteTo(id); });
       extra.push({ label: S.routeDest, icon: 'templates', control: dest });
     }
-    const title = (document.getElementById('insp-title') || {}).value || '';
     // Insert / rename first, then the inspector's own actions in its order, Delete last.
     const items = (field ? own.concat(extra) : extra.concat(own)).filter(x => !x.danger).concat(
       extra.filter(x => x.danger), own.filter(x => x.danger));

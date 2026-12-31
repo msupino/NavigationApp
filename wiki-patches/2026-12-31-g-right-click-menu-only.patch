@@ -1,0 +1,40 @@
+From 85fe321b4e8878e60b470dc94b48c519910e7758 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 31 Dec 2026 17:25:00 +0000
+Subject: [PATCH] Right-click menu: only the menu opens, the inspector stays as
+ it was
+
+---
+ Keyboard-and-Touch-he.md | 2 +-
+ Keyboard-and-Touch.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Keyboard-and-Touch-he.md b/Keyboard-and-Touch-he.md
+index 241459e..48d79d5 100644
+--- a/Keyboard-and-Touch-he.md
++++ b/Keyboard-and-Touch-he.md
+@@ -37,7 +37,7 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ | נקודת מפה, שדה תעופה, VOR | כפתורי החלונית שלה: ישר לשם, הוסף למסלול, … |
+ | הערה | ערוך טקסט · מחק הערה |
+ 
+-- לחיצה ימנית על פריט **בוחרת אותו**, כמו לחיצה רגילה, כך ש[החלונית](Inspector-he) שלו נפתחת ליד התפריט. התפריט מציג את כפתורי החלונית עצמם, עם אותם סמלים, אותו מראה לחוץ (אדום עם מסגרת לבנה) ואותה עמעום — כך שהשניים תמיד מסכימים.
++- נפתח רק התפריט: [החלונית](Inspector-he) של הפריט נשארת סגורה, וחלונית שכבר פתוחה על פריט אחר נשארת עליו. התפריט מציג את כפתורי החלונית עצמם, עם אותם סמלים, אותו מראה לחוץ (אדום עם מסגרת לבנה) ואותה עמעום — כך שהשניים תמיד מסכימים.
+ - **מעומעם, לא מוסתר:** פריט מעומעם אומר למה כשלוחצים עליו — המסלול נעול, לנקודה האחרונה אין קטע אחריה, אין מיקום עבור *ישר לשם* או המרחק.
+ - **כיוון VOR מכאן:** **TO** או **FROM**, והתחנה: אלה שבהישג, הקרובה ראשונה, עם המרחק, ועם *מחוץ לטווח* או *טווח לא פורסם* כשזה המצב. בחירת התחנה פותחת את *מה יש כאן* לנקודה עם הכיוון; אם רוצים FROM, בוחרים אותו קודם — FROM הוא הרדיאל שהנקודה עליו, TO הוא הרדיאל פחות 180, הכיוון לטוס אל התחנה — למשל <span dir="ltr"><code>077°M TO NAT · 13.8 NM</code></span>. במפה הוא מוצג כחץ מקווקו: TO מהנקודה אל התחנה, FROM מהתחנה דרך הנקודה, עם עיגול מלא על הנקודה — גוררים את העיגול כדי להזיז את הנקודה, והכיוון מתעדכן. כשהנקודה רחוקה יותר מהכיסוי המפורסם של התחנה, הערה בכתום מתחת לכיוון אומרת שהיא מחוץ לטווח, עם שני המרחקים (למשל *מחוץ לטווח: <span dir="ltr">BGN</span> מכסה <span dir="ltr">40 NM</span>, הנקודה במרחק <span dir="ltr">50.0 NM</span>*); הכיוון עדיין מוצג. תחנה בלי טווח מפורסם (רמון) מקבלת הערה בכל מרחק: *<span dir="ltr">RAM</span> — טווח לא פורסם: הקליטה כאן אינה מובטחת*. את התחנה או TO / FROM משנים בחלונית; החץ נעלם כשהחלונית נסגרת, ונשאר כשרק [הפרטים מוסתרים](Inspector-he#פתיחה). ל*מה יש כאן* שנפתח בכל דרך אחרת (התפריט, לחיצה ארוכה, קואורדינטה שהוקלדה) יש אותה שורת **כיוון VOR**, על *ללא* עד שבוחרים תחנה. הנקודה מוצגת במפה כעיגול מלא בכל מקרה; גוררים אותו כדי להזיז את הנקודה, ותמונת הלוויין בחלונית זזה איתו.
+ - **מקלדת:** ↑ / ↓, Home / End, Enter. **Esc**, לחיצה במקום אחר, הזזה או התקרבות סוגרים אותו.
+diff --git a/Keyboard-and-Touch.md b/Keyboard-and-Touch.md
+index 06ac6da..6ccfb33 100644
+--- a/Keyboard-and-Touch.md
++++ b/Keyboard-and-Touch.md
+@@ -34,7 +34,7 @@ On a computer with a mouse, a right-click on the map opens a small menu at the p
+ | Chart point, airfield, VOR | Its panel's buttons: Direct to, Add to route, … |
+ | Note | Edit text · Delete note |
+ 
+-- Right-clicking an item **selects it**, as a click does, so its [inspector](Inspector) opens beside the menu. The menu carries that panel's own buttons with the same icons, the same pressed look (red with a white ring) and the same dimming, so the two always agree.
++- Only the menu opens: the item's [inspector](Inspector) stays closed, and one already open on another item stays on it. The menu carries that panel's own buttons with the same icons, the same pressed look (red with a white ring) and the same dimming, so the two always agree.
+ - **Dimmed, never hidden:** a dimmed item says why when pressed — the route is locked, the last point has no leg after it, no position for *Direct to* or the distance.
+ - **VOR course from here:** **TO** or **FROM**, and the station: those in reach, nearest first, with their distance, and *out of range* or *range not published* where that is so. Choosing the station opens *What's here* for the spot with the course; set FROM first if you want it — FROM is the radial the spot is on, TO is that radial −180, the course to fly to the station — e.g. `077°M TO NAT · 13.8 NM`. The map shows it as a dashed arrow: TO from the spot to the station, FROM out of the station through the spot, with a filled circle on the spot — drag the circle to move the spot, and the course follows. When the spot is farther than the station's published coverage, an amber note under the course says it is out of range, with both distances (e.g. *Out of range: BGN covers 40 NM, this spot is 50.0 NM away*); the course is still given. A station that publishes no range (Ramon) gets a note at any distance: *RAM publishes no range: reception here is not assured*. Change the station or TO / FROM in the panel; the arrow goes when the panel closes, and stays while its details are [hidden](Inspector#opening-and-closing). *What's here* opened any other way (the menu, a long press, a typed coordinate) has the same **VOR course** row, set to *none* until you pick a station. Its spot is a filled dot on the map either way; drag it to move the spot, and the panel's satellite picture follows.
+ - **Keyboard:** ↑ / ↓, Home / End, Enter. **Esc**, a click elsewhere, a pan or a zoom closes it.
+-- 
+2.43.0
+
