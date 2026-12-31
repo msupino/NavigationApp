@@ -1,0 +1,345 @@
+From d91117107594f7f3d9df0ffb0e7cbc2fef77f9b2 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 31 Dec 2026 17:27:25 +0000
+Subject: [PATCH] Route sync: a page of its own
+
+---
+ Features-he.md   |  5 +++
+ Features.md      |  5 +++
+ Route-Sync-he.md | 77 +++++++++++++++++++++++++++++++++++++++++++++
+ Route-Sync.md    | 82 ++++++++++++++++++++++++++++++++++++++++++++++++
+ Toolbar-he.md    | 24 ++------------
+ Toolbar.md       | 28 ++---------------
+ Watch-App-he.md  |  2 +-
+ Watch-App.md     |  2 +-
+ _Sidebar.md      |  2 ++
+ 9 files changed, 177 insertions(+), 50 deletions(-)
+ create mode 100644 Route-Sync-he.md
+ create mode 100644 Route-Sync.md
+
+diff --git a/Features-he.md b/Features-he.md
+index 7510b18..0790865 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -332,6 +332,11 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ התקדמות ומקבילה **🗑 מחק מפות לא-מקוונות**. ראו
+ [לא מקוון ו-PWA](Offline-and-PWA-he#מפת-ה-cvfr-נשמרת-לא-מקוון-עבורכם).
+ 
++## סנכרון מסלול
++
++אותו מסלול ואותן הגדרות מראה במחשב ובטלפון, בזמן אמת ובשני הכיוונים, עם קוד QR ובלי חשבון. ראו
++[סנכרון מסלול](Route-Sync-he).
++
+ ## סנכרון Google Drive
+ 
+ בחלון המסלולים השמורים יש כפתור **סנכרון עם Google Drive** (מוצג כשמוגדר מזהה
+diff --git a/Features.md b/Features.md
+index 62540f7..ff104a7 100644
+--- a/Features.md
++++ b/Features.md
+@@ -357,6 +357,11 @@ layers only) pre-downloads the current chart layer so the map works with **no
+ internet at all**, with a progress readout and a **🗑 Delete offline maps**
+ counterpart. See [Offline and PWA](Offline-and-PWA#the-cvfr-chart-is-kept-offline-for-you).
+ 
++## Route sync
++
++The same route and Display settings on your computer and your phone, live and both ways, with a QR
++code and no account. See [Route sync](Route-Sync).
++
+ ## Google Drive sync
+ 
+ The Saved routes dialog has a **Sync with Google Drive** button (shown when a
+diff --git a/Route-Sync-he.md b/Route-Sync-he.md
+new file mode 100644
+index 0000000..5cbf1ce
+--- /dev/null
++++ b/Route-Sync-he.md
+@@ -0,0 +1,77 @@
++<div dir="rtl">
++
++🇬🇧 [English](Route-Sync)
++
++# סנכרון מסלול
++
++עורכים את המסלול במכשיר אחד והשני מתעדכן בתוך כשנייה: מתכננים במחשב, והמסלול כבר בטלפון. זה עובד בשני
++הכיוונים, ו[השעון](Watch-App-he) מתעדכן מהטלפון שלו. לא צריך חשבון. עד ארבעה מכשירים יכולים להשתמש באותו קוד.
++
++## חיבור שני מכשירים
++
++1. במכשיר אחד פתחו **ייצוא/ייבוא ← סנכרון מסלול** ולחצו **צור קוד במכשיר הזה**.
++2. כוונו את מצלמת הטלפון לקוד ה-QR ופתחו את הקישור. אפליקציית NavAid נפתחת ושואלת פעם אחת: לחצו **התחבר**.
++3. או פתחו במכשיר השני **סנכרון מסלול**, הקלידו את הקוד בן 12 התווים ולחצו **התחבר**. כך גם אם קוד ה-QR נפתח
++   בדפדפן: גרסת האפליקציה בטלפון הזה ישנה יותר מקוד ה-QR.
++
++החלון נסגר מעצמו כששני המכשירים מתחברים. עושים זאת פעם אחת; אחר כך הם מתחברים בכל פעם ש-NavAid פתוח בשניהם.
++
++## מה עובר
++
++| | |
++|---|---|
++| **המסלול** | נקודות, קטעים, הערות, והמקום שאליו הזזתם את החיצים. |
++| **הגדרות המראה** | כל הגדלים, העוביים, השקיפויות והצבעים שבתפריט **מראה**. הן חלות מיד, גם בטיסה. בחיבור הראשון הטלפון מקבל את אלה של המחשב. |
++| **נשאר בכל מכשיר** | המפה שמוצגת (**מפת בסיס**), המיקום שלכם, מסלולים שמורים, כלי הטיס ופרטי הטייס. |
++
++## כשמגיע מסלול חדש
++
++- **על הקרקע** הוא מופיע מעצמו, והמפה נשארת במקומה. **בטל** מחזיר את המסלול הקודם.
++- **כשיש מיקום חי** שום מסלול לא מוחלף מעצמו: מופיע **מסלול חדש מהמכשיר השני** עם **טען** ו**אחר כך**.
++  אחרי **אחר כך** הוא עדיין ממתין בחלון סנכרון המסלול.
++- **אם שיניתם בשני המכשירים כשלא היה חיבור**, או שבשניהם היה מסלול בזמן החיבור: NavAid שואל איזה מהם
++  יישאר בשניהם.
++
++## מה מופיע בתפריט
++
++| ליד **סנכרון מסלול** | המשמעות |
++|---|---|
++| **פעיל** | שני המכשירים מחוברים. |
++| **ממתין** | הקוד נוצר, ועוד אף מכשיר לא השתמש בו. |
++| **מנותק** | המכשיר השני לא זמין, למשל כשהמסך שלו נעול. החיבור חוזר מעצמו כשפותחים שם את NavAid. |
++| **מסלול חדש** | מסלול מהמכשיר השני מחכה שתטענו אותו. |
++
++**בלי רשת** ממשיכים לעבוד; השינוי נשלח כשהחיבור חוזר.
++
++## הפסקה
++
++**הפסק** בחלון סנכרון המסלול מסיים בכל המכשירים ומוחק את העותק שבשרת. בכל מכשיר המסלול שלו נשאר.
++
++## סנכרון מסלול או Google Drive?
++
++לכל אחד תפקיד אחר, ואפשר להשתמש בשניהם.
++
++| | סנכרון מסלול | [Google Drive](Settings-and-Persistence-he#google-drive) |
++|---|---|---|
++| מה | המסלול שעובדים עליו עכשיו והגדרות המראה | מסלולים שמורים ומסלולי GPS, כלי הטיס, פרטי הטייס וגיבוי של ההגדרות |
++| מתי | מיד, כש-NavAid פתוח בשני המכשירים | כשלוחצים על סנכרון |
++| מה צריך | קוד, פעם אחת | חשבון Google |
++| מה נשמר | רק העותק האחרון; נמחק אחרי 30 יום שבהם אף מכשיר לא התחבר | ב-Drive שלכם |
++
++## פרטיות
++
++המסלול וההגדרות מוצפנים במכשירים שלכם. שרת NavAid שומר רק את העותק המוצפן האחרון, שהוא אינו יכול לקרוא. כל מי
++שיש לו את הקוד יכול לראות את המסלול ולשנות אותו, לכן תנו אותו רק למי שאתם רוצים לשתף איתו את המסלול. אחרי 30 יום
++שבהם אף מכשיר לא התחבר, העותק נמחק.
++
++## אם זה לא עובד
++
++- **קוד ה-QR נפתח בדפדפן**: גרסת האפליקציה בטלפון הזה ישנה יותר מקוד ה-QR. עדכנו אותה, או הקלידו את הקוד באפליקציה.
++- **נשאר מנותק**: פתחו את NavAid במכשיר השני והשאירו אותו על המסך. טלפון עם מסך נעול מנותק, ומתעדכן כשפותחים שוב
++  את NavAid.
++- **הגדרת מראה לא עוברת**: סגרו ופתחו את NavAid בשני המכשירים, כדי שבשניהם תהיה הגרסה האחרונה.
++- **חץ נמצא במקום לא נכון במכשיר השני**: חיצים שהוזזו לפני 31 בדצמבר 2026 נשארים במקומם הישן. הזיזו אותם פעם נוספת.
++
++קשור: [סרגל הכלים](Toolbar-he) · [אפליקציית השעון](Watch-App-he) · [הגדרות ושמירה](Settings-and-Persistence-he) · [עקבו אחריי](Follow-Me-he)
++
++</div>
+diff --git a/Route-Sync.md b/Route-Sync.md
+new file mode 100644
+index 0000000..271b6c1
+--- /dev/null
++++ b/Route-Sync.md
+@@ -0,0 +1,82 @@
++🇮🇱 [עברית](Route-Sync-he)
++
++# Route sync
++
++Edit the route on one device and the other follows within a second or so: plan on the computer,
++and the phone already has it. It works both ways, and the [watch](Watch-App) follows its phone.
++No account is needed. Up to four devices can share one code.
++
++## Connect two devices
++
++1. On one device open **Export/import → Route sync** and press **Make a code on this device**.
++2. Point the phone's camera at the QR code and open the link. The NavAid app opens and asks once:
++   press **Connect**.
++3. Or, on the other device, open **Route sync**, type the 12-character code and press **Connect**.
++   Do this too when the QR code opens the browser: that phone's app is older than the QR code.
++
++The window closes by itself once the two have met. You do this once; after that they connect
++whenever NavAid is open on both.
++
++## What goes across
++
++| | |
++|---|---|
++| **The route** | Waypoints, legs, notes, and where you moved its arrows. |
++| **Display settings** | Every size, width, opacity and colour in the **Display** menu. They apply at once, in flight too. The first time you connect, the phone takes the computer's. |
++| **Stays on each device** | The chart you are looking at (**Base map**), your position, saved routes, your aircraft and pilot details. |
++
++## When a new route arrives
++
++- **On the ground** it shows by itself, with the map left where it is. **Undo** brings the earlier
++  route back.
++- **With a live position** nothing is replaced by itself: **New route from your other device**
++  appears with **Load** and **Later**. After **Later** it still waits in the Route sync window.
++- **Changed on both while apart**, or both had a route when you paired: NavAid asks which one to
++  keep on both.
++
++## What the menu shows
++
++| Beside **Route sync** | Meaning |
++|---|---|
++| **on** | Both devices are connected. |
++| **waiting** | The code is made; no other device has used it yet. |
++| **disconnected** | The other device is away, for example with its screen locked. It connects again by itself when NavAid is opened there. |
++| **new route** | A route from the other device waits for you to load it. |
++
++**Without a network** you keep working; the change is sent when the connection is back.
++
++## Stop
++
++**Stop** in the Route sync window ends it on all the devices and deletes the copy on the server.
++Each device keeps its route.
++
++## Route sync or Google Drive?
++
++They do different jobs, and you can use both.
++
++| | Route sync | [Google Drive](Settings-and-Persistence#google-drive) |
++|---|---|---|
++| What | The route you are working on now, and the Display settings | Saved routes and GPS tracks, your aircraft, pilot details, and a backup of the settings |
++| When | At once, while NavAid is open on both | When you press Sync |
++| Needs | A code, once | A Google account |
++| Kept | The newest copy only; deleted after 30 days in which no device connected | In your own Drive |
++
++## Privacy
++
++The route and the settings are encrypted on your devices. NavAid's server keeps only the newest
++encrypted copy, which it cannot read. Anyone who has the code can see and change the route, so give
++it only to someone you want to share the route with. After 30 days in which no device connected,
++the copy is deleted.
++
++## If it does not work
++
++- **The QR code opens the browser**: that phone's app is older than the QR code. Update it, or type
++  the code in the app.
++- **It stays on disconnected**: open NavAid on the other device and keep it on the screen. A phone
++  with its screen locked is disconnected, and catches up when you open NavAid again.
++- **A display setting does not follow**: reopen NavAid on both devices, so both have the newest
++  version.
++- **An arrow stands in the wrong place on the other device**: arrows moved before December 31, 2026
++  keep their old position. Move it once more.
++
++Related: [Toolbar](Toolbar) · [Watch App](Watch-App) · [Settings and Persistence](Settings-and-Persistence) · [Follow me](Follow-Me)
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index fc9e16f..6289947 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -162,28 +162,8 @@
+ 
+ ### סנכרון מסלול
+ 
+-עורכים את המסלול במכשיר אחד והשני מתעדכן בתוך כשנייה. [השעון](Watch-App-he) מתעדכן מהטלפון שלו.
+-
+-1. במכשיר אחד פתחו **ייצוא/ייבוא ← סנכרון מסלול** ולחצו **צור קוד במכשיר הזה**.
+-2. כוונו את מצלמת הטלפון לקוד ה-QR ופתחו את הקישור. אפליקציית NavAid נפתחת ושואלת פעם אחת: לחצו **התחבר**.
+-3. או פתחו במכשיר השני **סנכרון מסלול**, הקלידו את הקוד בן 12 התווים ולחצו **התחבר**. כך גם אם קוד ה-QR נפתח
+-   בדפדפן: גרסת האפליקציה בטלפון הזה ישנה יותר מקוד ה-QR.
+-
+-- **על הקרקע** שינוי מופיע מעצמו, והמפה נשארת במקומה. **בטל** מחזיר את המסלול הקודם.
+-- **כשיש מיקום חי** שום מסלול לא מוחלף מעצמו: מופיע **מסלול חדש מהמכשיר השני** עם **טען** ו**אחר כך**.
+-  אחרי **אחר כך** הוא עדיין ממתין בחלון סנכרון המסלול.
+-- **הגדרות המראה** עוברות עם המסלול, בשני הכיוונים: כל הגדלים, העוביים, השקיפויות והצבעים שבתפריט
+-  **מראה**. הן חלות מיד, גם בטיסה. בחיבור הראשון הטלפון מקבל את אלה של המחשב. המפה שמוצגת
+-  (**מפת בסיס**) נשארת לכל מכשיר משלו.
+-- **אם שיניתם בשני המכשירים כשלא היה חיבור**, או שבשניהם היה מסלול בזמן החיבור: NavAid שואל איזה מהם
+-  יישאר בשניהם.
+-- **בלי רשת** ממשיכים לעבוד; השינוי נשלח כשהחיבור חוזר.
+-- בתפריט מופיע **פעיל** כששני המכשירים מחוברים, ו**מנותק** כשהשני לא זמין, למשל כשהמסך שלו נעול.
+-  החיבור חוזר מעצמו כשפותחים שם את NavAid.
+-- **הפסק** מסיים בכל המכשירים ומוחק את העותק שבשרת. בכל מכשיר המסלול שלו נשאר.
+-
+-המסלול וההגדרות מוצפנים במכשירים שלכם, ושרת NavAid שומר רק את העותק המוצפן האחרון, שהוא אינו יכול לקרוא. כל מי
+-שיש לו את הקוד יכול לראות את המסלול ולשנות אותו. אחרי 30 יום שבהם אף מכשיר לא התחבר, העותק נמחק.
++אותו מסלול ואותן הגדרות מראה במחשב ובטלפון, וכל אחד מתעדכן מהשני בתוך כשנייה. איך מתחברים ומה
++עובר: [סנכרון מסלול](Route-Sync-he).
+ 
+ ## הדפסה
+ 
+diff --git a/Toolbar.md b/Toolbar.md
+index 3bfb3da..ac66d86 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -168,32 +168,8 @@ The aircraft and its figures are in the flight plan's **Aircraft** row now, not
+ 
+ ### Route sync
+ 
+-Edit the route on one device and the other follows within a second or so. The
+-[watch](Watch-App) follows its phone.
+-
+-1. On one device open **Export/import → Route sync** and press **Make a code on this device**.
+-2. Point the phone's camera at the QR code and open the link. The NavAid app opens and asks once:
+-   press **Connect**.
+-3. Or, on the other device, open **Route sync**, type the 12-character code and press **Connect**.
+-   Do this too when the QR code opens the browser: that phone's app is older than the QR code.
+-
+-- **On the ground** a change shows by itself, with the map left where it is. **Undo** brings the
+-  earlier route back.
+-- **With a live position** nothing is replaced by itself: **New route from your other device**
+-  appears with **Load** and **Later**. After **Later** it still waits in the Route sync window.
+-- **Display settings** go with the route, both ways: every size, width, opacity and colour in the
+-  **Display** menu. They apply at once, in flight too. The first time you connect, the phone takes
+-  the computer's. The chart you are looking at (**Base map**) stays each device's own.
+-- **Changed on both while apart**, or both had a route when you paired: NavAid asks which one to
+-  keep on both.
+-- **Without a network** you keep working; the change is sent when the connection is back.
+-- The menu shows **on** while both devices are connected and **disconnected** when the other one is
+-  away, for example with its screen locked. It connects again by itself when NavAid is opened there.
+-- **Stop** ends it on all the devices and deletes the copy on the server. Each device keeps its route.
+-
+-The route and the settings are encrypted on your devices, and NavAid's server keeps only the newest encrypted copy,
+-which it cannot read. Anyone who has the code can see and change the route. After 30 days in which
+-no device connected, the copy is deleted.
++The same route and Display settings on your computer and your phone, each following the other
++within a second or so. How to connect, and what goes across: [Route sync](Route-Sync).
+ 
+ ## Extra layers
+ 
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 16db546..370d705 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -16,7 +16,7 @@
+ ## מה הטלפון שולח
+ 
+ - **המסלול** נשלח מיד כשהוא נוצר, משתנה או נמחק, בהפעלת האפליקציה וכשהמפה על המסך מתחלפת — גם
+-  כש**מיקום** כבוי. מסלול ריק מנקה את השעון. כש[סנכרון מסלול](Toolbar-he#סנכרון-מסלול)
++  כש**מיקום** כבוי. מסלול ריק מנקה את השעון. כש[סנכרון מסלול](Route-Sync-he)
+   פעיל, מסלול שנערך במחשב מגיע לטלפון וממנו לשעון.
+ - **המיקום החי**, נקודת הציון הבאה והזמנים נשלחים כל עוד מיקום מוצג: מיקום, הקלטה או הסימולטור.
+ - **המפה** שנבחרה בטלפון, ומראה המסלול (להלן).
+diff --git a/Watch-App.md b/Watch-App.md
+index 1f9cc62..ed71041 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -17,7 +17,7 @@ the phone's data has loaded, at most 2.5 seconds), then fades to the map.
+ 
+ - **The route** is sent as soon as it is made, changed or deleted, when the app starts and when the
+   chart on the map changes, whether or not Location is on. An empty route clears the watch.
+-  With [Route sync](Toolbar#route-sync) on, a route edited on the computer reaches the phone, and from
++  With [Route sync](Route-Sync) on, a route edited on the computer reaches the phone, and from
+   it the watch.
+ - **The live position**, the next waypoint and the times go while a position shows: Location, a
+   recording or the simulator.
+diff --git a/_Sidebar.md b/_Sidebar.md
+index 58d5cb6..7ddf73d 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -32,6 +32,7 @@
+ - [Watch App](Watch-App)
+ - [Comm failure](Comm-Failure)
+ - [Divert](Diversion)
++- [Route sync](Route-Sync)
+ - [Follow me](Follow-Me)
+ - [Bilingual UI](Bilingual-UI)
+ - [Offline and PWA](Offline-and-PWA)
+@@ -83,6 +84,7 @@
+ - [אפליקציית השעון](Watch-App-he)
+ - [תקלת קשר](Comm-Failure-he)
+ - [הסטה](Diversion-he)
++- [סנכרון מסלול](Route-Sync-he)
+ - [עקבו אחריי](Follow-Me-he)
+ - [ממשק דו-לשוני](Bilingual-UI-he)
+ - [לא מקוון ו-PWA](Offline-and-PWA-he)
+-- 
+2.43.0
+
