@@ -1160,6 +1160,7 @@ function _normalizeLegLabel(raw, legacyArrowSize) {
     const out = { a: raw.a, _m: 1 };
     if (raw._default) out._default = 1;
     else out.p = raw.p;
+    if (raw._g) out._g = 1;              // in map distance (legLabelUnitPx)
     return out;
   }
   const k = (typeof legacyArrowSize === 'number' && legacyArrowSize > 0)

@@ -1,0 +1,78 @@
+From 5f314b8f421db6559aa7d39624130572d6eedfb2 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 31 Dec 2026 13:17:23 +0000
+Subject: [PATCH] Toolbar: Route sync carries the Display settings and says
+ when the other device is disconnected (EN + HE)
+
+---
+ Toolbar-he.md | 9 +++++++--
+ Toolbar.md    | 9 +++++++--
+ 2 files changed, 14 insertions(+), 4 deletions(-)
+
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 84ea716..fc9e16f 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -157,7 +157,7 @@
+ | **⬆ ייבוא** | טוען מסלול מ-**JSON / GPX / PLN** (לפי סיומת). בדיקת סכמה קפדנית ל-JSON; גודל קובץ מוגבל ל-2 MB. |
+ | **💾 מסלולים שמורים** | פותח את ספריית המסלולים לשמירה / טעינה / ניהול מסלולים ומסלולי [GPS מוקלטים](GPS-Track-Recording-he). **מסלולים שמורים** ו**הקלטות** יושבים במסגרות נפרדות, עם תפריט **הצג** לצמצום לסוג אחד; לכל רשומה יש כפתור **פרופיל** שמצייר אותה בלי לטעון אותה. כולל **סנכרון עם Google Drive** (כשמוגדר) — גיבוי הספרייה לאזור app-data הפרטי של Drive של המשתמש. ראו [תכונות](Features-he#סנכרון-google-drive). |
+ | **🔗 שתף מסלול** | מעתיק קישור URL שמקודד את המסלול במחרוזת השאילתה (עד 64 ציוני דרך). קרוי על שם מה שהוא משתף: הוא יושב ליד **עקבו אחריי**, שמשתף מיקום חי. |
+-| **🔄 סנכרון מסלול** | שומר על אותו מסלול פתוח במחשב ובטלפון (להלן). |
++| **🔄 סנכרון מסלול** | שומר על אותו מסלול ואותן הגדרות מראה במחשב ובטלפון (להלן). |
+ | **✈️ פתח ב-Google Earth** | שומר סיור <span dir="ltr"><code>.kml</code></span>; שואל אם לפתוח ב-Pro (KML) או ב-Web. ראו [Google Earth](Google-Earth-he). |
+ 
+ ### סנכרון מסלול
+@@ -172,12 +172,17 @@
+ - **על הקרקע** שינוי מופיע מעצמו, והמפה נשארת במקומה. **בטל** מחזיר את המסלול הקודם.
+ - **כשיש מיקום חי** שום מסלול לא מוחלף מעצמו: מופיע **מסלול חדש מהמכשיר השני** עם **טען** ו**אחר כך**.
+   אחרי **אחר כך** הוא עדיין ממתין בחלון סנכרון המסלול.
++- **הגדרות המראה** עוברות עם המסלול, בשני הכיוונים: כל הגדלים, העוביים, השקיפויות והצבעים שבתפריט
++  **מראה**. הן חלות מיד, גם בטיסה. בחיבור הראשון הטלפון מקבל את אלה של המחשב. המפה שמוצגת
++  (**מפת בסיס**) נשארת לכל מכשיר משלו.
+ - **אם שיניתם בשני המכשירים כשלא היה חיבור**, או שבשניהם היה מסלול בזמן החיבור: NavAid שואל איזה מהם
+   יישאר בשניהם.
+ - **בלי רשת** ממשיכים לעבוד; השינוי נשלח כשהחיבור חוזר.
++- בתפריט מופיע **פעיל** כששני המכשירים מחוברים, ו**מנותק** כשהשני לא זמין, למשל כשהמסך שלו נעול.
++  החיבור חוזר מעצמו כשפותחים שם את NavAid.
+ - **הפסק** מסיים בכל המכשירים ומוחק את העותק שבשרת. בכל מכשיר המסלול שלו נשאר.
+ 
+-המסלול מוצפן במכשירים שלכם, ושרת NavAid שומר רק את העותק המוצפן האחרון, שהוא אינו יכול לקרוא. כל מי
++המסלול וההגדרות מוצפנים במכשירים שלכם, ושרת NavAid שומר רק את העותק המוצפן האחרון, שהוא אינו יכול לקרוא. כל מי
+ שיש לו את הקוד יכול לראות את המסלול ולשנות אותו. אחרי 30 יום שבהם אף מכשיר לא התחבר, העותק נמחק.
+ 
+ ## הדפסה
+diff --git a/Toolbar.md b/Toolbar.md
+index c317607..3bfb3da 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -163,7 +163,7 @@ The aircraft and its figures are in the flight plan's **Aircraft** row now, not
+ | **⬆ Import** | Loads a route from **JSON / GPX / PLN** (dispatched by file extension). Strict schema check for JSON; file size capped at 2 MB before parsing. |
+ | **💾 Saved routes** | Opens the route library to save / load / manage named routes and recorded [GPS tracks](GPS-Track-Recording). **Saved routes** and **Recordings** are framed separately, with a **Show** dropdown to narrow to one; every entry has a **Profile** button that draws it without loading it. Includes **Sync with Google Drive** (when configured) — backs up the library to the user's own private Drive app-data area. See [Features](Features#google-drive-sync). |
+ | **🔗 Share route** | Copies a shareable URL that encodes the route in the query string (≤ 64 waypoints). Named for what it shares: it sits beside **Follow me**, which shares a live position instead. |
+-| **🔄 Route sync** | Keeps the same route open on your computer and your phone (below). |
++| **🔄 Route sync** | Keeps the same route and Display settings on your computer and your phone (below). |
+ | **✈️ Open in Google Earth** | Saves a `.kml` flythrough tour; prompts to open Pro (KML) or Web. See [Google Earth](Google-Earth). |
+ 
+ ### Route sync
+@@ -181,12 +181,17 @@ Edit the route on one device and the other follows within a second or so. The
+   earlier route back.
+ - **With a live position** nothing is replaced by itself: **New route from your other device**
+   appears with **Load** and **Later**. After **Later** it still waits in the Route sync window.
++- **Display settings** go with the route, both ways: every size, width, opacity and colour in the
++  **Display** menu. They apply at once, in flight too. The first time you connect, the phone takes
++  the computer's. The chart you are looking at (**Base map**) stays each device's own.
+ - **Changed on both while apart**, or both had a route when you paired: NavAid asks which one to
+   keep on both.
+ - **Without a network** you keep working; the change is sent when the connection is back.
++- The menu shows **on** while both devices are connected and **disconnected** when the other one is
++  away, for example with its screen locked. It connects again by itself when NavAid is opened there.
+ - **Stop** ends it on all the devices and deletes the copy on the server. Each device keeps its route.
+ 
+-The route is encrypted on your devices, and NavAid's server keeps only the newest encrypted copy,
++The route and the settings are encrypted on your devices, and NavAid's server keeps only the newest encrypted copy,
+ which it cannot read. Anyone who has the code can see and change the route. After 30 days in which
+ no device connected, the copy is deleted.
+ 
+-- 
+2.43.0
+

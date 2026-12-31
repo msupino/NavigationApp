@@ -1701,9 +1701,9 @@ window.S = {
   tbImportTitle: 'ייבא מסלול מקובץ JSON או GPX',
   tbShare: '🔗 שתף מסלול',
   tbLiveRoute: '🔄 סנכרון מסלול',
-  tbLiveRouteTitle: 'אותו מסלול במחשב ובטלפון: עורכים באחד והשני מתעדכן. השעון מתעדכן מהטלפון',
+  tbLiveRouteTitle: 'אותו מסלול ואותן הגדרות מראה במחשב ובטלפון: משנים באחד והשני מתעדכן. השעון מתעדכן מהטלפון',
   liveRouteTitle: 'סנכרון מסלול',
-  liveRouteAbout: 'עורכים את המסלול במכשיר אחד והמכשיר השני מתעדכן. המסלול מוצפן במכשירים שלך; שרת \u2066NavAid\u2069 לא יכול לקרוא אותו.',
+  liveRouteAbout: 'עורכים את המסלול או את הגדרות המראה במכשיר אחד והמכשיר השני מתעדכן. בחיבור הראשון הטלפון מקבל את הגדרות המראה של המחשב. הכול מוצפן במכשירים שלך; שרת \u2066NavAid\u2069 לא יכול לקרוא אותו.',
   liveRouteMake: 'צור קוד במכשיר הזה',
   liveRouteHaveCode: 'יש לך קוד מהמכשיר השני?',
   liveRouteJoin: 'התחבר',
@@ -1718,6 +1718,7 @@ window.S = {
   liveRouteStop: 'הפסק',
   liveRouteLive: 'מסונכרן: שני המכשירים מחוברים',
   liveRouteAlone: 'ממתין שהמכשיר השני יפתח את \u2066NavAid\u2069',
+  liveRouteApart: 'המכשיר השני מנותק. השינויים יגיעו אליו כשיפתח שוב את \u2066NavAid\u2069',
   liveRouteOffline: 'אין חיבור. השינויים יישלחו כשיחזור',
   liveRouteWaiting: 'מסלול חדש מהמכשיר השני ממתין',
   liveRouteOffer: 'מסלול חדש מהמכשיר השני',
@@ -1731,6 +1732,7 @@ window.S = {
   liveRouteUnavailable: 'סנכרון מסלול לא זמין כרגע',
   liveRouteTagOn: 'פעיל',
   liveRouteTagWait: 'ממתין',
+  liveRouteTagOff: 'מנותק',
   liveRouteTagNew: 'מסלול חדש',
   errRouteChartLocked: function (chart) {
     return 'המסלול תוכנן על מפת ' + chart + '. ל-CVFR, ATS ו-Low Alt יש נקודות דיווח משלהן, '

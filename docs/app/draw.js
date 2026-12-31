@@ -82,6 +82,18 @@ function cumKiteMinAnchorDistPx(wpIdx) {
   return discR + halfLen;
 }
 
+// Where a cumulative kite the pilot placed sits, in screen px from its waypoint. Far out the disc
+// stops shrinking with the map, so the kite is held clear of it there, as a drag is.
+function cumLabelOffsetPx(o, wpIdx) {
+  const sc = legLabelUnitPx(o);
+  let along = (o.a || 0) * sc, perp = (o.p || 0) * sc;
+  if (o._g) {
+    const dist = Math.hypot(along, perp), clear = cumKiteMinAnchorDistPx(wpIdx);
+    if (dist > 0 && dist < clear) { along *= clear / dist; perp *= clear / dist; }
+  }
+  return { along, perp };
+}
+
 // Where a cumulative kite sits when the pilot has not placed it: cumDefaultLabelPerp away
 // from the waypoint, at cumKiteAngleDeg measured from the nav kite's side towards the
 // direction of flight. Shared with interact.js on purpose -- the hit box uses it too, and
@@ -6337,13 +6349,13 @@ function drawLegs() {
     const driftPerp = legDefaultLabelPerp(len);
     // Repeated passes down the same track step along it so their kites do not pile up on one
     // point; a kite the pilot has dragged keeps exactly where it was put.
-    const inAlong  = (inP.a  || 0) * zoomScale;
-    const outAlong = (outP.a || 0) * zoomScale;
+    const inAlong  = (inP.a  || 0) * legLabelUnitPx(inP);
+    const outAlong = (outP.a || 0) * legLabelUnitPx(outP);
     // A default kite also steps out of the way of an identification point's time (legKiteRpPush).
     const rpPush = (along, sign) => legKiteRpPush(i, mid.x + dx * along + nx * sign * driftPerp,
       mid.y + dy * along + ny * sign * driftPerp, dx, dy, nx * sign, ny * sign);
-    const inPerp  = inP._default  ?  (driftPerp + rpPush(inAlong, 1)) : (inP.p  || 0) * zoomScale;
-    const outPerp = outP._default ? -(driftPerp + rpPush(outAlong, -1)) : (outP.p || 0) * zoomScale;
+    const inPerp  = inP._default  ?  (driftPerp + rpPush(inAlong, 1)) : (inP.p  || 0) * legLabelUnitPx(inP);
+    const outPerp = outP._default ? -(driftPerp + rpPush(outAlong, -1)) : (outP.p || 0) * legLabelUnitPx(outP);
     // Legs inside the departure field's CTR are flown on the field's procedure, not on the
     // route's stopwatch: the clock starts at the boundary reporting point (see
     // ctr-boundaries.json). Those legs add nothing and show no cumulative kite.
@@ -6389,8 +6401,7 @@ function drawLegs() {
     // flags landed on one another.
     if (showCumTime && !offClock && !isBend(state.waypoints[i + 1])) {
       const cumP = leg.cumLabel || defCum;
-      const cumPerp  = cumP._default ? cumDef.perp : (cumP.p || 0) * zoomScale;
-      const cumAlong = cumP._default ? cumDef.along : (cumP.a || 0) * zoomScale;
+      const { perp: cumPerp, along: cumAlong } = cumP._default ? cumDef : cumLabelOffsetPx(cumP, i + 1);
       const cumX = sb.x + dx * cumAlong + nx * cumPerp;
       const cumY = sb.y + dy * cumAlong + ny * cumPerp;
       queueCumTimeArrow(cumX, cumY,
@@ -6418,8 +6429,8 @@ function drawLegs() {
         // the opposite perpendicular side (-driftPerp).
         const cumRetP = leg.cumLabelRet || defCum;
         // The return kite mirrors it (angle + 180), so the pair never share a place.
-        const cumRetPerp  = cumRetP._default ? -cumDef.perp : (cumRetP.p || 0) * zoomScale;
-        const cumRetAlong = cumRetP._default ? -cumDef.along : (cumRetP.a || 0) * zoomScale;
+        const { perp: cumRetPerp, along: cumRetAlong } = cumRetP._default
+          ? { perp: -cumDef.perp, along: -cumDef.along } : cumLabelOffsetPx(cumRetP, i);
         const cumRetX = sa.x + dx * cumRetAlong + nx * cumRetPerp;
         const cumRetY = sa.y + dy * cumRetAlong + ny * cumRetPerp;
         queueCumTimeArrow(cumRetX, cumRetY,

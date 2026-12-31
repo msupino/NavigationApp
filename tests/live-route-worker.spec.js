@@ -88,7 +88,7 @@ test('live server: an unused pair is deleted, one still open is not; the oldest 
   await say(ws[0], { t: 'put', base: 0, data: 'AAAA' });
   await pair.alarm();
   expect(ctx.kv.get('data')).toBe('AAAA');
-  ws.forEach((s, i) => { s.att = { at: i + 1 }; });
+  ws.forEach((s, i) => { s.att = { at: Date.now() - 1000 + i }; });
   await pair.join(socket());
   expect(ws[0].closed).toBe(1013);
   expect(ws[1].closed).toBe(0);
@@ -112,4 +112,20 @@ test('live server: only NavAid pages, only a well-formed id, only a WebSocket', 
   expect((await ask('/v1/pair/' + id, { Origin: ok.Origin })).status).toBe(426);
   expect((await go('/nothing', {})).status).toBe(404);
   expect((await (await go('/v1/status', {})).json()).service).toBe('navaid-live-route');
+});
+
+test('live server: dead connections make room, never the one that still answers', async () => {
+  const m = await load();
+  const { pair, ws: [pc, ...dead], ctx } = await pairOf(m.MAX_SOCKETS);
+  const pings = new Map();
+  ctx.getWebSocketAutoResponseTimestamp = (s) => (pings.has(s) ? new Date(pings.get(s)) : null);
+  // The computer connected first, hours ago, and pinged a moment ago; the phone's old ones are silent.
+  pc.att = { at: Date.now() - 5 * 3600e3 }; pings.set(pc, Date.now() - 5000);
+  dead[0].att = { at: Date.now() - 60e3 };
+  for (const d of dead.slice(1)) d.att = { at: Date.now() - m.SILENT_MS - 1000 };
+  const back = socket(); await pair.join(back);
+  expect(pc.closed).toBe(0);
+  expect(dead[0].closed).toBe(0);                                  // connected a minute ago: may be alive
+  for (const d of dead.slice(1)) expect(d.closed).toBeTruthy();
+  expect(pc.last('peers').n).toBe(3);
 });
