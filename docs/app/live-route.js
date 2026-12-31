@@ -14,7 +14,7 @@
 // Never replaces a route by itself while a position is live: the new one waits behind Load. When
 // both devices changed the route, the pilot picks one. Undo brings the earlier route back.
 (function () {
-  const KEY = 'navaid.liveRoute';          // {code, rev, base, dirty}: device-local, holds the code
+  const KEY = 'navaid.liveRoute';          // {code, rev, base, dirty, met}: device-local, holds the code
   const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // no I, L, O, U
   const CODE_LEN = 12;                     // 60 bits, behind PBKDF2
   const ITERATIONS = 210000;
@@ -81,7 +81,7 @@
   function load() {
     try {
       const o = JSON.parse(localStorage.getItem(KEY));
-      if (o && cleanCode(o.code)) return { code: o.code, rev: Number(o.rev) || 0, base: String(o.base || ''), dirty: o.dirty === true };
+      if (o && cleanCode(o.code)) return { code: o.code, rev: Number(o.rev) || 0, base: String(o.base || ''), dirty: o.dirty === true, met: o.met !== false };
     } catch (e) { /* none */ }
     return null;
   }
@@ -246,7 +246,7 @@
     else if (m.t === 'ok') {
       st.rev = m.rev; st.base = inflight || st.base; inflight = null;
       st.dirty = hash(current()) !== st.base; save(); paint(); send();
-    } else if (m.t === 'peers') { peers = m.n; paint(); }
+    } else if (m.t === 'peers') { peers = m.n; paint(); if (peers > 1 && !st.met) met(); }
     else if (m.t === 'refused') { inflight = null; st.dirty = false; save(); showToast(T('liveRouteTooBig'), { warn: true }); }
     else if (m.t === 'gone') { forget(); showToast(T('liveRouteStopped')); }
   }
@@ -283,9 +283,17 @@
     yes.focus();
   }
 
+  // The two devices found each other for the first time: the window has done its job, on both.
+  // Opened later, to look or to stop, it stays.
+  function met() {
+    st.met = true; save();
+    if (panel) panel.close();
+    if (!pending) showToast(T('liveRouteLive'));
+  }
+
   async function pair(code) {
     if (st) forget();
-    st = { code, rev: 0, base: '', dirty: false };
+    st = { code, rev: 0, base: '', dirty: false, met: false };
     const k = await derive(code);
     if (!st || st.code !== code) return;         // stopped, or another code, meanwhile
     keys = k;

@@ -96,8 +96,15 @@ test('live route: a code pairs two devices, and an edit on either one shows on t
   const { hub, pc, phone, code } = await paired(browser);
   expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
   await expect.poll(() => names(phone)).toBe('LLHZ LLHA');
-  await expect(pc.locator('.live-route-status')).toHaveAttribute('data-live', 'live');
-  await expect(phone.locator('.live-route-status')).toHaveText('In sync: both devices are connected');
+  // Connected: the window closes by itself on both, with a word about it.
+  for (const p of [pc, phone]) {
+    await expect(p.locator('.live-route-modal')).toHaveCount(0);
+    await expect(p.locator('#toast-stack')).toContainText('In sync: both devices are connected');
+    await expect(p.locator('#live-route')).toHaveAttribute('data-live', 'live');
+  }
+  // Opened again to look, it stays.
+  await pc.evaluate(() => NavAid.liveRoute.open());
+  await expect(pc.locator('.live-route-status')).toHaveText('In sync: both devices are connected');
   await edit(phone, B);
   await expect.poll(() => names(pc)).toBe('LLHZ LLIB');
   await pc.evaluate(() => { window.dispatchEvent(new PointerEvent('pointerdown')); state.legs[0].outboundAltitude = 2300; persist(); });
@@ -210,6 +217,8 @@ test('live route: the pairing outlives a reload, and what changed meanwhile arri
 test('live route: Stop ends it on both, each keeps its route, and the server drops it', async ({ browser }) => {
   const { hub, pc, phone } = await paired(browser);
   await expect.poll(() => names(phone)).toBe('LLHZ LLHA');
+  await expect(phone.locator('.live-route-modal')).toHaveCount(0);
+  await phone.evaluate(() => NavAid.liveRoute.open());
   await phone.locator('.live-route-body').getByRole('button', { name: 'Stop' }).click();
   await expect.poll(async () => (await live(pc)).st).toBe(null);
   expect((await live(phone)).st).toBe(null);
@@ -251,7 +260,7 @@ test('live route: the QR code is a link with the code after the #, and goes once
   await expect(ask).toContainText(code.slice(0, 4));
   expect((await live(phone)).st).toBe(null);
   await ask.getByRole('button', { name: 'Connect' }).click();
-  await expect(pc.locator('.live-route-status')).toHaveAttribute('data-live', 'live');
+  await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
   await expect(pc.locator('.live-route-qr')).toHaveCount(0);
   await closeAll(pc, phone);
 });
