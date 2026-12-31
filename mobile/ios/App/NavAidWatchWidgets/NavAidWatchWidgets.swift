@@ -25,7 +25,15 @@ struct WatchHomeEntry: TimelineEntry {
 struct WatchHomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> WatchHomeEntry { WatchHomeEntry(date: Date(), snap: HomeWidgetSnapshot()) }
     func getSnapshot(in context: Context, completion: @escaping (WatchHomeEntry) -> Void) {
-        completion(WatchHomeEntry(date: Date(), snap: HomeWidgetStore.read().at(Date())))
+        let now = Date()
+        let snap = HomeWidgetStore.read().at(now)
+        // The watch's list of complications: an example until there is a home base, not an empty slot.
+        completion(WatchHomeEntry(date: now, snap: context.isPreview && snap.home == nil ? Self.example(now) : snap))
+    }
+    static func example(_ now: Date) -> HomeWidgetSnapshot {
+        let ms = now.timeIntervalSince1970 * 1000
+        return HomeWidgetSnapshot(at: ms, home: .init(icao: "LLHZ", state: "open", until: "17:00",
+                                                      wind: .init(dir: 280, kt: 8), ceilFt: 3500, notams: 0, wxAt: ms))
     }
     // Redrawn when the watch app reloads it. In flight: the flight now, the home base once the
     // flight's time is up (two minutes past the ETA) unless a reload comes first. The home base
@@ -37,7 +45,10 @@ struct WatchHomeProvider: TimelineProvider {
         var entries: [WatchHomeEntry] = []
         var start = now
         if let f, Int64(now.timeIntervalSince1970 * 1000) < f.until {
-            entries.append(WatchHomeEntry(date: now, snap: snap, flight: f))
+            // The ETE counts down by itself; the distance is redrawn at these times.
+            entries += f.redraws(from: Int64(now.timeIntervalSince1970 * 1000)).map {
+                WatchHomeEntry(date: Date(timeIntervalSince1970: Double($0) / 1000), snap: snap, flight: f)
+            }
             start = Date(timeIntervalSince1970: Double(f.until) / 1000)
         }
         entries += ([start] + snap.changes(after: start).prefix(60)).map { WatchHomeEntry(date: $0, snap: snap.at($0)) }
@@ -69,6 +80,13 @@ struct WatchHomeView: View {
                     Text(f.off ? "--" : name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
                     if let eta { Text(eta, style: .timer).font(.system(size: 11)).multilineTextAlignment(.center).minimumScaleFactor(0.5) }
                 }
+            // The ETE in the corner, the waypoint along the edge.
+            case .accessoryCorner:
+                Group {
+                    if let eta { Text(eta, style: .timer).multilineTextAlignment(.center) } else { Text("--:--") }
+                }
+                .font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
+                .widgetLabel { Text(name) }
             default:
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 4) {
@@ -77,7 +95,9 @@ struct WatchHomeView: View {
                     }
                     if let eta {
                         (Text(l.ete + " ") + Text(eta, style: .timer)).font(.caption)
-                        Text(Fmt.ltr("ETA " + Fmt.zulu(f.eta))).font(.caption2)
+                        let dist = f.distText(at: Int64(entry.date.timeIntervalSince1970 * 1000))
+                        Text(Fmt.ltr((dist.map { $0 + " · " } ?? "") + "ETA " + Fmt.zulu(f.eta)))
+                            .font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -104,6 +124,9 @@ struct WatchHomeView: View {
                         Text(entry.snap.home?.icao ?? "--").font(.system(size: 12, weight: .bold)).minimumScaleFactor(0.6)
                         Text(t.short).font(.system(size: 10, weight: .semibold)).foregroundStyle(col).minimumScaleFactor(0.6)
                     }
+                case .accessoryCorner:
+                    Text(t.short).font(.system(size: 14, weight: .semibold)).foregroundStyle(col).lineLimit(1).minimumScaleFactor(0.5)
+                        .widgetLabel { Text(entry.snap.home?.icao ?? "--") }
                 default:
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(t.watchLines, id: \.self) { l in
@@ -151,7 +174,7 @@ struct NavAidWatchHome: Widget {
         }
         .configurationDisplayName("NavAid")
         .description("Home base: open or closed, wind, ceiling, new NOTAMs.")
-        .supportedFamilies([.accessoryRectangular, .accessoryInline, .accessoryCircular])
+        .supportedFamilies([.accessoryRectangular, .accessoryInline, .accessoryCircular, .accessoryCorner])
     }
 }
 
@@ -205,7 +228,7 @@ struct QnhView: View {
                 case .accessoryInline:
                     Text(q.long(hPa: entry.hPa))
                 case .accessoryCorner:
-                    Text(q.short(hPa: entry.hPa)).font(.system(size: 14, weight: .semibold))
+                    Text(q.short(hPa: entry.hPa)).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
                         .widgetLabel { Text("QNH " + q.icao) }
                 default:
                     VStack(spacing: 0) {

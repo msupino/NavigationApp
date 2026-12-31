@@ -14,7 +14,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
 // For any watch face, the same as the Apple Watch complication (NavAidWatchWidgets). Short: the
-// ETE, titled with the waypoint. Long: waypoint · ETE · ETA. With no flight, the home base (HomeGlance): short "OPEN"/"CLSD" titled with its ICAO, long
+// ETE, titled with the waypoint. Long: waypoint · ETE · ETA, titled with the distance. With no flight, the home base (HomeGlance): short "OPEN"/"CLSD" titled with its ICAO, long
 // the ICAO and open-until / opens-at. Empty when nothing is known. Tap: the app. Every one carries
 // NavAid's mark in one colour (ic_navaid_mono), which the watch face tints, as on the Apple Watch.
 class NavComplicationService : SuspendingComplicationDataSourceService() {
@@ -67,6 +67,7 @@ class NavComplicationService : SuspendingComplicationDataSourceService() {
                 .build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
                 text(complicationLong(g, getString(R.string.off_route))), desc)
+                .apply { complicationDist(g)?.let { setTitle(text(it)) } }
                 .setMonochromaticImage(mark())
                 .setTapAction(tap)
                 .build()

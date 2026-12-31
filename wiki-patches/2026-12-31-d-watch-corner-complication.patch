@@ -1,0 +1,47 @@
+From 1b9f45ffd68e4e8aabcbc723833219be4c48a5b8 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 31 Dec 2026 08:39:58 +0000
+Subject: [PATCH] Watch app: the Apple Watch complication's corner place and
+ distance
+
+---
+ Watch-App-he.md | 5 +++--
+ Watch-App.md    | 6 ++++--
+ 2 files changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index cce018d..1061fc6 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -85,8 +85,9 @@
+   **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו ועד מתי או ממתי, הרוח והתקרה, **מתחת למינימום**,
+   והודעות <span dir="ltr">NOTAM</span> חדשות בו. לפני שהטלפון שלח משהו: *אין נתונים מהטלפון*.
+ - **<span dir="ltr">Apple Watch</span>**: הוסיפו את הסיבוך **NavAid** לפני השעון או ל-<span dir="ltr">Smart Stack</span>
+-  (מלבני, בשורה או עגול). הוא עובד באותה דרך: בטיסה, נקודת הציון הבאה עם <span dir="ltr">ETE</span> שסופר לאחור
+-  ו-<span dir="ltr">ETA</span> (או *מחוץ למסלול*); בלי טיסה, שדה הבית: פתוח או סגור, רוח ותקרה, הודעות <span dir="ltr">NOTAM</span> חדשות.
++  (מלבני, בשורה, עגול או פינה). הוא עובד באותה דרך: בטיסה, נקודת הציון הבאה עם <span dir="ltr">ETE</span> שסופר לאחור
++  (או *מחוץ למסלול*), ובמלבני גם <span dir="ltr">ETA</span> ומרחק. <span dir="ltr">watchOS</span> מגבילה את קצב הרענון של סיבוך, ולכן המרחק
++  הזה הוא הערכה לפי ה-<span dir="ltr">ETE</span> (**<span dir="ltr">~12 NM</span>**); בלי טיסה, שדה הבית: פתוח או סגור, רוח ותקרה, הודעות <span dir="ltr">NOTAM</span> חדשות.
+ 
+ הסיכום של שדה הבית הוא זה שב[ווידג'ט במסך הבית](Phone-Layout-he#וידג'ט-במסך-הבית) של הטלפון: האפליקציה
+ שולחת אותו לשעון בכל פעם שהיא פועלת, בשפת האפליקציה. הקשה פותחת את אפליקציית השעון.
+diff --git a/Watch-App.md b/Watch-App.md
+index 5d97e78..f64ab5c 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -93,8 +93,10 @@ While a flight is running (a route with a next waypoint or a destination, or sim
+   ceiling, **Below minima**, and its new NOTAMs. Before the phone has sent anything: *No data from
+   phone*.
+ - **Apple Watch**: add the **NavAid** complication to a watch face or the Smart Stack
+-  (rectangular, inline or round). It works the same way: in flight, the next waypoint with its ETE
+-  counting down and its ETA (or *Off route*); with no flight, the home base: open or closed, wind
++  (rectangular, inline, round or corner). It works the same way: in flight, the next waypoint with
++  its ETE counting down (or *Off route*), and in the rectangular one also its ETA and distance.
++  watchOS limits how often a complication may refresh, so that distance is an estimate from the ETE
++  (**~12 NM**); with no flight, the home base: open or closed, wind
+   and ceiling, new NOTAMs.
+ 
+ The home-base summary is the one on the phone's [home-screen widget](Phone-Layout#home-screen-widget):
+-- 
+2.43.0
+
