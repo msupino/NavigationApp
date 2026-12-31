@@ -26,6 +26,26 @@ each with the number of its form: raise it when apps already out there could not
 | `ultralight-areas.json` | Domestic AIP (PAMAT) A-17, annex C, by `scripts/extract-a17.py`. Not shown in the app | update 2/26, 26 NOV 2026 |
 | `vor.json` | AIP ENR 4.1 antenna positions + GEN 2.5 names; see the file's own `_source` | AIRAC 2024-10-31 |
 
+## One chart is not a dataset
+
+The **CVFR (AIP)** base layer ships no file here: it is a tile set, built by
+`scripts/build-cvfr-tiles.py` from the CAA's own two CVFR sheets (AIP part II, northern and
+southern) and served from `msupino.github.io/NavigationApp-owned-tiles/CVFR-AIP/`. The
+`msupino/NavigationApp-owned-tiles` repository holds only layers NavAid generates itself;
+the Flight Maps mirrors stay in `msupino/NavigationApp-tiles` (#2032). The sheets are vector
+PDFs, so the leg distances, magnetic tracks and altitude flags survive the render. z8-13,
+3,768 tiles.
+
+Rebuilding it after an amendment, then publishing to the owned repository:
+
+```bash
+python3 scripts/build-cvfr-tiles.py cvfr-north.pdf cvfr-south.pdf --out CVFR-AIP
+```
+
+The panel boxes it cuts (title, notes, frequency table, legend, scale bars, and the north
+sheet's Tel Aviv enlargement) are measured off the paper and live in the script's `PANELS`
+table. A re-issued sheet that moves them needs that table re-measured; the script says how.
+
 ## Two files carry no header
 
 `plate-titles.json` and `ifr-overlays.json` are keyed maps — every top-level key is a plate
