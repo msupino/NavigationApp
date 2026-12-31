@@ -15,6 +15,7 @@
 //                  its first or last field); one that has not started is told with its start time;
 //                - else NOTAMs at the home base (a closure, changed hours), route or no route;
 //                - else NOTAMs that touch a saved route the pilot marked, told with its name;
+//                - else NOTAMs for the whole FIR (LLLL) that give no area to match;
 //                - those already told that start within 24 hours, then within 12: one reminder
 //                  (unless the app says remind: false);
 //                - SIGMETs in force over the route, not announced before;
@@ -50,15 +51,18 @@ var TEXT = {
     savedOne: function (s) { return 'New NOTAM on saved route \u2068' + s + '\u2069'; },
     savedMany: function (n, s) { return n + ' new NOTAMs on saved route \u2068' + s + '\u2069'; },
     savedAll: function (n) { return n + ' new NOTAMs on your saved routes'; },
+    firOne: 'New country-wide NOTAM',
+    firMany: function (n) { return n + ' new country-wide NOTAMs'; },
     // Reminders before a start: h whole hours to go.
     soonRoute: function (h) { return 'NOTAM on your route starts in ' + hoursEn(h); },
     soonHome: function (h) { return 'NOTAM at your home base starts in ' + hoursEn(h); },
     soonSaved: function (h, s) { return 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h); },
-    // `where` from the three below; '' when they are from more than one place.
+    soonFir: function (h) { return 'Country-wide NOTAM starts in ' + hoursEn(h); },
+    // `where` from the four below; '' when they are from more than one place.
     soonMany: function (n, h, where) { return n + ' NOTAMs' + where + ' start within ' + hoursEn(h); },
-    manyRoute: ' on your route', manyHome: ' at your home base', manySaved: function (s) { return ' on saved route \u2068' + s + '\u2069'; },
+    manyRoute: ' on your route', manyHome: ' at your home base', manySaved: function (s) { return ' on saved route \u2068' + s + '\u2069'; }, manyFir: ' (country-wide)',
     // Which one a line is about, when they differ.
-    inRoute: 'your route', inHome: 'home base', inSaved: function (s) { return 'saved route \u2068' + s + '\u2069'; },
+    inRoute: 'your route', inHome: 'home base', inSaved: function (s) { return 'saved route \u2068' + s + '\u2069'; }, inFir: 'country-wide',
     more: function (n, all) { return 'and ' + n + ' more (' + all + ' in all)'; },
     from: function (s) { return 'from ' + s; },
   },
@@ -74,12 +78,15 @@ var TEXT = {
     savedOne: function (s) { return 'NOTAM חדש במסלול השמור \u2068' + s + '\u2069'; },
     savedMany: function (n, s) { return n + ' הודעות NOTAM חדשות במסלול השמור \u2068' + s + '\u2069'; },
     savedAll: function (n) { return n + ' הודעות NOTAM חדשות במסלולים השמורים שלך'; },
+    firOne: 'NOTAM כלל-ארצי חדש',
+    firMany: function (n) { return n + ' הודעות NOTAM כלל-ארציות חדשות'; },
     soonRoute: function (h) { return 'NOTAM במסלול שלך מתחיל בעוד ' + hoursHe(h); },
     soonHome: function (h) { return 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h); },
     soonSaved: function (h, s) { return 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h); },
+    soonFir: function (h) { return 'NOTAM כלל-ארצי מתחיל בעוד ' + hoursHe(h); },
     soonMany: function (n, h, where) { return n + ' הודעות NOTAM' + where + ' מתחילות בתוך ' + hoursHe(h); },
-    manyRoute: ' במסלול שלך', manyHome: ' בשדה הבית שלך', manySaved: function (s) { return ' במסלול השמור \u2068' + s + '\u2069'; },
-    inRoute: 'המסלול שלך', inHome: 'שדה הבית', inSaved: function (s) { return 'מסלול שמור \u2068' + s + '\u2069'; },
+    manyRoute: ' במסלול שלך', manyHome: ' בשדה הבית שלך', manySaved: function (s) { return ' במסלול השמור \u2068' + s + '\u2069'; }, manyFir: ' כלל-ארציות',
+    inRoute: 'המסלול שלך', inHome: 'שדה הבית', inSaved: function (s) { return 'מסלול שמור \u2068' + s + '\u2069'; }, inFir: 'כלל-ארצי',
     more: function (n, all) { return 'ועוד ' + n + ' (סה״כ ' + all + ')'; },
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: function (s) { return '\u2067מ־\u2066' + s + '\u2069\u2069'; },
@@ -149,6 +156,12 @@ function touchesRoute(n, route) {
   }
   if (g.type === 'line' && c.length >= 2) return lineHitsRoute(c, route);
   return false;
+}
+// For the whole FIR, with no area to match. Not a checklist, nor a trigger NOTAM saying nothing changed.
+function firWide(n) {
+  var type = String(n.type || '').toUpperCase();
+  return String(n.icao || '').toUpperCase() === 'LLLL' && !n.geom &&
+    !/KK$/.test(type) && !(/TT$/.test(type) && /\bNIL\b/.test(String(n.text || '')));
 }
 function ended(n, now) {
   var e = Date.parse(n && n.end || '');
@@ -285,7 +298,7 @@ addEventListener('checkNotams', function (resolve, reject) {
     for (var i = 0; i < w.known.length; i++) known[w.known[i]] = true;
     var ends = {};
     for (var j = 0; j < w.ends.length; j++) ends[w.ends[j]] = true;
-    var fresh = [], home = [], other = [], soon = [[], [], []], names = {}, nameCount = 0;   // other: [NOTAM, saved route's name]
+    var fresh = [], home = [], other = [], fir = [], soon = [[], [], [], []], names = {}, nameCount = 0;   // other: [NOTAM, saved route's name]
     for (var k = 0; k < list.length; k++) {
       var n = list[k];
       if (!n || !n.id || ended(n, now)) continue;
@@ -296,14 +309,17 @@ addEventListener('checkNotams', function (resolve, reject) {
       if (hasRoute && (ends[at] || touchesRoute(n, w.route))) (told ? soon[0] : fresh).push(n);
       else if (w.home && at === w.home) (told ? soon[1] : home).push(n);
       else {
+        var hit = false;
         for (var v = 0; v < saved.length; v++) {
           if (saved[v].ends.indexOf(at) < 0 && !touchesRoute(n, saved[v].route)) continue;
           var name = saved[v].name;
+          hit = true;
           if (told) { soon[2].push([n, name]); break; }
           other.push([n, name]);
           if (!names['$' + name]) { names['$' + name] = true; nameCount++; }
           break;
         }
+        if (!hit && firWide(n)) (told ? soon[3] : fir).push(n);
       }
     }
     // 'LLHZ: TWR FREQ CHG TO 125.600MHZ · C1/26 · from 01/01 00:01Z'; LLLL is the whole FIR.
@@ -320,18 +336,19 @@ addEventListener('checkNotams', function (resolve, reject) {
       notify(base + 3, nameCount > 1 ? t.savedAll(other.length) : other.length === 1 ? t.savedOne(other[0][1]) : t.savedMany(other.length, other[0][1]),
         other.map(function (o) { return label(o[0], other.length) + (nameCount > 1 ? ' (\u2068' + o[1] + '\u2069)' : ''); }), t, now);
     }
-    var due = soon[0].concat(soon[1], soon[2].map(function (o) { return o[0]; }));
+    if (fir.length) notify(base + 6, fir.length === 1 ? t.firOne : t.firMany(fir.length), labels(fir), t, now);
+    var due = soon[0].concat(soon[1], soon[2].map(function (o) { return o[0]; }), soon[3]);
     if (due.length) {
       // Where each is from: in the title when it is one place, else on each line.
-      var where = soon[0].map(function () { return t.inRoute; }).concat(soon[1].map(function () { return t.inHome; }), soon[2].map(function (o) { return t.inSaved(o[1]); }));
+      var where = soon[0].map(function () { return t.inRoute; }).concat(soon[1].map(function () { return t.inHome; }), soon[2].map(function (o) { return t.inSaved(o[1]); }), soon[3].map(function () { return t.inFir; }));
       var mixed = where.some(function (x) { return x !== where[0]; });
-      var from1 = mixed ? '' : soon[0].length ? t.manyRoute : soon[1].length ? t.manyHome : t.manySaved(soon[2][0][1]);
+      var from1 = mixed ? '' : soon[0].length ? t.manyRoute : soon[1].length ? t.manyHome : soon[2].length ? t.manySaved(soon[2][0][1]) : t.manyFir;
       var h = Math.max.apply(null, due.map(function (n) { return hoursLeft(n, now); }));
-      notify(base + 5, due.length > 1 ? t.soonMany(due.length, h, from1) : soon[0].length ? t.soonRoute(h) : soon[1].length ? t.soonHome(h) : t.soonSaved(h, soon[2][0][1]),
+      notify(base + 5, due.length > 1 ? t.soonMany(due.length, h, from1) : soon[0].length ? t.soonRoute(h) : soon[1].length ? t.soonHome(h) : soon[2].length ? t.soonSaved(h, soon[2][0][1]) : t.soonFir(h),
         labels(due).map(function (l, i) { return l + (mixed ? ' (' + where[i] + ')' : ''); }), t, now);
       for (var d = 0; d < due.length; d++) { w.known.push(startKey(due[d], now)); changed = true; }
     }
-    var all = fresh.concat(home, other.map(function (o) { return o[0]; }));
+    var all = fresh.concat(home, other.map(function (o) { return o[0]; }), fir);
     for (var m = 0; m < all.length; m++) {
       w.known.push(String(all[m].id)); changed = true;
       // Told now, it needs no reminder of the window it is already in.

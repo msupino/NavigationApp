@@ -19,7 +19,7 @@ platform. Never a token, secret, route or home base.
 On a publish the Worker fetches the feed itself (it never trusts feed data in the request),
 matches every device with the same rules as the app's on-device check (`match.mjs`, a port of
 `mobile/shell/runners/notam-alerts.js`), sends at most one notification per kind per device
-(route NOTAMs, home-base NOTAMs, saved-route NOTAMs, SIGMETs, AIRMETs), and remembers what it announced. A NOTAM published
+(route NOTAMs, home-base NOTAMs, saved-route NOTAMs, country-wide NOTAMs that give no area, SIGMETs, AIRMETs), and remembers what it announced. A NOTAM published
 before it starts is announced at once, with its start time (UTC); an ended one never. An AIRMET is
 announced once a day per hazard: the IMS reissues them every few hours under a new id.
 

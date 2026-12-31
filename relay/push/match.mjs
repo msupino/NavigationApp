@@ -8,6 +8,8 @@
 //   - else NOTAMs at the home base -> one "home" alert (route or no route);
 //   - either way, a NOTAM published before it starts is told at once, with its start time;
 //   - else NOTAMs that touch a saved route the pilot marked -> one "saved" alert, by its name;
+//   - else NOTAMs for the whole FIR (LLLL) that give no area -> one "fir" alert: a border strip or GPS
+//     trouble cannot be matched to a route, and must not be missed;
 //   - one already told that starts within 24 hours, then within 12 -> one "start" reminder for all
 //     that are due, unless the pilot turned reminders off (device.remind === false). Told for the
 //     first time inside a window, that window's reminder is not sent: the alert just said so;
@@ -32,15 +34,18 @@ export const TEXT = {
     savedOne: (s) => 'New NOTAM on saved route \u2068' + s + '\u2069',
     savedMany: (n, s) => n + ' new NOTAMs on saved route \u2068' + s + '\u2069',
     savedAll: (n) => n + ' new NOTAMs on your saved routes',
+    firOne: 'New country-wide NOTAM',
+    firMany: (n) => n + ' new country-wide NOTAMs',
     // Reminders before a start: h whole hours to go.
     soonRoute: (h) => 'NOTAM on your route starts in ' + hoursEn(h),
     soonHome: (h) => 'NOTAM at your home base starts in ' + hoursEn(h),
     soonSaved: (h, s) => 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h),
-    // `where` from the three below; '' when they are from more than one place.
+    soonFir: (h) => 'Country-wide NOTAM starts in ' + hoursEn(h),
+    // `where` from the four below; '' when they are from more than one place.
     soonMany: (n, h, where) => n + ' NOTAMs' + where + ' start within ' + hoursEn(h),
-    manyRoute: ' on your route', manyHome: ' at your home base', manySaved: (s) => ' on saved route \u2068' + s + '\u2069',
+    manyRoute: ' on your route', manyHome: ' at your home base', manySaved: (s) => ' on saved route \u2068' + s + '\u2069', manyFir: ' (country-wide)',
     // Which one a line is about, when they differ.
-    inRoute: 'your route', inHome: 'home base', inSaved: (s) => 'saved route \u2068' + s + '\u2069',
+    inRoute: 'your route', inHome: 'home base', inSaved: (s) => 'saved route \u2068' + s + '\u2069', inFir: 'country-wide',
     more: (n, all) => 'and ' + n + ' more (' + all + ' in all)',
     from: (s) => 'from ' + s,
   },
@@ -56,12 +61,15 @@ export const TEXT = {
     savedOne: (s) => 'NOTAM חדש במסלול השמור \u2068' + s + '\u2069',
     savedMany: (n, s) => n + ' הודעות NOTAM חדשות במסלול השמור \u2068' + s + '\u2069',
     savedAll: (n) => n + ' הודעות NOTAM חדשות במסלולים השמורים שלך',
+    firOne: 'NOTAM כלל-ארצי חדש',
+    firMany: (n) => n + ' הודעות NOTAM כלל-ארציות חדשות',
     soonRoute: (h) => 'NOTAM במסלול שלך מתחיל בעוד ' + hoursHe(h),
     soonHome: (h) => 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h),
     soonSaved: (h, s) => 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h),
+    soonFir: (h) => 'NOTAM כלל-ארצי מתחיל בעוד ' + hoursHe(h),
     soonMany: (n, h, where) => n + ' הודעות NOTAM' + where + ' מתחילות בתוך ' + hoursHe(h),
-    manyRoute: ' במסלול שלך', manyHome: ' בשדה הבית שלך', manySaved: (s) => ' במסלול השמור \u2068' + s + '\u2069',
-    inRoute: 'המסלול שלך', inHome: 'שדה הבית', inSaved: (s) => 'מסלול שמור \u2068' + s + '\u2069',
+    manyRoute: ' במסלול שלך', manyHome: ' בשדה הבית שלך', manySaved: (s) => ' במסלול השמור \u2068' + s + '\u2069', manyFir: ' כלל-ארציות',
+    inRoute: 'המסלול שלך', inHome: 'שדה הבית', inSaved: (s) => 'מסלול שמור \u2068' + s + '\u2069', inFir: 'כלל-ארצי',
     more: (n, all) => 'ועוד ' + n + ' (סה״כ ' + all + ')',
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: (s) => '\u2067מ־\u2066' + s + '\u2069\u2069',
@@ -121,6 +129,13 @@ export function touchesRoute(n, route) {
   }
   if (g.type === 'line' && c.length >= 2) return lineHitsRoute(c, route);
   return false;
+}
+
+// For the whole FIR, with no area to match. Not a checklist, nor a trigger NOTAM saying nothing changed.
+export function firWide(n) {
+  const type = String(n.type || '').toUpperCase();
+  return String(n.icao || '').toUpperCase() === 'LLLL' && !n.geom &&
+    !/KK$/.test(type) && !(/TT$/.test(type) && /\bNIL\b/.test(String(n.text || '')));
 }
 
 export function ended(n, now) {
@@ -194,7 +209,8 @@ export function notamMatches(device, notams, now, announced = new Set()) {
   const ends = new Set((device.ends || []).map(s => String(s).toUpperCase()));
   const home = String(device.home || '').toUpperCase();
   const saved = (Array.isArray(device.saved) ? device.saved : []).filter(r => r && Array.isArray(r.route) && r.route.length >= 2);
-  const out = { route: [], home: [], saved: [] };   // saved: [NOTAM, route name]
+  const watching = hasRoute || home || saved.length > 0;
+  const out = { route: [], home: [], saved: [], fir: [] };   // saved: [NOTAM, route name]
   for (const n of Array.isArray(notams) ? notams : []) {
     if (!n || !n.id || announced.has(String(n.id)) || ended(n, now)) continue;
     const at = String(n.icao || '').toUpperCase();
@@ -203,6 +219,7 @@ export function notamMatches(device, notams, now, announced = new Set()) {
     else {
       const hit = saved.find(r => (r.ends || []).some(e => String(e).toUpperCase() === at) || touchesRoute(n, r.route));
       if (hit) out.saved.push([n, String(hit.name || '')]);
+      else if (watching && firWide(n)) out.fir.push(n);
     }
   }
   return out;
@@ -236,7 +253,7 @@ export function airmetMatches(device, airmets, now, announced = new Set()) {
 }
 
 // Every alert a device gets for these feeds:
-// [{kind:'route'|'home'|'saved'|'start'|'sigmet'|'airmet', title, body, ids, notams}]. ids: what is
+// [{kind:'route'|'home'|'saved'|'fir'|'start'|'sigmet'|'airmet', title, body, ids, notams}]. ids: what is
 // announced by it; notams: the NOTAMs a tap on it opens. Pass a feed as null to skip it.
 export function alerts(device, notams, sigmets, now, announced = new Set(), airmets = null) {
   const t = TEXT[device.lang] || TEXT.en;
@@ -264,18 +281,19 @@ export function alerts(device, notams, sigmets, now, announced = new Set(), airm
       body: body(m.saved.map(([x, nm]) => label(x, n) + (names.size > 1 ? ' (\u2068' + nm + '\u2069)' : '')), t),
       ids: told(m.saved.map(([x]) => x)), notams: idsOf(m.saved.map(([x]) => x)) });
   }
+  if (m && m.fir.length) out.push({ kind: 'fir', title: m.fir.length === 1 ? t.firOne : t.firMany(m.fir.length), body: body(labels(m.fir), t), ids: told(m.fir), notams: idsOf(m.fir) });
   if (notams && device.remind !== false) {
     const due = notamMatches(device, notams.filter(n => n && announced.has(String(n.id)) &&
       startKey(n, now) && !announced.has(startKey(n, now))), now);
-    const list = due.route.concat(due.home, due.saved.map(([x]) => x));
+    const list = due.route.concat(due.home, due.saved.map(([x]) => x), due.fir);
     if (list.length) {
       const h = Math.max(...list.map(n => hoursLeft(n, now)));
       // Where each is from: in the title when it is one place, else on each line.
-      const where = due.route.map(() => t.inRoute).concat(due.home.map(() => t.inHome), due.saved.map(([, s]) => t.inSaved(s)));
+      const where = due.route.map(() => t.inRoute).concat(due.home.map(() => t.inHome), due.saved.map(([, s]) => t.inSaved(s)), due.fir.map(() => t.inFir));
       const mixed = new Set(where).size > 1;
-      const all = mixed ? '' : due.route.length ? t.manyRoute : due.home.length ? t.manyHome : t.manySaved(due.saved[0][1]);
+      const all = mixed ? '' : due.route.length ? t.manyRoute : due.home.length ? t.manyHome : due.saved.length ? t.manySaved(due.saved[0][1]) : t.manyFir;
       out.push({ kind: 'start',
-        title: list.length > 1 ? t.soonMany(list.length, h, all) : due.route.length ? t.soonRoute(h) : due.home.length ? t.soonHome(h) : t.soonSaved(h, due.saved[0][1]),
+        title: list.length > 1 ? t.soonMany(list.length, h, all) : due.route.length ? t.soonRoute(h) : due.home.length ? t.soonHome(h) : due.saved.length ? t.soonSaved(h, due.saved[0][1]) : t.soonFir(h),
         body: body(labels(list).map((l, i) => l + (mixed ? ' (' + where[i] + ')' : '')), t), ids: list.map(n => startKey(n, now)), notams: idsOf(list) });
     }
   }
