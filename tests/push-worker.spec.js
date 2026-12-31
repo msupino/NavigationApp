@@ -160,7 +160,10 @@ test.describe('push worker: matching', () => {
     ['24 h, home', { home: 'LLHZ' }, [at('R1/26', 23.6)], 'NOTAM at your home base starts in 24 hours'],
     ['12 h, route', { ends: ['LLHZ', 'LLHA'], route: ROUTE }, [at('R1/26', 11.4)], 'NOTAM on your route starts in 11 hours'],
     ['1 h, saved', { saved: [{ name: 'Loop', ends: ['LLHZ'], route: ROUTE }] }, [at('R1/26', 0.3)], 'NOTAM on saved route \u2068Loop\u2069 starts in 1 hour'],
-    ['several', { home: 'LLHZ' }, [at('R1/26', 23.6), at('R2/26', 11.7)], '2 NOTAMs start within 24 hours'],
+    ['several', { home: 'LLHZ' }, [at('R1/26', 23.6), at('R2/26', 11.7)], '2 NOTAMs at your home base start within 24 hours'],
+    ['several, route', { ends: ['LLHZ', 'LLHA'], route: ROUTE }, [at('R1/26', 11.4), at('R2/26', 11.4)], '2 NOTAMs on your route start within 11 hours'],
+    ['several, one saved route', { saved: [{ name: 'Loop', ends: ['LLHZ'], route: ROUTE }] }, [at('R1/26', 11.4), at('R2/26', 11.4)], '2 NOTAMs on saved route \u2068Loop\u2069 start within 11 hours'],
+    ['several, Hebrew', { lang: 'he', home: 'LLHZ' }, [at('R1/26', 11.7), at('R2/26', 11.7)], '2 הודעות NOTAM בשדה הבית שלך מתחילות בתוך 12 שעות'],
     ['Hebrew', { lang: 'he', home: 'LLHZ' }, [at('R1/26', 11.7)], 'NOTAM בשדה הבית שלך מתחיל בעוד 12 שעות'],
     ['Hebrew, two hours', { lang: 'he', home: 'LLHZ' }, [at('R1/26', 2)], 'NOTAM בשדה הבית שלך מתחיל בעוד שעתיים'],
   ]) {
@@ -176,6 +179,24 @@ test.describe('push worker: matching', () => {
       expect(m.alerts(device, list, null, NOW, new Set([...known, ...out[0].ids]))).toEqual([]);
       expect(m.alerts({ ...device, remind: false }, list, null, NOW, new Set(known))).toEqual([]);
       expect(await runnerNotifications({ on: true, ...device, known, remind: false }, list, [])).toEqual([]);
+    });
+  }
+
+  // From more than one place: the title cannot say where, so each line does.
+  for (const [lang, title, where] of [
+    ['en', '4 NOTAMs start within 11 hours', ['your route', 'home base', 'saved route \u2068North\u2069', 'saved route \u2068South\u2069']],
+    ['he', '4 הודעות NOTAM מתחילות בתוך 11 שעות', ['המסלול שלך', 'שדה הבית', 'מסלול שמור \u2068North\u2069', 'מסלול שמור \u2068South\u2069']],
+  ]) {
+    test(`reminder: from several places, each line says which (${lang})`, async () => {
+      const m = await loadMatch();
+      const far = [[29.6, 34.9], [29.7, 35.0]];
+      const device = { lang, home: 'LLBG', ends: ['LLHZ', 'LLHA'], route: ROUTE,
+        saved: [{ name: 'North', ends: ['LLIB'], route: far }, { name: 'South', ends: ['LLER'], route: far }] };
+      const list = [at('R1/26', 11), at('R2/26', 11, { icao: 'LLBG' }), at('R3/26', 11, { icao: 'LLIB' }), at('R4/26', 11, { icao: 'LLER' })];
+      const known = list.map(n => n.id), out = m.alerts(device, list, null, NOW, new Set(known));
+      expect(out.map(a => a.title)).toEqual([title]);
+      out[0].body.split('\n').forEach((l, i) => expect(l.endsWith(' (' + where[i] + ')')).toBe(true));
+      expect(out.map(a => ({ title: a.title, body: a.body }))).toEqual(await runnerNotifications({ on: true, ...device, known }, list, []));
     });
   }
 
