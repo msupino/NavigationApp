@@ -54,7 +54,11 @@ var TEXT = {
     soonRoute: function (h) { return 'NOTAM on your route starts in ' + hoursEn(h); },
     soonHome: function (h) { return 'NOTAM at your home base starts in ' + hoursEn(h); },
     soonSaved: function (h, s) { return 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h); },
-    soonMany: function (n, h) { return n + ' NOTAMs start within ' + hoursEn(h); },
+    // `where` from the three below; '' when they are from more than one place.
+    soonMany: function (n, h, where) { return n + ' NOTAMs' + where + ' start within ' + hoursEn(h); },
+    manyRoute: ' on your route', manyHome: ' at your home base', manySaved: function (s) { return ' on saved route \u2068' + s + '\u2069'; },
+    // Which one a line is about, when they differ.
+    inRoute: 'your route', inHome: 'home base', inSaved: function (s) { return 'saved route \u2068' + s + '\u2069'; },
     more: function (n, all) { return 'and ' + n + ' more (' + all + ' in all)'; },
     from: function (s) { return 'from ' + s; },
   },
@@ -73,7 +77,9 @@ var TEXT = {
     soonRoute: function (h) { return 'NOTAM במסלול שלך מתחיל בעוד ' + hoursHe(h); },
     soonHome: function (h) { return 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h); },
     soonSaved: function (h, s) { return 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h); },
-    soonMany: function (n, h) { return n + ' הודעות NOTAM מתחילות בתוך ' + hoursHe(h); },
+    soonMany: function (n, h, where) { return n + ' הודעות NOTAM' + where + ' מתחילות בתוך ' + hoursHe(h); },
+    manyRoute: ' במסלול שלך', manyHome: ' בשדה הבית שלך', manySaved: function (s) { return ' במסלול השמור \u2068' + s + '\u2069'; },
+    inRoute: 'המסלול שלך', inHome: 'שדה הבית', inSaved: function (s) { return 'מסלול שמור \u2068' + s + '\u2069'; },
     more: function (n, all) { return 'ועוד ' + n + ' (סה״כ ' + all + ')'; },
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: function (s) { return '\u2067מ־\u2066' + s + '\u2069\u2069'; },
@@ -316,9 +322,13 @@ addEventListener('checkNotams', function (resolve, reject) {
     }
     var due = soon[0].concat(soon[1], soon[2].map(function (o) { return o[0]; }));
     if (due.length) {
+      // Where each is from: in the title when it is one place, else on each line.
+      var where = soon[0].map(function () { return t.inRoute; }).concat(soon[1].map(function () { return t.inHome; }), soon[2].map(function (o) { return t.inSaved(o[1]); }));
+      var mixed = where.some(function (x) { return x !== where[0]; });
+      var from1 = mixed ? '' : soon[0].length ? t.manyRoute : soon[1].length ? t.manyHome : t.manySaved(soon[2][0][1]);
       var h = Math.max.apply(null, due.map(function (n) { return hoursLeft(n, now); }));
-      notify(base + 5, due.length > 1 ? t.soonMany(due.length, h) : soon[0].length ? t.soonRoute(h) : soon[1].length ? t.soonHome(h) : t.soonSaved(h, soon[2][0][1]),
-        labels(due), t, now);
+      notify(base + 5, due.length > 1 ? t.soonMany(due.length, h, from1) : soon[0].length ? t.soonRoute(h) : soon[1].length ? t.soonHome(h) : t.soonSaved(h, soon[2][0][1]),
+        labels(due).map(function (l, i) { return l + (mixed ? ' (' + where[i] + ')' : ''); }), t, now);
       for (var d = 0; d < due.length; d++) { w.known.push(startKey(due[d], now)); changed = true; }
     }
     var all = fresh.concat(home, other.map(function (o) { return o[0]; }));

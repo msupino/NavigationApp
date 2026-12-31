@@ -36,7 +36,11 @@ export const TEXT = {
     soonRoute: (h) => 'NOTAM on your route starts in ' + hoursEn(h),
     soonHome: (h) => 'NOTAM at your home base starts in ' + hoursEn(h),
     soonSaved: (h, s) => 'NOTAM on saved route \u2068' + s + '\u2069 starts in ' + hoursEn(h),
-    soonMany: (n, h) => n + ' NOTAMs start within ' + hoursEn(h),
+    // `where` from the three below; '' when they are from more than one place.
+    soonMany: (n, h, where) => n + ' NOTAMs' + where + ' start within ' + hoursEn(h),
+    manyRoute: ' on your route', manyHome: ' at your home base', manySaved: (s) => ' on saved route \u2068' + s + '\u2069',
+    // Which one a line is about, when they differ.
+    inRoute: 'your route', inHome: 'home base', inSaved: (s) => 'saved route \u2068' + s + '\u2069',
     more: (n, all) => 'and ' + n + ' more (' + all + ' in all)',
     from: (s) => 'from ' + s,
   },
@@ -55,7 +59,9 @@ export const TEXT = {
     soonRoute: (h) => 'NOTAM במסלול שלך מתחיל בעוד ' + hoursHe(h),
     soonHome: (h) => 'NOTAM בשדה הבית שלך מתחיל בעוד ' + hoursHe(h),
     soonSaved: (h, s) => 'NOTAM במסלול השמור \u2068' + s + '\u2069 מתחיל בעוד ' + hoursHe(h),
-    soonMany: (n, h) => n + ' הודעות NOTAM מתחילות בתוך ' + hoursHe(h),
+    soonMany: (n, h, where) => n + ' הודעות NOTAM' + where + ' מתחילות בתוך ' + hoursHe(h),
+    manyRoute: ' במסלול שלך', manyHome: ' בשדה הבית שלך', manySaved: (s) => ' במסלול השמור \u2068' + s + '\u2069',
+    inRoute: 'המסלול שלך', inHome: 'שדה הבית', inSaved: (s) => 'מסלול שמור \u2068' + s + '\u2069',
     more: (n, all) => 'ועוד ' + n + ' (סה״כ ' + all + ')',
     // Isolated: the text around it is Latin, and loose digits after Hebrew swap date and time.
     from: (s) => '\u2067מ־\u2066' + s + '\u2069\u2069',
@@ -264,9 +270,13 @@ export function alerts(device, notams, sigmets, now, announced = new Set(), airm
     const list = due.route.concat(due.home, due.saved.map(([x]) => x));
     if (list.length) {
       const h = Math.max(...list.map(n => hoursLeft(n, now)));
+      // Where each is from: in the title when it is one place, else on each line.
+      const where = due.route.map(() => t.inRoute).concat(due.home.map(() => t.inHome), due.saved.map(([, s]) => t.inSaved(s)));
+      const mixed = new Set(where).size > 1;
+      const all = mixed ? '' : due.route.length ? t.manyRoute : due.home.length ? t.manyHome : t.manySaved(due.saved[0][1]);
       out.push({ kind: 'start',
-        title: list.length > 1 ? t.soonMany(list.length, h) : due.route.length ? t.soonRoute(h) : due.home.length ? t.soonHome(h) : t.soonSaved(h, due.saved[0][1]),
-        body: body(labels(list), t), ids: list.map(n => startKey(n, now)), notams: idsOf(list) });
+        title: list.length > 1 ? t.soonMany(list.length, h, all) : due.route.length ? t.soonRoute(h) : due.home.length ? t.soonHome(h) : t.soonSaved(h, due.saved[0][1]),
+        body: body(labels(list).map((l, i) => l + (mixed ? ' (' + where[i] + ')' : '')), t), ids: list.map(n => startKey(n, now)), notams: idsOf(list) });
     }
   }
   if (sigmets) {
