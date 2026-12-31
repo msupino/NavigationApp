@@ -3847,7 +3847,7 @@ window.S = Object.assign({
   tbInspectorOnAdd: 'Open the panel after adding a point',
   tbInspectorOnAddTitle: 'Open a new waypoint\u2019s panel as soon as you add it. Off by default: the chart stays clear. This device only.',
   tbNotamAlerts: 'Notify me of new NOTAMs on my route',
-  tbNotamAlertsTitle: 'With the app closed, a notification when a new NOTAM touches the loaded route (crossing it, or at its departure or destination field), your home base, or a saved route marked "Notify me". Also SIGMETs (from app version 1.75, AIRMETs too) over the loaded route. Checked about every 30 minutes, when the phone allows. Off by default. This device only.',
+  tbNotamAlertsTitle: 'With the app closed, a notification when a new NOTAM touches the loaded route (crossing it, or at its departure or destination field), your home base, or a saved route marked "Notify me". Also SIGMETs (from app version 1.75, AIRMETs too) over the loaded route, and country-wide NOTAMs that give no area (from version 1.75, or with instant alerts). Checked about every 30 minutes, when the phone allows. Off by default. This device only.',
   tbNotamAlertsAppOnly: 'Only in the installed app (iPhone, Android): a browser cannot check with the app closed.',
   notamAlertsOffer: 'Get a notification when a new NOTAM touches your route or home base, even with the app closed? This phone does the checking; your route is not sent anywhere.',
   offerTurnOn: 'Turn on',
