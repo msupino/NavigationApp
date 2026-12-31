@@ -26,6 +26,11 @@ fun glanceOf(nav: NavState?, receivedAt: Long, now: Long): Glance? {
 }
 
 // The long complication in flight -- the same line as the Apple Watch's inline complication:
-// waypoint · ETE · ETA, or "Off route". No distance: the Apple Watch cannot redraw it live.
+// waypoint · ETE · ETA, or "Off route". The distance is its title (complicationDist).
 fun complicationLong(g: Glance, offRoute: String): String =
     if (g.offRoute) offRoute else Fmt.name(g.name.orEmpty()) + " · " + Fmt.ete(g.eteSec) + " · " + Fmt.zulu(g.etaUtc)
+
+// The long complication's title in flight: the distance, as in the Apple Watch's rectangular one.
+// Live here (redrawn on every picture), so with tenths where the Apple Watch's is an estimate.
+fun complicationDist(g: Glance): String? =
+    if (g.offRoute || g.distNm == null) null else Fmt.distNm(g.distNm) + " NM"

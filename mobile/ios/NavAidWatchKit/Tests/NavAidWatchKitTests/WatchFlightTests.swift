@@ -14,7 +14,7 @@ final class WatchFlightTests: XCTestCase {
 
     func testANextWaypointIsAFlight() throws {
         let f = try XCTUnwrap(WatchFlight.of(nav("BAZRA", eta: 188_000), receivedAt: 1_000, now: 1_000))
-        XCTAssertEqual(f, WatchFlight(name: "BAZRA", off: false, eta: 188_000, at: 1_000))
+        XCTAssertEqual(f, WatchFlight(name: "BAZRA", off: false, eta: 188_000, at: 1_000, distNm: 5.1))
         // Shown until two minutes past the ETA, then the home base again.
         XCTAssertEqual(f.until, 188_000 + 120_000)
     }
@@ -47,8 +47,45 @@ final class WatchFlightTests: XCTestCase {
         XCTAssertTrue(WatchFlight.needsReload(from: off, to: WatchFlight(name: nil, off: true, eta: nil, at: 121_000)))
     }
 
+    // watchOS rations reloads, so between them the distance is worked out from the ETA it counts to.
+    func testTheDistanceRunsDownWithTheEte() throws {
+        let f = WatchFlight(name: "BAZRA", off: false, eta: 601_000, at: 1_000, distNm: 20)
+        XCTAssertEqual(try XCTUnwrap(f.distNm(at: 1_000)), 20, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(f.distNm(at: 301_000)), 10, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(f.distNm(at: 0)), 20, accuracy: 1e-9)      // never more than was sent
+        XCTAssertEqual(f.distText(at: 1_000), "~20 NM")
+        XCTAssertEqual(f.distText(at: 301_000), "~10 NM")
+        XCTAssertEqual(f.distText(at: 590_000), "<1 NM")
+        XCTAssertNil(f.distText(at: 601_000))                                   // the ETA is past: not known
+        XCTAssertNil(WatchFlight(name: "BAZRA", off: false, eta: nil, at: 1_000, distNm: 20).distText(at: 1_000))
+        XCTAssertNil(WatchFlight(name: "BAZRA", off: false, eta: 601_000, at: 1_000).distText(at: 1_000))
+    }
+
+    func testTheDistanceIsRedrawnUntilTheEta() {
+        let f = WatchFlight(name: "BAZRA", off: false, eta: 151_000, at: 1_000, distNm: 5)
+        XCTAssertEqual(f.redraws(from: 1_000), [1_000, 31_000, 61_000, 91_000, 121_000, 151_000])
+        // A long leg keeps to a bounded number of entries, the last still at the ETA.
+        let long = WatchFlight(name: "BAZRA", off: false, eta: 7_201_000, at: 1_000, distNm: 200).redraws(from: 1_000)
+        XCTAssertLessThanOrEqual(long.count, 62)
+        XCTAssertEqual(long.last, 7_201_000)
+        // Nothing to run down: drawn once.
+        XCTAssertEqual(WatchFlight(name: nil, off: true, eta: nil, at: 1_000).redraws(from: 5_000), [5_000])
+        XCTAssertEqual(f.redraws(from: 200_000), [200_000])
+    }
+
+    func testReloadsWhenTheDistanceShownIsOut() {
+        let a = WatchFlight(name: "BAZRA", off: false, eta: 601_000, at: 1_000, distNm: 20)
+        func next(_ d: Double?) -> WatchFlight { WatchFlight(name: "BAZRA", off: false, eta: 601_000, at: 301_000, distNm: d) }
+        XCTAssertFalse(WatchFlight.needsReload(from: a, to: next(11.5)))        // 10 shown
+        XCTAssertTrue(WatchFlight.needsReload(from: a, to: next(12.5)))
+        // One kept by the app before it had a distance.
+        XCTAssertTrue(WatchFlight.needsReload(from: WatchFlight(name: "BAZRA", off: false, eta: 601_000, at: 1_000), to: next(10)))
+        XCTAssertEqual(WatchFlight.parse(#"{"name":"BAZRA","off":false,"eta":601000,"at":1000}"#),
+                       WatchFlight(name: "BAZRA", off: false, eta: 601_000, at: 1_000))
+    }
+
     func testRoundTripsThroughJson() throws {
-        let a = WatchFlight(name: "BAZRA", off: false, eta: 188_000, at: 1_000)
+        let a = WatchFlight(name: "BAZRA", off: false, eta: 188_000, at: 1_000, distNm: 5.1)
         XCTAssertEqual(WatchFlight.parse(a.json), a)
         XCTAssertNil(WatchFlight.parse(nil))
         XCTAssertNil(WatchFlight.parse("nope"))
