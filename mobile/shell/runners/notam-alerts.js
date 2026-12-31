@@ -157,6 +157,15 @@ function startStamp(n, now, format) {
   return (format === 'ymd' ? m + '-' + d : format === 'mdy' ? m + '/' + d : d + '/' + m) + ' ' + iso.slice(11, 16) + 'Z';
 }
 
+// What the NOTAM says, on one line, cut at a word; shorter the more there are to list.
+function words(n, count) {
+  var s = String((n && n.text) || '').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+  var max = Math.max(50, Math.min(240, Math.floor(260 / Math.min(count, 5))));
+  if (s.length <= max) return s;
+  var cut = s.slice(0, max + 1), at = cut.lastIndexOf(' ');
+  return cut.slice(0, at > 0 ? at : max).replace(/[\s,.:;]+$/, '') + '\u2026';
+}
+
 var HOUR_MS = 3600e3;
 // The reminder a NOTAM is due now, as the id it is known under: 'START24|A1/26' from 24 hours
 // before its start, 'START12|A1/26' from 12; '' further ahead, started, or without a start.
@@ -291,22 +300,25 @@ addEventListener('checkNotams', function (resolve, reject) {
         }
       }
     }
-    var label = function (n) {
-      var from = startStamp(n, now, w.dateFormat);
-      return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
+    // 'LLHZ: TWR FREQ CHG TO 125.600MHZ · C1/26 · from 01/01 00:01Z'; LLLL is the whole FIR.
+    var label = function (n, count) {
+      var from = startStamp(n, now, w.dateFormat), says = words(n, count), icao = n.icao || '';
+      if (!says) return n.id + ' ' + icao + (from ? ' ' + t.from(from) : '');
+      return (icao && icao !== 'LLLL' ? icao + ': ' : '') + says + ' \u00b7 ' + n.id + (from ? ' \u00b7 ' + t.from(from) : '');
     };
+    var labels = function (l) { return l.map(function (n) { return label(n, l.length); }); };
     var changed = false;
-    if (fresh.length) notify(base, fresh.length === 1 ? t.one : t.many(fresh.length), fresh.map(label), t, now);
-    if (home.length) notify(base + 1, home.length === 1 ? t.homeOne : t.homeMany(home.length), home.map(label), t, now);
+    if (fresh.length) notify(base, fresh.length === 1 ? t.one : t.many(fresh.length), labels(fresh), t, now);
+    if (home.length) notify(base + 1, home.length === 1 ? t.homeOne : t.homeMany(home.length), labels(home), t, now);
     if (other.length) {
       notify(base + 3, nameCount > 1 ? t.savedAll(other.length) : other.length === 1 ? t.savedOne(other[0][1]) : t.savedMany(other.length, other[0][1]),
-        other.map(function (o) { return label(o[0]) + (nameCount > 1 ? ' (\u2068' + o[1] + '\u2069)' : ''); }), t, now);
+        other.map(function (o) { return label(o[0], other.length) + (nameCount > 1 ? ' (\u2068' + o[1] + '\u2069)' : ''); }), t, now);
     }
     var due = soon[0].concat(soon[1], soon[2].map(function (o) { return o[0]; }));
     if (due.length) {
       var h = Math.max.apply(null, due.map(function (n) { return hoursLeft(n, now); }));
       notify(base + 5, due.length > 1 ? t.soonMany(due.length, h) : soon[0].length ? t.soonRoute(h) : soon[1].length ? t.soonHome(h) : t.soonSaved(h, soon[2][0][1]),
-        due.map(label), t, now);
+        labels(due), t, now);
       for (var d = 0; d < due.length; d++) { w.known.push(startKey(due[d], now)); changed = true; }
     }
     var all = fresh.concat(home, other.map(function (o) { return o[0]; }));

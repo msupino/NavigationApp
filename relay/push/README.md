@@ -23,6 +23,10 @@ matches every device with the same rules as the app's on-device check (`match.mj
 before it starts is announced at once, with its start time (UTC); an ended one never. An AIRMET is
 announced once a day per hazard: the IMS reissues them every few hours under a new id.
 
+A line of an alert says what the NOTAM is about (its own text, cut at a word), then its number and
+start. The message also carries the NOTAM numbers (`notams`, comma-separated) and the alert's kind;
+the app opens those on a tap (`docs/app/push-alerts.js`).
+
 Android goes through Firebase Cloud Messaging (HTTP v1); iOS goes straight to APNs.
 
 ## What it stores

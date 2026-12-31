@@ -327,7 +327,23 @@
   const noticeGone = () => new Promise((r) => { if (NavAid.disclaimerDone) r(); else window.addEventListener('navaid-disclaimer-done', () => r(), { once: true }); });
   function openLink(url) {
     const m = LINK.exec(String(url || ''));
-    if (!m || typeof showNotamModal !== 'function') return Promise.resolve(false);
+    if (!m) return Promise.resolve(false);
+    return openFrom(url, (late, fresh) => {
+      showNotamModal(null, { filterIcao: m[1].toLowerCase() === 'route' ? '' : m[1], newFirst: true, fresh: late ? fresh : null });
+      try { sessionStorage.setItem(LINK_KEY, JSON.stringify([...new Set([...followed(), url])])); } catch (e) { /* no storage */ }
+    });
+  }
+  // A tap on an alert (push-alerts.js): the NOTAMs it told of and no others, or the list of all when
+  // none of them is in the feed any more.
+  function openNotams(ids) {
+    return openFrom('ids:' + ids.join(), async (late, fresh) => {
+      const told = () => notams.filter(n => ids.includes(String(n.id)));
+      if (late && told().length < ids.length) await fresh;      // the app's own copy is older than the alert
+      showNotamModal(told());
+    });
+  }
+  function openFrom(url, show) {
+    if (typeof showNotamModal !== 'function') return Promise.resolve(false);
     if (opening && url === linkUrl && Date.now() - linkAt < 3000) return opening;      // told twice when it starts the app
     linkAt = Date.now(); linkUrl = url;
     waiting++;
@@ -340,8 +356,7 @@
       if (linkUrl !== url) return false;                             // another line was tapped meanwhile
       // Offline with nothing held: that is not "no active NOTAMs".
       if (!notams.length && !(notamMeta && notamMeta.generatedAt)) { showToast(S.notamUnavailable); return false; }
-      showNotamModal(null, { filterIcao: m[1].toLowerCase() === 'route' ? '' : m[1], newFirst: true, fresh: late ? fresh : null });
-      try { sessionStorage.setItem(LINK_KEY, JSON.stringify([...new Set([...followed(), url])])); } catch (e) { /* no storage */ }
+      await show(late, fresh);
       return true;
     })().finally(() => { waiting--; });
     return opening;
@@ -360,5 +375,5 @@
   setTimeout(() => { sync(); }, 3000);
 
   window.NavAid = window.NavAid || {};
-  window.NavAid.homeWidget = { sync, snapshot, openLink, follow, opening: () => waiting > 0, _withOpening: withOpening, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
+  window.NavAid.homeWidget = { sync, snapshot, openLink, openNotams, noticeGone, follow, opening: () => waiting > 0, _withOpening: withOpening, _nearestCurrent: nearestCurrent, _qnhOf: qnhOf, _closedEnds: (n, icao, runways) => RR().closedEnds(n, icao, runways) };
 })();

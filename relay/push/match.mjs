@@ -171,6 +171,16 @@ export function body(lines, t) {
   return lines.slice(0, 4).concat(t.more(lines.length - 4, lines.length)).join('\n');
 }
 
+// What the NOTAM says, on one line, cut at a word. The more there are to list the shorter each is:
+// an opened notification shows about ten lines.
+export function words(n, count) {
+  const s = String((n && n.text) || '').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+  const max = Math.max(50, Math.min(240, Math.floor(260 / Math.min(count, 5))));
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max + 1), at = cut.lastIndexOf(' ');
+  return cut.slice(0, at > 0 ? at : max).replace(/[\s,.:;]+$/, '') + '\u2026';
+}
+
 // device: {home, ends: string[], route: [[lat,lng]], saved: [{name, ends, route}]}; announced: Set of NOTAM ids.
 export function notamMatches(device, notams, now, announced = new Set()) {
   const route = Array.isArray(device.route) ? device.route : [];
@@ -220,27 +230,33 @@ export function airmetMatches(device, airmets, now, announced = new Set()) {
 }
 
 // Every alert a device gets for these feeds:
-// [{kind:'route'|'home'|'saved'|'start'|'sigmet'|'airmet', title, body, ids}]. Pass a feed as null to skip it.
+// [{kind:'route'|'home'|'saved'|'start'|'sigmet'|'airmet', title, body, ids, notams}]. ids: what is
+// announced by it; notams: the NOTAMs a tap on it opens. Pass a feed as null to skip it.
 export function alerts(device, notams, sigmets, now, announced = new Set(), airmets = null) {
   const t = TEXT[device.lang] || TEXT.en;
-  const label = (n) => {
-    const from = startStamp(n, now, device.dateFormat);
-    return n.id + ' ' + (n.icao || '') + (from ? ' ' + t.from(from) : '');
+  // 'LLHZ: TWR FREQ CHG TO 125.600MHZ · C1/26 · from 01/01 00:01Z': numbers alone said nothing
+  // (reported). LLLL is the whole FIR, no field to name.
+  const label = (n, count) => {
+    const from = startStamp(n, now, device.dateFormat), says = words(n, count), icao = n.icao || '';
+    if (!says) return n.id + ' ' + icao + (from ? ' ' + t.from(from) : '');
+    return (icao && icao !== 'LLLL' ? icao + ': ' : '') + says + ' \u00b7 ' + n.id + (from ? ' \u00b7 ' + t.from(from) : '');
   };
+  const labels = (list) => list.map(n => label(n, list.length));
+  const idsOf = (list) => list.map(n => String(n.id));
   // Told now, a NOTAM needs no reminder of the window it is already in.
   const told = (list) => list.flatMap(n => [String(n.id), startKey(n, now)].filter(Boolean));
   const out = [];
   const m = notams && notamMatches(device, notams, now, announced);
   if (m) {
-    if (m.route.length) out.push({ kind: 'route', title: m.route.length === 1 ? t.one : t.many(m.route.length), body: body(m.route.map(label), t), ids: told(m.route) });
-    if (m.home.length) out.push({ kind: 'home', title: m.home.length === 1 ? t.homeOne : t.homeMany(m.home.length), body: body(m.home.map(label), t), ids: told(m.home) });
+    if (m.route.length) out.push({ kind: 'route', title: m.route.length === 1 ? t.one : t.many(m.route.length), body: body(labels(m.route), t), ids: told(m.route), notams: idsOf(m.route) });
+    if (m.home.length) out.push({ kind: 'home', title: m.home.length === 1 ? t.homeOne : t.homeMany(m.home.length), body: body(labels(m.home), t), ids: told(m.home), notams: idsOf(m.home) });
   }
   if (m && m.saved.length) {
     const names = new Set(m.saved.map(([, name]) => name)), n = m.saved.length, name = m.saved[0][1];
     out.push({ kind: 'saved',
       title: names.size > 1 ? t.savedAll(n) : n === 1 ? t.savedOne(name) : t.savedMany(n, name),
-      body: body(m.saved.map(([x, nm]) => label(x) + (names.size > 1 ? ' (\u2068' + nm + '\u2069)' : '')), t),
-      ids: told(m.saved.map(([x]) => x)) });
+      body: body(m.saved.map(([x, nm]) => label(x, n) + (names.size > 1 ? ' (\u2068' + nm + '\u2069)' : '')), t),
+      ids: told(m.saved.map(([x]) => x)), notams: idsOf(m.saved.map(([x]) => x)) });
   }
   if (notams && device.remind !== false) {
     const due = notamMatches(device, notams.filter(n => n && announced.has(String(n.id)) &&
@@ -250,7 +266,7 @@ export function alerts(device, notams, sigmets, now, announced = new Set(), airm
       const h = Math.max(...list.map(n => hoursLeft(n, now)));
       out.push({ kind: 'start',
         title: list.length > 1 ? t.soonMany(list.length, h) : due.route.length ? t.soonRoute(h) : due.home.length ? t.soonHome(h) : t.soonSaved(h, due.saved[0][1]),
-        body: body(list.map(label), t), ids: list.map(n => startKey(n, now)) });
+        body: body(labels(list), t), ids: list.map(n => startKey(n, now)), notams: idsOf(list) });
     }
   }
   if (sigmets) {
