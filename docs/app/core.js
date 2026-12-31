@@ -4997,6 +4997,11 @@ function legZoomScale() {   // zoom + legArrowSize → pixel multiplier for offs
   const raw = Math.max(0.35, Math.pow(2, map.getZoom() - 12));
   return Math.min(_legLabelMaxScale(), raw) * legArrowSize;
 }
+// Pixels per unit of a kite's stored offset. One the pilot placed (`_g`) is kept in map distance,
+// in pixels at zoom 12: the same place on the chart at every zoom, and on another device whatever
+// its zoom or arrow size (Route sync). One placed before that keeps its old unit until it is moved.
+function groundZoomScale() { return Math.pow(2, map.getZoom() - 12); }
+function legLabelUnitPx(o) { return o && o._g ? groundZoomScale() : legZoomScale(); }
 const _legLabelMaxScale = () => {
   const v = (typeof tune === 'function') ? Number(tune('legLabelMaxScale')) : NaN;
   return Number.isFinite(v) && v > 0 ? v : 2;
