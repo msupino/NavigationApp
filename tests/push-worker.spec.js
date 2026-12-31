@@ -200,6 +200,43 @@ test.describe('push worker: matching', () => {
     });
   }
 
+  // A border strip or GPS trouble is told for the whole FIR with no area: no route or field matched it,
+  // so it never alerted.
+  for (const [lang, one, many, soon, soonMany, tag] of [
+    ['en', 'New country-wide NOTAM', '2 new country-wide NOTAMs', 'Country-wide NOTAM starts in 11 hours', '2 NOTAMs (country-wide) start within 11 hours', ' (country-wide)'],
+    ['he', 'NOTAM כלל-ארצי חדש', '2 הודעות NOTAM כלל-ארציות חדשות', 'NOTAM כלל-ארצי מתחיל בעוד 11 שעות', '2 הודעות NOTAM כלל-ארציות מתחילות בתוך 11 שעות', ' (כלל-ארצי)'],
+  ]) {
+    test(`match: a country-wide NOTAM with no area is told as that (${lang})`, async () => {
+      const m = await loadMatch();
+      const wide = (id, over = {}) => ({ id, icao: 'LLLL', type: 'AELC', text: 'AN AREA FM LEBANON BOUNDRAY TO 8KM SB CLSD', start: iso(11), end: 'PERM', geom: null, ...over });
+      const W1 = wide('W1/26'), W2 = wide('W2/26');
+      const skipped = [
+        wide('X1/26', { type: 'OATT', text: 'TRIGGER NOTAM - NIL AIRAC AIP AMDT WEF 21 JAN 2027.' }),   // no change
+        wide('X2/26', { type: 'KKKK', text: 'CHECKLIST' }),
+        wide('X3/26', { geom: { type: 'circle', lat: 29.6, lng: 34.9, radiusNm: 1 } }),                 // an area, elsewhere
+        wide('X4/26', { icao: 'LLER' }), wide('X5/26', { start: iso(-9), end: iso(-1) }),
+      ];
+      const same = async (device, list, known = []) => {
+        const out = m.alerts(device, list, null, NOW, new Set(known));
+        expect(out.map(a => ({ title: a.title, body: a.body }))).toEqual(await runnerNotifications({ on: true, ...device, known }, list, []));
+        return out;
+      };
+      const none = { lang, home: '', ends: [], route: [], saved: [] };
+      for (const device of [{ ...none, home: 'LLHZ' }, { ...none, ends: ['LLHZ', 'LLHA'], route: ROUTE }, { ...none, saved: [{ name: 'L', ends: ['LLHZ'], route: ROUTE }] }]) {
+        const [a, ...rest] = await same(device, [W1, ...skipped]);
+        expect([rest.length, a.kind, a.title, a.notams]).toEqual([0, 'fir', one, ['W1/26']]);
+      }
+      const dev = { ...none, home: 'LLHZ' };
+      expect((await same(dev, [W1, W2]))[0].title).toBe(many);
+      expect(m.alerts(none, [W1], null, NOW, new Set())).toEqual([]);      // watching nothing
+      // Its reminder, alone, together and beside one at the home base.
+      expect((await same(dev, [W1], ['W1/26'])).map(a => [a.kind, a.title])).toEqual([['start', soon]]);
+      expect((await same(dev, [W1, W2], ['W1/26', 'W2/26']))[0].title).toBe(soonMany);
+      const [mix] = await same(dev, [W1, at('R1/26', 11)], ['W1/26', 'R1/26']);
+      expect(mix.body.split('\n')[1].endsWith(tag)).toBe(true);
+    });
+  }
+
   test('reminder: none further ahead, once started, elsewhere, or for the window the first alert came in', async () => {
     const m = await loadMatch();
     const device = { lang: 'en', home: 'LLHZ', ends: [], route: [] };

@@ -34,7 +34,7 @@ async function signJwt(header, claims, pem, alg) {
   return input + '.' + b64url(sig);
 }
 
-const COLLAPSE = { route: 'notam-route', home: 'notam-home', saved: 'notam-saved', sigmet: 'sigmet', airmet: 'airmet' };
+const COLLAPSE = { route: 'notam-route', home: 'notam-home', saved: 'notam-saved', fir: 'notam-fir', sigmet: 'sigmet', airmet: 'airmet' };
 // A start reminder stands by itself: a later one, for another NOTAM, must not replace it unread.
 const collapseOf = (kind) => (kind === 'start' ? '' : COLLAPSE[kind] || kind);
 
