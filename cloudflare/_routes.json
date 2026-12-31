@@ -6,6 +6,7 @@
   ],
   "exclude": [
     "/app/*",
+    "/.well-known/*",
     "/data/*",
     "/i18n/*",
     "/assets/*",

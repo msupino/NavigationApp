@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["__APPLE_TEAM_ID__.org.supino.navaid"],
+        "components": [{ "/": "/pair", "comment": "The Live route QR code" }]
+      }
+    ]
+  }
+}

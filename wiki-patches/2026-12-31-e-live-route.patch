@@ -1,21 +1,21 @@
-From 19572dc18f15d799abe7c10f39055f1157d3d176 Mon Sep 17 00:00:00 2001
+From 7089d7ae1133aa4c14ec5915d18b1ba676cb1599 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Thu, 31 Dec 2026 10:59:43 +0000
 Subject: [PATCH] Toolbar and Watch app: Live route, the same route on the
  computer and the phone (EN + HE)
 
 ---
- Toolbar-he.md   | 19 +++++++++++++++++++
- Toolbar.md      | 22 ++++++++++++++++++++++
+ Toolbar-he.md   | 21 +++++++++++++++++++++
+ Toolbar.md      | 25 +++++++++++++++++++++++++
  Watch-App-he.md |  3 ++-
  Watch-App.md    |  2 ++
- 4 files changed, 45 insertions(+), 1 deletion(-)
+ 4 files changed, 50 insertions(+), 1 deletion(-)
 
 diff --git a/Toolbar-he.md b/Toolbar-he.md
-index 575eccd..3444788 100644
+index 575eccd..757095d 100644
 --- a/Toolbar-he.md
 +++ b/Toolbar-he.md
-@@ -157,8 +157,27 @@
+@@ -157,8 +157,29 @@
  | **⬆ ייבוא** | טוען מסלול מ-**JSON / GPX / PLN** (לפי סיומת). בדיקת סכמה קפדנית ל-JSON; גודל קובץ מוגבל ל-2 MB. |
  | **💾 מסלולים שמורים** | פותח את ספריית המסלולים לשמירה / טעינה / ניהול מסלולים ומסלולי [GPS מוקלטים](GPS-Track-Recording-he). **מסלולים שמורים** ו**הקלטות** יושבים במסגרות נפרדות, עם תפריט **הצג** לצמצום לסוג אחד; לכל רשומה יש כפתור **פרופיל** שמצייר אותה בלי לטעון אותה. כולל **סנכרון עם Google Drive** (כשמוגדר) — גיבוי הספרייה לאזור app-data הפרטי של Drive של המשתמש. ראו [תכונות](Features-he#סנכרון-google-drive). |
  | **🔗 שתף מסלול** | מעתיק קישור URL שמקודד את המסלול במחרוזת השאילתה (עד 64 ציוני דרך). קרוי על שם מה שהוא משתף: הוא יושב ליד **עקבו אחריי**, שמשתף מיקום חי. |
@@ -27,7 +27,9 @@ index 575eccd..3444788 100644
 +עורכים את המסלול במכשיר אחד והשני מתעדכן בתוך כשנייה. [השעון](Watch-App-he) מתעדכן מהטלפון שלו.
 +
 +1. במכשיר אחד פתחו **ייצוא/ייבוא ← מסלול חי** ולחצו **צור קוד במכשיר הזה**.
-+2. במכשיר השני פתחו **מסלול חי**, הקלידו את הקוד בן 12 התווים ולחצו **התחבר**.
++2. כוונו את מצלמת הטלפון לקוד ה-QR ופתחו את הקישור. אפליקציית NavAid נפתחת ושואלת פעם אחת: לחצו **התחבר**.
++3. או פתחו במכשיר השני **מסלול חי**, הקלידו את הקוד בן 12 התווים ולחצו **התחבר**. כך גם אם קוד ה-QR נפתח
++   בדפדפן: גרסת האפליקציה בטלפון הזה ישנה יותר מקוד ה-QR.
 +
 +- **על הקרקע** שינוי מופיע מעצמו, והמפה נשארת במקומה. **בטל** מחזיר את המסלול הקודם.
 +- **כשיש מיקום חי** שום מסלול לא מוחלף מעצמו: מופיע **מסלול חדש מהמכשיר השני** עם **טען** ו**אחר כך**.
@@ -44,10 +46,10 @@ index 575eccd..3444788 100644
  
  | פקד | פעולה |
 diff --git a/Toolbar.md b/Toolbar.md
-index 8b69ea9..88f5f34 100644
+index 8b69ea9..1a1318a 100644
 --- a/Toolbar.md
 +++ b/Toolbar.md
-@@ -163,8 +163,30 @@ The aircraft and its figures are in the flight plan's **Aircraft** row now, not
+@@ -163,8 +163,33 @@ The aircraft and its figures are in the flight plan's **Aircraft** row now, not
  | **⬆ Import** | Loads a route from **JSON / GPX / PLN** (dispatched by file extension). Strict schema check for JSON; file size capped at 2 MB before parsing. |
  | **💾 Saved routes** | Opens the route library to save / load / manage named routes and recorded [GPS tracks](GPS-Track-Recording). **Saved routes** and **Recordings** are framed separately, with a **Show** dropdown to narrow to one; every entry has a **Profile** button that draws it without loading it. Includes **Sync with Google Drive** (when configured) — backs up the library to the user's own private Drive app-data area. See [Features](Features#google-drive-sync). |
  | **🔗 Share route** | Copies a shareable URL that encodes the route in the query string (≤ 64 waypoints). Named for what it shares: it sits beside **Follow me**, which shares a live position instead. |
@@ -60,7 +62,10 @@ index 8b69ea9..88f5f34 100644
 +[watch](Watch-App) follows its phone.
 +
 +1. On one device open **Export/import → Live route** and press **Make a code on this device**.
-+2. On the other, open **Live route**, type the 12-character code and press **Connect**.
++2. Point the phone's camera at the QR code and open the link. The NavAid app opens and asks once:
++   press **Connect**.
++3. Or, on the other device, open **Live route**, type the 12-character code and press **Connect**.
++   Do this too when the QR code opens the browser: that phone's app is older than the QR code.
 +
 +- **On the ground** a change shows by itself, with the map left where it is. **Undo** brings the
 +  earlier route back.

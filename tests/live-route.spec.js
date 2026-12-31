@@ -235,3 +235,72 @@ test('live route: a wrong code is refused, look-alike letters are not; no server
   await expect(off.locator('#live-route')).toHaveCount(1);       // dimmed, not hidden
   await closeAll(page, off);
 });
+
+test('live route: the QR code is a link with the code after the #, and goes once connected', async ({ browser }) => {
+  const hub = await server();
+  const pc = await device(browser, hub), phone = await device(browser, hub, { phone: true });
+  await pc.evaluate(() => { const f = NavAid.pairQr.svg; NavAid.pairQr.svg = (t, l) => { window.__qr = t; return f(t, l); }; NavAid.liveRoute.open(); });
+  await pc.locator('.live-route-body > button').click();
+  await expect(pc.locator('.live-route-qr')).toBeVisible();
+  const code = (await pc.locator('.live-route-code').textContent()).replace(/-/g, '');
+  const link = await pc.evaluate(() => window.__qr);
+  expect(link).toBe('https://navaid.supino.org/pair?lang=en#' + code);
+  // The phone's camera opens the app with it. Nothing happens before Connect.
+  expect(await phone.evaluate((l) => NavAid.liveRoute.follow(l), link)).toBe(true);
+  const ask = phone.locator('.live-route-ask');
+  await expect(ask).toContainText(code.slice(0, 4));
+  expect((await live(phone)).st).toBe(null);
+  await ask.getByRole('button', { name: 'Connect' }).click();
+  await expect(pc.locator('.live-route-status')).toHaveAttribute('data-live', 'live');
+  await expect(pc.locator('.live-route-qr')).toHaveCount(0);
+  await closeAll(pc, phone);
+});
+
+test('live route: other links are not ours, and the launch link asks once', async ({ browser }) => {
+  const page = await device(browser, await server());
+  const r = await page.evaluate(() => ['https://navaid.supino.org/privacy', 'https://evil.example/pair#0123456789AB', 'content://x/route.gpx', 'junk']
+    .map(l => NavAid.liveRoute.follow(l)));
+  expect(r).toEqual([false, false, false, false]);
+  const again = () => page.evaluate(() => NavAid.liveRoute.follow('https://navaid.supino.org/pair?lang=en#0123456789AB', true));
+  await again();
+  await page.locator('.live-route-ask').getByRole('button', { name: 'Cancel' }).click();
+  await again();                                                // the page reloaded: the same launch link
+  await expect(page.locator('.live-route-ask')).toHaveCount(0);
+  expect((await live(page)).st).toBe(null);
+  await page.context().close();
+});
+
+test('live route: without the app the QR page shows the code, and hands it to the browser\'s NavAid', async ({ browser }) => {
+  const page = await device(browser, await server(), { phone: true });
+  for (const [lang, dir] of [['en', 'ltr'], ['he', 'rtl']]) {
+    await page.goto('about:blank');
+    await page.goto('pair.html?lang=' + lang + '#0123456789AB');
+    await expect(page.locator('#code')).toHaveText('0123-4567-89AB');
+    expect(await page.evaluate(() => document.documentElement.dir)).toBe(dir);
+  }
+  expect(await page.content()).not.toMatch(/gtag|googletagmanager/);
+  await page.locator('#here').click();
+  await ready(page);
+  expect(page.url()).not.toContain('0123');
+  await expect(page.locator('.live-route-ask')).toContainText('0123-4567-89AB');
+  await page.goto('about:blank');
+  await page.goto('pair.html?lang=en#nope');
+  await expect(page.locator('#bad')).toBeVisible();
+  await page.context().close();
+});
+
+test('live route: the QR code itself, and the phones that open the app with it', async ({ page }) => {
+  // The picture for this link, read back by an independent reader (jsQR) when it was written.
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => window.NavAid && NavAid.pairQr);
+  const bits = await page.evaluate(() => NavAid.pairQr.matrix('https://navaid.supino.org/pair?lang=en#0123456789AB').map(r => r.join('')).join(''));
+  expect(require('crypto').createHash('sha256').update(bits).digest('hex')).toBe('ed828ff54a16bc1fc9b9505e5b58d91ff9cfb4b170477f0a5f0f8a1037b9d5eb');
+  const read = (f) => require('fs').readFileSync(path.join(__dirname, '..', f), 'utf8');
+  expect(read('mobile/android/app/src/main/AndroidManifest.xml')).toMatch(/autoVerify="true"[\s\S]{0,500}navaid\.supino\.org"[\s\S]{0,60}android:path="\/pair"/);
+  expect(JSON.parse(read('docs/.well-known/assetlinks.json'))[0].target.package_name).toBe('org.supino.navaid');
+  expect(read('mobile/ios/App/App/App.entitlements')).toContain('<string>applinks:navaid.supino.org</string>');
+  expect(JSON.parse(read('docs/.well-known/apple-app-site-association')).applinks.details[0].components[0]['/']).toBe('/pair');
+  const deploy = read('.github/workflows/deploy.yml');
+  expect(deploy).toContain("'/.well-known/apple-app-site-association' '  Content-Type: application/json'");
+  expect(deploy).toContain('s/__APPLE_TEAM_ID__/$APPLE_TEAM_ID/');
+});

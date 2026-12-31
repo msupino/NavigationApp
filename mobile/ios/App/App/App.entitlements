@@ -10,5 +10,10 @@
 	<array>
 		<string>group.org.supino.navaid</string>
 	</array>
+	<!-- The Live route QR code opens the app (docs/.well-known/apple-app-site-association). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:navaid.supino.org</string>
+	</array>
 </dict>
 </plist>

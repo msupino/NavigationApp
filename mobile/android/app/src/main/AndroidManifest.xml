@@ -40,6 +40,18 @@
                 <data android:mimeType="application/vnd.google-earth.kmz" />
             </intent-filter>
 
+            <!-- The Live route QR code (docs/app/live-route.js). Verified against the site's
+                 .well-known/assetlinks.json, so the camera opens the app without asking. Only
+                 this page: every other NavAid link stays in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="navaid.supino.org" />
+                <data android:path="/pair" />
+            </intent-filter>
+
         </activity>
 
         <!-- A Bluetooth headset's voice button, when the pilot chose NavAid for it in Settings

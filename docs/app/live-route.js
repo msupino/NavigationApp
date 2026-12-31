@@ -21,6 +21,8 @@
   const SEND_MS = 700;
   const PING_MS = 25000, PONG_MS = 10000;
   const RETRY_MS = [1000, 2000, 5000, 15000, 30000, 60000];
+  const JOIN_KEY = 'navaid.liveRouteJoin';  // sessionStorage: a code the QR page handed over
+  const LINK = 'https://navaid.supino.org/pair';
   const HOLD_MAX_MS = 20000;               // a field being typed in holds a new route this long
 
   const T = (k, d) => (typeof S !== 'undefined' && S[k]) || d || '';
@@ -249,6 +251,38 @@
     else if (m.t === 'gone') { forget(); showToast(T('liveRouteStopped')); }
   }
 
+  // The QR code's link, given to the app by the phone (file-open.js) -> true when it is one. The
+  // launch link comes again after every reload of the page: asked once.
+  function follow(link, launch) {
+    let u;
+    try { u = new URL(String(link)); } catch (e) { return false; }
+    if (u.origin + u.pathname !== LINK) return false;
+    const c = cleanCode(u.hash.slice(1));
+    if (c && !(launch && handed() === 'asked:' + c)) offerJoin(c);
+    return true;
+  }
+  function handed(v) {
+    try { if (v) sessionStorage.setItem(JOIN_KEY, v); return sessionStorage.getItem(JOIN_KEY) || ''; } catch (e) { return ''; }
+  }
+  // One tap, never by itself: a link from someone else would tie this route to their device.
+  function offerJoin(c) {
+    handed('asked:' + c);
+    if (!url()) { refuse(T('liveRouteUnavailable')); return; }
+    if (st && st.code === c) { open(); return; }
+    if (panel) panel.close();
+    const modal = createDraggableModal(T('liveRouteTitle'), 'modal follow-me-ask-modal live-route-modal live-route-ask');
+    const box = el('div', 'live-route-body'), code = el('bdi', 'live-route-code', showCode(c)), row = el('div', 'follow-me-ask-actions');
+    code.dir = 'ltr';
+    const no = el('button', '', T('cancel', 'Cancel')), yes = el('button', 'follow-me-ask-ok', T('liveRouteJoin'));
+    no.onclick = () => modal.close();
+    yes.onclick = () => { modal.close(); pair(c); open(); };
+    row.append(no, yes);
+    box.append(el('p', 'follow-me-ask-text', T('liveRouteJoinAsk')), code, row);
+    modal.box.appendChild(box);
+    modal.show();
+    yes.focus();
+  }
+
   async function pair(code) {
     if (st) forget();
     st = { code, rev: 0, base: '', dirty: false };
@@ -379,7 +413,10 @@
       go.onclick = loadPending;
       row.append(go);
     }
-    panel.body.append(line, el('p', 'live-route-hint', T(peers > 1 ? 'liveRouteCodeMore' : 'liveRouteCodeHint')), code, row);
+    const qr = peers < 2 && NavAid.pairQr && NavAid.pairQr.svg(LINK + '?lang=' + (document.documentElement.lang === 'en' ? 'en' : 'he') + '#' + st.code, T('liveRouteQr'));
+    panel.body.append(line);
+    if (qr) { qr.classList.add('live-route-qr'); panel.body.append(el('p', 'live-route-hint', T('liveRouteScan')), qr); }
+    panel.body.append(el('p', 'live-route-hint', T(peers > 1 ? 'liveRouteCodeMore' : 'liveRouteCodeHint')), code, row);
   }
   function open() {
     if (!url()) { refuse(T('liveRouteUnavailable')); return; }
@@ -411,10 +448,12 @@
   if (st && st.base && !st.dirty) { st.base = hash(current()); save(); }
   const started = st && url() ? derive(st.code).then(k => { keys = k; check(); connect(); }) : Promise.resolve();
   paint();
+  const fromPage = cleanCode(handed());
+  if (fromPage) offerJoin(fromPage);
 
   window.NavAid = window.NavAid || {};
   NavAid.liveRoute = {
-    open, routeChanged, started, status, pair, stop,
+    open, follow, routeChanged, started, status, pair, stop,
     _cleanCode: cleanCode, _derive: derive, _busy: busy,
     _state: () => ({ st: st && { ...st }, up, peers, pending: !!pending, inflight: !!inflight }),
   };
