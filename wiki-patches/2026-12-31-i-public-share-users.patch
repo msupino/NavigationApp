@@ -1,0 +1,94 @@
+From 884d55a8038b5921aa298bda12ebe4ebb67f5bec Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 31 Dec 2026 22:05:02 +0000
+Subject: [PATCH] Follow me: a public share is seen by every NavAid user, not
+ only pilots
+
+---
+ Extra-Layers-he.md | 2 +-
+ Extra-Layers.md    | 2 +-
+ Follow-Me-he.md    | 6 +++---
+ Follow-Me.md       | 6 +++---
+ 4 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 6886b42..3d5eb48 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -633,7 +633,7 @@ SIGWX), **מרחב אווירי** (בועות LSA), **תרשימי שדה** (ש
+ 
+ שיתוף ציבורי שהופעל בחלון עקבו אחריי מופיע כאן גם הוא כ**שיתוף וצפייה**: מי שנראה, רואה.
+ שורה מתחת לבקרה אומרת מה הבחירה אומרת — את מי אתם רואים, והאם הם רואים אתכם. ראו
+-[עקבו אחריי ← שיתוף ציבורי](Follow-Me-he#שיתוף-ציבורי-לראות-ולהיראות-על-ידי-כל-טייסי-navaid).
++[עקבו אחריי ← שיתוף ציבורי](Follow-Me-he#שיתוף-ציבורי-לראות-ולהיראות-על-ידי-כל-משתמשי-navaid).
+ 
+ **הקשה על טייס** פותחת את החלונית שלו, כמו לכלי טיס ב־ADS-B: אות הקריאה, ואחריה גובה, מהירות קרקע,
+ כיוון (מגנטי ואז אמיתי), כיוון חרטום, **עדכון אחרון** (בכתום כשהוא שותק כבר זמן מה) ומיקום — מה
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 2a91d16..49fde0b 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -716,7 +716,7 @@ relay — not ADS-B:
+   cancel there and nothing is left switched on.
+ 
+ A public share turned on in the Follow me dialog shows here as **Share & see** too: being seen is
+-seeing. A line under the control says what the choice means — who you see, and whether they see you. See [Follow me → Public share](Follow-Me#public-share-see-and-be-seen-by-every-navaid-pilot).
++seeing. A line under the control says what the choice means — who you see, and whether they see you. See [Follow me → Public share](Follow-Me#public-share-see-and-be-seen-by-every-navaid-user).
+ 
+ **Tap a pilot** for their panel, as for an ADS-B aircraft: the registration, then altitude, ground
+ speed, track (magnetic, then true), heading, **last update** (amber once they have been silent a
+diff --git a/Follow-Me-he.md b/Follow-Me-he.md
+index 84289f6..c013e38 100644
+--- a/Follow-Me-he.md
++++ b/Follow-Me-he.md
+@@ -171,10 +171,10 @@
+ (כבוי) מחזיר את המזהה לתוך היכולת: שם אחר יוצר נושא ומפתח אחרים. שימו לב למה שהוא **לא** עושה —
+ נשמרת הפעלה אחת למכשיר, ולכן חזרה לשם קודם יוצרת קישור שלישי ולא משחזרת את הראשון.
+ 
+-## שיתוף ציבורי: לראות ולהיראות על ידי כל טייסי NavAid
++## שיתוף ציבורי: לראות ולהיראות על ידי כל משתמשי NavAid
+ 
+ בחלון השיתוף יש תיבת **ציבורי**, **כבויה** עד שמסמנים אותה (נשמר במכשיר).
+-אותה הגדרה היא גם מתג תחת **שיתוף** בתפריט — **ציבורי (כל טייסי NavAid רואים אותי)** — שעובד גם באמצע
++אותה הגדרה היא גם מתג תחת **שיתוף** בתפריט — **ציבורי (כל משתמשי NavAid רואים אותי)** — שעובד גם באמצע
+ שיתוף: מסומן, אתם מופיעים בציבור מהמיקום הבא; לא מסומן, אתם יורדים מהערוץ הציבורי מיד.
+ 
+ - **הקישור שלכם לא משתנה.** הוא עדיין מראה רק אתכם, למי שמחזיק בו.
+@@ -209,7 +209,7 @@
+ | **הממסר** | רואה בתים מוצפנים בנושא שאי אפשר לנחש. הוא לא יכול לקרוא את המיקום או את קוד המטוס |
+ | **כל מי שיש לו את הקישור** | רואה את כל מה שהמטוס שולח. הוא אינו יכול לשדר: הקישור נושא את חצי ה*אימות* של מפתח החתימה, לעולם לא את חצי החתימה |
+ | **אנחנו** | כלום. אין שרת של NavAid בנתיב הזה |
+-| **כולם** (רק כשסומן **ציבורי**) | המזהה, המיקום, הגובה, המהירות והכיוון שלכם, לא מוצפנים, בערוץ הציבורי — ראו [שיתוף ציבורי](#שיתוף-ציבורי-לראות-ולהיראות-על-ידי-כל-טייסי-navaid) |
++| **כולם** (רק כשסומן **ציבורי**) | המזהה, המיקום, הגובה, המהירות והכיוון שלכם, לא מוצפנים, בערוץ הציבורי — ראו [שיתוף ציבורי](#שיתוף-ציבורי-לראות-ולהיראות-על-ידי-כל-משתמשי-navaid) |
+ 
+ המיקום מוצפן (AES-GCM) לפני שהוא עוזב את המטוס. המפתח נוסע ב**פרגמנט** של הקישור — החלק אחרי
+ <span dir="ltr"><code>#</code></span> — שדפדפנים לעולם אינם שולחים לשום שרת. הנושא הוא 16 בתים אקראיים; קוד המטוס הוא תווית
+diff --git a/Follow-Me.md b/Follow-Me.md
+index 4ba85da..2f4da40 100644
+--- a/Follow-Me.md
++++ b/Follow-Me.md
+@@ -192,10 +192,10 @@ worked before: a different name mints a different topic and key, so one aircraft
+ can never be handed the next one's flight. Note what it does **not** do — one session is stored
+ per device, so returning to an earlier name mints a third link rather than recovering the first.
+ 
+-## Public share: see and be seen by every NavAid pilot
++## Public share: see and be seen by every NavAid user
+ 
+ The Share dialog has a **Public** checkbox, **off** unless you tick it (remembered on the device).
+-The same setting is a toggle under **Share** in the menu — **Public (every NavAid pilot sees me)** —
++The same setting is a toggle under **Share** in the menu — **Public (every NavAid user sees me)** —
+ which works during a share too: ticked, you appear publicly from your next position; unticked,
+ you are taken off the public channel at once.
+ 
+@@ -235,7 +235,7 @@ Tunables: `featureFollowMePublic` (on), `publicPilotsViewHash`, `followMePublicZ
+ | **The relay** | Sees encrypted bytes on an unguessable topic. It cannot read your position or your aircraft code |
+ | **Anyone with the link** | Sees everything the aeroplane sends. It cannot publish: the link carries the *verify* half of the signing key, never the signing half |
+ | **Us** | Nothing. There is no NavAid server in this path |
+-| **Everyone** (only with **Public** ticked) | Your identifier, position, altitude, speed and track, unencrypted, on the public channel — see [Public share](#public-share-see-and-be-seen-by-every-navaid-pilot) |
++| **Everyone** (only with **Public** ticked) | Your identifier, position, altitude, speed and track, unencrypted, on the public channel — see [Public share](#public-share-see-and-be-seen-by-every-navaid-user) |
+ 
+ The position is encrypted (AES-GCM) before it leaves the aircraft. The key travels in the
+ link's **fragment** — the part after `#` — which browsers never send to any server. The topic
+-- 
+2.43.0
+
