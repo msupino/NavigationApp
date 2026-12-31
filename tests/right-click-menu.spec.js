@@ -51,12 +51,16 @@ test('on open map: add to the route, a note, Direct to, point details, distance'
 test('on a route waypoint: its inspector actions, plus insert after and rename', async ({ page }) => {
   await boot(page);
   const r = await rightClick(page, [32.40, 34.95]);
-  const inspector = await page.evaluate(() => ({
-    sel: state.selected,
-    buttons: [...document.querySelectorAll('#insp-body .insp-actions button.insp-btn')]
-      .map(b => b.textContent.trim().replace(/^[^\p{L}\p{N}(]+/u, '')),
-  }));
-  expect(inspector.sel).toEqual({ type: 'wp', index: 1 });
+  // Only the menu: its inspector is not opened with it.
+  expect(await page.evaluate(() => state.selected)).toBeNull();
+  await expect(page.locator('#inspector')).toBeHidden();
+  const inspector = await page.evaluate(() => {
+    state.selected = { type: 'wp', index: 1 }; showInspector();
+    const buttons = [...document.querySelectorAll('#insp-body .insp-actions button.insp-btn')]
+      .map(b => b.textContent.trim().replace(/^[^\p{L}\p{N}(]+/u, ''));
+    state.selected = null; showInspector();
+    return { buttons };
+  });
   expect(r.items.slice(0, 2)).toEqual(['Insert waypoint after', 'Rename']);
   // Every inspector action is in the menu, in the panel's order.
   expect(r.items.slice(2).map(s => s.replace(/^~/, ''))).toEqual(inspector.buttons);
@@ -129,5 +133,56 @@ test('on a leg kite (time / heading label): the leg menu, not the open-map one',
   expect(at).not.toBeNull();
   const r = await rightClick(page, at);
   expect(r.items[0]).toBe('Insert waypoint here');
-  expect(await page.evaluate(() => state.selected && state.selected.type)).toBe('leg');
+  await expect(page.locator('#inspector')).toBeHidden();
+});
+
+// Reported, with LLHZ's panel and its menu side by side: "right click on llhz opens both menus".
+test.describe('only the menu opens', () => {
+  const shown = (page) => page.evaluate(() => ({ sel: state.selected && [state.selected.type, state.selected.index],
+    open: !document.getElementById('inspector').classList.contains('hidden') }));
+
+  test('a real right-click on a waypoint, a leg and a note leaves the inspector closed', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => { state.notes = [{ lat: 32.10, lng: 35.20, text: 'hello', w: 90, h: 40 }]; draw(); });
+    for (const ll of [[32.18, 34.83], [32.50, 35.00], [32.10, 35.20]]) {
+      const at = await page.evaluate((ll) => { const c = map.getContainer().getBoundingClientRect(), p = map.latLngToContainerPoint(ll);
+        return [c.left + p.x, c.top + p.y]; }, ll);
+      await page.mouse.click(at[0], at[1], { button: 'right' });
+      await expect(page.locator('.ctx-menu .ctx-item').first()).toBeVisible();
+      expect(await shown(page), String(ll)).toEqual({ sel: null, open: false });
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test('an inspector open on another item stays on it, folded as it was; an action works on the clicked one', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => { state.selected = { type: 'wp', index: 2 }; showInspector(); setInspFolded(true); });
+    await rightClick(page, [32.40, 34.95]);
+    expect(await shown(page)).toEqual({ sel: ['wp', 2], open: true });
+    await expect(page.locator('#inspector')).toHaveClass(/insp-folded/);
+    await press(page, 'hotspot');
+    expect(await page.evaluate(() => state.waypoints.map((w) => !!w.hotspot))).toEqual([false, true, false]);
+    expect(await shown(page)).toEqual({ sel: ['wp', 2], open: true });
+  });
+
+  test('an action leaves the inspector closed; Rename opens it on the name', async ({ page }) => {
+    await boot(page);
+    await rightClick(page, [32.40, 34.95]);
+    await press(page, 'hotspot');
+    expect(await page.evaluate(() => state.waypoints.map((w) => !!w.hotspot))).toEqual([false, true, false]);
+    expect(await shown(page)).toEqual({ sel: null, open: false });
+    await rightClick(page, [32.40, 34.95]);
+    await press(page, 'Rename');
+    expect(await shown(page)).toEqual({ sel: ['wp', 1], open: true });
+    expect(await page.evaluate(() => document.activeElement.value)).toBe('B');
+  });
+
+  test('deleting a point from the menu keeps the open inspector on its own point', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => { state.selected = { type: 'wp', index: 2 }; showInspector(); });
+    await rightClick(page, [32.40, 34.95]);
+    await press(page, 'Delete');
+    expect(await page.evaluate(() => state.waypoints.map((w) => w.name))).toEqual(['LLHZ', 'C']);
+    expect(await shown(page)).toEqual({ sel: ['wp', 1], open: true });     // C, renumbered
+  });
 });
