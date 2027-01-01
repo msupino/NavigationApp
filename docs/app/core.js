@@ -2317,6 +2317,7 @@ window.S = Object.assign({
   debriefZoomIn: 'Zoom the chart in',
   debriefZoomOut: 'Zoom the chart out',
   debriefGoTo: 'Go to this moment',
+  debriefResize: 'Drag to change the height, double-click for the usual size',
   debriefBlock: 'Block time',
   debriefAir: 'In the air',
   debriefDistance: 'Distance',

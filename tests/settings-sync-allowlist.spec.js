@@ -105,6 +105,7 @@ const NOT_A_SYNCED_SETTING = [
   [/^navaid\.notamModalSize$/,    'NOTAM sheet dimensions are device-local geometry'],
   [/^navaid\.(sigmet|airmet)ListSize$/, 'SIGMET / AIRMET list dimensions are device-local geometry'],
   [/^navaid\.quietReload$/,        'undo steps handed over one reload (sessionStorage), taken at once'],
+  [/^navaid\.debriefSize$/,        'the debrief window size is device-local geometry'],
   [/^navaid\.fpUserSize$/,         'the flight plan window size is device-local geometry'],
   [/^navaid\.ota(Failed|Installing)Version$/, 'which update bundle this device tried and which failed -- this device only'],
   [/^navaid\.correctionsOff$/,    '"Don\'t offer this" about sending corrections -- said on this device'],
