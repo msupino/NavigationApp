@@ -12520,9 +12520,9 @@ html.menubar[dir="rtl"] body:not(.deck-on) #toolbar#toolbar .tb-section-body > b
 @media print { .live-route-offer { display: none; } }
 
 /* Flight debrief (debrief.js): a window at the foot of the map, above the phone's deck. */
-.debrief { position: fixed; z-index: 2325; inset-inline: 0; margin-inline: auto; bottom: 12px; width: min(760px, calc(100vw - 140px)); max-height: 54dvh; color-scheme: dark; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 10px 12px; border: 1px solid #2b3845; border-radius: 12px; background: rgb(22, 30, 38); color: #e8eef3; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); font: 13px/1.35 system-ui, sans-serif; }
+.debrief { position: fixed; z-index: 2325; max-width: calc(100vw - 16px); inset-inline: 0; margin-inline: auto; bottom: 12px; width: min(760px, calc(100vw - 140px)); max-height: 66dvh; color-scheme: dark; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 10px 12px; border: 1px solid #2b3845; border-radius: 12px; background: rgb(22, 30, 38); color: #e8eef3; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); font: 13px/1.35 system-ui, sans-serif; }
 body.theme-light .debrief { color-scheme: light; background: rgb(250, 252, 255); border-color: #c6ccd6; color: #1f252c; }
-body.deck-on .debrief { width: 100%; bottom: calc(var(--navaid-deck-bar-h, 52px) + env(safe-area-inset-bottom, 0px)); border-radius: 12px 12px 0 0; border-width: 1px 0 0; max-height: 58dvh; }
+body.deck-on .debrief { max-width: none; bottom: calc(var(--navaid-deck-bar-h, 52px) + env(safe-area-inset-bottom, 0px)); border-radius: 12px 12px 0 0; border-width: 1px 0 0; max-height: 58dvh; }
 .debrief button, .debrief select { min-height: 32px; border: 1px solid rgba(128, 140, 152, .5); border-radius: 8px; background: transparent; color: inherit; font: 600 13px/1.2 system-ui, sans-serif; cursor: pointer; }
 .debrief select { padding: 0 6px; background: #1e2831; }
 body.theme-light .debrief select { background: #fff; }
@@ -12539,11 +12539,26 @@ body.deck-on .debrief-head button, body.deck-on .debrief-btn, body.deck-on .debr
 .debrief-play input { flex: 1 1 auto; min-width: 0; accent-color: #1d6fe0; }
 .debrief-now { display: flex; flex-wrap: wrap; gap: 2px 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .debrief-phase { opacity: .8; }
-.debrief-more { overflow-y: auto; display: grid; gap: 8px; min-height: 0; }
+.debrief-more { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.debrief-more > * { flex: none; }
+.debrief-more.has-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }
+/* Resized by its top edge; on a computer also moved by its title and resized by its corner. */
+.debrief.is-sized { max-height: calc(100dvh - 24px); }
+body.deck-on .debrief.is-sized { max-height: calc(100dvh - var(--navaid-deck-strip-h, 46px) - var(--navaid-deck-bar-h, 52px) - env(safe-area-inset-bottom, 0px) - 8px); }
+.debrief.is-placed { right: auto; bottom: auto; }
+body.deck-on .debrief { inset-inline: 0 !important; top: auto !important; width: 100% !important; }
+body.deck-on .debrief:not(.is-sized) { max-height: 58dvh !important; }
+.debrief.is-folded { height: auto !important; }
+.debrief-edge { flex: none; align-self: center; width: 96px; height: 16px; margin: -8px 0 -6px; display: grid; place-items: center; border-radius: 6px; cursor: ns-resize; touch-action: none; }
+.debrief-edge::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: rgba(128, 140, 152, .8); }
+body.deck-on .debrief-edge { width: 100%; height: 28px; margin: -10px 0 -10px; }
+.debrief-edge:focus-visible { outline: 2px solid #1d6fe0; outline-offset: -2px; }
+.debrief.is-folded .debrief-edge, .debrief.is-folded .debrief-grip, body.deck-on .debrief-grip { display: none; }
 .debrief.is-folded .debrief-more { display: none; }
 .debrief-tabs button { padding: 0 12px; }
 .debrief-tabs .out { margin-inline-start: auto; }
-.debrief-chart { display: block; width: 100%; height: 150px; border-radius: 6px; touch-action: pan-y; cursor: crosshair; }
+.debrief-chart { display: block; width: 100%; height: 150px; min-height: 104px; border-radius: 6px; touch-action: pan-y; cursor: crosshair; }
+.debrief-more > .debrief-chart { flex: 1 1 150px; }
 .debrief-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
 .debrief .debrief-card { display: grid; gap: 2px; align-content: start; padding: 6px 8px; border: 0; border-radius: 8px; background: rgba(128, 140, 152, .16); text-align: start; }
 .debrief-card span { font-size: 12px; font-weight: 500; opacity: .8; }

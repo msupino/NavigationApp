@@ -1,0 +1,43 @@
+From e248f7b67ecd27b9cfb1c15218fbccb957d5aaee Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 1 Jan 2027 09:48:32 +0000
+Subject: [PATCH] The flight debrief's window: moved, resized, and faded while
+ there is more
+
+---
+ GPS-Track-Recording-he.md | 3 +++
+ GPS-Track-Recording.md    | 4 ++++
+ 2 files changed, 7 insertions(+)
+
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index e7f3037..48ed745 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -380,6 +380,9 @@ adsb.lol ומוסיף את כותרת ה־CORS, לדפי NavAid בלבד. הוא
+ - **הנתונים**: זמן בלוק, זמן באוויר, מרחק, גובה מרבי, מהירות קרקע מרבית וסטייה מרבית מהמסלול.
+   הקשה על אחד משלושת האחרונים עוברת למקום שבו זה קרה.
+ - **שלבי הטיסה** מופיעים ברשימה עם השעה שבה כל אחד התחיל. הקשה על שלב עוברת אליו.
++- **גודל ומקום**: גררו את **הקצה העליון** כדי להגביה או להנמיך את החלון; לחיצה כפולה עליו מחזירה
++  לגודל הרגיל. במחשב אפשר גם לגרור את **הכותרת** כדי להזיז את החלון, ואת **הפינה הימנית התחתונה** כדי
++  לשנות את גודלו. המכשיר זוכר את שניהם. כשיש עוד תוכן למטה, תחתית החלון דהויה: גללו, או הגביהו אותו.
+ - **השוו עם** מצייר תוכנית על המפה, ובקו מקווקו בגרף הגובה. הקלטה שומרת עכשיו את המסלול שהיה על
+   המפה כשנעצרה, ומושווית אליו תחילה. ברשימה נמצאים גם המסלול שעל המפה עכשיו וכל מסלול שמור.
+ 
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index 6272799..2cf2e45 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -439,6 +439,10 @@ and the phase of the flight at that moment.
+ - The **figures**: block time, time in the air, distance, highest altitude, top ground speed and
+   the furthest distance off the route. Tap one of the last three to go to where it happened.
+ - The **phases** are listed with the time each began. Tap one to go there.
++- **Size and place**: drag the **top edge** to make the window taller or shorter; double-click it for
++  the usual size. On a computer, also drag the **title** to move the window and the **bottom right
++  corner** to resize it. The device remembers both. While there is more below, the foot of the window
++  is faded: scroll, or make it taller.
+ - **Compare with** draws a plan on the map and, dashed, on the altitude chart. A recording now
+   keeps the route that was on the map when it stopped, and compares with it first. The route on the
+   map now and every saved route are in the list too.
+-- 
+2.43.0
+
