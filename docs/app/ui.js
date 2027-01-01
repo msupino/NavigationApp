@@ -1831,6 +1831,7 @@ editColCtrl.onAdd = function () {
     const name = String(S[nameKey] || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s*\([^)]*\)\s*$/, '');
     b.setAttribute('aria-label', name || S[titleKey] || id);
     b.title = S[titleKey] || name;
+    if (id === 'edit-col-pilot' && window.pilotMarkButton) window.pilotMarkButton(b);   // rebuilt: its colour and reason again
     if (id === 'edit-col-layers') { b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); }
     if (id === 'edit-col-line') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
     wrap.appendChild(b);
@@ -5019,7 +5020,13 @@ function showRouteLibraryModal(focusSave) {
         json.type = 'button';
         json.textContent = S.routeLibraryExportJson || 'JSON';
         json.onclick = () => { if (typeof downloadGpsTrackJson === 'function') downloadGpsTrackJson(entry); };
-        actions.append(loadBtn, profile, rename, gpx, json, del);  // Show/Hide + Profile + GPX + JSON
+        const debrief = document.createElement('button');
+        debrief.type = 'button';
+        debrief.className = 'route-library-debrief';
+        debrief.textContent = S.debriefBtn;
+        debrief.title = S.debriefBtnTitle;
+        debrief.onclick = () => { if (NavAid.debrief && NavAid.debrief.open(entry)) modal.close(); };
+        actions.append(debrief, loadBtn, profile, rename, gpx, json, del);  // Show/Hide + Profile + GPX + JSON
       } else {
         actions.append(loadBtn, profile, save, rename, dup, del);
         // "Notify me": new NOTAMs on this route with the app closed (notam-alerts.js). Can
@@ -15170,6 +15177,7 @@ function backButtonStep() {
     if (typeof draw === 'function') draw();
     return true;
   }
+  if (NavAid.debrief && NavAid.debrief.isOpen()) { NavAid.debrief.close(); return true; }
   // The measure tool, like add / note: a map tool to leave before leaving the app.
   if (typeof measureOn === 'function' && measureOn() && typeof measureToggle === 'function') {
     measureToggle(false);

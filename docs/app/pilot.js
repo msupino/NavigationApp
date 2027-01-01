@@ -297,6 +297,22 @@ function pilotNotifyOnOpen() {
   if (typeof showToast === 'function') showToast(msg, { warn: anyExpired, onClick: openPilotSettings });
 }
 
+// The Pilot button on the map takes a colour while a document is about to expire or has (asked),
+// and says which. The pilot's own dates only: nothing filled in, nothing coloured.
+function pilotMarkButton(b) {
+  b = b || document.getElementById('edit-col-pilot');
+  if (!b) return;
+  const flagged = pilotFlagged(pilotDocStatus()), why = pilotIssuesText(flagged);
+  b.classList.toggle('pilot-expired', flagged.some(x => x.state === 'expired'));
+  b.classList.toggle('pilot-soon', flagged.length > 0 && !b.classList.contains('pilot-expired'));
+  b.title = why || S.pilotInfoBtnTitle;
+  b.setAttribute('aria-label', S.pilotInfoBtn + (why ? ': ' + why : ''));
+}
+window.pilotMarkButton = pilotMarkButton;
+window.addEventListener('navaid:pilot-changed', () => pilotMarkButton());
+// An app left open overnight: the day has moved on.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pilotMarkButton(); });
+
 (function wirePilotSettings() {
   const btn = document.getElementById('pilot-settings');
   if (btn) btn.addEventListener('click', openPilotSettings);

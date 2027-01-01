@@ -36,3 +36,30 @@ test('the pilot button stays usable even with a locked route', async ({ page }) 
   await page.locator('#edit-col-pilot').click();
   await expect(page.locator('.pilot-settings-modal')).toHaveCount(1);
 });
+
+test('the pilot button is coloured while a document expires soon or has expired, and says which', async ({ page }) => {
+  await page.goto('?lang=en&nogist');
+  await page.waitForFunction(() => typeof window.pilotWrite === 'function' && !!document.getElementById('edit-col-pilot'));
+  const b = page.locator('#edit-col-pilot');
+  const until = (days) => page.evaluate((days) => {
+    const d = new Date(Date.now() + days * 864e5), p = n => String(n).padStart(2, '0');
+    pilotWrite('medicalUntil', d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()));
+  }, days);
+  await expect(b).not.toHaveClass(/pilot-(soon|expired)/);      // nothing filled in
+  await until(200);
+  await expect(b).not.toHaveClass(/pilot-(soon|expired)/);
+  await until(10);
+  await expect(b).toHaveClass(/pilot-soon/);
+  await expect(b).toHaveAttribute('title', /Medical.*expires on/);
+  await expect(b).toHaveAttribute('aria-label', /Medical.*expires on/);
+  await until(-2);
+  await expect(b).toHaveClass(/pilot-expired/);
+  await expect(b).not.toHaveClass(/pilot-soon/);
+  await expect(b).toHaveAttribute('title', /Medical.*expired on/);
+  // Leaflet builds the column again when it changes corner.
+  await page.evaluate(() => { editColCtrl.remove(); editColCtrl.addTo(map); });
+  await expect(page.locator('#edit-col-pilot')).toHaveClass(/pilot-expired/);
+  await until(200);
+  await expect(page.locator('#edit-col-pilot')).not.toHaveClass(/pilot-(soon|expired)/);
+  await expect(page.locator('#edit-col-pilot')).not.toHaveAttribute('title', /Medical/);
+});

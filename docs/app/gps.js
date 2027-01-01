@@ -155,6 +155,38 @@ function simplifyTrack(points, eps) {
   return out;
 }
 
+// A recording, thinned so that it can still be replayed: a fix is dropped only when the ones
+// kept say where the aircraft was AT THAT TIME, to recordKeepM, and how high, to recordKeepAltM.
+// simplifyTrack keeps the shape alone: on a straight leg the climb and every change of speed went
+// with the fixes between its ends.
+function thinRecording(points) {
+  const n = Array.isArray(points) ? points.length : 0;
+  if (n < 3) return (points || []).slice();
+  const posM = tune('recordKeepM'), altM = tune('recordKeepAltM');
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const mLat = 111320, mLng = mLat * Math.cos(points[0].lat * Math.PI / 180);
+  const stack = [0, n - 1];
+  while (stack.length) {
+    const hi = stack.pop(), lo = stack.pop();
+    if (hi - lo < 2) continue;
+    const a = points[lo], b = points[hi], dt = b.t - a.t;
+    const alts = a.alt != null && b.alt != null;
+    let worst = 1, idx = -1;
+    for (let i = lo + 1; i < hi; i++) {
+      const p = points[i], f = dt > 0 ? (p.t - a.t) / dt : (i - lo) / (hi - lo);
+      const x = (p.lng - a.lng - (b.lng - a.lng) * f) * mLng, y = (p.lat - a.lat - (b.lat - a.lat) * f) * mLat;
+      let e = (x * x + y * y) / (posM * posM);
+      // A height that comes or goes is kept where it does.
+      if (alts !== (p.alt != null)) e = Math.max(e, 1.01);
+      else if (alts) { const z = (p.alt - a.alt - (b.alt - a.alt) * f) / altM; e = Math.max(e, z * z); }
+      if (e > worst) { worst = e; idx = i; }
+    }
+    if (idx >= 0) { keep[idx] = 1; stack.push(lo, idx, idx, hi); }
+  }
+  return points.filter((p, i) => keep[i]);
+}
+
 // Great-circle distance in metres between two {lat,lng}.
 function _gpsMetres(a, b) {
   const R = 6371000, rad = x => x * Math.PI / 180;
@@ -1119,6 +1151,16 @@ function gpsUpdateReadout() {
   gpsSetReadout(el, [], gpsStaleText());
 }
 
+// The last fix that did not move. Standing still for a while ends with it on the line, where the
+// aircraft stood: without it a wait at the holding point replayed as a slow creep to the runway.
+var _gpsRecHeld = null;
+const GPS_HELD_MIN_MS = 5000;
+function gpsPushHeldFix() {
+  const last = gpsTrack[gpsTrack.length - 1], h = _gpsRecHeld;
+  _gpsRecHeld = null;
+  if (h && last && h.t - last.t >= GPS_HELD_MIN_MS) gpsTrack.push(h);
+}
+
 // One fix onto the recorded line (the caller has already applied the accuracy filter). Shared
 // by a recording's own watch (onGpsPosition) and by Location's (onLivePosition), which feeds an
 // automatic recording -- that one opens no watch of its own.
@@ -1138,7 +1180,8 @@ function gpsAppendTrackPoint(pos) {
   const jitter = !!(prev && _gpsMetres(prev, pt) < gpsMinMoveM());
   // At the cap, stop growing the track but keep the live display (own-ship,
   // GS/alt, readout, recenter) updating instead of freezing.
-  if (!jitter && gpsTrack.length < GPS_MAX_POINTS) gpsTrack.push(pt);
+  if (jitter) _gpsRecHeld = Object.assign({}, pt, { lat: prev.lat, lng: prev.lng });
+  else if (gpsTrack.length < GPS_MAX_POINTS) { gpsPushHeldFix(); gpsTrack.push(pt); }
   gpsSaveRecProgress();
   return { pt, prev, jitter };
 }
@@ -1323,6 +1366,7 @@ function startGpsRecording(opts) {
   updateGpsRecIndicator();
   gpsTrack = o.resume && Array.isArray(o.resume.track) ? o.resume.track.slice() : [];
   if (!gpsLiveOn) gpsOwn = null;
+  _gpsRecHeld = null;
   gpsStartT = o.resume && Number.isFinite(o.resume.startT) ? o.resume.startT : Date.now();
   _gpsRecSavedAt = 0;
   _gpsRecSimp = gpsTrack.slice(); _gpsRecSimpUpTo = gpsTrack.length;   // a resumed track is already simplified
@@ -1385,7 +1429,7 @@ function gpsSaveRecProgress(force) {
   try {
     if (gpsTrack.length > _gpsRecSimpUpTo) {
       const from = Math.max(0, _gpsRecSimpUpTo - 1);          // overlap one fix so the pieces join
-      const piece = simplifyTrack(gpsTrack.slice(from), GPS_SIMPLIFY_EPS_DEG);
+      const piece = thinRecording(gpsTrack.slice(from));
       _gpsRecSimp = _gpsRecSimp.concat(_gpsRecSimpUpTo > 0 ? piece.slice(1) : piece);
       _gpsRecSimpUpTo = gpsTrack.length;
     }
@@ -1437,11 +1481,12 @@ function gpsTrackName() {
 
 // Stop recording AND save. Returns the new library entry, or null.
 // A recording is stored as a TRACK (a line), not a waypoint route: it keeps a
-// Douglas–Peucker-simplified fix list (endpoints + shape preserved) so a long
+// thinned fix list (thinRecording: true in place, time and height) so a long
 // flight doesn't bloat localStorage / the Drive payload. On the map it's an
 // overlay drawn on top of whatever route (if any) is loaded — see the
 // saved-track overlay section below.
 function stopGpsRecordingAndSave() {
+  gpsPushHeldFix();
   const raw = gpsTrack.slice();
   const auto = gpsAutoRec, startT = gpsStartT;
   stopGpsRecording();
@@ -1456,22 +1501,37 @@ function stopGpsRecordingAndSave() {
     return null;
   }
   if (raw.length < 2) { refuse(S.gpsNoTrack || 'No track recorded.'); return null; }
-  const simplified = simplifyTrack(raw, GPS_SIMPLIFY_EPS_DEG);   // keeps the flown line's shape, drops redundant fixes
+  const fixes = (list) => list.map(p => ({ lat: r5(p.lat), lng: r5(p.lng), t: p.t,
+    ...(p.alt != null ? { alt: Math.round(p.alt) } : {}),
+    ...(p.acc != null ? { acc: Math.round(p.acc) } : {}),
+    ...(p.msl ? { msl: 1 } : {}) }));
   const entry = {
     id: routeLibraryId(),
     name: gpsTrackName(),
     savedAt: new Date().toISOString(),
     kind: 'gps',
-    track: simplified.map(p => ({ lat: r5(p.lat), lng: r5(p.lng), t: p.t,
-      ...(p.alt != null ? { alt: Math.round(p.alt) } : {}),
-      ...(p.acc != null ? { acc: Math.round(p.acc) } : {}),
-      ...(p.msl ? { msl: 1 } : {}) })),
+    track: fixes(thinRecording(raw)),
+    detail: 1,                        // thinned in time and height too: fit for the debrief
   };
+  // The route on the map, as it was flown against: the debrief compares with it.
+  const plan = gpsRecordingPlan();
+  if (plan) entry.plan = plan;
   const list = loadRouteLibrary();
   list.unshift(entry);
-  if (!persistRouteLibrary(list)) return null;
+  if (!persistRouteLibrary(list, { quiet: true })) {
+    // No room for the detail: the flown line alone rather than no recording at all.
+    entry.track = fixes(simplifyTrack(raw, GPS_SIMPLIFY_EPS_DEG));
+    delete entry.detail; delete entry.plan;
+    if (!persistRouteLibrary(list)) return null;
+  }
   showTrackOverlay(entry);            // surface the flown line immediately
   return entry;
+}
+
+function gpsRecordingPlan() {
+  if (typeof serializeRoute !== 'function' || !state.waypoints || state.waypoints.length < 2) return null;
+  const r = serializeRoute();
+  return { waypoints: r.waypoints, legs: r.legs, notes: [] };      // a whole route to validateRoute
 }
 
 // --- saved-track overlays --------------------------------------------------
