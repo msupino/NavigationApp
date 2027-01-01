@@ -52,3 +52,25 @@ test('the Hebrew formula blocks carry no Hebrew inside the left-to-right code', 
   expect(added.length).toBe(5);
   for (const line of added) expect(line).not.toMatch(/[֐-׿]/);
 });
+
+// A page that shows a picture nobody takes has a hole in it. Older patches name pictures put on the
+// wiki by hand; from this one on, every picture is in the generator's list.
+test('every picture a wiki patch adds is one the screenshot workflow takes', () => {
+  const src = readFileSync(join(root, 'tests/wiki-screenshots.spec.js'), 'utf8');
+  const shots = new Set([...src.matchAll(/^ {2}'([\w-]+)': /gm)].map(m => m[1]));
+  const fixed = new Set([...src.matchAll(/'((?:\d\d|og)-[\w-]+)'/g)].map(m => m[1]));
+  shots.add('watch');
+  expect(shots.size).toBeGreaterThan(50);
+  const used = new Set();
+  for (const f of readdirSync(join(root, 'wiki-patches')).filter(n => n.endsWith('.patch') && n >= '2027-01-01-c')) {
+    for (const l of readFileSync(join(root, 'wiki-patches', f), 'utf8').split('\n').filter(x => /^\+(?!\+\+)/.test(x))) {
+      for (const [, name] of l.matchAll(/img\/([\w-]+)\.jpg/g)) {
+        const base = name.replace(/-he$/, '');
+        expect(shots.has(base) || fixed.has(name), f + ': ' + name).toBe(true);
+        used.add(base);
+      }
+    }
+  }
+  // ...and none is taken for nothing.
+  expect([...shots].filter(n => !used.has(n))).toEqual([]);
+});
