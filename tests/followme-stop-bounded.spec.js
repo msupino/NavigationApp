@@ -28,6 +28,8 @@ async function boot(page) {
       connack() { this.deliver([0x20, 0x02, 0x00, 0x00]); }
     };
     window.WebSocket = window.StubSocket;
+    // A click takes a moment to reach the connection, longer on a busy machine: wait for it, not for a time.
+    window.__opened = async () => { while (!window.__sockets[0] || !window.__sent.length) await new Promise(r => setTimeout(r, 5)); };
   });
   await page.goto('?lang=en&nogist');
   await page.waitForFunction(() => window.NavAid && NavAid.followMe && typeof setTune === 'function');
@@ -69,7 +71,7 @@ test('the button comes back, and says what actually happened', async ({ page }) 
     window.showToast = (m) => seen.push(String(m));
     window.askFollowMeCode = async () => '4X-STUCK';
     document.getElementById('follow-me').click();
-    await new Promise(r => setTimeout(r, 30));
+    await window.__opened();
     window.__sockets[0].connack();
     await new Promise(r => setTimeout(r, 30));
     document.getElementById('follow-me').click();      // Stop
@@ -154,7 +156,7 @@ test('pressing Stop again stops waiting for the relay', async ({ page }) => {
     window.askFollowMeCode = async () => '4X-AGAIN';
     const btn = document.getElementById('follow-me');
     btn.click();
-    await new Promise(r => setTimeout(r, 30));
+    await window.__opened();
     window.__sockets[0].connack();
     await new Promise(r => setTimeout(r, 30));
     btn.click();                                   // Stop -- the relay will not answer

@@ -1,0 +1,166 @@
+From e101090f80da9f08ea2d65c52938e8cdc05d4832 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Thu, 31 Dec 2026 22:14:16 +0000
+Subject: [PATCH] Route sync: pair with Google, and which display setting wins
+
+---
+ Route-Sync-he.md | 25 ++++++++++++++++++++++---
+ Route-Sync.md    | 29 +++++++++++++++++++++++++----
+ 2 files changed, 47 insertions(+), 7 deletions(-)
+
+diff --git a/Route-Sync-he.md b/Route-Sync-he.md
+index 5cbf1ce..2781daf 100644
+--- a/Route-Sync-he.md
++++ b/Route-Sync-he.md
+@@ -5,7 +5,7 @@
+ # סנכרון מסלול
+ 
+ עורכים את המסלול במכשיר אחד והשני מתעדכן בתוך כשנייה: מתכננים במחשב, והמסלול כבר בטלפון. זה עובד בשני
+-הכיוונים, ו[השעון](Watch-App-he) מתעדכן מהטלפון שלו. לא צריך חשבון. עד ארבעה מכשירים יכולים להשתמש באותו קוד.
++הכיוונים, ו[השעון](Watch-App-he) מתעדכן מהטלפון שלו. לא צריך חשבון; עם חשבון Google אפשר לחבר בלי לסרוק ובלי להקליד. עד ארבעה מכשירים יכולים להשתמש באותו קוד.
+ 
+ ## חיבור שני מכשירים
+ 
+@@ -14,6 +14,19 @@
+ 3. או פתחו במכשיר השני **סנכרון מסלול**, הקלידו את הקוד בן 12 התווים ולחצו **התחבר**. כך גם אם קוד ה-QR נפתח
+    בדפדפן: גרסת האפליקציה בטלפון הזה ישנה יותר מקוד ה-QR.
+ 
++### עם Google
++
++בלי לסרוק ובלי להקליד, למכשירים עם **אותו חשבון Google**:
++
++1. במכשיר אחד פתחו **סנכרון מסלול**, לחצו **צימוד עם Google** והתחברו לחשבון.
++2. עשו אותו דבר במכשיר השני. הוא מודיע שנמצא קוד ב-Google Drive שלכם ומתי נשמר, ושואל אם להתחבר. לחצו **התחבר**.
++
++אם אינכם מזהים את הקוד, **קוד חדש** מחליף אותו ב-Drive שלכם; כדי לסנכרן עם המכשיר הזה יהיה צורך לחבר שוב את
++שאר המכשירים. **ביטול** לא משנה דבר.
++
++Google רק מעביר את הקוד; הסנכרון עצמו פועל כרגיל. אם שני מכשירים כבר מחוברים בקוד, לחצו **צימוד מכשיר נוסף עם
++Google** בחלון סנכרון המסלול, והמכשיר הבא יצטרף אליהם. למכשיר של מישהו אחר השתמשו בקוד ה-QR או בקוד.
++
+ החלון נסגר מעצמו כששני המכשירים מתחברים. עושים זאת פעם אחת; אחר כך הם מתחברים בכל פעם ש-NavAid פתוח בשניהם.
+ 
+ ## מה עובר
+@@ -30,7 +43,8 @@
+ - **כשיש מיקום חי** שום מסלול לא מוחלף מעצמו: מופיע **מסלול חדש מהמכשיר השני** עם **טען** ו**אחר כך**.
+   אחרי **אחר כך** הוא עדיין ממתין בחלון סנכרון המסלול.
+ - **אם שיניתם בשני המכשירים כשלא היה חיבור**, או שבשניהם היה מסלול בזמן החיבור: NavAid שואל איזה מהם
+-  יישאר בשניהם.
++  יישאר בשניהם. הגדרות המראה מושוות אחת אחת, בלי שאלה: הגדרות שונות שהשתנו בכל מכשיר נשמרות שתיהן; באותה הגדרה
++  קובע המכשיר שהתחבר אחרון.
+ 
+ ## מה מופיע בתפריט
+ 
+@@ -46,6 +60,7 @@
+ ## הפסקה
+ 
+ **הפסק** בחלון סנכרון המסלול מסיים בכל המכשירים ומוחק את העותק שבשרת. בכל מכשיר המסלול שלו נשאר.
++גם קוד שנשמר ב-Google מפסיק לעבוד; לחיצה נוספת על **צימוד עם Google** יוצרת קוד חדש.
+ 
+ ## סנכרון מסלול או Google Drive?
+ 
+@@ -55,7 +70,7 @@
+ |---|---|---|
+ | מה | המסלול שעובדים עליו עכשיו והגדרות המראה | מסלולים שמורים ומסלולי GPS, כלי הטיס, פרטי הטייס וגיבוי של ההגדרות |
+ | מתי | מיד, כש-NavAid פתוח בשני המכשירים | כשלוחצים על סנכרון |
+-| מה צריך | קוד, פעם אחת | חשבון Google |
++| מה צריך | קוד או צימוד עם Google, פעם אחת | חשבון Google |
+ | מה נשמר | רק העותק האחרון; נמחק אחרי 30 יום שבהם אף מכשיר לא התחבר | ב-Drive שלכם |
+ 
+ ## פרטיות
+@@ -64,9 +79,13 @@
+ שיש לו את הקוד יכול לראות את המסלול ולשנות אותו, לכן תנו אותו רק למי שאתם רוצים לשתף איתו את המסלול. אחרי 30 יום
+ שבהם אף מכשיר לא התחבר, העותק נמחק.
+ 
++**צימוד עם Google** שומר את הקוד בתיקייה מוסתרת של NavAid ב-Google Drive שלכם, ולכן מי שיכול להיכנס לחשבון Google
++שלכם יוכל לקרוא אותו. עם קוד ה-QR או בהקלדה הקוד נשאר רק במכשירים שלכם.
++
+ ## אם זה לא עובד
+ 
+ - **קוד ה-QR נפתח בדפדפן**: גרסת האפליקציה בטלפון הזה ישנה יותר מקוד ה-QR. עדכנו אותה, או הקלידו את הקוד באפליקציה.
++- **החיבור ל-Google לא הצליח**: אשרו את חלון ההתחברות בדפדפן ונסו שוב, או השתמשו בקוד.
+ - **נשאר מנותק**: פתחו את NavAid במכשיר השני והשאירו אותו על המסך. טלפון עם מסך נעול מנותק, ומתעדכן כשפותחים שוב
+   את NavAid.
+ - **הגדרת מראה לא עוברת**: סגרו ופתחו את NavAid בשני המכשירים, כדי שבשניהם תהיה הגרסה האחרונה.
+diff --git a/Route-Sync.md b/Route-Sync.md
+index 271b6c1..9563c15 100644
+--- a/Route-Sync.md
++++ b/Route-Sync.md
+@@ -4,7 +4,7 @@
+ 
+ Edit the route on one device and the other follows within a second or so: plan on the computer,
+ and the phone already has it. It works both ways, and the [watch](Watch-App) follows its phone.
+-No account is needed. Up to four devices can share one code.
++No account is needed; with a Google account you can pair without scanning or typing. Up to four devices can share one code.
+ 
+ ## Connect two devices
+ 
+@@ -14,6 +14,21 @@ No account is needed. Up to four devices can share one code.
+ 3. Or, on the other device, open **Route sync**, type the 12-character code and press **Connect**.
+    Do this too when the QR code opens the browser: that phone's app is older than the QR code.
+ 
++### With Google
++
++Nothing to scan or type, for devices that use **the same Google account**:
++
++1. On one device open **Route sync**, press **Pair with Google** and sign in.
++2. Do the same on the other device. It says that it found a code in your Google Drive and when it was saved, and
++   asks whether to pair. Press **Connect**.
++
++If you do not recognise the code, **New code** replaces it in your Drive; your other devices must then pair
++again to sync with this one. **Cancel** changes nothing.
++
++Google only passes the code on; the sync itself works the same. Two devices already connected by code can press
++**Pair another device with Google** in the Route sync window, and the next device joins them. For someone
++else's device use the QR code or the code.
++
+ The window closes by itself once the two have met. You do this once; after that they connect
+ whenever NavAid is open on both.
+ 
+@@ -32,7 +47,8 @@ whenever NavAid is open on both.
+ - **With a live position** nothing is replaced by itself: **New route from your other device**
+   appears with **Load** and **Later**. After **Later** it still waits in the Route sync window.
+ - **Changed on both while apart**, or both had a route when you paired: NavAid asks which one to
+-  keep on both.
++  keep on both. Display settings are compared one by one, without a question: different settings changed on
++  each are both kept; for the same setting, the device that connects last wins.
+ 
+ ## What the menu shows
+ 
+@@ -48,7 +64,8 @@ whenever NavAid is open on both.
+ ## Stop
+ 
+ **Stop** in the Route sync window ends it on all the devices and deletes the copy on the server.
+-Each device keeps its route.
++Each device keeps its route. A code kept in Google stops working too; pressing **Pair with Google** again
++makes a new one.
+ 
+ ## Route sync or Google Drive?
+ 
+@@ -58,7 +75,7 @@ They do different jobs, and you can use both.
+ |---|---|---|
+ | What | The route you are working on now, and the Display settings | Saved routes and GPS tracks, your aircraft, pilot details, and a backup of the settings |
+ | When | At once, while NavAid is open on both | When you press Sync |
+-| Needs | A code, once | A Google account |
++| Needs | A code or Pair with Google, once | A Google account |
+ | Kept | The newest copy only; deleted after 30 days in which no device connected | In your own Drive |
+ 
+ ## Privacy
+@@ -68,10 +85,14 @@ encrypted copy, which it cannot read. Anyone who has the code can see and change
+ it only to someone you want to share the route with. After 30 days in which no device connected,
+ the copy is deleted.
+ 
++**Pair with Google** keeps the code in a hidden NavAid folder in your own Google Drive, so whoever can open your
++Google account could read it. The QR code and typing the code keep it on your devices only.
++
+ ## If it does not work
+ 
+ - **The QR code opens the browser**: that phone's app is older than the QR code. Update it, or type
+   the code in the app.
++- **Google did not connect**: allow the sign-in window in the browser and try again, or use the code.
+ - **It stays on disconnected**: open NavAid on the other device and keep it on the screen. A phone
+   with its screen locked is disconnected, and catches up when you open NavAid again.
+ - **A display setting does not follow**: reopen NavAid on both devices, so both have the newest
+-- 
+2.43.0
+
