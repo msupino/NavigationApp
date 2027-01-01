@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -153,7 +154,9 @@ internal fun MapPage(
     val zoomIn = androidx.compose.runtime.rememberUpdatedState(onZoomIn)
     Box(Modifier.fillMaxSize()) {
         Canvas(
-            Modifier.fillMaxSize()
+            // Clipped to its own page: the chart is whole tiles, turned with the track, and they reach
+            // past the edge, over the card beside it (the map stays built while the card is showing).
+            Modifier.fillMaxSize().clipToBounds()
                 .semantics { contentDescription = desc }
                 // A touch shows the buttons, at once: waiting to see whether a second tap follows kept
                 // the way to the card hidden a moment longer. A double tap also zooms in one step.
