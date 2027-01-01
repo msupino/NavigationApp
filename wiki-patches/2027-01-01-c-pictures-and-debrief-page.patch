@@ -1,0 +1,2128 @@
+From 7cec9f0376b4957c984e9b708862b14a8a0a9c77 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 1 Jan 2027 12:21:09 +0000
+Subject: [PATCH] Pictures on the wiki's pages, and a page for the Flight
+ debrief
+
+---
+ AI-Assistant-he.md             |  2 +
+ AI-Assistant.md                |  2 +
+ Auto-Zoom-he.md                |  2 +
+ Auto-Zoom.md                   |  2 +
+ Bearing-Dial-he.md             |  4 ++
+ Bearing-Dial.md                |  4 ++
+ Charts-Modal-he.md             |  2 +
+ Charts-Modal.md                |  2 +
+ Comm-Failure-he.md             |  2 +
+ Comm-Failure.md                |  2 +
+ Diversion-he.md                |  2 +
+ Diversion.md                   |  2 +
+ Extra-Layers-he.md             | 16 +++++++
+ Extra-Layers.md                | 16 +++++++
+ FAQ-and-Troubleshooting-he.md  |  2 +
+ FAQ-and-Troubleshooting.md     |  2 +
+ Features-he.md                 | 29 ++++++++++++
+ Features.md                    | 29 ++++++++++++
+ Flight-Debrief-he.md           | 83 ++++++++++++++++++++++++++++++++++
+ Flight-Debrief.md              | 83 ++++++++++++++++++++++++++++++++++
+ Follow-Me-he.md                |  2 +
+ Follow-Me.md                   |  2 +
+ Frequency-Changes-he.md        |  4 ++
+ Frequency-Changes.md           |  4 ++
+ Fuel-Calculator-he.md          |  2 +
+ Fuel-Calculator.md             |  2 +
+ GPS-Track-Recording-he.md      | 33 ++++----------
+ GPS-Track-Recording.md         | 38 ++++------------
+ Google-Earth-he.md             |  2 +
+ Google-Earth.md                |  2 +
+ Hidden-Tools-he.md             |  2 +
+ Hidden-Tools.md                |  2 +
+ Home-he.md                     |  1 +
+ Home.md                        |  1 +
+ Inspector-he.md                |  6 +++
+ Inspector.md                   |  6 +++
+ Keyboard-and-Touch-he.md       |  2 +
+ Keyboard-and-Touch.md          |  2 +
+ Map-Layers-he.md               |  2 +
+ Map-Layers.md                  |  2 +
+ Offline-and-PWA-he.md          |  2 +
+ Offline-and-PWA.md             |  2 +
+ Phone-Layout-he.md             |  6 +++
+ Phone-Layout.md                |  6 +++
+ Print-and-Export-he.md         |  2 +
+ Print-and-Export.md            |  2 +
+ Quick-Start-he.md              |  4 ++
+ Quick-Start.md                 |  4 ++
+ Route-Check-he.md              |  4 ++
+ Route-Check.md                 |  4 ++
+ Route-Sync-he.md               |  2 +
+ Route-Sync.md                  |  2 +
+ Route-and-Legs-he.md           |  4 ++
+ Route-and-Legs.md              |  4 ++
+ Safety-Notice-he.md            |  2 +
+ Safety-Notice.md               |  2 +
+ Settings-and-Persistence-he.md |  2 +
+ Settings-and-Persistence.md    |  2 +
+ Simulator-Connect-he.md        |  2 +
+ Simulator-Connect.md           |  2 +
+ Submit-Flight-Plan-he.md       |  2 +
+ Submit-Flight-Plan.md          |  2 +
+ The-Map-he.md                  |  4 ++
+ The-Map.md                     |  4 ++
+ Toolbar-he.md                  | 16 +++++++
+ Toolbar.md                     | 16 +++++++
+ Tuning-Panel-he.md             |  2 +
+ Tuning-Panel.md                |  2 +
+ User-Guide-he.md               | 16 +++++++
+ User-Guide.md                  | 16 +++++++
+ VOR-and-Radial-DME-he.md       |  2 +
+ VOR-and-Radial-DME.md          |  2 +
+ Watch-App-he.md                |  2 +
+ Watch-App.md                   |  2 +
+ Waypoints-and-Notes-he.md      |  2 +
+ Waypoints-and-Notes.md         |  2 +
+ _Sidebar.md                    |  2 +
+ 77 files changed, 507 insertions(+), 52 deletions(-)
+ create mode 100644 Flight-Debrief-he.md
+ create mode 100644 Flight-Debrief.md
+
+diff --git a/AI-Assistant-he.md b/AI-Assistant-he.md
+index 27c8a72..9d71f55 100644
+--- a/AI-Assistant-he.md
++++ b/AI-Assistant-he.md
+@@ -31,6 +31,8 @@
+ > אינו ממציא NOTAM, נתון מזג אוויר או תדר; יש לאמת מול ה-AIP הרשמי, לשכת ה-NOTAM
+ > ותדריך מזג אוויר תקין לפני הטיסה.
+ 
++![העוזר, לפני השאלה הראשונה: בחירת ספק ומפתח](img/assistant-he.jpg)
++
+ ## ספקים (מפתח משלכם)
+ 
+ בוחרים ספק בהגדרות (⚙), מדביקים מפתח, ואופציונלית מגדירים מודל:
+diff --git a/AI-Assistant.md b/AI-Assistant.md
+index 09ad2cc..f76e1f9 100644
+--- a/AI-Assistant.md
++++ b/AI-Assistant.md
+@@ -30,6 +30,8 @@ out of the control column so nothing below it shifts.
+ > always verify against the official AIP, NOTAM office and a proper weather brief
+ > before flight.
+ 
++![The assistant, asking for a key before its first question](img/assistant.jpg)
++
+ ## Providers (bring your own key)
+ 
+ Pick a provider in the settings (⚙), paste your key, optionally set a model:
+diff --git a/Auto-Zoom-he.md b/Auto-Zoom-he.md
+index a3fe1d7..734f751 100644
+--- a/Auto-Zoom-he.md
++++ b/Auto-Zoom-he.md
+@@ -9,6 +9,8 @@
+ 
+ ## מעקב אחרי המטוס
+ 
++![בטיסה: שורת הנתונים למעלה, המטוס על המסלול וכפתור המיקום הדולק](img/in-flight-he.jpg)
++
+ הזום האוטומטי היחיד שקורה בלי שתלחצו על משהו במפה.
+ 
+ | מתי | מה קורה |
+diff --git a/Auto-Zoom.md b/Auto-Zoom.md
+index 96d37d5..ea0e682 100644
+--- a/Auto-Zoom.md
++++ b/Auto-Zoom.md
+@@ -8,6 +8,8 @@ chart — each one is tied to an action.
+ 
+ ## Following the aircraft
+ 
++![In flight: the readout at the top, the aircraft on the route, and the lit Location button](img/in-flight.jpg)
++
+ The only automatic zoom that happens without you pressing something on the map.
+ 
+ | When | What happens |
+diff --git a/Bearing-Dial-he.md b/Bearing-Dial-he.md
+index 7c69753..ff12988 100644
+--- a/Bearing-Dial-he.md
++++ b/Bearing-Dial-he.md
+@@ -15,6 +15,8 @@
+ 
+ ## תפעול
+ 
++![המפה מסובבת אל המסלול, והחוגה למטה מימין](img/rotated-he.jpg)
++
+ | פעולה | תוצאה |
+ | --- | --- |
+ | **גרירת החוגה** | סיבוב רציף לכל זווית |
+@@ -65,6 +67,8 @@
+ 
+ ## מצפן
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/compass-he.jpg" alt="המצפן" width="380">
++
+ לחיצה ארוכה על החוגה (כחצי שנייה) פותחת מעל המפה מצפן גדול שמסתובב עם הטלפון: המספר הוא הכיוון
+ שאליו מצביע **ראש המסך**, **מגנטי** כמו הכיוונים בעפיפוני הקטעים, בשלוש ספרות (צפון הוא 360).
+ על הכרטיס הכיוונים הראשיים והביניים, עם הזוויות והשמות שלהם. **כיוון למעלה** (הכרטיס מסתובב מתחת
+diff --git a/Bearing-Dial.md b/Bearing-Dial.md
+index 62cf4de..397973c 100644
+--- a/Bearing-Dial.md
++++ b/Bearing-Dial.md
+@@ -10,6 +10,8 @@ Bottom-right of the map, above the zoom buttons. The red needle is a **north arr
+ 
+ ## Using it
+ 
++![The map turned to the route, with the dial at the bottom right](img/rotated.jpg)
++
+ | Action | Result |
+ | --- | --- |
+ | **Drag the dial** | Rotate continuously to any bearing |
+@@ -50,6 +52,8 @@ A drag has to travel past a small threshold (`rotDragPx`, 8 px by default) befor
+ 
+ ## Compass
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/compass.jpg" alt="The compass" width="380">
++
+ Hold the dial (about half a second) and a large compass opens over the map, turning with the
+ phone: the number is where the **top of the screen** points, **magnetic** like the headings on
+ the leg kites, in three digits (north reads 360). The card shows the main and in-between
+diff --git a/Charts-Modal-he.md b/Charts-Modal-he.md
+index a526471..3976353 100644
+--- a/Charts-Modal-he.md
++++ b/Charts-Modal-he.md
+@@ -21,6 +21,8 @@
+ 
+ ## תצוגה
+ 
++![דפיות שדה התעופה](img/05-charts-he.jpg)
++
+ חלון הדפיות מציג את הדפיות הזמינות עבור שדה התעופה, מאורגנות לפי קטגוריות:
+ 
+ | קטגוריה | תיאור |
+diff --git a/Charts-Modal.md b/Charts-Modal.md
+index 5a860f3..9524659 100644
+--- a/Charts-Modal.md
++++ b/Charts-Modal.md
+@@ -21,6 +21,8 @@ matters at Ben Gurion's 44 plates.
+ 
+ ## What's inside
+ 
++![Airfield charts](img/05-charts.jpg)
++
+ Plates are grouped by category:
+ 
+ | Category | Contains |
+diff --git a/Comm-Failure-he.md b/Comm-Failure-he.md
+index 8f94ed7..9acd504 100644
+--- a/Comm-Failure-he.md
++++ b/Comm-Failure-he.md
+@@ -25,6 +25,8 @@
+ 
+ ## הכרטיס
+ 
++![כרטיס תקלת הקשר: סקווק 7600, נקודת הכניסה וטלפון המגדל](img/comm-failure-he.jpg)
++
+ - **סקווק 7600**, הדבר הגדול ביותר עליו.
+ - השדה והמרחק אליו, נקודת הכניסה והגובה לטוס בו.
+ - הטלפון של המגדל ממפת תקלת הקשר, כקישור שמחייג.
+diff --git a/Comm-Failure.md b/Comm-Failure.md
+index 64679c6..1dbceb3 100644
+--- a/Comm-Failure.md
++++ b/Comm-Failure.md
+@@ -28,6 +28,8 @@ Three fields publish a comm-failure procedure: **Herzliya (LLHZ)**, **Haifa (LLH
+ 
+ ## The card
+ 
++![The comm failure card: squawk 7600, the entry point and the tower phone](img/comm-failure.jpg)
++
+ - **Squawk 7600**, largest thing on it.
+ - The field and its distance, then the entry point and the altitude to fly.
+ - The tower's phone from the comm-failure chart, as a link that dials it.
+diff --git a/Diversion-he.md b/Diversion-he.md
+index ea8c59d..41b0217 100644
+--- a/Diversion-he.md
++++ b/Diversion-he.md
+@@ -14,6 +14,8 @@
+    המסלול עצמו, או ברירת המחדל; הצריכה מ[כלי הטיס שלך](Flight-Plan-he)).
+ 3. **מנתבת ישיר** לשדה שתבחרו: המסלול הופך **NOW → שדה**, קו ישר, והמפה מתאימה אליו.
+ 
++![רשימת ההסטה: השדות הקרובים עם כיוון, מרחק, זמן ודלק](img/divert-he.jpg)
++
+ ## הכרטיס
+ 
+ - בזמן שה-GPS מתחמם: **השתמש במרכז המפה** או **ביטול**.
+diff --git a/Diversion.md b/Diversion.md
+index a0b8b62..03b38e0 100644
+--- a/Diversion.md
++++ b/Diversion.md
+@@ -19,6 +19,8 @@ the language stays in Settings and the language switch returns when Location is
+ 3. **Re-routes direct** to the one you tap: the route becomes **NOW → field**, a straight
+    track, and the map fits it.
+ 
++![The Divert list: the nearest airfields with bearing, distance, time and fuel](img/divert.jpg)
++
+ ## The card
+ 
+ - While the GPS warms up: **Use map centre** or **Cancel**.
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 3d5eb48..0f1984d 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -27,6 +27,8 @@
+ 
+ ## SIGMET
+ 
++![אזור SIGMET על המפה (לדוגמה)](img/sigmet-map-he.jpg)
++
+ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר געשי, אבק, סופה טרופית, סופות רעמים) ל-FIR תל
+ אביב ולשכניו: ניקוסיה, ביירות, דמשק, עמאן, קהיר ואנקרה. ברוב הימים אין, ואז גם מתג המפה וגם
+ כפתור הרשימה מעומעמים, והקשה עליהם אומרת למה.
+@@ -88,6 +90,8 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
+ 
+ ## NOTAM
+ 
++![אזורי נוטאם על המפה (הודעות לדוגמה)](img/notam-map-he.jpg)
++
+ מתג **הצג NOTAM** מציג NOTAM פעילים עבור FIR ישראל (LLLL).
+ 
+ - **גאומטריה על המפה** — מצולעים, מעגלים, קווי סגירת מסלול, ותג ספירה בכל שדה עם NOTAM
+@@ -140,6 +144,8 @@ SIGMET בינלאומיים (מערבולות, קרח, גל הרים, אפר ג
+ 
+ ### אילו NOTAM מוצגים בכל מפה
+ 
++![רשימת הנוטאמים (הודעות לדוגמה): אלה שבתוקף ואלה שטרם נכנסו לתוקף](img/notam-list-he.jpg)
++
+ הפיד הוא כלל-FIR (מקור <span dir="ltr"><code>LLLL</code></span> אחד, כ-120 הודעות) ואין בו שדה לפי מפה, ולכן המפה של כל הודעה נקבעת מהטקסט שלה.
+ המפה, רשימת ה-NOTAM וחלונית הקטע משתמשות באותו כלל:
+ 
+@@ -278,6 +284,8 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ 
+ ## תבליט מול הגובה
+ 
++![התבליט מול הגובה המתוכנן](img/terrain-he.jpg)
++
+ **שכבות נוספות ← תבליט + שורת הגובה הבטוח בחלונית הקטע.** השאלה היחידה שהמפה עצמה אינה עונה
+ עליה: האם הקרקע מגיעה לגובה שאני מתכנן לטוס בו?
+ 
+@@ -331,6 +339,8 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ 
+ ## בועות LSA (שכבת גובה נמוך)
+ 
++![בועת LSA על מפת הגובה הנמוך](img/lsa-bubbles-he.jpg)
++
+ מתג **הצג בועות LSA** מציג מעל המפה אזורי מרחב אווירי LSA — "בועות" — כטבעות
+ מלאות מתחת לנקודות הציון. הפקד מופיע רק בשכבת הבסיס **גובה נמוך**; הבועות אינן
+ קיימות בשכבה אחרת, ולכן בשכבות אחרות המתג מוסתר. המתג פועל כברירת מחדל ומצבו נשמר.
+@@ -369,6 +379,8 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ 
+ ## שכבות הקפה
+ 
++![ההקפה של הרצליה על המפה](img/circuits-he.jpg)
++
+ הפעילו **הצג הקפות שדה** כדי להניח על המפה את תרשים ההקפה / VFR הרשמי של כל
+ שדה, ממוקם גאוגרפית במקומו, כך שרואים את מסלול ההקפה המפורסם על גבי התרשים החי
+ והמסלול שלכם. מחוון **שקיפות** (ברירת מחדל **60%**, עם איפוס ↻) מעמעם את
+@@ -385,6 +397,8 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ 
+ ## שכבות אזורי אימון
+ 
++![תרשים אזורי האימון על המפה](img/training-areas-he.jpg)
++
+ הפעילו **הצג אזורי אימון** כדי להציג את תרשים אזורי האימון של כל שדה — אזורי
+ האימון הממוספרים, נתיבי הכניסה/יציאה ואזורי ההמתנה סביב השדה. עצמאי ממתג ההקפה,
+ עם מחוון **שקיפות** משלו (ברירת מחדל **60%**, איפוס ↻); שניהם נשמרים.
+@@ -501,6 +515,8 @@ CVFR — הנתיבים לחזרה לשדה לאחר תקלת קשר. מחוון
+ 
+ ## מרחב מבוקר ומוגבל
+ 
++![מרחב מבוקר ומוגבל על המפה](img/airspace-he.jpg)
++
+ **שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 106 אזורים: 46 אזורים אסורים (<span dir="ltr"><code>LLP*</code></span>),
+ 26 מוגבלים (<span dir="ltr"><code>LLR*</code></span>) ו-21 מסוכנים (<span dir="ltr"><code>LLD*</code></span>) מתוך הפמ״ת, **פרק א-17** (עדכון 2/26, 26 בנובמבר 2026), תשעת מגזרי ה-TMA של נתב״ג מתוך **ENR 2.1**,
+ וארבעת ה-CTR מתוך **AD 2.17** — חיפה, נתב״ג, ואילת רמון צפון ודרום.
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 49fde0b..5354869 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -26,6 +26,8 @@ other toolbar menu.
+ 
+ ## SIGMET
+ 
++![A SIGMET area on the map (a sample)](img/sigmet-map.jpg)
++
+ International SIGMETs (turbulence, icing, mountain wave, volcanic ash, dust, tropical cyclone,
+ thunderstorm) for the Tel Aviv FIR and its neighbours: Nicosia, Beirut, Damascus, Amman, Cairo
+ and Ankara. Most days there are none; then the map toggle and the list button are dimmed, and a tap says why.
+@@ -90,6 +92,8 @@ straight from the IMS.
+ 
+ ## NOTAMs
+ 
++![NOTAM areas on the map (sample notices)](img/notam-map.jpg)
++
+ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
+ 
+ - **Map geometry** — polygons, circles, route-closure lines, and a count badge
+@@ -166,6 +170,8 @@ Toggle **Show NOTAMs** to overlay active NOTAMs for the Israel FIR (LLLL).
+ 
+ ### Which NOTAMs each chart shows
+ 
++![The NOTAM list (sample notices): those in force, and those not yet active](img/notam-list.jpg)
++
+ The feed is FIR-wide (one `LLLL` source, ~120 NOTAMs) with no per-chart field, so the chart a NOTAM belongs to is read from its text. The map, the NOTAM list and a leg's panel all use the same rule:
+ 
+ - **A route closure goes to the charts whose routes it names.** `CVFR RTE CLSD` → **CVFR**; `HEL RTE CLSD` → **Helicopters**; `CVFR AND HEL RTE CLSD` → both. The same two points can be a CVFR and a helicopter route, and closing one does not close the other.
+@@ -313,6 +319,8 @@ or back out.
+ 
+ ## Terrain vs altitude
+ 
++![Terrain against the planned altitude](img/terrain.jpg)
++
+ **Extra layers → Terrain + the leg MSA row.** The one question a chart cannot answer: *does the
+ ground reach the altitude I am planning to fly?*
+ 
+@@ -371,6 +379,8 @@ into rising ground is visible rather than arithmetic.
+ 
+ ## LSA bubbles (Low Alt layer)
+ 
++![An LSA bubble on the Low Alt chart](img/lsa-bubbles.jpg)
++
+ Toggle **Show LSA bubbles** to overlay LSA airspace areas — "bubbles" — as
+ filled rings under the waypoints. This control only appears on the **Low Alt**
+ base layer; the bubbles exist nowhere else, so on other layers the toggle is
+@@ -414,6 +424,8 @@ The choice applies across all the plate types and is remembered
+ 
+ ## Circuit overlays
+ 
++![Herzliya's circuit drawn on the chart](img/circuits.jpg)
++
+ Toggle **Show circuit patterns** to lay each airfield's official circuit /
+ VFR plate on the map, georeferenced in place, so you can see the published
+ traffic pattern against the live chart and your route. An **opacity** slider
+@@ -432,6 +444,8 @@ The plate images live in `docs/circuit-img/`; the bounds are the
+ 
+ ## Training-area overlays
+ 
++![The training areas chart on the map](img/training-areas.jpg)
++
+ Toggle **Show training areas** to overlay each airfield's training-area
+ (אזורי אימון) plate — the numbered training zones, entry/exit routes and
+ holding areas around the field. Independent of the circuit toggle, with its own
+@@ -562,6 +576,8 @@ the list. A text page or a parking chart has nothing to draw, so it has no butto
+ 
+ ## Controlled & restricted airspace
+ 
++![Controlled and restricted airspace drawn on the chart](img/airspace.jpg)
++
+ **Extra layers → Controlled & restricted airspace** draws 106 areas: the 46
+ prohibited (`LLP*`), 26 restricted (`LLR*`) and 21 danger areas (`LLD*`) of the domestic AIP,
+ **chapter A-17** (update 2/26, 26 November 2026), the nine Ben-Gurion TMA sectors of **ENR 2.1**, and the four CTRs of **AD 2.17** — Haifa,
+diff --git a/FAQ-and-Troubleshooting-he.md b/FAQ-and-Troubleshooting-he.md
+index b20a676..6202863 100644
+--- a/FAQ-and-Troubleshooting-he.md
++++ b/FAQ-and-Troubleshooting-he.md
+@@ -29,6 +29,8 @@
+ 
+ ### האם אפשר להשתמש במצב לא מקוון?
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/offline-maps-he.jpg" alt="חלון המפות הלא מקוונות" width="420">
++
+ כן — התקינו כ-PWA וטענו את המסלול לפחות פעם אחת עם אינטרנט.
+ 
+ ### למה אריחי המפה מטושטשים לפעמים?
+diff --git a/FAQ-and-Troubleshooting.md b/FAQ-and-Troubleshooting.md
+index 8cfad62..128355b 100644
+--- a/FAQ-and-Troubleshooting.md
++++ b/FAQ-and-Troubleshooting.md
+@@ -25,6 +25,8 @@ in the Android/iOS app, on staging, PR-preview or branch builds, or locally.
+ 
+ ### Can I use it offline?
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/offline-maps.jpg" alt="The Offline maps window" width="420">
++
+ Yes - install as a PWA and load your route at least once online to cache the app shell, datasets, and the chart tiles you have viewed. See [Offline and PWA](Offline-and-PWA).
+ 
+ ### Why are the chart tiles sometimes blurry?
+diff --git a/Features-he.md b/Features-he.md
+index 0790865..4c2ae7c 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -86,6 +86,8 @@
+ 
+ ## VOR ו-Radial/DME
+ 
++![מסלול עם VOR 1 נבחר: הרדיאל והמרחק בכל נקודה](img/vor-he.jpg)
++
+ בחירת **VOR ref** מפעילה קריאות Radial/DME בכל האפליקציה:
+ 
+ - קריאת VOR נפרדת בפינה הימנית-תחתונה עוקבת אחר העכבר או מרכז המפה;
+@@ -97,6 +99,8 @@
+ 
+ ## שינויי תדר
+ 
++![מסלול עם קריאות שינוי התדר](img/frequency-map-he.jpg)
++
+ שינויי תדר משתמשים ב־<span dir="ltr"><code>docs/data/&lt;prefix&gt;-route-graph.json</code></span> של השכבה הפעילה.
+ הקובץ כולל קטלוג אותות קריאה ואפשרויות לכל נקודה; קריאות שנמחקו נשמרות דרך
+ מעקב דיכוי ברמת המסלול.
+@@ -142,10 +146,14 @@
+ 
+ ## זכוכית מגדלת
+ 
++![זכוכית המגדלת מעל מסלול](img/magnifier-he.jpg)
++
+ **🔍 זכוכית המגדלת** (כפתור בסרגל או מקש **M**) פותחת לוּפּה — תצוגה מוגדלת של המפה העוקבת אחר הסמן, שימושית לקריאת תוויות צפופות במפה. בזמן שהיא פתוחה, **+ / −** מכווננים את מקדם הזום של הלופה; פאנל ההגדרות **זכוכית מגדלת** חושף את אותה בקרת זום. לוחצים **M** שוב כדי לסגור.
+ 
+ ## תבניות מסלול
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/templates-he.jpg" alt="חלון תבניות המסלול" width="480">
++
+ כפתור **🧭 תבניות** בקטע דפיות פותח רשימת מסלולים מוכנים (מתוך <span dir="ltr"><code>data/route-templates.json</code></span>). בוחרים אחד, קובעים מהירות שיוט (מתחילה ב**מהירות ברירת מחדל (קשר)** מההגדרות), ו-**בנה מסלול** מחליף את המסלול הנוכחי בתבנית (עם אישור אם כבר קיים מסלול).
+ 
+ החלון זוכר את **מוצא / יעד / דרך** האחרונים ונפתח עליהם בפעם הבאה. אם הגדרת **שדה בית**
+@@ -174,6 +182,8 @@
+ 
+ ## סיבוב מפה
+ 
++![המפה מסובבת אל המסלול, והחוגה למטה מימין](img/rotated-he.jpg)
++
+ חוגת מצפן קטנה יושבת ליד כפתורי הזום (בסגנון Google Earth).
+ 
+ - **גרירה** של החוגה — קביעת כל כיוון.
+@@ -183,6 +193,8 @@
+ 
+ ## חוצץ (Inspector)
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/inspector-leg-he.jpg" alt="החלונית על קטע" width="360">
++
+ לחיצה על נקודה, תווית רגל או הערה פותחת את החוצץ בקצה הימני של המסך. הכותרת משמשת גם כשם הניתן לעריכה. עריכת גובה של רגל מתפשטת לאורך אותו גובה שיוט עד שגובה אחר כבר קיים.
+ 
+ ### גובה בטוח מינימלי (MSA)
+@@ -238,6 +250,8 @@ NavAid כולל ממשק עברי (RTL) ואנגלי מתורגם במלואו.
+ 
+ ## הקלטת מסלול GPS
+ 
++![בטיסה: שורת הנתונים למעלה, המטוס על המסלול וכפתור המיקום הדולק](img/in-flight-he.jpg)
++
+ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכשיר. ב**תחתית** סרגל הכלים:
+ 
+ - **⏺ הקלטה** מתחיל להקליט (התווית הופכת ל-**⏹ עצור**); קריאה חיה
+@@ -256,6 +270,9 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ מהמסלול. מתחת למהירות הסעה המגמה מגיעה ממצפן המכשיר, כי כיוון GPS חסר משמעות
+ בעמידה. פירוט מלא ב[הקלטת מסלול GPS](GPS-Track-Recording-he).
+ 
++**תחקיר**, ליד הקלטה שמורה, מפעיל את הטיסה מחדש על המפה עם הגובה, המהירות ושלבי הטיסה: ראו
++[תחקיר טיסה](Flight-Debrief-he).
++
+ כפתורי הטיסה בצד ימין של המפה — **התראות קוליות**, **כיוון המפה** (מצפן, עם המגמה מתחתיו),
+ **מעקב**, **עקבו אחריי** (שיתוף) ו**נעילת עריכה** — הם כפתורים עגולים כהים עם סט אחד של
+ סמלי קו. כפתור פעיל מתמלא בצבע: **כחול** = פעיל (קול, מגמה למעלה, מעקב), **ירוק** = משתף
+@@ -269,6 +286,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ## עקבו אחריי
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/follow-me-he.jpg" alt="הפעלת עקבו אחריי: המזהה ומתג הציבורי" width="460">
++
+ כשמיקום או הקלטה פעילים, **עקבו אחריי** משתף קישור שמראה למישהו איפה אתם, בזמן אמת, על אותה
+ מפה — בלי חשבון ובלי שרת שלנו. המיקום מוצפן לפני שהוא עוזב את המטוס, והמפתח נוסע בפרגמנט של
+ הקישור, שדפדפנים לעולם אינם שולחים לשום מקום; הממסר הציבורי מעביר בתים שאינו יכול לקרוא. מי
+@@ -280,6 +299,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ## תקלת קשר
+ 
++![כרטיס תקלת הקשר: סקווק 7600, נקודת הכניסה וטלפון המגדל](img/comm-failure-he.jpg)
++
+ **📵 תקלת קשר** (בשורת הכפתורים התחתונה, ובסרגל בטלפון) נועד לקשר שאבד. הוא בוחר את הקרוב מבין
+ הרצליה, חיפה וראש פינה לפי המרחק כולו דרך כל נקודת כניסה מפורסמת. הוא מנתב לשם בגובה המפורסם של
+ הכניסה ומדליק את מפת תקלת הקשר של השדה. הכרטיס מציג **סקווק 7600**, את הטלפון של המגדל כקישור
+@@ -289,12 +310,16 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ## בטלפון
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-he.jpg" alt="NavAid בטלפון" width="300">
++
+ מסך צר מקבל רצועת נתונים למעלה (טיסה, מהירות, גובה, כיוון), סרגל של שישה יעדים למטה
+ (מפה · תפריט · תכנית · הקלטה · מיקום · תקלת קשר) ומגירה אחת בשלושה גבהים לכל השאר — עם לחיצה ארוכה על המפה
+ ל*מה יש כאן*, *ישר לשם* ו*הוספת ציון דרך*. ראו [פריסת הטלפון](Phone-Layout-he).
+ 
+ ## בועות LSA
+ 
++![בועת LSA על מפת הגובה הנמוך](img/lsa-bubbles-he.jpg)
++
+ בשכבת הבסיס **גובה נמוך**, **הצג בועות LSA** (קטע שכבות נוספות) מציג אזורי מרחב
+ אווירי LSA כטבעות מלאות — ירוק (בתוקף בכל יום) או חום/מתאר-שחור (סוף שבוע בלבד), עם
+ שמות המוצגים בזום קרוב. כפתור הרשימה **📋 בועות LSA** (קטע דפיות) מפרט אותן; לחיצה
+@@ -302,6 +327,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ## מרחב מבוקר ומוגבל
+ 
++![מרחב מבוקר ומוגבל על המפה](img/airspace-he.jpg)
++
+ **שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 106 אזורים — 46 אסורים (<span dir="ltr"><code>LLP*</code></span>),
+ 26 מוגבלים (<span dir="ltr"><code>LLR*</code></span>), 21 מסוכנים (<span dir="ltr"><code>LLD*</code></span>), תשעת מגזרי ה-TMA של נתב״ג וארבעת ה-CTR — כל אחד עם גבולות הגובה שלו.
+ הקשה על אזור פותחת חלונית שעונה על מה שהקו על המפה אינו יכול: אם הוא סגור, מותנה או מבוקר;
+@@ -334,6 +361,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ## סנכרון מסלול
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-sync-he.jpg" alt="חלון סנכרון המסלול" width="420">
++
+ אותו מסלול ואותן הגדרות מראה במחשב ובטלפון, בזמן אמת ובשני הכיוונים, עם קוד QR ובלי חשבון. ראו
+ [סנכרון מסלול](Route-Sync-he).
+ 
+diff --git a/Features.md b/Features.md
+index ff104a7..2387fd8 100644
+--- a/Features.md
++++ b/Features.md
+@@ -86,6 +86,8 @@ See [Nav-waypoints dataset](Nav-Waypoints-Dataset) and [Airfields dataset](Airfi
+ 
+ ## VOR and radial/DME
+ 
++![A route with VOR 1 chosen: the radial and distance at each waypoint](img/vor.jpg)
++
+ Selecting a **VOR ref** enables radial/DME readouts across the app:
+ 
+ - a separate bottom-right VOR readout follows the mouse or map centre;
+@@ -97,6 +99,8 @@ The VOR station overlay is only for showing markers. Radial/DME readouts continu
+ 
+ ## Frequency changes
+ 
++![A route with its frequency-change callouts](img/frequency-map.jpg)
++
+ Frequency changes use the active `docs/data/<prefix>-route-graph.json`: a
+ call-sign catalog plus a per-waypoint list of allowed call signs. Deleted
+ callouts survive reload through route-level suppression tracking.
+@@ -150,10 +154,14 @@ The **View** section has toggle switches that apply to every leg:
+ 
+ ## Magnifier
+ 
++![The magnifier over a route](img/magnifier.jpg)
++
+ The **🔍 Magnifying glass** (toolbar button or the **M** key) opens a loupe — a zoomed-in view of the map that follows the cursor, useful for reading dense chart labels. While it's open, **+ / −** adjust the loupe zoom factor; the **Magnifier** settings panel exposes the same zoom control. Press **M** again to close.
+ 
+ ## Route templates
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/templates.jpg" alt="The route templates window" width="480">
++
+ The **🧭 Templates** button in the Charts section opens a list of ready-made routes (from `data/route-templates.json`). Pick one, set a cruise speed (it starts at your **Default speed (kt)** from Settings), and **Build route** replaces the current route with the template (with a confirmation prompt if a route already exists).
+ 
+ The window remembers your last **From / To / Via** and opens on it next time. If you have set a
+@@ -188,6 +196,8 @@ passes without calling (`commChangeSuppressions`).
+ 
+ ## Map rotation
+ 
++![The map turned to the route, with the dial at the bottom right](img/rotated.jpg)
++
+ A small compass dial sits next to the zoom buttons (Google-Earth-style).
+ 
+ - **Drag** the dial — set any bearing.
+@@ -197,6 +207,8 @@ A small compass dial sits next to the zoom buttons (Google-Earth-style).
+ 
+ ## Inspector
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/inspector-leg.jpg" alt="The inspector on a leg" width="360">
++
+ Clicking a waypoint, leg label, or note opens the inspector on the right edge of the screen. The title doubles as the editable name. Editing a leg's altitude propagates along the same cruise level until a different altitude already exists.
+ 
+ ### Minimum safe altitude (MSA)
+@@ -246,6 +258,8 @@ NavAid ships a fully translated Hebrew UI (RTL) and English UI. Switch via the l
+ 
+ ## GPS track recording
+ 
++![In flight: the readout at the top, the aircraft on the route, and the lit Location button](img/in-flight.jpg)
++
+ NavAid can record the path you actually fly from the device GPS. In the toolbar
+ **footer**:
+ 
+@@ -267,6 +281,9 @@ for the next leg, the overhead call, altitude, drift and going off route. Below
+ taxi speed the heading comes from the device compass, since a GPS course means
+ nothing standing still. Full detail in [GPS track recording](GPS-Track-Recording).
+ 
++**Debrief**, beside a saved recording, plays the flight back on the map with its altitude, speed and
++phases: see [Flight debrief](Flight-Debrief).
++
+ The in-flight buttons on the right of the map — **voice alerts**, **orientation** (compass,
+ with the track under it), **follow**, **follow me** (share) and the **edit lock** — are round
+ dark buttons with one set of line icons. A button that is on fills with colour: **blue** =
+@@ -282,6 +299,8 @@ screen brightness, a battery warning, a cockpit ADS-B receiver and a Bluetooth G
+ 
+ ## Comm failure
+ 
++![The comm failure card: squawk 7600, the entry point and the tower phone](img/comm-failure.jpg)
++
+ **📵 Comm fail** (footer, and the phone deck) is for a lost radio. It picks the nearest of
+ Herzliya, Haifa and Rosh Pina by the whole distance through each published entry point. It
+ routes you there at the entry's published altitude and turns on that field's comm-failure
+@@ -293,6 +312,8 @@ detail in [Comm failure](Comm-Failure).
+ 
+ ## Follow me
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/follow-me.jpg" alt="Starting Follow me: the identifier, and the Public switch" width="460">
++
+ While Location or Record is on, **Follow me** shares a link that shows someone where you are,
+ live, on the same chart — no account and no server of ours. The position is encrypted before
+ it leaves the aircraft and the key travels in the link's fragment, which browsers never send
+@@ -306,6 +327,8 @@ flight first. Full detail in [Follow me](Follow-Me).
+ 
+ ## On a phone
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone.jpg" alt="NavAid on a phone" width="300">
++
+ A narrow screen gets a data strip along the top (flight, speed, altitude, track), a deck of six
+ targets along the bottom (Map · Menu · Plan · Record · Location · Comm fail) and one sheet at three heights
+ for everything else — with press-and-hold on the chart for *what is here*, *Direct to* and *Add
+@@ -313,6 +336,8 @@ waypoint*. See [Phone layout](Phone-Layout).
+ 
+ ## LSA bubbles
+ 
++![An LSA bubble on the Low Alt chart](img/lsa-bubbles.jpg)
++
+ On the **Low Alt** base layer, **Show LSA bubbles** (Extra layers section)
+ overlays LSA airspace areas as filled rings — green (in force every day) or
+ tan/black-outlined (weekend only), with names shown when zoomed in. The **📋 LSA
+@@ -321,6 +346,8 @@ bubbles** list button (Charts section) lists them; click one to zoom to it. See
+ 
+ ## Controlled & restricted airspace
+ 
++![Controlled and restricted airspace drawn on the chart](img/airspace.jpg)
++
+ **Extra layers → Controlled & restricted airspace** draws 106 areas — 46
+ prohibited (`LLP*`), 26 restricted (`LLR*`), 21 danger (`LLD*`), the nine Ben-Gurion TMA sectors and the four
+ CTRs — each labelled with its vertical limits. Tapping one opens a panel that answers what
+@@ -359,6 +386,8 @@ counterpart. See [Offline and PWA](Offline-and-PWA#the-cvfr-chart-is-kept-offlin
+ 
+ ## Route sync
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-sync.jpg" alt="The Route sync window" width="420">
++
+ The same route and Display settings on your computer and your phone, live and both ways, with a QR
+ code and no account. See [Route sync](Route-Sync).
+ 
+diff --git a/Flight-Debrief-he.md b/Flight-Debrief-he.md
+new file mode 100644
+index 0000000..6c40d8b
+--- /dev/null
++++ b/Flight-Debrief-he.md
+@@ -0,0 +1,83 @@
++<div dir="rtl">
++
++🇬🇧 [English](Flight-Debrief)
++
++# תחקיר טיסה
++
++מפעיל טיסה מוקלטת מחדש על המפה, עם הגובה, המהירות והזמנים שלה. צריך הקלטה:
++ראו [הקלטת מסלול GPS](GPS-Track-Recording-he).
++
++![טיסה בהפעלה חוזרת: המטוס על הקו שנטס וחלון התחקיר](img/flight-debrief-he.jpg)
++
++## פתיחה
++
++1. פתחו את **מסלולים שמורים** (כפתור התיקייה, או **ייצוא/ייבוא ← מסלולים שמורים**).
++2. תחת **הקלטות**, לחצו **תחקיר** ליד הטיסה.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/saved-routes-he.jpg" alt="מסלולים שמורים, עם הקלטה והכפתורים שלה" width="520">
++
++מטוס בצבע ההקלטה עומד על הקו שנטס, וחלון התחקיר נפתח מתחתיו. ✕ סוגר אותו.
++
++התחקיר לא נפתח כש**מיקום**, **הקלטה** או **הסימולטור** פועלים, ונסגר כשאחד מהם מתחיל, כדי שמטוס
++מוקלט לא ייראה כמו המיקום שלכם.
++
++## הפעלת הטיסה
++
++- **הפעל** מתחיל ועוצר. **המחוון** עובר לכל רגע בטיסה.
++- **מהירות ההפעלה** שליד המחוון: מ-<span dir="ltr">1×</span> עד <span dir="ltr">60×</span>.
++- השורה שמתחת למחוון מציגה את השעה, הגובה, מהירות הקרקע, הכיוון (מגנטי), הטיפוס ושלב הטיסה באותו רגע.
++- המפה עוקבת אחרי המטוס עד שגוררים אותה.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/flight-debrief-window-he.jpg" alt="חלון התחקיר: המחוון, הגרף הצבוע לפי שלבים, הנתונים ושלבי הטיסה" width="640">
++
++## הגרף
++
++**גובה**, **מהירות** (מהירות קרקע) או **טיפוס** מול הזמן. הרקע צבוע לפי שלב הטיסה.
++
++- הקשה או גרירה על הגרף עוברת לרגע הזה.
++- **+** ו-**−**, או גלגלת העכבר, משנים את ההגדלה.
++
++## הנתונים
++
++| הנתון | מה הוא |
++|---|---|
++| **זמן בלוק** | מהתנועה הראשונה ועד העצירה האחרונה |
++| **זמן באוויר** | מההמראה ועד הנחיתה |
++| **מרחק** | לאורך הקו שנטס |
++| **גובה מרבי** | הגובה הרב ביותר. הקשה עוברת לשם |
++| **מהירות קרקע מרבית** | הרגע המהיר ביותר. הקשה עוברת לשם |
++| **סטייה מרבית מהמסלול** | המרחק הגדול ביותר מהתוכנית שמשווים אליה. הקשה עוברת לשם |
++
++## שלבי הטיסה
++
++עמידה, הסעה, המראה, טיפוס, אופקי, הנמכה, תמרון ונחיתה, וליד כל אחד השעה שבה התחיל. הקשה על שלב
++עוברת אליו. השלבים הם הערכה לפי מהירות, גובה ופניות.
++
++## השוואה לתוכנית
++
++**השוו עם** מצייר תוכנית על המפה, ובקו מקווקו בגרף הגובה. הקלטה שומרת את המסלול שהיה על המפה כשנעצרה,
++ומושווית אליו תחילה. ברשימה נמצאים גם המסלול שעל המפה עכשיו וכל מסלול שמור.
++
++## גודל ומקום
++
++- גררו את **הקצה העליון** כדי להגביה או להנמיך את החלון. לחיצה כפולה עליו מחזירה לגודל הרגיל.
++- במחשב, גררו את **הכותרת** כדי להזיז את החלון ואת **הפינה הימנית התחתונה** כדי לשנות את גודלו.
++- החץ שליד ✕ מקפל את הגרף והנתונים, ומחזיר אותם.
++- המכשיר זוכר את הגודל ואת המקום.
++- כשיש עוד תוכן למטה, תחתית החלון דהויה: גללו, או הגביהו אותו.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-debrief-he.jpg" alt="התחקיר בטלפון" width="300">
++
++## כדאי לדעת
++
++- הכול מחושב במכשיר, מהמיקומים שהוקלטו. דבר אינו נשלח.
++- הגובה הוא גובה <span dir="ltr">GPS</span>. זה אינו רישום ליומן הטיסות.
++- הקלטות מגרסאות קודמות שמרו פחות נקודות. הן נפתחות עם הערה ששלבי הטיסה, המהירות והטיפוס משוערים.
++- הקלטה בלי זמנים אי אפשר להפעיל.
++
++## ראו גם
++
++- [הקלטת מסלול GPS](GPS-Track-Recording-he): איך מקליטים, [הפרופיל](GPS-Track-Recording-he#הפרופיל-של-הקלטה) מול המרחק, וייצוא
++- [מסלול וקטעים](Route-and-Legs-he)
++
++</div>
+diff --git a/Flight-Debrief.md b/Flight-Debrief.md
+new file mode 100644
+index 0000000..33c0337
+--- /dev/null
++++ b/Flight-Debrief.md
+@@ -0,0 +1,83 @@
++🇮🇱 [עברית](Flight-Debrief-he)
++
++# Flight debrief
++
++Plays a recorded flight back on the map, with its altitude, speed and times. It needs a recording:
++see [GPS track recording](GPS-Track-Recording).
++
++![A flight played back: the aircraft on the flown line and the debrief window](img/flight-debrief.jpg)
++
++## Opening it
++
++1. Open **Saved routes** (the folder button, or **Export/import → Saved routes**).
++2. Under **Recordings**, press **Debrief** on the flight.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/saved-routes.jpg" alt="Saved routes, with a recording and its buttons" width="520">
++
++An aircraft in the recording's colour stands on the flown line, and the debrief window opens below
++it. ✕ closes it.
++
++It does not open while **Location**, **Record** or the **simulator** is on, and it closes when one of
++them starts, so a replayed aircraft is never taken for your own.
++
++## Playing the flight
++
++- **Play** starts and stops. The **slider** goes to any moment.
++- The **speed** beside the slider runs from 1× to 60×.
++- The line under the slider shows that moment's time, altitude, ground speed, heading (magnetic),
++  climb and phase of flight.
++- The map follows the aircraft until you drag it.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/flight-debrief-window.jpg" alt="The debrief window: the slider, the chart coloured by phase, the figures and the phases" width="640">
++
++## The chart
++
++**Altitude**, **Speed** (ground speed) or **Climb** against time. The background is coloured by phase.
++
++- Tap or drag on the chart to go to a moment.
++- **+** and **−**, or the mouse wheel, zoom it.
++
++## The figures
++
++| Figure | What it is |
++|---|---|
++| **Block time** | From the first movement to the last stop |
++| **In the air** | From takeoff to landing |
++| **Distance** | Along the flown line |
++| **Highest** | The highest altitude. Tap it to go there |
++| **Top ground speed** | The fastest moment. Tap it to go there |
++| **Furthest off route** | The largest distance from the plan it is compared with. Tap it to go there |
++
++## The phases
++
++Stopped, taxi, takeoff, climb, level, descent, manoeuvring and landing, each with the time it began.
++Tap one to go there. They are an estimate from speed, height and turns.
++
++## Comparing with a plan
++
++**Compare with** draws a plan on the map and, dashed, on the altitude chart. A recording keeps the
++route that was on the map when it stopped, and is compared with that first. The list also has the
++route on the map now and every saved route.
++
++## Size and place
++
++- Drag the **top edge** to make the window taller or shorter. Double-click it for the usual size.
++- On a computer, drag the **title** to move the window and the **bottom right corner** to resize it.
++- The arrow beside ✕ folds the chart and the figures away, and brings them back.
++- The device remembers the size and the place.
++- While there is more below, the foot of the window is faded: scroll, or make it taller.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-debrief.jpg" alt="The debrief on a phone" width="300">
++
++## What to know
++
++- Everything is worked out on the device, from the recorded positions. Nothing is sent anywhere.
++- Altitude is the GPS altitude. This is not a logbook record.
++- Recordings from older versions kept fewer points. They open with a note that the phases, speed and
++  climb are approximate.
++- A recording with no times cannot be played back.
++
++## See also
++
++- [GPS track recording](GPS-Track-Recording): making a recording, its [profile](GPS-Track-Recording#the-profile-of-a-recording) against distance, and exporting it
++- [Route and legs](Route-and-Legs)
+diff --git a/Follow-Me-he.md b/Follow-Me-he.md
+index c013e38..c37fe9d 100644
+--- a/Follow-Me-he.md
++++ b/Follow-Me-he.md
+@@ -15,6 +15,8 @@
+ 
+ ## לשתף
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/follow-me-he.jpg" alt="הפעלת עקבו אחריי: המזהה ומתג הציבורי" width="460">
++
+ ״עקבו אחריי״ **פעילה** באפליקציה החיה.
+ 
+ 1. לחצו **עקבו אחריי** בסרגל הכלים. אפשר לעשות זאת **על הקרקע, לפני הטיסה** — הקישור מועתק
+diff --git a/Follow-Me.md b/Follow-Me.md
+index 2f4da40..76f0187 100644
+--- a/Follow-Me.md
++++ b/Follow-Me.md
+@@ -12,6 +12,8 @@ watches your aircraft move across NavAid's map until you stop.
+ 
+ ## Sharing
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/follow-me.jpg" alt="Starting Follow me: the identifier, and the Public switch" width="460">
++
+ Follow me is **on** in the live app.
+ 
+ 1. Press **Follow me** in the toolbar. You can do this **on the ground, before the flight** —
+diff --git a/Frequency-Changes-he.md b/Frequency-Changes-he.md
+index 4491e3d..4d794ca 100644
+--- a/Frequency-Changes-he.md
++++ b/Frequency-Changes-he.md
+@@ -19,6 +19,8 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ 
+ ## קריאות ברק
+ 
++![מסלול עם קריאות שינוי התדר](img/frequency-map-he.jpg)
++
+ כאשר נקודת מסלול צמודה, או נמצאת בטווח של כ-18px, מנקודת שינוי תדר מוכרת, NavAid יוצר קריאת ברק שחורה גדולה:
+ 
+ - הקצה שליד נקודת הציון הוא ראש חץ מחודד ומלא (<span dir="ltr"><code>commChangeArrowHeadLenPx</code></span>, <span dir="ltr"><code>commChangeArrowHeadWidthPx</code></span>). הוא נעצר מעט לפני עיגול נקודת הציון (<span dir="ltr"><code>commChangeArrowStartGapPx</code></span>, נקבע ב-gist), כדי שאפשר יהיה לבחור את נקודת הציון בנפרד.
+@@ -84,6 +86,8 @@ NavAid יכול לסמן נקודות דיווח שבהן נדרש מעבר תד
+ 
+ ## טבלת ברירות מחדל של תדרים
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/frequency-table-he.jpg" alt="טבלת התדרים" width="460">
++
+ כפתור **📡 טבלת תדרים** בקטע **הגדרות** בסרגל הכלים פותח עורך עצמאי לברירות המחדל ה*מקומיות* של התדרים — שימושי כאשר התדר המפורסם של תחנה שונה מהקטלוג המצורף.
+ 
+ - רשימה אחת, **מקובצת וממוינת לפי קוד ICAO**, ובתוך כל קוד לפי סוג: אות הקריאה תחילה, אחריה קלירנס ו-ATIS. שורה שאין לה שדה משלה — בקרת מרחב, תחנת VOR — ממוינת אחרי כל השדות ולא ביניהם.
+diff --git a/Frequency-Changes.md b/Frequency-Changes.md
+index 23ddd47..0c2b75f 100644
+--- a/Frequency-Changes.md
++++ b/Frequency-Changes.md
+@@ -17,6 +17,8 @@ Use **Map → Show/Add Freq Changes**.
+ 
+ ## Lightning callouts
+ 
++![A route with its frequency-change callouts](img/frequency-map.jpg)
++
+ When a route waypoint is snapped to, or within about 18 px of, a known comm-change point, NavAid creates a large black lightning-style callout:
+ 
+ - The end at the waypoint is a filled, pointed arrowhead (`commChangeArrowHeadLenPx`, `commChangeArrowHeadWidthPx`). It stops a little short of the waypoint circle (`commChangeArrowStartGapPx`, set in the gist), so the waypoint remains selectable independently.
+@@ -159,6 +161,8 @@ remains.
+ 
+ ## Frequency defaults table
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/frequency-table.jpg" alt="The frequency table" width="460">
++
+ The **📡 Freq table** button in the toolbar **Settings** section opens a standalone editor for your *local* frequency defaults — handy when a station's published frequency differs from the shipped catalog.
+ 
+ - One list, **grouped and sorted by ICAO**, and within a code by kind: the call sign first, then Clearance and ATIS. Each row is named for its field and its service — **Herzliya Tower**, **Herzliya Clearance** — with the ICAO underneath, the way the charts window names a field.
+diff --git a/Fuel-Calculator-he.md b/Fuel-Calculator-he.md
+index 7fabced..6157392 100644
+--- a/Fuel-Calculator-he.md
++++ b/Fuel-Calculator-he.md
+@@ -9,6 +9,8 @@
+ 
+ ## מה מגדירים
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/aircraft-he.jpg" alt="חלון כלי הטיס" width="420">
++
+ בחרו את המטוס בשורת **כלי טיס** שבראש **📋 תוכנית טיסה**: המטוס (לפי אות הקריאה שלו)
+ והסוג שנבחר לו (C172 כברירת מחדל) — ראו [תכנית טיסה](Flight-Plan-he#קלטי-כלי-טיס). הוא ממלא את שני הנתונים שלמטה, את
+ הדלק השמיש שטופס תוכנית הטיסה מחשב ממנו סיבולת, ואת נתוני הטיפוס והירידה. מהירות הקטע אינה חלק
+diff --git a/Fuel-Calculator.md b/Fuel-Calculator.md
+index 8d51eb8..ea9c7b9 100644
+--- a/Fuel-Calculator.md
++++ b/Fuel-Calculator.md
+@@ -6,6 +6,8 @@ NavAid's fuel figures are part of the **Flight Plan** — there is no separate f
+ 
+ ## What you set
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/aircraft.jpg" alt="The Aircraft window" width="420">
++
+ Choose the aircraft in the **Aircraft** row at the top of **📋 Flight plan**: the aircraft (by its call sign)
+ and the type selected for it (C172 by default) — see [Flight Plan](Flight-Plan#aircraft-inputs). It fills
+ the two figures below, the usable fuel the flight plan form uses for endurance, and the climb and
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index 48ed745..f955382 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -47,6 +47,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ 
+ ## הצגת מסלול מוקלט (אחד בכל פעם, זום והדגשה)
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/saved-routes-he.jpg" alt="מסלולים שמורים, עם הקלטה והכפתורים שלה" width="520">
++
+ כשמציגים מסלול — בין מ**מסלולים שמורים → הצג**, ובין אוטומטית מיד אחרי עצירת
+ הקלטה — NavAid כעת:
+ 
+@@ -59,6 +61,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ 
+ ## מיקום (מיקום חי)
+ 
++![בטיסה: שורת הנתונים למעלה, המטוס על המסלול וכפתור המיקום הדולק](img/in-flight-he.jpg)
++
+ **📍 מיקום** מציב את מיקומכם החי על המפה כסמן מטוס. המפה ממרכזת על הפיקס הראשון, ובזמן המעקב שומרת אתכם
+ בתצוגה. הקישו **הסתר מיקום** לכיבוי. (אם רצה הקלטה, ההקלטה מזינה את
+ סמן המטוס.)
+@@ -369,34 +373,15 @@ adsb.lol ומוסיף את כותרת ה־CORS, לדפי NavAid בלבד. הוא
+ 
+ ## התחקיר של הקלטה
+ 
+-**תחקיר** מפעיל את הטיסה מחדש על המפה. מטוס בצבע ההקלטה נע לאורך הקו שנטס, וחלון מתחתיו מציג את
+-השעה, הגובה, מהירות הקרקע, הכיוון (מגנטי), הטיפוס ושלב הטיסה באותו רגע.
+-
+-- **הפעל**, **המחוון** ו**מהירות ההפעלה** (<span dir="ltr">1×</span> עד <span dir="ltr">60×</span>) מזיזים לאורך הטיסה. המפה עוקבת אחרי המטוס
+-  עד שגוררים אותה.
+-- **הגרף** מציג **גובה**, **מהירות** (מהירות קרקע) או **טיפוס** מול הזמן. הרקע שלו צבוע לפי שלב
+-  הטיסה: עמידה, הסעה, המראה, טיפוס, אופקי, הנמכה, תמרון, נחיתה. הקשה או גרירה עליו עוברת לרגע
+-  הזה; **+** ו-**−** (או גלגלת העכבר) משנים את ההגדלה.
+-- **הנתונים**: זמן בלוק, זמן באוויר, מרחק, גובה מרבי, מהירות קרקע מרבית וסטייה מרבית מהמסלול.
+-  הקשה על אחד משלושת האחרונים עוברת למקום שבו זה קרה.
+-- **שלבי הטיסה** מופיעים ברשימה עם השעה שבה כל אחד התחיל. הקשה על שלב עוברת אליו.
+-- **גודל ומקום**: גררו את **הקצה העליון** כדי להגביה או להנמיך את החלון; לחיצה כפולה עליו מחזירה
+-  לגודל הרגיל. במחשב אפשר גם לגרור את **הכותרת** כדי להזיז את החלון, ואת **הפינה הימנית התחתונה** כדי
+-  לשנות את גודלו. המכשיר זוכר את שניהם. כשיש עוד תוכן למטה, תחתית החלון דהויה: גללו, או הגביהו אותו.
+-- **השוו עם** מצייר תוכנית על המפה, ובקו מקווקו בגרף הגובה. הקלטה שומרת עכשיו את המסלול שהיה על
+-  המפה כשנעצרה, ומושווית אליו תחילה. ברשימה נמצאים גם המסלול שעל המפה עכשיו וכל מסלול שמור.
++**תחקיר** מפעיל את הטיסה מחדש על המפה, עם הגובה, המהירות, הזמנים ושלבי הטיסה, מול התוכנית שלפיה
++טסתם. יש לו עמוד משלו: **[תחקיר טיסה](Flight-Debrief-he)**.
+ 
+-הכול מחושב במכשיר מהמיקומים שהוקלטו. שלבי הטיסה הם הערכה לפי מהירות, גובה ופניות, והגובה הוא גובה
+-<span dir="ltr">GPS</span>: זה אינו רישום ליומן הטיסות.
+-
+-התחקיר לא נפתח כש**מיקום**, **הקלטה** או **הסימולטור** פועלים, ונסגר כשאחד מהם מתחיל, כדי שמטוס
+-מוקלט לא ייראה כמו המיקום שלך.
+-
+-הקלטות מגרסאות קודמות שמרו פחות נקודות. גם הן נפתחות, עם הערה ששלבי הטיסה, המהירות והטיפוס
+-משוערים. הקלטה בלי זמנים אי אפשר להפעיל.
++![טיסה בהפעלה חוזרת: המטוס על הקו שנטס וחלון התחקיר](img/flight-debrief-he.jpg)
+ 
+ ## הפרופיל של הקלטה
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-profile-he.jpg" alt="הפרופיל של הקלטה: גובה ומהירות קרקע מעל התבליט" width="600">
++
+ **פרופיל** פותח את הטיסה מתחת לשורה: **הגובה שנטס** ו**מהירות הקרקע** מול המרחק, עם התבליט
+ מתחתיהם. הכול מצויר מהנקודות השמורות בלבד — בלי פנייה לרשת — ובלי לטעון דבר על המסלול שבעבודה.
+ 
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index 2cf2e45..4815b0b 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -47,6 +47,8 @@ device, for a pilot who opens the library with a season of flights in it.
+ 
+ ## Showing a recorded track (one-at-a-time, zoom & glow)
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/saved-routes.jpg" alt="Saved routes, with a recording and its buttons" width="520">
++
+ When you show a track — either from **Saved routes → Show**, or automatically
+ right after a recording stops — NavAid now:
+ 
+@@ -61,6 +63,8 @@ Use **Hide** to remove it. The shown track survives a reload.
+ 
+ ## Location (live position)
+ 
++![In flight: the readout at the top, the aircraft on the route, and the lit Location button](img/in-flight.jpg)
++
+ **📍 Location** puts your live position on the map as an own-ship
+ marker. The map recenters on your
+ first fix and, while following, keeps you in view. Tap **Hide** to
+@@ -427,37 +431,15 @@ them back. Aircraft from a connected Bluetooth receiver are live and never fade.
+ 
+ ## The debrief of a recording
+ 
+-**Debrief** plays the flight back on the map. An aircraft in the recording's colour moves along the
+-flown line, and a window below it shows the time, altitude, ground speed, heading (magnetic), climb
+-and the phase of the flight at that moment.
+-
+-- **Play**, the **slider** and the **speed** (1× to 60×) move through the flight. The map follows
+-  the aircraft until you drag it.
+-- The **chart** shows **Altitude**, **Speed** (ground speed) or **Climb** against time. Its
+-  background is coloured by phase: stopped, taxi, takeoff, climb, level, descent, manoeuvring,
+-  landing. Tap or drag on it to go to a moment; **+** and **−** (or the mouse wheel) zoom.
+-- The **figures**: block time, time in the air, distance, highest altitude, top ground speed and
+-  the furthest distance off the route. Tap one of the last three to go to where it happened.
+-- The **phases** are listed with the time each began. Tap one to go there.
+-- **Size and place**: drag the **top edge** to make the window taller or shorter; double-click it for
+-  the usual size. On a computer, also drag the **title** to move the window and the **bottom right
+-  corner** to resize it. The device remembers both. While there is more below, the foot of the window
+-  is faded: scroll, or make it taller.
+-- **Compare with** draws a plan on the map and, dashed, on the altitude chart. A recording now
+-  keeps the route that was on the map when it stopped, and compares with it first. The route on the
+-  map now and every saved route are in the list too.
+-
+-Everything is worked out on the device from the recorded positions. Phases are an estimate from
+-speed, height and turns, and altitude is the GPS altitude: this is not a logbook record.
+-
+-The debrief does not open while **Location**, **Record** or the **simulator** is on, and it closes
+-when one of them starts, so a replayed aircraft is never taken for your own.
+-
+-Recordings made before this version kept fewer points. They open too, with a note that the phases,
+-speed and climb are approximate. A recording with no times cannot be played back.
++**Debrief** plays the flight back on the map, with its altitude, speed, times and phases, beside the
++plan you flew. It has its own page: **[Flight debrief](Flight-Debrief)**.
++
++![A flight played back: the aircraft on the flown line and the debrief window](img/flight-debrief.jpg)
+ 
+ ## The profile of a recording
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-profile.jpg" alt="The profile of a recording: altitude and ground speed above the terrain" width="600">
++
+ **Profile** opens the flight underneath the row: **altitude flown** and **ground speed**
+ against distance, with the terrain beneath them. It is drawn from the saved fixes alone — no
+ fetch — so it answers on the ground and in flight mode, and without loading anything over the
+diff --git a/Google-Earth-he.md b/Google-Earth-he.md
+index 42778fe..1a21a21 100644
+--- a/Google-Earth-he.md
++++ b/Google-Earth-he.md
+@@ -21,6 +21,8 @@ NavAid מייצא את המסלול כקובץ Google Earth <span dir="ltr"><cod
+ 
+ ## איך לטוס — צעד אחר צעד
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-export-he.jpg" alt="תפריט הייצוא והייבוא" width="340">
++
+ 1. בנו מסלול ב-NavAid.
+ 2. פתחו את **📋 תוכנית טיסה** וקבעו מהירות וגובה לכל קטע.
+ 3. בקטע **ייצוא/ייבוא**, לחצו על **✈️ פתח מסלול ב-Google Earth** ואשרו.
+diff --git a/Google-Earth.md b/Google-Earth.md
+index a4ab41b..1abdb5c 100644
+--- a/Google-Earth.md
++++ b/Google-Earth.md
+@@ -20,6 +20,8 @@ The toolbar button (in the **Export/import** menu) is labelled:
+ 
+ ## How to fly your route — step by step
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-export.jpg" alt="The Export/import menu" width="340">
++
+ 1. Build a route in NavAid (see [Quick Start](Quick-Start)).
+ 2. Open the **📋 Flight Plan** and set per-leg **Speed** and **Altitude** for each leg. The flythrough uses both — altitude for the camera height, speed (with leg distance) for how long Earth dwells on each leg.
+ 3. In the **Export/import** menu, click **✈️ Open route in Google Earth** and confirm the prompt.
+diff --git a/Hidden-Tools-he.md b/Hidden-Tools-he.md
+index 157e57e..74c3bc8 100644
+--- a/Hidden-Tools-he.md
++++ b/Hidden-Tools-he.md
+@@ -22,6 +22,8 @@
+ 
+ ### עורך נתוני מפה (<span dir="ltr"><code>?editor=1</code></span>)
+ 
++![עורך נתוני המפה](img/map-editor-he.jpg)
++
+ פאנל צף קטן עם שני מצבים:
+ 
+ - **נקודה** — לחיצה על המפה מפילה סמן נקודה שניתן לגרור (ציוני דרך).
+diff --git a/Hidden-Tools.md b/Hidden-Tools.md
+index 08779b8..e5d258c 100644
+--- a/Hidden-Tools.md
++++ b/Hidden-Tools.md
+@@ -20,6 +20,8 @@ None of these are persisted. Reload without the parameter and the tool is gone,
+ 
+ ### Map-data editor (`?editor=1`)
+ 
++![The map-data editor](img/map-editor.jpg)
++
+ A small floating panel with two modes:
+ 
+ - **Point** — click the map to drop draggable point markers (waypoints).
+diff --git a/Home-he.md b/Home-he.md
+index 867ba63..2780c73 100644
+--- a/Home-he.md
++++ b/Home-he.md
+@@ -45,6 +45,7 @@
+ - [Google Earth](Google-Earth-he) — סיור KML עם גבהים לכל קטע
+ - [חיבור סימולטור](Simulator-Connect-he) — MSFS / X-Plane דרך גשר SimConnect
+ - [הקלטת מסלול GPS](GPS-Track-Recording-he) — הקלטת הנתיב הטוס, מיקום חי, התראות בטיסה
++- [תחקיר טיסה](Flight-Debrief-he) — הפעלה חוזרת של טיסה מוקלטת, עם גרף, נתונים ושלבי הטיסה
+ - [עוזר AI](AI-Assistant-he) — עוזר צ'אט עם מפתח משלכם (כבוי כברירת מחדל)
+ - [ממשק דו-לשוני](Bilingual-UI-he) — עברית ואנגלית, טיפול ב-RTL, בורר השפה
+ - [מצב לא-מקוון ו-PWA](Offline-and-PWA-he) — התקנה בטלפון, חבילות מפה, אפליקציית אנדרואיד
+diff --git a/Home.md b/Home.md
+index 15a2d51..2c53eb8 100644
+--- a/Home.md
++++ b/Home.md
+@@ -30,6 +30,7 @@
+ - [Print and Export](Print-and-Export) - A3/A4 frames, PNG, JSON, Google Earth
+ - [Google Earth](Google-Earth) - KML tour with per-leg altitudes, how to fly the route
+ - [GPS Track Recording](GPS-Track-Recording) - record the flown path, show live location, one-at-a-time track overlays
++- [Flight debrief](Flight-Debrief) - play a recorded flight back, with its chart, figures and phases
+ - [Bilingual UI](Bilingual-UI) - Hebrew + English, RTL handling, language picker
+ - [Offline and PWA](Offline-and-PWA) - install on phone, use without internet, offline map packs, Android app
+ - [Settings and Persistence](Settings-and-Persistence) - what's saved, where, and how to reset
+diff --git a/Inspector-he.md b/Inspector-he.md
+index 556ad1c..d87743e 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -54,6 +54,8 @@
+ 
+ ## כרטיסיית קטע
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/inspector-leg-he.jpg" alt="החלונית על קטע" width="360">
++
+ כשקטע נבחר, החלונית מציגה: **מהירות (קשר)**, **כיוון** (מחושב, לקריאה בלבד),
+ **גובה נכנס (ft)** ו-**גובה יוצא (ft)** (ריק = לא הוגדר), **↻ אפס מיקום סמן**
+ ו-**＋ הוסף נקודת הזדהות**.
+@@ -111,6 +113,8 @@ DA  = PA + 120 × (T − ISA)
+ 
+ ## שדה תעופה: מזג אוויר (METAR / TAF)
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/inspector-airfield-he.jpg" alt="החלונית על שדה תעופה: שעות, תדרים ומזג אוויר" width="360">
++
+ מתחת לגובה הצפיפות, שדה בעל קוד ICAO מציג את ה-**METAR** וה-**TAF** החיים שלו, מפוענחים
+ לשפה פשוטה — רוח, ראות, מזג אוויר, עננות, טמפרטורה ו-QNH (גם בהקטופסקל וגם באינצ׳). מתג
+ **הצג גולמי** מחליף את הפענוח בדו״ח המקורי המקודד; **הצג מפוענח** חוזר. ה-TAF נקרא שורה לכל
+@@ -207,6 +211,8 @@ DA  = PA + 120 × (T − ISA)
+ 
+ ## בטלפון
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-inspector-he.jpg" alt="החלונית בטלפון" width="300">
++
+ השורות מקובצות בכרטיסים לפי נושא (מיקום, שעות פעילות, קשר, מזג אוויר), והפעולות הן אריחים עם סמל, עד
+ ארבעה בשורה. כשהטקסט מוגדל (**+** בכותרת) הפעולות נגללות עם הפרטים ואינן מכסות אותם.
+ 
+diff --git a/Inspector.md b/Inspector.md
+index 156dfa9..58fe794 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -53,6 +53,8 @@ Every button in the inspector carries an icon, beside its text on the same line.
+ 
+ ## Leg
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/inspector-leg.jpg" alt="The inspector on a leg" width="360">
++
+ | Row | Notes |
+ | --- | --- |
+ | **Speed (kt)** | Per-leg planned speed. Drives ETE and fuel |
+@@ -112,6 +114,8 @@ after the weather box: density altitude and head/crosswind answer one question b
+ 
+ ## Airfield: weather (METAR / TAF)
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/inspector-airfield.jpg" alt="The inspector on an airfield: hours, frequencies and weather" width="360">
++
+ Below the density altitude, an ICAO-coded field shows its live **METAR** and **TAF**,
+ decoded into plain language — wind, visibility, weather, cloud, temperature and QNH (in
+ the pressure unit of Settings). A **Show raw** toggle swaps the decode for the original coded report;
+@@ -219,6 +223,8 @@ the time the slider shows, as the NOTAM layer does, and rebuilds as you move it.
+ 
+ ## On a phone
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-inspector.jpg" alt="The inspector on a phone" width="300">
++
+ The inspector becomes a bottom sheet with a capped height, so the map stays visible above it, and its Delete / Reset actions stick to the bottom edge rather than sliding below the fold.
+ 
+ Rows are gathered in cards by subject (position, hours, communication, weather), and the actions are
+diff --git a/Keyboard-and-Touch-he.md b/Keyboard-and-Touch-he.md
+index 48d79d5..052eb5d 100644
+--- a/Keyboard-and-Touch-he.md
++++ b/Keyboard-and-Touch-he.md
+@@ -26,6 +26,8 @@ NavAid הוא בעיקר אפליקציית **מפה** — רוב האינטרא
+ 
+ ### תפריט לחיצה ימנית
+ 
++![תפריט הלחיצה הימנית של נקודת ציון](img/right-click-he.jpg)
++
+ במחשב עם עכבר, לחיצה ימנית על המפה פותחת תפריט קטן ליד הסמן, לפי מה שמתחתיו:
+ 
+ | מתחת לסמן | תפריט |
+diff --git a/Keyboard-and-Touch.md b/Keyboard-and-Touch.md
+index 6ccfb33..754d666 100644
+--- a/Keyboard-and-Touch.md
++++ b/Keyboard-and-Touch.md
+@@ -23,6 +23,8 @@ NavAid is primarily a **map** app — most interaction is mouse / touch on the c
+ 
+ ### Right-click menu
+ 
++![The right-click menu of a waypoint](img/right-click.jpg)
++
+ On a computer with a mouse, a right-click on the map opens a small menu at the pointer for what is under it:
+ 
+ | Under the pointer | Menu |
+diff --git a/Map-Layers-he.md b/Map-Layers-he.md
+index d4b5132..8d10a9a 100644
+--- a/Map-Layers-he.md
++++ b/Map-Layers-he.md
+@@ -45,6 +45,8 @@
+ 
+ > **שכבת המסוקים אינה מוצעת באתר החי.** השכבה קיימת ועובדת, אבל היא כבויה בתצורה שנפרסת (<span dir="ltr"><code>layerEnabledHelicopters</code></span>) ולכן אינה מופיעה ברשימת השכבות. מי שמריץ עותק משלו יכול להחזיר אותה דרך ה-gist. שכבות *נתיבי* המסוקים הן דבר אחר ועדיין זמינות — ראו [שכבות נוספות](Extra-Layers-he).
+ 
++![חלון השכבות המהירות](img/quick-layers-he.jpg)
++
+ ## CVFR (AIP)
+ 
+ > **עדיין לא באפליקציה המשוחררת.** השכבה וסקריפט הבנייה שלה (<span dir="ltr"><code>scripts/build-cvfr-tiles.py</code></span>)
+diff --git a/Map-Layers.md b/Map-Layers.md
+index 8650a01..25781d4 100644
+--- a/Map-Layers.md
++++ b/Map-Layers.md
+@@ -47,6 +47,8 @@ The gist can raise the limit (`mapMinZoom`, default 2; 8 was the old floor).
+ 
+ > **Helicopters is not offered on the live site.** The layer is built and works, but it is switched off in the deployed configuration (`layerEnabledHelicopters`), so it does not appear in the Layer list. Anyone running their own copy can turn it back on from the tuning gist. The helicopter *route* overlays are a separate thing and still available — see [Extra Layers](Extra-Layers#helicopter-routes).
+ 
++![The quick layers panel](img/quick-layers.jpg)
++
+ ## CVFR (AIP)
+ 
+ > **Not yet in the released app.** This layer and its build script (`scripts/build-cvfr-tiles.py`)
+diff --git a/Offline-and-PWA-he.md b/Offline-and-PWA-he.md
+index 7d2db51..b5a2980 100644
+--- a/Offline-and-PWA-he.md
++++ b/Offline-and-PWA-he.md
+@@ -44,6 +44,8 @@
+ 
+ ### חלון "מפות לא מקוונות"
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/offline-maps-he.jpg" alt="חלון המפות הלא מקוונות" width="420">
++
+ בקטע **מפות** יש כפתור סטטוס מקוצר — *CVFR לא מקוון: בודק… / מוכן ✓ / ⬇ הורדת CVFR — 62%*.
+ הוא פותח את חלון **מפות לא מקוונות**, שמציג כמה אריחים שמורים מול כמה נדרשים, סרגל התקדמות
+ ושתי פעולות:
+diff --git a/Offline-and-PWA.md b/Offline-and-PWA.md
+index dad1f54..646c71e 100644
+--- a/Offline-and-PWA.md
++++ b/Offline-and-PWA.md
+@@ -47,6 +47,8 @@ start and fetches only what is missing.
+ 
+ ### The Offline maps sheet
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/offline-maps.jpg" alt="The Offline maps window" width="420">
++
+ The **Charts** section carries a compact status button — *Offline CVFR: checking… / ready ✓ /
+ ⬇ Download CVFR offline — 62%*. It opens the **Offline maps** sheet, which shows tiles stored
+ against tiles needed, a progress bar, and two actions:
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index c5e803a..3d2d38b 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -18,8 +18,12 @@
+ המגירה ברגע שעשה את שלו (מסלול שנבנה ב-Return, או תוצאה שנבחרה), כולל המקלדת. באפליקציית
+ האנדרואיד, כפתור **חזרה** כשהתפריט פתוח סוגר את התפריט, לא את האפליקציה.
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-he.jpg" alt="NavAid בטלפון" width="300">
++
+ ## הרצועה
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-flight-he.jpg" alt="בטיסה, בטלפון" width="300">
++
+ <span dir="ltr"><code>LLBS → LLHZ</code></span> ואחר כך המספרים: <span dir="ltr"><code>104 kt · 2450 ft · 075°</code></span>. שורה שנייה נושאת את שעון ה-Zulu ואת
+ שעת ההיערכות קדימה.
+ 
+@@ -101,6 +105,8 @@
+ 
+ ## המגירה
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-menu-he.jpg" alt="מגירת התפריט בטלפון" width="300">
++
+ משטח אחד לכל מה שאינו המפה, באחד משלושה גבהים:
+ 
+ | | |
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index a5f3fc9..fe630b5 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -16,8 +16,12 @@ typed in the **Menu** sheet puts the sheet away once it has done its job (a rout
+ Return, or a result picked), keyboard and all. In the Android app, **Back** with the Menu open
+ closes the Menu, not the app.
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone.jpg" alt="NavAid on a phone" width="300">
++
+ ## The strip
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-flight.jpg" alt="In flight on a phone" width="300">
++
+ `LLBS → LLHZ` and then the numbers: `104 kt · 2450 ft · 075°`. A second line carries the Zulu
+ time and the look-ahead hour.
+ 
+@@ -110,6 +114,8 @@ buttons like the in-flight column on the right.
+ 
+ ## The sheet
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-menu.jpg" alt="The Menu sheet on a phone" width="300">
++
+ One surface for everything that is not the chart, at one of three heights:
+ 
+ | | |
+diff --git a/Print-and-Export-he.md b/Print-and-Export-he.md
+index e7961b2..800e683 100644
+--- a/Print-and-Export-he.md
++++ b/Print-and-Export-he.md
+@@ -59,6 +59,8 @@ NavAid מציע מספר אפשרויות להדפסה וייצוא של המס
+ 
+ ### קביעת המסגרת
+ 
++![מסגרת הדף: מה שמחוץ לה לא יודפס, והקו המקווקו הוא התפר בין שני הדפים](img/print-frame-he.jpg)
++
+ 0. אפשר לדלג על הבחירה: כשיש מסלול, **התאם עמוד למסלול** בחלונית ההדפסה בוחר את
+    הגיליון הקטן ביותר שמכיל את המסלול וממרכז אותו. הוא כבר אינו ממתין לבחירת גודל
+    ביד — בחירת הגודל היא בדיוק מה שהוא עושה. הוא מושבת רק כשאין מסלול, או כששום
+diff --git a/Print-and-Export.md b/Print-and-Export.md
+index 0fc6fe6..15af8f5 100644
+--- a/Print-and-Export.md
++++ b/Print-and-Export.md
+@@ -20,6 +20,8 @@ NavAid produces five things you might want to save or print:
+ 
+ ### Setting the frame
+ 
++![The page frame: what is outside it is not printed; the dashed line is where two sheets meet](img/print-frame.jpg)
++
+ 1. Click **A4**, **A3** or **A4×2** in the **Print** section of the toolbar.
+ 2. Orientation comes from the inline **▭/▯** toggle next to A3 / A4 — click it to flip between landscape and portrait. Default is **landscape** and the choice persists across reloads.
+ 3. A dashed page-frame rectangle appears in the middle of the map. **Drag the map** to position your route inside it. **Zooming keeps the page on the same ground**: with a page on, the wheel, a double-click and a pinch all zoom about the page's centre.
+diff --git a/Quick-Start-he.md b/Quick-Start-he.md
+index 8e48464..4008eb2 100644
+--- a/Quick-Start-he.md
++++ b/Quick-Start-he.md
+@@ -44,6 +44,8 @@ NavAid מחשב מרחקים, כיוונים וזמני טיסה באופן חי
+ 
+ ## 5. הצגת תוכנית הטיסה
+ 
++![תוכנית הטיסה](img/03-flight-plan-he.jpg)
++
+ 1. לחצו על **📋 תוכנית טיסה** בקטע "דפיות".
+ 2. ייפתח חלון המציג טבלה מלאה של כל הקטעים.
+ 3. ניתן לערוך גובה, מהירות, והערות לכל קטע.
+@@ -59,6 +61,8 @@ NavAid מחשב מרחקים, כיוונים וזמני טיסה באופן חי
+ 
+ ## סיור המפה
+ 
++![הצעד הראשון בסיור המפה](img/map-tour-he.jpg)
++
+ בהפעלה הראשונה, אחרי [הודעת הבטיחות](Safety-Notice-he), סיור קצר עובר על כפתורי המפה אחד אחד: כל השאר מתעמעם, טבעת כחולה מסמנת את הכפתור, בועה מסבירה מה הוא עושה וחץ כחול מצביע עליו. **הבא**, **הקודם** ו**דלג**, מונה צעדים, Escape ומקשי החצים (הפוכים בעברית).
+ 
+ - הצעדים: בדיקת מסלול, כפתורי העריכה (הטבעת מקיפה רק את הוספה, הערה, ביטול וניקוי), מדידה, נעילת העריכה, המקרא וסיכום המסלול (מחשב), החוגה, המיקום שלכם, הקלטה, תקלת קשר, התפריט, ואז חיפוש (מחשב) או לחיצה ארוכה (טלפון). כפתור שלא מוצג על המסך מדולג.
+diff --git a/Quick-Start.md b/Quick-Start.md
+index 63a0da0..bd1697b 100644
+--- a/Quick-Start.md
++++ b/Quick-Start.md
+@@ -29,6 +29,8 @@ Your route is auto-saved in the browser. Reload the page and it's still there.
+ 
+ ## The map tour
+ 
++![The first step of the map tour](img/map-tour.jpg)
++
+ On the first launch, after the [safety notice](Safety-Notice), a short tour walks round the map's controls one at a time: everything else dims, a blue ring marks the control, a bubble says what it does and a blue arrow points at it. **Next**, **Back** and **Skip**, a step counter, Escape and the arrow keys (mirrored in Hebrew).
+ 
+ - Steps: Route check, the edit buttons (the ring covers Add, Note, Undo and Clear only), Measure, the edit lock, the legend and route totals (computer), the dial, your position, Record, Comm fail, the menu, then Find (computer) or press-and-hold (phone). A control not on screen is left out.
+@@ -54,6 +56,8 @@ need a fix, are left out then).
+ 
+ ## First PNG export
+ 
++![The page frame: what is outside it is not printed; the dashed line is where two sheets meet](img/print-frame.jpg)
++
+ 1. Open the **🖨 Print** menu and click **A4** (or **A3**). Pick **Landscape** or **Portrait** in the dialog.
+ 2. A dashed page-frame rectangle appears on the map. Drag it to position your route inside.
+ 3. Click **⬇ Save PNG**. The chart + your route is rendered at the highest practical native zoom and saved as a PNG.
+diff --git a/Route-Check-he.md b/Route-Check-he.md
+index 494018e..149a409 100644
+--- a/Route-Check-he.md
++++ b/Route-Check-he.md
+@@ -17,6 +17,8 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+ 
+ ## קריאת התוצאות
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-check-he.jpg" alt="תוצאות בדיקת המסלול" width="520">
++
+ - חלון הזמן שנבדק וסיכום חמשת מקורות המידע מופיעים בראש החלון.
+ - לכל סוג עם ממצאים יש מסגרת סגורה כברירת מחדל. לחיצה על הכותרת פותחת אותה.
+ - לסוג שנבדק בהצלחה ויש בו אפס ממצאים אין מסגרת; השורה בסיכום נשארת.
+@@ -30,6 +32,8 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+ 
+ ## מסמכי טייס
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/pilot-details-he.jpg" alt="חלון פרטי הטייס" width="460">
++
+ כש[פרטי הטייס](Flight-Plan-he#פרטי-טייס) ממולאים, קבוצת **מסמכי טייס** מצטרפת לתוצאות, לפי היום
+ של חלון הבדיקה:
+ 
+diff --git a/Route-Check.md b/Route-Check.md
+index 8da1f38..f578eea 100644
+--- a/Route-Check.md
++++ b/Route-Check.md
+@@ -15,6 +15,8 @@ flight. A hidden direction is excluded. Re-run the check after changing the plan
+ 
+ ## Reading the results
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-check.jpg" alt="The route check results" width="520">
++
+ - The checked time window and five-source summary appear at the top.
+ - Each category with findings has a collapsed frame. Select its header to expand it.
+ - A successfully checked category with zero findings has no frame; its summary remains.
+@@ -28,6 +30,8 @@ It does not establish that the flight is safe, legal, or free of restrictions.
+ 
+ ## Pilot documents
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/pilot-details.jpg" alt="The Pilot details window" width="460">
++
+ When your [pilot details](Flight-Plan#pilot-details) are filled in, a **pilot documents** group
+ joins the results, judged on the day of the checked window:
+ 
+diff --git a/Route-Sync-he.md b/Route-Sync-he.md
+index 2781daf..ee21b5d 100644
+--- a/Route-Sync-he.md
++++ b/Route-Sync-he.md
+@@ -9,6 +9,8 @@
+ 
+ ## חיבור שני מכשירים
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-sync-he.jpg" alt="חלון סנכרון המסלול" width="420">
++
+ 1. במכשיר אחד פתחו **ייצוא/ייבוא ← סנכרון מסלול** ולחצו **צור קוד במכשיר הזה**.
+ 2. כוונו את מצלמת הטלפון לקוד ה-QR ופתחו את הקישור. אפליקציית NavAid נפתחת ושואלת פעם אחת: לחצו **התחבר**.
+ 3. או פתחו במכשיר השני **סנכרון מסלול**, הקלידו את הקוד בן 12 התווים ולחצו **התחבר**. כך גם אם קוד ה-QR נפתח
+diff --git a/Route-Sync.md b/Route-Sync.md
+index 9563c15..b099cee 100644
+--- a/Route-Sync.md
++++ b/Route-Sync.md
+@@ -8,6 +8,8 @@ No account is needed; with a Google account you can pair without scanning or typ
+ 
+ ## Connect two devices
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/route-sync.jpg" alt="The Route sync window" width="420">
++
+ 1. On one device open **Export/import → Route sync** and press **Make a code on this device**.
+ 2. Point the phone's camera at the QR code and open the link. The NavAid app opens and asks once:
+    press **Connect**.
+diff --git a/Route-and-Legs-he.md b/Route-and-Legs-he.md
+index c8eb1c0..c1a07c2 100644
+--- a/Route-and-Legs-he.md
++++ b/Route-and-Legs-he.md
+@@ -89,6 +89,8 @@
+ 
+ ## סימון קטעים על המפה
+ 
++![קטעים על המפה: כל חץ נושא כיוון מגנטי, זמן וגובה](img/legs-he.jpg)
++
+ כשהמסלול מחושב, כל קטע מוצג על המפה עם:
+ - **קו** — בין נקודות הציון.
+ - **חץ** — כיוון הטיסה, עם תווית מרחק.
+@@ -111,6 +113,8 @@
+ 
+ ### כשמסלול החזרה מוצג
+ 
++![מסלול החזרה מוצג, והחצים שלו בצבע משלהם](img/return-path-he.jpg)
++
+ **הצג מסלול חזרה (B)** מצייר ליד מסלול חד-כיווני את הדרך הביתה (תכונת gist, כבויה כברירת מחדל:
+ ראו [סרגל הכלים](Toolbar-he)). כשהיא דולקת, כל כיוון שומר את כל הסימנים שלו בצד שלו, מימין לכיוון
+ הטיסה: עפיפון הניווט, עפיפון הזמן המצטבר, סימוני הדקות ו[חץ שינוי התדר](Frequency-Changes-he#בדרך-חזרה).
+diff --git a/Route-and-Legs.md b/Route-and-Legs.md
+index 3056afb..8c09358 100644
+--- a/Route-and-Legs.md
++++ b/Route-and-Legs.md
+@@ -74,6 +74,8 @@ A leg with **no altitude** is flown level for timing, and drawn dashed on the pr
+ 
+ ## On the map
+ 
++![Legs on the map: each kite carries the magnetic track, the time and the altitude](img/legs.jpg)
++
+ - A line between the waypoints, with an arrow for direction.
+ - **An out-and-back leg is drawn as two lines** — one a few pixels either side of the shared
+   track, each with its own kites, so the outbound and the return read apart instead of
+@@ -98,6 +100,8 @@ A leg with **no altitude** is flown level for timing, and drawn dashed on the pr
+ 
+ ### With the return path shown
+ 
++![The return path shown: its kites in their own colour](img/return-path.jpg)
++
+ **Show return path (B)** draws a one-way route's way home beside it (a gist feature, off by
+ default: see [Toolbar](Toolbar)). With it on, each direction keeps all its marks on its own side,
+ the right of the way it is flown: the nav kite, the cumulative-time kite, the minute ticks and the
+diff --git a/Safety-Notice-he.md b/Safety-Notice-he.md
+index dc9b6c7..0a50a6a 100644
+--- a/Safety-Notice-he.md
++++ b/Safety-Notice-he.md
+@@ -18,6 +18,8 @@
+ > [תנאי שימוש](https://navaid.supino.org/terms.html) ·
+ > [פרטיות](https://navaid.supino.org/privacy.html) — **מסכים**
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/safety-notice-he.jpg" alt="הודעת הבטיחות" width="460">
++
+ ## בכל הפעלה, לא פעם אחת
+ 
+ טייס שמפעיל את האפליקציה עומד לטוס, ו*"הסכמת לזה במרץ"* אינו
+diff --git a/Safety-Notice.md b/Safety-Notice.md
+index 74e994a..90d8fc8 100644
+--- a/Safety-Notice.md
++++ b/Safety-Notice.md
+@@ -16,6 +16,8 @@ Every launch opens with it, before the chart is usable:
+ > [Terms](https://navaid.supino.org/terms.html) · [Privacy](https://navaid.supino.org/privacy.html)
+ > — **Accept**
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/safety-notice.jpg" alt="The safety notice" width="460">
++
+ ## Every launch, not once
+ 
+ A pilot starting the app is about to fly, and *"you agreed
+diff --git a/Settings-and-Persistence-he.md b/Settings-and-Persistence-he.md
+index bb418e9..d0ce1d2 100644
+--- a/Settings-and-Persistence-he.md
++++ b/Settings-and-Persistence-he.md
+@@ -17,6 +17,8 @@ NavAid שומר מצב דפדפן במפתחות <span dir="ltr"><code>navaid.*<
+ מחוק, הוא כותב את העותק בחזרה וטוען מחדש פעם אחת. אחסון שלם לעולם אינו נדרס, ו-**נקה אחסון מקומי** מוחק
+ גם את העותק, כך שמחיקה מכוונת נשארת. בגרסת הדפדפן אין עותק כזה.
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-settings-he.jpg" alt="תפריט ההגדרות" width="340">
++
+ ## Google Drive
+ 
+ הסנכרון הוא אופציונלי: שום דבר לא עולה ל‑Drive עד שלוחצים **סנכרן עם Google Drive** ב**מסלולים שמורים**. בכל סנכרון:
+diff --git a/Settings-and-Persistence.md b/Settings-and-Persistence.md
+index 9faee0e..59b8208 100644
+--- a/Settings-and-Persistence.md
++++ b/Settings-and-Persistence.md
+@@ -18,6 +18,8 @@ every 15 s after a change and on going to the background. If NavAid starts with
+ it writes the copy back and reloads once. Storage that is intact is never overwritten, and **Clear local
+ store** forgets the copy too, so a deliberate wipe stays wiped. The browser version has no such copy.
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-settings.jpg" alt="The Settings menu" width="340">
++
+ ## Google Drive
+ 
+ Drive is opt-in: nothing goes to Drive until you press **Sync with Google Drive** in
+diff --git a/Simulator-Connect-he.md b/Simulator-Connect-he.md
+index 17cb978..246b63a 100644
+--- a/Simulator-Connect-he.md
++++ b/Simulator-Connect-he.md
+@@ -33,6 +33,8 @@ NavAid יכול להציג את **מיקום המטוס בזמן אמת** על 
+ 
+ ### שלב 2 — פתח את פאנל הסימולטור ב-NavAid
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/simulator-he.jpg" alt="חלון הסימולטור" width="440">
++
+ 1. לחץ על **אייקון המטוס ✈** הקטן בכותרת התחתונה של סרגל הכלים (ליד תנאים /
+    פרטיות) — נפתח פאנל הסימולטור.
+ 2. בדקו את **כתובת הגשר** ולחצו **התחבר לסימולטור** — NavAid מתחיל לסקור כל שנייה והחלון
+diff --git a/Simulator-Connect.md b/Simulator-Connect.md
+index 199c358..c78d615 100644
+--- a/Simulator-Connect.md
++++ b/Simulator-Connect.md
+@@ -31,6 +31,8 @@ The bridge exposes a JSON endpoint on `http://localhost:2020` by default.
+ 
+ ### 2 — Open the Simulator panel in NavAid
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/simulator.jpg" alt="The Simulator window" width="440">
++
+ 1. Click the small **✈ plane icon** in the toolbar footer (next to Terms /
+    Privacy) — it opens the Simulator panel.
+ 2. Check the **Bridge URL**, then click **Connect to simulator** — NavAid starts polling every
+diff --git a/Submit-Flight-Plan-he.md b/Submit-Flight-Plan-he.md
+index fb79fce..39c8f0d 100644
+--- a/Submit-Flight-Plan-he.md
++++ b/Submit-Flight-Plan-he.md
+@@ -30,6 +30,8 @@ NavAid בונה את הודעת **תוכנית הטיסה בתקן ICAO** עבו
+ 
+ ## מה ממלאים פעם אחת
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/submit-plan-he.jpg" alt="טופס תוכנית הטיסה" width="420">
++
+ פרטי כלי הטיס והטייס נשמרים במכשיר. הם מסתנכרנים דרך Google Drive רק כאשר מפעילים בנפרד את **סנכרן גם הגדרות**, כך שבדרך כלל זו הגדרה חד־פעמית. אותם פרטים משמשים את **שני** סוגי התוכניות — הודעת ה־ICAO וטופס טיסת המרחב:
+ 
+ - **אות קריאה** — שלוש אותיות מספיקות; הקידומת <span dir="ltr"><code>4X-</code></span> מודפסת ליד השדה ואינה מוקלדת.
+diff --git a/Submit-Flight-Plan.md b/Submit-Flight-Plan.md
+index e49891f..603b0b7 100644
+--- a/Submit-Flight-Plan.md
++++ b/Submit-Flight-Plan.md
+@@ -28,6 +28,8 @@ The **total time is filed rounded up to the next 5 minutes** — nobody files `0
+ 
+ ## What you fill in once
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/submit-plan.jpg" alt="The flight plan form" width="420">
++
+ Aircraft and pilot details persist on the device. They sync through Google Drive only when you separately enable **Sync settings too**, so this is usually a one-time setup. The same details serve **both** plan types — the ICAO message and the cross-country form:
+ 
+ - **Call sign** — three letters is enough; `4X-` is printed beside the field, not typed. It takes
+diff --git a/The-Map-he.md b/The-Map-he.md
+index ba78fb3..79e33f2 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -7,6 +7,8 @@
+ 
+ ## סקירה
+ 
++![המפה עם מסלול](img/02-overview-he.jpg)
++
+ NavAid משתמש ב-[Leaflet](https://leafletjs.com/) להצגת מפות אינטראקטיביות. המפה היא מרכז ממשק המשתמש — כל האינטראקציה העיקרית מתרחשת עליה.
+ 
+ ## אינטראקציה
+@@ -148,6 +150,8 @@ NavAid משתמש ב-[Leaflet](https://leafletjs.com/) להצגת מפות אי
+ 
+ ## שכבות מהירות
+ 
++![חלון השכבות המהירות](img/quick-layers-he.jpg)
++
+ הכפתור **שכבות** (גיליונות מוערמים) עומד בראש עמודת העריכה, מעל בדיקת המסלול. הוא פותח רשימה
+ קצרה ליד העמודה:
+ 
+diff --git a/The-Map.md b/The-Map.md
+index d83be28..bd4fa17 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -4,6 +4,8 @@
+ 
+ The map is the whole app: you build, edit and read the route directly on the chart.
+ 
++![The map with a route](img/01-overview-en.jpg)
++
+ ## Interaction
+ 
+ | Action | Result |
+@@ -101,6 +103,8 @@ full size at every zoom; set them in the gist or the [Tuning Panel](Tuning-Panel
+ 
+ ## Quick layers
+ 
++![The quick layers panel](img/quick-layers.jpg)
++
+ The **Layers** button (stacked sheets) heads the edit column, above Route check. It opens a short
+ list beside the column:
+ 
+diff --git a/Toolbar-he.md b/Toolbar-he.md
+index 6289947..e01ce09 100644
+--- a/Toolbar-he.md
++++ b/Toolbar-he.md
+@@ -8,6 +8,8 @@
+ 
+ ## מבנה הקטעים
+ 
++![סרגל הכלים במחשב](img/toolbar-he.jpg)
++
+ קטעים סגורים מוצגים רק כשורת כותרת; פתיחת קטע סוגרת את האחרים (אקורדיון). מצב פתיחה/סגירה שורד רענון תחת <span dir="ltr"><code>navaid.sec.&lt;name&gt;</code></span>.
+ 
+ כל כותרת קטע היא שורה בגובה מלא (52 פיקסלים בטלפון): סמל מצויר, השם, רמז בשורה אחת למה שבפנים, וחץ. לכל פריט בתוך קטע יש סמל בעמודה קבועה, כך שהתוויות מיושרות. התפריטים, סרגל הלשוניות התחתון וכפתורי המפה חולקים ערכת סמלים אחת; בתפריטים אין עוד אימוג׳י.
+@@ -28,6 +30,8 @@
+ 
+ ### בטלפון ובטאבלט
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-menu-he.jpg" alt="מגירת התפריט בטלפון" width="300">
++
+ כפתור **תפריט** בסרגל התחתון פותח את התפריט כמגירה; הידית וה-X שלה סוגרים אותה, וכך גם לחיצה
+ נוספת על תפריט. **הקשה על המפה סוגרת קטע פתוח.**
+ 
+@@ -46,6 +50,8 @@
+ 
+ ## עריכה
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-edit-he.jpg" alt="תפריט העריכה" width="320">
++
+ | פקד | פעולה |
+ |---|---|
+ | **✏️ הוסף ציון דרך** (A) | לחיצה על המפה מציבה ציון דרך (נצמד לציון ניווט מפורסם או לשדה תעופה אם השכבה דלוקה). לחיצה נוספת יוצאת ממצב הוספה. |
+@@ -64,6 +70,8 @@
+ 
+ ## מפה
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-map-he.jpg" alt="תפריט המפה" width="340">
++
+ | פקד | פעולה |
+ |---|---|
+ | **שכבה** | שכבת בסיס: CVFR / ניווט / גובה נמוך / לוויין / OpenStreetMap / OpenFlightMaps / עולם (שכבת המסוקים קיימת אך כבויה באתר החי — ראו [שכבות מפה](Map-Layers-he)). נשמר ב-<span dir="ltr"><code>navaid.layer</code></span>. ראו [שכבות מפה](Map-Layers-he). |
+@@ -87,6 +95,8 @@
+ 
+ ## מראה
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-display-he.jpg" alt="תפריט המראה" width="340">
++
+ | פקד | אפקט |
+ |---|---|
+ | **שקיפות תוויות** | שקיפות רקע תוויות ציוני דרך וקטעים. |
+@@ -104,6 +114,8 @@
+ 
+ ## דפיות
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-charts-he.jpg" alt="תפריט הדפיות" width="340">
++
+ | פקד | פעולה |
+ |---|---|
+ | **🧭 תבניות** | פותח את בורר תבניות המסלול: בוחרים מסלול מוכן, קובעים מהירות שיוט (מתחילה ב**מהירות ברירת מחדל (קשר)** מההגדרות), **בנה מסלול** (מחליף את המסלול הנוכחי לאחר אישור). |
+@@ -122,6 +134,8 @@
+ 
+ ## הגדרות
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-settings-he.jpg" alt="תפריט ההגדרות" width="340">
++
+ | פקד | פעולה |
+ |---|---|
+ | **שפה** | English / עברית. מוצע גם בהפעלה הראשונה (מסך התנאים), כך שגם מי שלא קורא אף אחד מהתפריטים יכול להחליף. |
+@@ -151,6 +165,8 @@
+ 
+ ## ייצוא / ייבוא
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-export-he.jpg" alt="תפריט הייצוא והייבוא" width="340">
++
+ | פקד | פעולה |
+ |---|---|
+ | **⬇ ייצוא** | תפריט נפתח לפורמט — **JSON** (מסלול NavAid + הערות), **GPX** (נקודות מסלול), או **PLN** (תוכנית טיסה MSFS / FSX). שם הקובץ עם חותמת זמן. ראו [הדפסה וייצוא](Print-and-Export-he). |
+diff --git a/Toolbar.md b/Toolbar.md
+index ac66d86..367e679 100644
+--- a/Toolbar.md
++++ b/Toolbar.md
+@@ -6,6 +6,8 @@ On a computer the toolbar is a menu bar pinned along the top of the map (the gis
+ 
+ ## Section layout
+ 
++![The toolbar on a computer](img/toolbar.jpg)
++
+ Sections collapse to a single header row when closed; opening one closes the others (accordion). Each section's open / closed state survives a reload under `navaid.sec.<name>`.
+ 
+ Each header is a full-height row (52 px on a phone): a drawn icon, the title, a one-line hint of what is inside, and a chevron. Every entry inside a section has its icon in a fixed column, so the labels line up. The menus, the bottom bar and the map buttons share one icon set; the menus no longer use emoji.
+@@ -29,6 +31,8 @@ Privacy) that opens the [Simulator](Simulator-Connect) panel.
+ 
+ ### On a phone or a tablet
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/phone-menu.jpg" alt="The Menu sheet on a phone" width="300">
++
+ The deck's **Menu** button opens the menu as a sheet; its grip and its X close it, and so
+ does pressing Menu again. **Tapping the map closes an open section.**
+ 
+@@ -48,6 +52,8 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ ## Edit
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-edit.jpg" alt="The Edit menu" width="320">
++
+ | Control | What it does |
+ |---|---|
+ | **✏️ Add waypoint** (A) | Click the map to drop a waypoint (snaps to a published nav-WP or airfield if the overlay is on). Click the button again to leave Add mode. |
+@@ -67,6 +73,8 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ ## Map
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-map.jpg" alt="The Chart menu" width="340">
++
+ | Control | What it does |
+ |---|---|
+ | **Layer** | Base map: CVFR / Navigation / Low Alt / Satellite / OpenStreetMap / OpenFlightMaps / World (Helicopters exists but is switched off on the live site — see [Map Layers](Map-Layers)). Persists to `navaid.layer`. See [Map Layers](Map-Layers). |
+@@ -91,6 +99,8 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ ## Display
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-display.jpg" alt="The Display menu" width="340">
++
+ | Control | Effect |
+ |---|---|
+ | **Label opacity** | Background opacity of waypoint and leg labels. |
+@@ -108,6 +118,8 @@ compact — icon, dot and count, with words from 1440 px wide.
+ 
+ ## Charts
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-charts.jpg" alt="The Charts menu" width="340">
++
+ | Control | What it does |
+ |---|---|
+ | **🧭 Templates** | Opens the route-templates picker: choose a ready-made route, set a cruise speed (it starts at your **Default speed (kt)** from Settings), **Build route** (replaces the current route after confirmation). |
+@@ -128,6 +140,8 @@ The NOTAM, SIGMET and AIRMET lists move by their title bar and open again where
+ 
+ ## Settings
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-settings.jpg" alt="The Settings menu" width="340">
++
+ | Control | What it does |
+ |---|---|
+ | **Language** | English / עברית. Also offered at first start (the terms screen), so a pilot who reads neither menu can still switch. |
+@@ -157,6 +171,8 @@ The aircraft and its figures are in the flight plan's **Aircraft** row now, not
+ 
+ ## Export/import
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/menu-export.jpg" alt="The Export/import menu" width="340">
++
+ | Control | What it does |
+ |---|---|
+ | **⬇ Export** | A format dropdown — **JSON** (NavAid route + notes), **GPX** (GPS track), **PLN** (MSFS / P3D flight plan), or **FDR** (X-Plane replay). Filename is timestamped. See [Print and Export](Print-and-Export). |
+diff --git a/Tuning-Panel-he.md b/Tuning-Panel-he.md
+index 4dfe408..802fccd 100644
+--- a/Tuning-Panel-he.md
++++ b/Tuning-Panel-he.md
+@@ -8,6 +8,8 @@
+ 
+ ## פתיחה וסגירה
+ 
++![פאנל הכוונון](img/tuning-panel-he.jpg)
++
+ הפאנל **כבוי כברירת מחדל**. מפעילים אותו דרך פרמטר בכתובת:
+ 
+ | כתובת | אפקט |
+diff --git a/Tuning-Panel.md b/Tuning-Panel.md
+index a94f058..d188b0f 100644
+--- a/Tuning-Panel.md
++++ b/Tuning-Panel.md
+@@ -6,6 +6,8 @@ NavAid ships a hidden **tuning panel** that exposes every drawing constant — l
+ 
+ ## Opening and closing
+ 
++![The tuning panel](img/tuning-panel.jpg)
++
+ The panel is **off by default**. Enable it with a URL parameter:
+ 
+ | URL | Effect |
+diff --git a/User-Guide-he.md b/User-Guide-he.md
+index f7a203a..5b83dc6 100644
+--- a/User-Guide-he.md
++++ b/User-Guide-he.md
+@@ -15,6 +15,8 @@
+ 
+ ## סרגל הכלים
+ 
++![סרגל הכלים במחשב](img/toolbar-he.jpg)
++
+ הסרגל מכיל את הקטעים הבאים:
+ 
+ - **עריכה** — הוספת נקודת ציון, הוספת הערה, חיפוש, היפוך, ביטול, ניקוי.
+@@ -49,6 +51,8 @@
+ 
+ ## שינויי תדר
+ 
++![מסלול עם קריאות שינוי התדר](img/frequency-map-he.jpg)
++
+ - המתג **הצג/הוסף שינויי תדר** בקטע מפה פועל כברירת מחדל.
+ - כאשר נקודת מסלול צמודה, או נמצאת בטווח של כ-18px, מנקודת שינוי תדר מוכרת, נוצרת קריאת ברק לעריכת אות קריאה ותדר.
+ - גרירת הקצה הרחוק של קריאת הברק מסובבת אותה סביב נקודת הציון ומקרבת/מרחיקה אותה.
+@@ -59,6 +63,8 @@
+ 
+ ## VOR ורדיאל/DME
+ 
++![מסלול עם VOR 1 נבחר: הרדיאל והמרחק בכל נקודה](img/vor-he.jpg)
++
+ - בחרו **תחנת ייחוס** בקטע מפה, או לחצו על סמן תחנת VOR ובחרו **השתמש כתחנת ייחוס**.
+ - תחנת הייחוס מפעילה תיבת רדיאל/DME נפרדת בתחתית המפה, שורות רדיאל/DME באינספקטור ועמודות רדיאל/DME בתכנית הטיסה.
+ - תכנית הטיסה מחשבת רדיאל/DME לנקודת ההתחלה של כל קטע, ומאפשרת עקיפת VOR לכל קטע בתוך תא הרדיאל.
+@@ -75,6 +81,8 @@
+ 
+ ## הערות
+ 
++![הערה על המפה](img/note-he.jpg)
++
+ הוסיפו הערות למפה באמצעות כפתור 📝. ההערות יכולות להיות מלבן או אליפסה.
+ 
+ ## מסלול הפוך
+@@ -89,6 +97,8 @@
+ 
+ ## הקלטת מסלול GPS
+ 
++![בטיסה: שורת הנתונים למעלה, המטוס על המסלול וכפתור המיקום הדולק](img/in-flight-he.jpg)
++
+ לתחתית סרגל הכלים שני כפתורי GPS:
+ 
+ - **⏺ הקלטה** — מקליט את הנתיב הטוס מ-GPS המכשיר. התווית הופכת ל-**⏹ עצור**; קריאה לצדו מציגה נקודות, זמן שחלף, מהירות קרקע וגובה. העצירה שומרת את
+@@ -122,6 +132,8 @@
+ 
+ ## דפיות שדה
+ 
++![דפיות שדה התעופה](img/05-charts-he.jpg)
++
+ כשבוחרים נקודת ציון ששמה תואם קוד ICAO של שדה (למשל <span dir="ltr"><code>LLBG</code></span>), ולשדה יש דפיות מפורסמות
+ במאגר, החלונית מציגה קטע **דפיות**, מקובץ לפי סוג:
+ 
+@@ -146,6 +158,8 @@
+ 
+ ## מסגרות דף וייצוא PNG
+ 
++![מסגרת הדף: מה שמחוץ לה לא יודפס, והקו המקווקו הוא התפר בין שני הדפים](img/print-frame-he.jpg)
++
+ - כפתורי **A3** / **A4** מציגים מלבן מקווקו של גודל הדף בקנה מידה 1:250,000.
+ - מתג **▭/▯** לצדם מחליף בין לרוחב לאורך.
+ - גררו את המסגרת כדי למקם את המסלול בתוכה.
+@@ -170,6 +184,8 @@
+ 
+ ## מסלולים שמורים וסנכרון Google Drive
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/saved-routes-he.jpg" alt="מסלולים שמורים, עם הקלטה והכפתורים שלה" width="520">
++
+ **💾 מסלולים שמורים** (קטע ייצוא/ייבוא) פותח את ספריית המסלולים בעלי השם ומסלולי
+ ה-GPS המוקלטים — שמירה, טעינה, שינוי שם, שכפול, מחיקה, וייצוא/ייבוא של כל הספרייה.
+ 
+diff --git a/User-Guide.md b/User-Guide.md
+index 37994cd..2dd16a4 100644
+--- a/User-Guide.md
++++ b/User-Guide.md
+@@ -6,6 +6,8 @@ A reference for every interactive element. For a quick tour see [Features](Featu
+ 
+ ## The toolbar
+ 
++![The toolbar on a computer](img/toolbar.jpg)
++
+ The toolbar has sections (Edit, Map, Display, Flight plan, Charts, Extra layers, Export/import, Print, Settings) — see [Toolbar](Toolbar). On a computer it is a menu bar along the top; on a phone or a tablet it is the bottom deck's **Menu** sheet ([Phone Layout](Phone-Layout)). Behaviour:
+ 
+ - **Drag handle (⋯)** — on a computer, when the gist's `featureMenubarDrag` allows it, drag the menu bar anywhere on the screen. Position is persisted.
+@@ -48,6 +50,8 @@ Double-click an existing route leg to insert a blank waypoint at that exact map
+ 
+ ## Notes
+ 
++![A note on the map](img/note.jpg)
++
+ - Drop with **📝 Add Note**, click to select, drag to move.
+ - Inspector controls: **text**, **colour**, **shape** (rectangle or oval).
+ - Note background follows the global label transparency slider unless a custom colour is chosen.
+@@ -79,6 +83,8 @@ The chosen layer is persisted; previous keys (`Nav`, `Heli`, `OSM`) are migrated
+ 
+ ## Frequency changes
+ 
++![A route with its frequency-change callouts](img/frequency-map.jpg)
++
+ - A frequency callout is added only when the route waypoint is snapped to, or remains within about 18 px of, a known comm-change point.
+ - The lightning callout can be dragged around the waypoint: the point stays near the waypoint and the far tail controls rotation and distance.
+ - Selecting the callout opens **Waypoint**, **Call sign**, and **Frequency** fields. The call-sign dropdown fills its default primary frequency; the frequency stays editable.
+@@ -88,6 +94,8 @@ See [Frequency Changes](Frequency-Changes).
+ 
+ ## VOR and radial/DME
+ 
++![A route with VOR 1 chosen: the radial and distance at each waypoint](img/vor.jpg)
++
+ - Select **VOR ref** in the **Chart** menu, or click a VOR station marker and choose **Use as reference VOR**.
+ - The selected VOR drives the separate bottom readout, inspector radial/DME rows and Flight Plan Radial/DME columns.
+ - The Flight Plan calculates Radial/DME to each leg's start point and allows a per-leg VOR override in the Radial cell.
+@@ -119,6 +127,8 @@ Developer preview only: add `?tune=1` to the URL to open the hidden tuning panel
+ 
+ ## Airfield charts
+ 
++![Airfield charts](img/05-charts.jpg)
++
+ When you select a waypoint whose name matches an airfield ICAO code (e.g. `LLBG`), and that airfield has published charts in the BYOP dataset, the inspector shows a **Charts** section.
+ 
+ The charts are grouped by category:
+@@ -150,6 +160,8 @@ it.
+ 
+ ## Page frames and PNG export
+ 
++![The page frame: what is outside it is not printed; the dashed line is where two sheets meet](img/print-frame.jpg)
++
+ - **A3** / **A4** buttons toggle a dashed page-frame rectangle at 1:250 000.
+ - A modal asks for **Landscape** or **Portrait** orientation the first time.
+ - Drag the frame to position your route inside it.
+@@ -157,6 +169,8 @@ it.
+ 
+ ## GPS track recording
+ 
++![In flight: the readout at the top, the aircraft on the route, and the lit Location button](img/in-flight.jpg)
++
+ The toolbar footer has two GPS buttons:
+ 
+ - **⏺ Record** — records your flown path from the device GPS. The label
+@@ -174,6 +188,8 @@ See [GPS track recording](GPS-Track-Recording).
+ 
+ ## Saved routes and Google Drive sync
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/saved-routes.jpg" alt="Saved routes, with a recording and its buttons" width="520">
++
+ **💾 Saved routes** (Export/import section) opens the library of named routes and
+ recorded GPS tracks — save, load, rename, duplicate, delete, and export/import
+ the whole library.
+diff --git a/VOR-and-Radial-DME-he.md b/VOR-and-Radial-DME-he.md
+index e9db1a8..4f08f1c 100644
+--- a/VOR-and-Radial-DME-he.md
++++ b/VOR-and-Radial-DME-he.md
+@@ -45,6 +45,8 @@ NavAid כולל תחנות VOR/DME בישראל כשכבת עזר, ויכול ל
+ 
+ ## תצוגת מפה
+ 
++![מסלול עם VOR 1 נבחר: הרדיאל והמרחק בכל נקודה](img/vor-he.jpg)
++
+ כאשר נבחרת תחנת ייחוס, בתחתית המפה מופיעה תיבה נפרדת ל-VOR, לדוגמה:
+ 
+ <div dir="ltr">
+diff --git a/VOR-and-Radial-DME.md b/VOR-and-Radial-DME.md
+index c1c6f92..1ddca39 100644
+--- a/VOR-and-Radial-DME.md
++++ b/VOR-and-Radial-DME.md
+@@ -43,6 +43,8 @@ A DME-only station gives distance but no radial, so the readouts show DME alone
+ 
+ ## Map Readout
+ 
++![A route with VOR 1 chosen: the radial and distance at each waypoint](img/vor.jpg)
++
+ When a reference VOR is selected, the bottom-right readout area shows a separate VOR box, for example:
+ 
+ ```text
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 370d705..567d136 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -13,6 +13,8 @@
+ האפליקציה נפתחת על הלוגו של NavAid עם מטוס קטן שמקיף אותו, כשנייה (ב-<span dir="ltr">Wear OS</span> עד שהנתונים
+ מהטלפון נטענו, לכל היותר 2.5 שניות), ואז מתחלפת למפה.
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/watch-he.jpg" alt="אפליקציית השעון: מפה, כרטיס, נתיב, מידע ושדות קרובים" width="640">
++
+ ## מה הטלפון שולח
+ 
+ - **המסלול** נשלח מיד כשהוא נוצר, משתנה או נמחק, בהפעלת האפליקציה וכשהמפה על המסך מתחלפת — גם
+diff --git a/Watch-App.md b/Watch-App.md
+index ed71041..32302b9 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -13,6 +13,8 @@ times, and Divert.
+ The app opens on NavAid's logo with a small plane circling it, for about a second (on Wear OS until
+ the phone's data has loaded, at most 2.5 seconds), then fades to the map.
+ 
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/watch.jpg" alt="The watch app: map, card, course, information and nearest fields" width="640">
++
+ ## What the phone sends
+ 
+ - **The route** is sent as soon as it is made, changed or deleted, when the app starts and when the
+diff --git a/Waypoints-and-Notes-he.md b/Waypoints-and-Notes-he.md
+index 5962ac8..6197ba2 100644
+--- a/Waypoints-and-Notes-he.md
++++ b/Waypoints-and-Notes-he.md
+@@ -74,6 +74,8 @@
+ 
+ ## הערות
+ 
++![הערה על המפה](img/note-he.jpg)
++
+ ### הוספה
+ 
+ 1. לחצו על כפתור **📝 הוסף הערה** בקטע "עריכה".
+diff --git a/Waypoints-and-Notes.md b/Waypoints-and-Notes.md
+index b803ff2..ef92e04 100644
+--- a/Waypoints-and-Notes.md
++++ b/Waypoints-and-Notes.md
+@@ -53,6 +53,8 @@ See [Nav-waypoints dataset](Nav-Waypoints-Dataset) and [Airfields dataset](Airfi
+ 
+ ## Notes
+ 
++![A note on the map](img/note.jpg)
++
+ Notes are free-standing map objects — text you place anywhere, independent of the route.
+ 
+ **Adding** — note mode from the Edit menu, then click where it should go.
+diff --git a/_Sidebar.md b/_Sidebar.md
+index 7ddf73d..5d4773e 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -29,6 +29,7 @@
+ - [Simulator Connect](Simulator-Connect)
+ - [Google Earth](Google-Earth)
+ - [GPS Track Recording](GPS-Track-Recording)
++- [Flight debrief](Flight-Debrief)
+ - [Watch App](Watch-App)
+ - [Comm failure](Comm-Failure)
+ - [Divert](Diversion)
+@@ -81,6 +82,7 @@
+ - [חיבור סימולטור](Simulator-Connect-he)
+ - [Google Earth](Google-Earth-he)
+ - [הקלטת מסלול GPS](GPS-Track-Recording-he)
++- [תחקיר טיסה](Flight-Debrief-he)
+ - [אפליקציית השעון](Watch-App-he)
+ - [תקלת קשר](Comm-Failure-he)
+ - [הסטה](Diversion-he)
+-- 
+2.43.0
+
