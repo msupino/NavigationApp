@@ -2,8 +2,9 @@ name: Update wiki screenshots
 
 # Regenerate every GitHub-wiki screenshot (English + Hebrew) from the live app
 # via tests/wiki-screenshots.spec.js, then push the images to the wiki repo.
-# Runs nightly (no push happens when nothing changed) and on demand from the
-# Actions tab (Run workflow).
+# The list of pictures is in that spec; the watch's come from its own tests (StoreScreenshotTest.kt).
+# Runs nightly and on demand from the Actions tab (Run workflow). A picture is replaced only when
+# it differs to the eye from the one the wiki has, so most nights push nothing.
 on:
   schedule:
     - cron: '30 2 * * *'   # nightly 02:30 UTC (05:30 Israel)
@@ -17,8 +18,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  screenshots:
+  # The Wear OS pages. On its own, so a failure here shows as one and still lets the rest be taken.
+  watch:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Gradle libraries kept from earlier builds
+        uses: ./.github/actions/gradle-cache
+      - name: Render the watch's pages
+        env:
+          NAVAID_CHARTS: '0'
+        run: |
+          npm ci
+          npx playwright install chromium
+          npm ci --prefix mobile
+          # Capacitor's sync makes the folders the Android project is set up with.
+          (cd mobile && node scripts/bundle-web.mjs --embed && npx cap sync android)
+          cd mobile/android
+          ./gradlew --no-daemon :wear:testDebugUnitTest --tests '*StoreScreenshotTest'
+          cd ../..
+          node scripts/appstore-screenshots.mjs --wear mobile/android/wear/build/reports/paparazzi/debug --out "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiki-watch
+          path: ${{ runner.temp }}/pictures/wear
+          retention-days: 3
+
+  screenshots:
+    needs: watch
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -46,12 +88,21 @@ jobs:
         # chromium needs, so cap the apt attempt and fall back to the browsers alone.
         run: timeout 5m npx playwright install --with-deps chromium || npx playwright install chromium
 
+      - name: The watch's pictures
+        if: ${{ needs.watch.result == 'success' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: wiki-watch
+          path: watch-pictures
+
       - name: Clone wiki
         run: |
-          git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki
+          git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki
 
       - name: Generate screenshots (en + he)
+        id: shots
         run: |
+          if [ -d watch-pictures ]; then export WIKI_WEAR="$GITHUB_WORKSPACE/watch-pictures"; fi
           # ThreadingHTTPServer so the parallel Playwright workers aren't serialised.
           python3 -c "from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler; import functools; ThreadingHTTPServer(('127.0.0.1', 8000), functools.partial(SimpleHTTPRequestHandler, directory='docs')).serve_forever()" &
           SERVER=$!
@@ -62,10 +113,13 @@ jobs:
           # flight-maps.com: that is someone else's server (issue #1668).
           WIKI_IMG="$GITHUB_WORKSPACE/wiki/img" BASE_URL="http://127.0.0.1:8000" \
           NAVAID_TEST_TILES=mirror \
-            npx playwright test tests/wiki-screenshots.spec.js --reporter=line
+            npx playwright test tests/wiki-screenshots.spec.js --reporter=line --retries=2 || failed=1
           kill $SERVER || true
+          exit "${failed:-0}"
 
+      # Also after a picture that could not be taken: the others are still good.
       - name: Commit & push to wiki
+        if: ${{ !cancelled() && (steps.shots.outcome == 'success' || steps.shots.outcome == 'failure') }}
         run: |
           cd wiki
           git config user.name "github-actions[bot]"
@@ -77,6 +131,8 @@ jobs:
             exit 0
           fi
           git commit -m "docs: refresh wiki screenshots (automated via wiki-screenshots.yml)"
+          # A wiki patch may have been applied meanwhile.
+          git pull --rebase
           git push
 
       - name: Upload report on failure
