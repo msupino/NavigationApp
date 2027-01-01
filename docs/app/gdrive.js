@@ -1039,7 +1039,57 @@ function gdriveRestoreSettings() {
       .then(backup => backup ? _restoreFrom(backup) : { none: true })));
 }
 
+// --- Route sync's code (live-route.js) -------------------------------------------
+// Pairing by Google account: the code waits in the pilot's own Drive for their next device.
+const GDRIVE_PAIR_FILE = 'navaid-route-sync.json';
+const PAIR_CODE_RE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+function _pairFiles() {
+  const url = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder' +
+    '&fields=files(id,createdTime)&orderBy=createdTime' +
+    '&q=' + encodeURIComponent("name='" + GDRIVE_PAIR_FILE + "'");
+  // The id settles two files of the same moment, so every device picks the same one.
+  return driveFetch(url, { headers: gdriveHeaders() }, 'list').then(r => r.json()).then(j => (j.files || [])
+    .sort((a, b) => String(a.createdTime).localeCompare(String(b.createdTime)) || String(a.id).localeCompare(String(b.id))));
+}
+// A file that is junk, or that another device just deleted, holds no code. No network does throw.
+function _pairFileCode(file) {
+  return gdriveDownloadJson(file.id).then(j => (j && PAIR_CODE_RE.test(j.code) ? j.code : null), err => {
+    if (err instanceof SyntaxError || err.status === 404) return null;
+    throw err;
+  });
+}
+function _pairFileDelete(file) {
+  return driveFetch('https://www.googleapis.com/drive/v3/files/' + file.id, { method: 'DELETE', headers: gdriveHeaders() }, 'delete')
+    .catch(err => { if (err.status !== 404) throw err; });
+}
+// -> {code, found}. Drive has one already: that code, and `found` is when it was saved (the pilot
+// is asked before it is used). Else `code`, saved there now.
+// opts.replace: `code` is in use here already, so it takes the place of what Drive has.
+// opts.dead: a code whose pairing was stopped; it never works again.
+async function _gdrivePairCodeOnce(code, opts) {
+  const { replace, dead } = opts || {};
+  const old = await _pairFiles();
+  if (!replace) {
+    for (const f of old) {
+      const c = await _pairFileCode(f);
+      if (c && c !== dead) return { code: c, found: f.createdTime || true };
+    }
+  }
+  const mine = await gdriveUploadJson(null, GDRIVE_PAIR_FILE, { code });
+  for (const f of old) await _pairFileDelete(f);
+  if (replace) return { code };
+  // Two devices at the same moment each saved one: the earliest counts, on both.
+  for (const f of await _pairFiles()) {
+    if (f.id === mine.id) break;
+    const c = await _pairFileCode(f);
+    if (c && c !== dead) { await _pairFileDelete(mine); return { code: c, found: f.createdTime || true }; }
+  }
+  return { code };
+}
+function gdrivePairCode(code, opts) { return _withDrive(() => _gdrivePairCodeOnce(code, opts)); }
+
 if (typeof window !== 'undefined') {
+  window.gdrivePairCode = gdrivePairCode;
   window.gdriveConfigured = gdriveConfigured;
   window.gdriveConnected = gdriveConnected;
   window.gdriveConnect = gdriveConnect;

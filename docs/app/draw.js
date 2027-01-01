@@ -1676,6 +1676,7 @@ function draw() {
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
   if (window.showProfile) drawProfileMarkers();
   if (typeof drawTracks === 'function') drawTracks();       // saved-track overlays (flown lines)
+  if (window.NavAid && NavAid.debrief) NavAid.debrief.drawOnMap();   // the replayed aircraft
   if (typeof drawGpsTrack === 'function') drawGpsTrack();   // GPS breadcrumb + own-ship (recording or live location)
   if (!gpsRecording && !gpsLiveOn && simOn && simAircraft) drawOwnShip(simAircraft, simAircraft.hdg, simAircraft.ias);  // sim own-ship
   // The tour's sample aircraft (tour.js lineSpot): only while "Show the tour" previews the

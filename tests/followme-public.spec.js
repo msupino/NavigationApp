@@ -158,6 +158,23 @@ test('Extra layers has the switch, and the share dialog the Public option', asyn
   expect(await page.evaluate(() => NavAid.followMe.publicOn())).toBe(true);
 });
 
+// Asked: "all users, not all pilots". Everyone with NavAid open can see a public share, so the
+// switch, its tooltip and its toast say users, as the share dialog does.
+for (const [lang, who, not] of [['en', 'every NavAid user', 'every NavAid pilot'], ['he', 'כל משתמשי NavAid', 'כל טייסי NavAid']]) {
+  test(`Public says every user sees you, not every pilot (${lang})`, async ({ page }) => {
+    await page.goto(`?lang=${lang}&nogist`);
+    await page.waitForFunction(() => (document.querySelector('[data-i18n="tbFollowMePublic"]') || {}).textContent);
+    const said = await page.evaluate(() => [
+      document.querySelector('[data-i18n="tbFollowMePublic"]').textContent,
+      document.querySelector('[data-i18n-title="tbFollowMePublicTitle"]').title,
+      S.followMePublicOnToast, S.followMePublic, S.ppTipShare]);
+    for (const s of said) {
+      expect(s).toContain(who);
+      expect(s).not.toContain(not);
+    }
+  });
+}
+
 test('others are shown only while this device shares publicly -- or on the secret link', async ({ page }) => {
   await boot(page);
   const out = await page.evaluate(async () => {

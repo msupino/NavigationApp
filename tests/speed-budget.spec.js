@@ -80,7 +80,9 @@ const DOCS = path.join(ROOT, 'docs');
 // 2026-12-30: 577, for "Notify me" on saved routes and its explanation.
 // 2026-12-31: 579, for Route sync's menu entry, window and texts (578.5 KB); its code loads later.
 // 2026-12-31: 580, for the arrows' map distance and Route sync's texts (579.1 KB).
-const CRITICAL_PATH_BUDGET_KB = 580;   // Dec 29: +our own map rotation, which was a plugin file not counted here (+2.3 KB); before: Dec 29: +one look for the windows and the assistant (+2 KB); before: Dec 28: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
+// 2027-01-01: 582, for the flight debrief's texts and styles and the recording kept for it; its code loads later.
+// 2027-01-01: 583, for that and Pair with Google together (582.4 KB).
+const CRITICAL_PATH_BUDGET_KB = 583;   // Dec 31: +Pair with Google in Route sync (+0.5 KB); before: Dec 29: +our own map rotation, which was a plugin file not counted here (+2.3 KB); before: Dec 29: +one look for the windows and the assistant (+2 KB); before: Dec 28: +hide/show in the inspector, weather charts in the quick layers (+0.8 KB); before: +the widget's NOTAM list; before: +turning points (+0.8 KB); before: +bent legs, short-window column (+0.8 KB); before: +danger areas (+0.4 KB)
 
 // The first phase of the loader (index.html `var srcs = [...]`): our own files only -- the
 // Leaflet files (app/leaflet/) and the CDN's wind layer change only with a version bump.

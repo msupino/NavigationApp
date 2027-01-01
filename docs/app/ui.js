@@ -1831,6 +1831,7 @@ editColCtrl.onAdd = function () {
     const name = String(S[nameKey] || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s*\([^)]*\)\s*$/, '');
     b.setAttribute('aria-label', name || S[titleKey] || id);
     b.title = S[titleKey] || name;
+    if (id === 'edit-col-pilot' && window.pilotMarkButton) window.pilotMarkButton(b);   // rebuilt: its colour and reason again
     if (id === 'edit-col-layers') { b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); }
     if (id === 'edit-col-line') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
     wrap.appendChild(b);
@@ -5019,7 +5020,13 @@ function showRouteLibraryModal(focusSave) {
         json.type = 'button';
         json.textContent = S.routeLibraryExportJson || 'JSON';
         json.onclick = () => { if (typeof downloadGpsTrackJson === 'function') downloadGpsTrackJson(entry); };
-        actions.append(loadBtn, profile, rename, gpx, json, del);  // Show/Hide + Profile + GPX + JSON
+        const debrief = document.createElement('button');
+        debrief.type = 'button';
+        debrief.className = 'route-library-debrief';
+        debrief.textContent = S.debriefBtn;
+        debrief.title = S.debriefBtnTitle;
+        debrief.onclick = () => { if (NavAid.debrief && NavAid.debrief.open(entry)) modal.close(); };
+        actions.append(debrief, loadBtn, profile, rename, gpx, json, del);  // Show/Hide + Profile + GPX + JSON
       } else {
         actions.append(loadBtn, profile, save, rename, dup, del);
         // "Notify me": new NOTAMs on this route with the app closed (notam-alerts.js). Can
@@ -6836,7 +6843,7 @@ window.followMeNewLinkOffered = followMeNewLinkOffered;
     if (typeof showToast === 'function') {
       const sharing = f && typeof f.sharing === 'function' && f.sharing();
       showToast(pubCb.checked
-        ? (sharing ? (S.followMePublicOnToast || 'Public: every NavAid pilot can see you now') : (S.followMePublicNextToast || 'Public: from your next share'))
+        ? (sharing ? (S.followMePublicOnToast || 'Public: every NavAid user can see you now') : (S.followMePublicNextToast || 'Public: from your next share'))
         : (S.followMePublicOffToast || 'Not public: your link only'));
     }
   });
@@ -12241,7 +12248,7 @@ for (const id of ['circuit-cb', 'training-cb', 'cvfr-cb', 'heli-cb', 'commfail-c
       setViewing(true);
       if (!wasPublic) f.setPublic(true);
       if (f.sharing()) {
-        if (typeof showToast === 'function') showToast(S.followMePublicOnToast || 'Public: every NavAid pilot can see you now');
+        if (typeof showToast === 'function') showToast(S.followMePublicOnToast || 'Public: every NavAid user can see you now');
       } else if (typeof window.followMePress === 'function') {
         // The share itself starts the usual way: the identifier, then the link to hand round.
         // Cancelled there, nothing is left switched on behind the pilot's back.
@@ -15170,6 +15177,7 @@ function backButtonStep() {
     if (typeof draw === 'function') draw();
     return true;
   }
+  if (NavAid.debrief && NavAid.debrief.isOpen()) { NavAid.debrief.close(); return true; }
   // The measure tool, like add / note: a map tool to leave before leaving the app.
   if (typeof measureOn === 'function' && measureOn() && typeof measureToggle === 'function') {
     measureToggle(false);
