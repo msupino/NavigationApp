@@ -1,0 +1,136 @@
+From 3589b6cf12d4442767e3724bc1e385d5795340a2 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Fri, 1 Jan 2027 07:13:04 +0000
+Subject: [PATCH] Recordings: the flight debrief; the Pilot button's colour
+ when a document expires
+
+---
+ GPS-Track-Recording-he.md | 27 ++++++++++++++++++++++++++-
+ GPS-Track-Recording.md    | 29 ++++++++++++++++++++++++++++-
+ Phone-Layout-he.md        |  3 ++-
+ Phone-Layout.md           |  3 ++-
+ 4 files changed, 58 insertions(+), 4 deletions(-)
+
+diff --git a/GPS-Track-Recording-he.md b/GPS-Track-Recording-he.md
+index 74b11b7..e7f3037 100644
+--- a/GPS-Track-Recording-he.md
++++ b/GPS-Track-Recording-he.md
+@@ -38,7 +38,7 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מה-GPS של 
+ 
+ מסלולים שמורים נשמרים כ**מסלול-קו** (track), לא כמסלול נקודות ציון, כך שטיסה
+ ארוכה אינה מנפחת את אחסון המסלולים השמורים. ברשימת המסלולים השמורים שורת מסלול-קו
+-מציגה מספר נקודות, מרחק ב-NM ותאריך — ומציעה **הצג / הסתר**, **פרופיל**, **GPX** ו-**JSON**
++מציגה מספר נקודות, מרחק ב-NM ותאריך — ומציעה **תחקיר**, **הצג / הסתר**, **פרופיל**, **GPX** ו-**JSON**
+ במקום טעינה / שמירה / שכפול הרגילים.
+ 
+ ההקלטות יושבות ב**מסגרת משלהן**, תחת ״הקלטות״, בנפרד מהמסלולים השמורים שמעליהן — אלה שני
+@@ -367,6 +367,31 @@ adsb.lol ומוסיף את כותרת ה־CORS, לדפי NavAid בלבד. הוא
+ ״התעבורה החיה אבדה — אין עדכון N שניות״: מטוס קפוא על המפה נראה עדכני. התשובה הבאה מחזירה אותם.
+ מטוסים ממקלט בלוטות׳ מחובר הם חיים ואינם מתעמעמים.
+ 
++## התחקיר של הקלטה
++
++**תחקיר** מפעיל את הטיסה מחדש על המפה. מטוס בצבע ההקלטה נע לאורך הקו שנטס, וחלון מתחתיו מציג את
++השעה, הגובה, מהירות הקרקע, הכיוון (מגנטי), הטיפוס ושלב הטיסה באותו רגע.
++
++- **הפעל**, **המחוון** ו**מהירות ההפעלה** (<span dir="ltr">1×</span> עד <span dir="ltr">60×</span>) מזיזים לאורך הטיסה. המפה עוקבת אחרי המטוס
++  עד שגוררים אותה.
++- **הגרף** מציג **גובה**, **מהירות** (מהירות קרקע) או **טיפוס** מול הזמן. הרקע שלו צבוע לפי שלב
++  הטיסה: עמידה, הסעה, המראה, טיפוס, אופקי, הנמכה, תמרון, נחיתה. הקשה או גרירה עליו עוברת לרגע
++  הזה; **+** ו-**−** (או גלגלת העכבר) משנים את ההגדלה.
++- **הנתונים**: זמן בלוק, זמן באוויר, מרחק, גובה מרבי, מהירות קרקע מרבית וסטייה מרבית מהמסלול.
++  הקשה על אחד משלושת האחרונים עוברת למקום שבו זה קרה.
++- **שלבי הטיסה** מופיעים ברשימה עם השעה שבה כל אחד התחיל. הקשה על שלב עוברת אליו.
++- **השוו עם** מצייר תוכנית על המפה, ובקו מקווקו בגרף הגובה. הקלטה שומרת עכשיו את המסלול שהיה על
++  המפה כשנעצרה, ומושווית אליו תחילה. ברשימה נמצאים גם המסלול שעל המפה עכשיו וכל מסלול שמור.
++
++הכול מחושב במכשיר מהמיקומים שהוקלטו. שלבי הטיסה הם הערכה לפי מהירות, גובה ופניות, והגובה הוא גובה
++<span dir="ltr">GPS</span>: זה אינו רישום ליומן הטיסות.
++
++התחקיר לא נפתח כש**מיקום**, **הקלטה** או **הסימולטור** פועלים, ונסגר כשאחד מהם מתחיל, כדי שמטוס
++מוקלט לא ייראה כמו המיקום שלך.
++
++הקלטות מגרסאות קודמות שמרו פחות נקודות. גם הן נפתחות, עם הערה ששלבי הטיסה, המהירות והטיפוס
++משוערים. הקלטה בלי זמנים אי אפשר להפעיל.
++
+ ## הפרופיל של הקלטה
+ 
+ **פרופיל** פותח את הטיסה מתחת לשורה: **הגובה שנטס** ו**מהירות הקרקע** מול המרחק, עם התבליט
+diff --git a/GPS-Track-Recording.md b/GPS-Track-Recording.md
+index bbdcec2..6272799 100644
+--- a/GPS-Track-Recording.md
++++ b/GPS-Track-Recording.md
+@@ -37,7 +37,7 @@ Both buttons are disabled when the browser has no Geolocation support.
+ 
+ Saved tracks are stored as a **track** (a line), not a waypoint route, so a long
+ flight doesn't bloat your saved-routes storage. In the Saved routes list a track
+-row shows point count, distance in NM, and the date — and offers **Show / Hide**,
++row shows point count, distance in NM, and the date — and offers **Debrief**, **Show / Hide**,
+ **Profile**, **GPX** and **JSON** instead of the usual route Load / Save / Duplicate.
+ 
+ Recordings sit in their **own frame**, under *Recordings*, separate from the saved routes
+@@ -425,6 +425,33 @@ next refresh tries again. While the feed stays silent its aircraft **fade** afte
+ lost — no update for N s*: a frozen aeroplane on the map reads as current. The next answer brings
+ them back. Aircraft from a connected Bluetooth receiver are live and never fade.
+ 
++## The debrief of a recording
++
++**Debrief** plays the flight back on the map. An aircraft in the recording's colour moves along the
++flown line, and a window below it shows the time, altitude, ground speed, heading (magnetic), climb
++and the phase of the flight at that moment.
++
++- **Play**, the **slider** and the **speed** (1× to 60×) move through the flight. The map follows
++  the aircraft until you drag it.
++- The **chart** shows **Altitude**, **Speed** (ground speed) or **Climb** against time. Its
++  background is coloured by phase: stopped, taxi, takeoff, climb, level, descent, manoeuvring,
++  landing. Tap or drag on it to go to a moment; **+** and **−** (or the mouse wheel) zoom.
++- The **figures**: block time, time in the air, distance, highest altitude, top ground speed and
++  the furthest distance off the route. Tap one of the last three to go to where it happened.
++- The **phases** are listed with the time each began. Tap one to go there.
++- **Compare with** draws a plan on the map and, dashed, on the altitude chart. A recording now
++  keeps the route that was on the map when it stopped, and compares with it first. The route on the
++  map now and every saved route are in the list too.
++
++Everything is worked out on the device from the recorded positions. Phases are an estimate from
++speed, height and turns, and altitude is the GPS altitude: this is not a logbook record.
++
++The debrief does not open while **Location**, **Record** or the **simulator** is on, and it closes
++when one of them starts, so a replayed aircraft is never taken for your own.
++
++Recordings made before this version kept fewer points. They open too, with a note that the phases,
++speed and climb are approximate. A recording with no times cannot be played back.
++
+ ## The profile of a recording
+ 
+ **Profile** opens the flight underneath the row: **altitude flown** and **ground speed**
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index e5d8218..c5e803a 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -71,7 +71,8 @@
+ 
+ - **פרטי טייס**, הכפתור האחרון, פותח את [הגדרות ← טייס](Flight-Plan-he): הרישיון, ההגדרים, התעודה
+   הרפואית ורמת האנגלית שלך, עם התאריך שעד אליו כל אחד בתוקף. זהו חלון הגדרות, תמיד זמין, ולכן אינו
+-  מעומעם או נעול בגלל המסלול.
++  מעומעם או נעול בגלל המסלול. הכפתור נצבע **כתום** כשאחד התאריכים האלה חל בתוך 30 יום, ו**אדום**
++  אחרי שאחד מהם עבר; ההסבר שלו אומר איזה.
+ 
+ - **בדיקת מסלול** פותח את [בדיקת המסלול](Route-Check-he) של התכנית. הוא קורא את המסלול ולא עורך
+   אותו, ולכן הנעילה לא משפיעה עליו; הוא **מעומעם כשאין מסלול** (פחות משתי נקודות) ואומר *שרטטו קודם מסלול*.
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 37cb435..a5f3fc9 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -77,7 +77,8 @@ buttons like the in-flight column on the right.
+ 
+ - **Pilot details**, the last button, opens [Settings → Pilot](Flight-Plan#pilot-details): your
+   licence, ratings, medical and English level, with the date each is valid until. It is a settings
+-  window, always usable, so it is never dimmed or locked by the route.
++  window, always usable, so it is never dimmed or locked by the route. The button turns **amber**
++  while one of those dates is within 30 days, and **red** once one has passed; its tooltip says which.
+ 
+ - **Route check** opens the [route check](Route-Check) for the plan. It reads the route rather
+   than editing it, so the lock leaves it alone; it is **dimmed without a route** (fewer than two
+-- 
+2.43.0
+

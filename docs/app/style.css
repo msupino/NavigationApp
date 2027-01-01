@@ -1368,6 +1368,7 @@ body.theme-dark #map-crosshair::after {
   --navaid-mapbtn-on: #1d6fe0;   /* the toolbar's selected blue, so "on" is one blue app-wide */
   --navaid-mapbtn-live: #1f8a4c;
   --navaid-mapbtn-warn: #b07a12;
+  --navaid-mapbtn-bad: #c62f2f;
 }
 .measure-ctrl { display: flex; justify-content: center; margin-bottom: 3px !important; }
 .leaflet-control.measure-ctrl button { min-width: 44px; min-height: 44px; cursor: pointer; touch-action: manipulation; }
@@ -1485,6 +1486,9 @@ body.deck-on .leaflet-control.edit-col-ctrl.edit-col-scroll {   /* the padding's
 }
 .leaflet-control.edit-col-ctrl #legend-toggle[aria-expanded="true"],
 .leaflet-control.edit-col-ctrl button.edit-col-on { background: var(--navaid-mapbtn-on); }
+/* ...and while a pilot document expires soon, or has expired (pilot.js). */
+.leaflet-control.edit-col-ctrl button.pilot-soon { background: var(--navaid-mapbtn-warn); }
+.leaflet-control.edit-col-ctrl button.pilot-expired { background: var(--navaid-mapbtn-bad); }
 /* Pilot button, on app open with no pilot name or licence yet: pulse five times to the toolbar's
    selected blue so the pilot notices their details are unset. Removed on animationend (ui.js). */
 @keyframes edit-col-blink {
@@ -12514,3 +12518,41 @@ html.menubar[dir="rtl"] body:not(.deck-on) #toolbar#toolbar .tb-section-body > b
 .live-route-offer button { flex: none; min-height: 44px; padding: 6px 16px; border: 1px solid; border-radius: 8px; font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; }
 .live-route-body button:focus-visible, .live-route-offer button:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
 @media print { .live-route-offer { display: none; } }
+
+/* Flight debrief (debrief.js): a window at the foot of the map, above the phone's deck. */
+.debrief { position: fixed; z-index: 2325; inset-inline: 0; margin-inline: auto; bottom: 12px; width: min(760px, calc(100vw - 140px)); max-height: 54dvh; color-scheme: dark; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 10px 12px; border: 1px solid #2b3845; border-radius: 12px; background: rgb(22, 30, 38); color: #e8eef3; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); font: 13px/1.35 system-ui, sans-serif; }
+body.theme-light .debrief { color-scheme: light; background: rgb(250, 252, 255); border-color: #c6ccd6; color: #1f252c; }
+body.deck-on .debrief { width: 100%; bottom: calc(var(--navaid-deck-bar-h, 52px) + env(safe-area-inset-bottom, 0px)); border-radius: 12px 12px 0 0; border-width: 1px 0 0; max-height: 58dvh; }
+.debrief button, .debrief select { min-height: 32px; border: 1px solid rgba(128, 140, 152, .5); border-radius: 8px; background: transparent; color: inherit; font: 600 13px/1.2 system-ui, sans-serif; cursor: pointer; }
+.debrief select { padding: 0 6px; background: #1e2831; }
+body.theme-light .debrief select { background: #fff; }
+body.deck-on .debrief button, body.deck-on .debrief select { min-height: 44px; }
+.debrief button:focus-visible, .debrief select:focus-visible, .debrief input:focus-visible { outline: 2px solid #1d6fe0; outline-offset: 2px; }
+.debrief button:disabled { opacity: .4; cursor: default; }
+.debrief-head, .debrief-play, .debrief-tabs, .debrief-plan { display: flex; align-items: center; gap: 8px; }
+.debrief-title { flex: 1 1 auto; min-width: 0; }
+.debrief-title strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.debrief-sub { display: block; width: fit-content; opacity: .75; }
+.debrief-head button, .debrief-btn, .debrief-zoom { flex: none; min-width: 36px; display: grid; place-items: center; padding: 0; }
+body.deck-on .debrief-head button, body.deck-on .debrief-btn, body.deck-on .debrief-zoom { min-width: 44px; }
+.debrief .debrief-btn, .debrief-tabs [aria-pressed="true"] { background: #1d6fe0; border-color: #1d6fe0; color: #fff; }
+.debrief-play input { flex: 1 1 auto; min-width: 0; accent-color: #1d6fe0; }
+.debrief-now { display: flex; flex-wrap: wrap; gap: 2px 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.debrief-phase { opacity: .8; }
+.debrief-more { overflow-y: auto; display: grid; gap: 8px; min-height: 0; }
+.debrief.is-folded .debrief-more { display: none; }
+.debrief-tabs button { padding: 0 12px; }
+.debrief-tabs .out { margin-inline-start: auto; }
+.debrief-chart { display: block; width: 100%; height: 150px; border-radius: 6px; touch-action: pan-y; cursor: crosshair; }
+.debrief-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+.debrief .debrief-card { display: grid; gap: 2px; align-content: start; padding: 6px 8px; border: 0; border-radius: 8px; background: rgba(128, 140, 152, .16); text-align: start; }
+.debrief-card span { font-size: 12px; font-weight: 500; opacity: .8; }
+.debrief-card bdi { font-size: 17px; font-weight: 700; justify-self: start; }
+.debrief-plan select { flex: 1 1 auto; min-width: 0; }
+.debrief-note { margin: 0; opacity: .85; }
+.debrief-note:empty { display: none; }
+.debrief-phases { display: flex; flex-wrap: wrap; gap: 6px; }
+.debrief-phases button { display: flex; align-items: center; gap: 6px; padding: 0 10px; font-weight: 500; }
+.debrief-phases i { width: 10px; height: 10px; border-radius: 3px; }
+.debrief-phases .is-now { border-color: #1d6fe0; box-shadow: inset 0 0 0 1px #1d6fe0; }
+@media print { .debrief { display: none; } }

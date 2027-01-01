@@ -3263,7 +3263,14 @@ function importRouteLibraryArray(arr) {
     const entry = { id: routeLibraryId(),
       name: (it.name || 'Route').toString().slice(0, 80),
       savedAt: sanitizeSavedAt(it.savedAt) };
-    if (track) { entry.kind = 'gps'; entry.track = track; }
+    if (track) {
+      entry.kind = 'gps'; entry.track = track;
+      if (it.detail === 1) entry.detail = 1;
+      const plan = it.plan;
+      if (plan && typeof plan === 'object' && typeof validateRoute === 'function' && !validateRoute(plan)) {
+        entry.plan = { waypoints: plan.waypoints, legs: plan.legs, notes: [] };
+      }
+    }
     else {
       entry.data = it.data;
       // The planning form (met table, compass card) Export library writes beside the route.
@@ -3528,6 +3535,7 @@ function persistRouteLibrary(list, opts) {
     if (typeof window.refreshRouteFileRows === 'function') window.refreshRouteFileRows();
     return true;
   } catch (e) {
+    if (opts && opts.quiet) return false;       // the caller has a smaller copy to try
     refuse(S.errStorageFull || 'Storage is full — delete some saved routes or export them.');
     return false;
   }

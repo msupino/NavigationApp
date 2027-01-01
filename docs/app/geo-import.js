@@ -189,9 +189,10 @@
   }
 
   function saveTrack(track, name) {
-    const pts = typeof simplifyTrack === 'function' && typeof GPS_SIMPLIFY_EPS_DEG !== 'undefined'
-      ? simplifyTrack(track, GPS_SIMPLIFY_EPS_DEG) : track;
+    const timed = track.every(p => Number.isFinite(p.t));
+    const pts = timed ? thinRecording(track) : simplifyTrack(track, GPS_SIMPLIFY_EPS_DEG);
     const res = importRouteLibraryArray([{ kind: 'gps', name: (name || str('geoImportTrackName', 'Imported track')).slice(0, 80),
+      ...(timed ? { detail: 1 } : {}),
       savedAt: new Date(Number.isFinite(track[0].t) ? track[0].t : Date.now()).toISOString(),
       track: pts.map(p => ({ lat: r5(p.lat), lng: r5(p.lng),
         ...(Number.isFinite(p.t) ? { t: p.t } : {}),
