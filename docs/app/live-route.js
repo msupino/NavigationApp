@@ -343,7 +343,7 @@
       const dead = fromGoogle === st.code && fromGoogle;
       fromGoogle = null;
       forget();
-      if (dead) google(dead); else showToast(T('liveRouteStopped'));
+      if (dead) google({ dead }); else showToast(T('liveRouteStopped'));
     }
   }
 
@@ -365,15 +365,26 @@
     handed('asked:' + c);
     if (!url()) { refuse(T('liveRouteUnavailable')); return; }
     if (st && st.code === c) { open(); return; }
+    askJoin(c, T('liveRouteJoinAsk'), () => pair(c));
+  }
+  // `fresh`, when given: the third answer, a new code in place of this one.
+  function askJoin(c, text, join, fresh) {
     if (panel) panel.close();
     const modal = createDraggableModal(T('liveRouteTitle'), 'modal follow-me-ask-modal live-route-modal live-route-ask');
     const box = el('div', 'live-route-body'), code = el('bdi', 'live-route-code', showCode(c)), row = el('div', 'follow-me-ask-actions');
     code.dir = 'ltr';
-    const no = el('button', '', T('cancel', 'Cancel')), yes = el('button', 'follow-me-ask-ok', T('liveRouteJoin'));
-    no.onclick = () => modal.close();
-    yes.onclick = () => { modal.close(); pair(c); open(); };
-    row.append(no, yes);
-    box.append(el('p', 'follow-me-ask-text', T('liveRouteJoinAsk')), code, row);
+    const button = (cls, label, act) => {
+      const b = el('button', cls, label);
+      b.onclick = () => { modal.close(); if (act) { act(); open(); } };
+      row.append(b);
+      return b;
+    };
+    button('', T('cancel', 'Cancel'));
+    if (fresh) button('', T('liveRouteGoogleNew'), fresh);
+    const yes = button('follow-me-ask-ok', T('liveRouteJoin'), join);
+    box.append(el('p', 'follow-me-ask-text', text), code);
+    if (fresh) box.append(el('p', 'live-route-hint', T('liveRouteGoogleNewHint')));
+    box.append(row);
     modal.box.appendChild(box);
     modal.show();
     yes.focus();
@@ -398,18 +409,27 @@
   // The same Google account on both devices: the code goes through the pilot's own Drive
   // (gdrive.js). Paired already, this device's code is saved there for the next one.
   const canGoogle = () => typeof gdrivePairCode === 'function' && gdriveConfigured();
-  async function google(dead) {
+  // dead: the code from Drive that turned out to be stopped. fresh: a new code, whatever Drive has.
+  async function google({ dead, fresh } = {}) {
     if (googling) return;
     const had = st && st.code;
     googling = true; googleErr = false; paint();
-    let c = null;
-    try { c = await gdrivePairCode(had || newCode(), { replace: !!had, dead }); } catch (e) { googleErr = true; }
+    let got = null;
+    try { got = await gdrivePairCode(had || newCode(), { replace: !!had || !!fresh, dead }); } catch (e) { googleErr = true; }
     googling = false;
     if ((st ? st.code : null) !== (had || null)) { paint(); return; }   // stopped, or paired by code, meanwhile
-    if (!c) { if (!panel) showToast(T('liveRouteGoogleFailed'), { warn: true }); paint(); return; }
+    if (!got) { if (!panel) showToast(T('liveRouteGoogleFailed'), { warn: true }); paint(); return; }
     if (had) { st.google = true; save(); paint(); return; }
-    fromGoogle = c;
-    await pair(c, true);
+    if (got.found) { askGoogle(got); return; }
+    if (dead) showToast(T('liveRouteGoogleDead'));
+    await pair(got.code, true);
+  }
+  // A code was waiting in Drive: the pilot hears of it, and since when, before this device uses it.
+  function askGoogle({ code, found }) {
+    const at = new Date(found), zulu = etaZulu();
+    const when = isNaN(at) ? '' : (zulu ? fmtDateUtc(at) : fmtDate(at)) + ' ' + etaClock(at, zulu);
+    askJoin(code, T('liveRouteGoogleFound').replace('{when}', when),
+      () => { fromGoogle = code; pair(code, true); }, () => google({ fresh: true }));
   }
   function forget() {
     st = null; keys = null; pending = null; asking = false;

@@ -451,6 +451,9 @@ const byGoogle = async (page) => {
   await page.evaluate(() => NavAid.liveRoute.open());
   await page.locator('.live-route-google').click();
 };
+// The code found in Drive is asked about before it is used.
+const found = (page) => page.locator('.live-route-ask');
+const joinFound = (page) => found(page).getByRole('button', { name: 'Connect' }).click();
 async function two(browser, o) {
   const hub = await server(), d = drive();
   const pc = await device(browser, hub, o), phone = await device(browser, hub, { ...o, phone: true });
@@ -466,6 +469,9 @@ test('live route: Pair with Google on both devices pairs them, with nothing to t
   await expect(pc.locator('.live-route-qr')).toBeVisible();       // the QR code stays
   await settled(pc);
   await byGoogle(phone);
+  await expect(found(phone)).toContainText('Found a Route sync code in your Google Drive');
+  expect((await live(phone)).st).toBe(null);                      // nothing before the answer
+  await joinFound(phone);
   await expect.poll(() => names(phone)).toBe('LLHZ LLHA');
   for (const p of [pc, phone]) await expect(p.locator('#live-route')).toHaveAttribute('data-live', 'live');
   expect(d.files.map(f => f.code)).toEqual([(await live(pc)).st.code]);
@@ -477,6 +483,7 @@ test('live route: Pair with Google pressed on both at the same moment still give
   const { d, pc, phone } = await two(browser);
   d.slow = 600;
   await Promise.all([byGoogle(pc), byGoogle(phone)]);
+  await Promise.race([joinFound(pc), joinFound(phone)]);          // the later of the two is asked
   await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
   await expect(phone.locator('#live-route')).toHaveAttribute('data-live', 'live');
   expect(d.n).toBe(2);
@@ -486,14 +493,15 @@ test('live route: Pair with Google pressed on both at the same moment still give
 
 test('live route: after Stop, the dead code in Google Drive is replaced by itself', async ({ browser }) => {
   const { d, pc, phone } = await two(browser);
-  await byGoogle(pc); await settled(pc); await byGoogle(phone);
+  await byGoogle(pc); await settled(pc); await byGoogle(phone); await joinFound(phone);
   await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
   const first = d.files[0].code;
   await pc.evaluate(() => NavAid.liveRoute.stop());
   await expect.poll(async () => (await live(phone)).st).toBe(null);
-  await byGoogle(phone);
+  await byGoogle(phone); await joinFound(phone);
+  await expect(phone.locator('body')).toContainText('That Route sync was stopped, so a new code was made.');
   await expect.poll(async () => { const s = await live(phone); return s.up && s.st.code !== first; }).toBe(true);
-  await byGoogle(pc);
+  await byGoogle(pc); await joinFound(pc);
   await expect(pc.locator('#live-route')).toHaveAttribute('data-live', 'live');
   expect(d.files).toHaveLength(1);
   expect(d.files[0].code).not.toBe(first);
@@ -511,9 +519,34 @@ test('live route: a pair made by code saves its code to Google for the next devi
   await expect(pc.locator('.live-route-google')).toHaveCount(0);
   const third = await device(browser, hub);
   await d.attach(third);
-  await byGoogle(third);
+  await byGoogle(third); await joinFound(third);
   await expect.poll(async () => (await live(third)).peers).toBe(3);
   await closeAll(pc, phone, third);
+});
+
+test('live route: a code found in Google Drive can be refused, or replaced with a new one', async ({ browser }) => {
+  const hub = await server(), d = drive();
+  const pc = await device(browser, hub);
+  await d.attach(pc);
+  d.files.push({ id: 'old', createdTime: '2027-01-01T12:20:00Z', code: '0123456789AB' });
+  for (const [zulu, clock] of [['0', await pc.evaluate(() => etaClock(new Date('2027-01-01T12:20:00Z'), false))], ['1', '12:20Z']]) {
+    await pc.evaluate(z => setEtaZulu(z === '1'), zulu);
+    await byGoogle(pc);
+    await expect(found(pc)).toContainText(clock);
+    await expect(found(pc)).toContainText('0123-4567-89AB');
+    await found(pc).getByRole('button', { name: 'Cancel' }).click();
+    await expect(found(pc)).toHaveCount(0);
+    expect((await live(pc)).st).toBe(null);
+    expect(d.files.map(f => f.code)).toEqual(['0123456789AB']);
+  }
+  await byGoogle(pc);
+  await found(pc).getByRole('button', { name: 'New code' }).click();
+  await settled(pc);
+  const code = (await live(pc)).st.code;
+  expect(code).not.toBe('0123456789AB');
+  expect(d.files.map(f => f.code)).toEqual([code]);
+  await expect(pc.locator('.live-route-google-next')).toBeVisible();
+  await closeAll(pc);
 });
 
 test('live route: when Google fails it says so, and typing a code still works', async ({ browser }) => {

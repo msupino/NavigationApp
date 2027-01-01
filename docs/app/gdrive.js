@@ -1062,7 +1062,8 @@ function _pairFileDelete(file) {
   return driveFetch('https://www.googleapis.com/drive/v3/files/' + file.id, { method: 'DELETE', headers: gdriveHeaders() }, 'delete')
     .catch(err => { if (err.status !== 404) throw err; });
 }
-// -> the code this device pairs with: the one already in Drive, or `code`, saved there now.
+// -> {code, found}. Drive has one already: that code, and `found` is when it was saved (the pilot
+// is asked before it is used). Else `code`, saved there now.
 // opts.replace: `code` is in use here already, so it takes the place of what Drive has.
 // opts.dead: a code whose pairing was stopped; it never works again.
 async function _gdrivePairCodeOnce(code, opts) {
@@ -1071,19 +1072,19 @@ async function _gdrivePairCodeOnce(code, opts) {
   if (!replace) {
     for (const f of old) {
       const c = await _pairFileCode(f);
-      if (c && c !== dead) return c;
+      if (c && c !== dead) return { code: c, found: f.createdTime || true };
     }
   }
   const mine = await gdriveUploadJson(null, GDRIVE_PAIR_FILE, { code });
   for (const f of old) await _pairFileDelete(f);
-  if (replace) return code;
+  if (replace) return { code };
   // Two devices at the same moment each saved one: the earliest counts, on both.
   for (const f of await _pairFiles()) {
     if (f.id === mine.id) break;
     const c = await _pairFileCode(f);
-    if (c && c !== dead) { await _pairFileDelete(mine); return c; }
+    if (c && c !== dead) { await _pairFileDelete(mine); return { code: c, found: f.createdTime || true }; }
   }
-  return code;
+  return { code };
 }
 function gdrivePairCode(code, opts) { return _withDrive(() => _gdrivePairCodeOnce(code, opts)); }
 
