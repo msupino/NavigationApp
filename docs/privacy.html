@@ -148,7 +148,8 @@
 
     <h2>Route sync (optional)</h2>
     <p>Off by default. It keeps the same route and Display settings on your computer and your phone. You pair them
-    with a 12-character code that one of them makes, typed in or read by the camera as a QR code. The QR code is a
+    with a 12-character code that one of them makes, typed in, read by the camera as a QR code, or passed through
+    your own Google Drive if you press Pair with Google. The QR code is a
     link to our site with the code after the #, a part that is never sent to it. From the code, each device works out an
     encryption key; neither the code nor the key is sent to us. The route — its points, altitudes,
     speeds and notes — and your Display settings (sizes, widths, opacities and colours) are encrypted on your device and passed through the NavAid Route sync server,
@@ -158,6 +159,9 @@
     it is, and stores no IP address. The copy is deleted at once when you press Stop, or
     after 30 days in which neither device connected. Anyone you give the code to can see and change
     the route, so treat it like a password.</p>
+    <p>Pair with Google keeps the code in <code>navaid-route-sync.json</code>, in the same hidden folder of
+    <em>your own</em> Google Drive, so whoever can open your Google account could read it. Your route is not put there.
+    Stop makes that code useless, and the next pairing with Google replaces it.</p>
 
     <h2>Map and chart data</h2>
     <p>Map tiles and aeronautical charts are loaded directly from their providers
@@ -271,7 +275,8 @@
 
     <h2>סנכרון מסלול (אופציונלי)</h2>
     <p>כבוי כברירת מחדל. הוא שומר על אותו מסלול ואותן הגדרות מראה במחשב ובטלפון. מחברים ביניהם בקוד בן 12 תווים
-    שאחד מהם יוצר, בהקלדה או בסריקת קוד QR במצלמה. קוד ה-QR הוא קישור לאתר שלנו והקוד נמצא בו אחרי הסימן #, חלק
+    שאחד מהם יוצר, בהקלדה, בסריקת קוד QR במצלמה, או דרך ה-Google Drive שלך
+    אם לוחצים "צימוד עם Google". קוד ה-QR הוא קישור לאתר שלנו והקוד נמצא בו אחרי הסימן #, חלק
     שאינו נשלח לאתר. כל מכשיר מחשב מהקוד מפתח הצפנה; לא הקוד ולא המפתח נשלחים אלינו. המסלול —
     נקודותיו, הגבהים, המהירויות וההערות — והגדרות המראה (גדלים, עוביים, שקיפויות וצבעים) מוצפנים במכשיר שלך ועוברים דרך שרת סנכרון המסלול של NavAid,
     <span dir="ltr">Cloudflare Worker</span> שמפעילה NavAid.</p>
@@ -279,6 +284,9 @@
     יקבל אותו כשיחזור. הוא אינו יכול לקרוא אותו, אינו יודע של מי הוא ואינו שומר כתובת IP. העותק
     נמחק מיד כשלוחצים "הפסק", או אחרי 30 יום שבהם אף אחד מהמכשירים לא התחבר. כל מי שמקבל ממך את
     הקוד יכול לראות את המסלול ולשנות אותו, לכן יש להתייחס אליו כמו לסיסמה.</p>
+    <p>צימוד עם Google שומר את הקוד בקובץ <code>navaid-route-sync.json</code>, באותה תיקייה מוסתרת ב-Google Drive
+    <em>שלך</em>, ולכן מי שיכול להיכנס לחשבון Google שלך יוכל לקרוא אותו. המסלול עצמו אינו נשמר שם. "הפסק" הופך
+    את הקוד הזה לחסר ערך, והצימוד הבא עם Google מחליף אותו.</p>
 
     <h2>נתוני מפה ותרשימים</h2>
     <p>אריחי המפה והתרשימים האווירונאוטיים נטענים ישירות מהספקים שלהם
