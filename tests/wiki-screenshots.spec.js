@@ -84,7 +84,9 @@ const CHANGED_SHARE = 0.002;   // of the picture's points
 async function keep(page, name, shot) {
   const file = path.join(OUT, name + '.jpg');
   fs.mkdirSync(OUT, { recursive: true });
-  if (fs.existsSync(file)) {
+  let old = null;
+  try { old = fs.readFileSync(file); } catch (e) { /* a new picture */ }
+  if (old) {
     // On a page of its own: the app's would refuse or restyle what it is given.
     const blank = await page.context().newPage();
     const share = await blank.evaluate(async ([a, b]) => {
@@ -104,7 +106,7 @@ async function keep(page, name, shot) {
       for (let i = 0; i < x.d.length; i += 4)
         if (Math.abs(x.d[i] - y.d[i]) + Math.abs(x.d[i + 1] - y.d[i + 1]) + Math.abs(x.d[i + 2] - y.d[i + 2]) > 60) n++;
       return n / (x.w * x.h);
-    }, [fs.readFileSync(file).toString('base64'), shot.toString('base64')]).catch(() => 1);
+    }, [old.toString('base64'), shot.toString('base64')]).catch(() => 1);
     await blank.close();
     if (share < CHANGED_SHARE) return;
   }
@@ -387,7 +389,7 @@ for (const [name, shot] of Object.entries(SHOTS)) {
         await feed(/\/notam\.json/, SAMPLE_NOTAM);
         await feed(/\/sigmet\.json/, SAMPLE_SIGMET);
         await feed(/\/wx\.json/, SAMPLE_WX);
-        await page.route(/api\.open-meteo\.com/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(forecast(r.request().url())) }));
+        await page.route((u) => u.hostname === 'api.open-meteo.com', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(forecast(r.request().url())) }));
         // Nothing here joins or publishes to a live server.
         await page.routeWebSocket(/.*/, () => {});
         await boot(page, lang, shot.query);
