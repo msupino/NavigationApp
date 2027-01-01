@@ -113,6 +113,13 @@ class ScreenshotTest {
         MapPage(View.Waiting, route, chart, own = org.supino.navaid.wear.OwnFix(32.205, 34.880, 58, 95, 2400, now))
     }
     // Dragged off the aircraft: the centre button at the left.
+    // The card with the map built beside it, as in the app: no chart may show here.
+    @Test fun cardBesideMap() = shoot(false) {
+        val v = liveView(free.copy(trkTrue = 70, trkMag = 65, gs = 33, alt = 124))
+        WatchPages(androidx.wear.compose.foundation.pager.rememberPagerState(initialPage = PAGE_CARD, pageCount = { PAGES }), swipe = true) {
+            when (it) { PAGE_MAP -> MapPage(v, route, chart); PAGE_CARD -> NavCard(v); else -> Box(Modifier.fillMaxSize()) }
+        }
+    }
     @Test fun mapPanned() = shoot(false) { MapPage(liveView(), route, chart, pan = Pair(32.215, 34.89)) }
     // Zoomed in by the crown past the tiles on hand: a coarser tile stands in, enlarged -- not black.
     @Test fun mapZoomedInFallback() = shoot(false) { MapPage(liveView(), route, chart, rangeNm = 1.5) }
