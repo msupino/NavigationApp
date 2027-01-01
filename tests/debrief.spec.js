@@ -168,3 +168,71 @@ test('an old recording says it is approximate, and a library file keeps the plan
   }, F);
   expect(r).toEqual([[undefined, false], [1, true]]);
 });
+
+const box = (page) => page.locator('#debrief').boundingBox();
+async function drag(page, loc, dx, dy) {
+  const b = await loc.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); await page.mouse.up();
+}
+
+for (const lang of ['en', 'he']) test(`on a computer the window moves, resizes and comes back as it was left (${lang})`, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await boot(page, lang);
+  await opened(page);
+  const a = await box(page);
+  await drag(page, page.locator('.debrief-edge'), 0, -100);              // the top edge: taller, foot in place
+  const b = await box(page);
+  expect(b.height).toBeCloseTo(a.height + 100, -0.5);
+  expect(b.y + b.height).toBeCloseTo(a.y + a.height, 0);
+  await drag(page, page.locator('.debrief-title'), -150, -80);           // the title: moved, same size
+  const m = await box(page);
+  expect([m.x - b.x, m.y - b.y].map(Math.round)).toEqual([-150, -80]);
+  expect(m.height).toBeCloseTo(b.height, 0);
+  await drag(page, page.locator('.debrief-grip'), 90, -60);              // the corner: wider and shorter
+  const g = await box(page);
+  expect([g.x - m.x, g.y - m.y, g.width - m.width, g.height - m.height].map(Math.round)).toEqual([0, 0, 90, -60]);
+  await page.locator('.debrief-fold').click();
+  expect((await box(page)).height).toBeLessThan(200);
+  await page.locator('.debrief-fold').click();
+  await page.evaluate(() => { const e = NavAid.debrief._cur().entry; NavAid.debrief.close(); NavAid.debrief.open(e); });
+  await expect.poll(async () => Object.values(await box(page)).map(Math.round)).toEqual(Object.values(g).map(Math.round));
+  await page.setViewportSize({ width: 1100, height: 620 });
+  await expect.poll(async () => { const q = await box(page); return q.y >= 0 && q.y + q.height <= 621 && q.x + q.width <= 1101; }).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('.debrief-edge').dblclick();
+  const r = await box(page);
+  expect([r.x - a.x, r.y - a.y, r.width - a.width].map(Math.round)).toEqual([0, 0, 0]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => /debrief/.test(k)))).toEqual([]);
+});
+
+test('at its usual size on a computer nothing is cut off', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await boot(page);
+  await opened(page);
+  expect(await page.locator('.debrief-more').evaluate(m => m.scrollHeight - m.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.debrief-more')).not.toHaveClass(/has-more/);
+});
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('the top edge opens the whole debrief, and the foot fades while there is more', async ({ page }) => {
+    await boot(page, 'he');
+    await opened(page);
+    const more = page.locator('.debrief-more');
+    await expect(more).toHaveClass(/has-more/);
+    await more.evaluate(m => { m.scrollTop = m.scrollHeight; });
+    await expect(more).not.toHaveClass(/has-more/);
+    await expect(page.locator('.debrief-phases button').last()).toBeInViewport({ ratio: 0.95 });
+    const a = await box(page);
+    await drag(page, page.locator('.debrief-edge'), 30, -700);
+    const b = await box(page);
+    const strip = await page.locator('.deck-strip').boundingBox();
+    expect([b.x, b.width]).toEqual([0, 390]);
+    expect(b.y + b.height).toBeCloseTo(a.y + a.height, 0);
+    expect(b.y).toBeGreaterThan(strip.y + strip.height);
+    expect(await more.evaluate(m => m.scrollHeight - m.clientHeight)).toBeLessThanOrEqual(1);
+    await page.locator('.debrief-edge').press('ArrowDown');
+    expect((await box(page)).height).toBeCloseTo(b.height - 40, 0);
+  });
+});

@@ -211,6 +211,8 @@
     if (!cur) return;
     cancelAnimationFrame(cur.raf);
     if (cur.ro) cur.ro.disconnect();
+    if (cur.stopDrag) cur.stopDrag();
+    window.removeEventListener('resize', keepOnScreen);
     map.off('dragstart', unfollow);
     cur.box.remove();
     cur = null;
@@ -219,19 +221,106 @@
   }
   const unfollow = () => { if (cur) cur.follow = false; };
 
-  // The map that is not under the window.
-  function fit() {
-    const ll = L.latLngBounds(cur.a.s.map(q => [q.lat, q.lng]));
+  // The part of the map that is not under the window: above it, or below it once it was moved up.
+  function clear() {
     const m = map.getContainer().getBoundingClientRect(), b = cur.box.getBoundingClientRect();
-    map.fitBounds(ll, { paddingTopLeft: [60, 70], paddingBottomRight: [60, Math.max(30, Math.min(m.height * 0.7, m.bottom - b.top + 20))],
+    const above = b.top - m.top, below = m.bottom - b.bottom;
+    return above >= below ? { top: 0, bottom: Math.max(120, above), w: m.width, h: m.height }
+      : { top: Math.min(m.height - 120, b.bottom - m.top), bottom: m.height, w: m.width, h: m.height };
+  }
+  function fit() {
+    const ll = L.latLngBounds(cur.a.s.map(q => [q.lat, q.lng])), m = clear();
+    map.fitBounds(ll, { paddingTopLeft: [60, Math.min(m.h * 0.7, Math.max(70, m.top + 20))],
+      paddingBottomRight: [60, Math.max(30, Math.min(m.h * 0.7, m.h - m.bottom + 20))],
       maxZoom: tune('fitTrackMaxZoom'), animate: false });
   }
   function follow() {
     if (!cur.follow) return;
     const q = cur.a.s[Math.round(cur.at)], p = map.latLngToContainerPoint([q.lat, q.lng]);
-    const m = map.getContainer().getBoundingClientRect(), h = Math.max(120, cur.box.getBoundingClientRect().top - m.top);
-    if (p.x > 70 && p.x < m.width - 70 && p.y > 80 && p.y < h - 30) return;
-    map.panBy([p.x - m.width / 2, p.y - (h + 50) / 2], { animate: false });
+    const m = clear(), top = Math.max(50, m.top);
+    if (p.x > 70 && p.x < m.w - 70 && p.y > top + 30 && p.y < m.bottom - 30) return;
+    map.panBy([p.x - m.w / 2, p.y - (m.bottom + top) / 2], { animate: false });
+  }
+
+  // The window's size and place, kept on this device. Its top edge changes the height everywhere.
+  // On a computer it also moves by its title and resizes by its corner, like the other windows;
+  // on the phone layout it stays on the deck (style.css holds it there).
+  const SIZE_KEY = 'navaid.debriefSize', POS_KEY = 'navaid.debriefPos', MIN_H = 200, MIN_W = 320;
+  const onDeck = () => document.body.classList.contains('deck-on');
+  function freeze() {                         // from here on the size is the pilot's, not the content's
+    const b = cur.box;
+    b.style.height = b.offsetHeight + 'px';
+    b.classList.add('is-sized');
+  }
+  function saveSize() {
+    const b = cur.box;
+    try {
+      const was = JSON.parse(localStorage.getItem(SIZE_KEY) || '{}') || {};
+      localStorage.setItem(SIZE_KEY, JSON.stringify({ w: onDeck() ? was.w : b.offsetWidth, h: b.offsetHeight }));
+      if (b.classList.contains('is-placed') && !onDeck()) {
+        const r = b.getBoundingClientRect();
+        localStorage.setItem(navLangPosKey(POS_KEY), JSON.stringify({ x: r.left, y: r.top }));
+      }
+    } catch (e) { /* storage unavailable */ }
+    show();
+  }
+  function setHeight(h) {
+    const b = cur.box, foot = b.getBoundingClientRect().bottom;
+    const strip = onDeck() && document.querySelector('.deck-strip');
+    const roof = (strip ? strip.getBoundingClientRect().bottom : typeof menuFloorY === 'function' ? menuFloorY() : 0) + 8;
+    const want = Math.round(Math.max(Math.min(MIN_H, foot - roof), Math.min(foot - roof, h)));
+    b.classList.add('is-sized');
+    b.style.height = want + 'px';
+    if (b.classList.contains('is-placed')) b.style.top = (foot - want) + 'px';
+  }
+  function resetWindow() {
+    const b = cur.box;
+    b.classList.remove('is-sized', 'is-placed');
+    for (const k of ['left', 'top', 'right', 'width', 'height', 'maxHeight', 'margin']) b.style[k] = '';
+    try { for (const k of [SIZE_KEY, POS_KEY, navLangPosKey(POS_KEY)]) localStorage.removeItem(k); } catch (e) { /* */ }
+    show();
+  }
+  // The browser window made smaller must not leave a moved debrief outside it.
+  function keepOnScreen() {
+    const b = cur && cur.box;
+    if (!b || onDeck() || !b.classList.contains('is-placed')) return;
+    const roof = typeof menuFloorY === 'function' ? menuFloorY() : 0;
+    b.style.maxHeight = (window.innerHeight - roof - 8) + 'px';
+    const r = b.getBoundingClientRect();
+    b.style.left = Math.max(0, Math.min(window.innerWidth - r.width, r.left)) + 'px';
+    b.style.top = Math.max(roof, Math.min(window.innerHeight - r.height, r.top)) + 'px';
+  }
+  function windowControls(edge, title) {
+    const c = cur, b = c.box;
+    try {
+      const was = JSON.parse(localStorage.getItem(SIZE_KEY) || 'null');
+      if (was && was.w >= MIN_W) b.style.width = was.w + 'px';
+      if (was && was.h > 0) { b.style.height = was.h + 'px'; b.classList.add('is-sized'); }
+    } catch (e) { /* nothing stored */ }
+    let from = null;
+    edge.onpointerdown = (e) => { e.preventDefault(); edge.setPointerCapture(e.pointerId); from = { y: e.clientY, h: b.offsetHeight, moved: false }; };
+    edge.onpointermove = (e) => {
+      if (!from || (!from.moved && Math.abs(e.clientY - from.y) < 3)) return;
+      from.moved = true;
+      setHeight(from.h + from.y - e.clientY);
+    };
+    edge.onpointerup = edge.onpointercancel = () => { const did = from && from.moved; from = null; if (did) saveSize(); };
+    edge.ondblclick = resetWindow;
+    edge.onkeydown = (e) => {
+      const d = { ArrowUp: 40, ArrowDown: -40 }[e.key];
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      setHeight(b.offsetHeight + d); saveSize();
+    };
+    if (onDeck()) return;
+    const place = () => b.classList.add('is-placed');
+    c.stopDrag = makeModalDraggable(b, title, POS_KEY);
+    if (b.style.top) { place(); keepOnScreen(); }
+    window.addEventListener('resize', keepOnScreen);
+    // After the shared helpers' own listeners: they measure the window where it stands first.
+    for (const t of ['mousedown', 'touchstart']) title.addEventListener(t, place, { passive: true });
+    attachResizeGrip(b, { className: 'debrief-grip', minW: MIN_W, minH: MIN_H, onEnd: saveSize })
+      .addEventListener('pointerdown', () => { freeze(); place(); });
   }
 
   function build() {
@@ -257,6 +346,10 @@
     x.title = T('modalCloseTitle'); x.setAttribute('aria-label', x.title);
     x.onclick = close;
     head.append(title, fold, x);
+    const edge = el('div', 'debrief-edge');
+    edge.tabIndex = 0;
+    edge.setAttribute('role', 'separator'); edge.setAttribute('aria-orientation', 'horizontal');
+    edge.title = T('debriefResize'); edge.setAttribute('aria-label', edge.title);
 
     const bar = el('div', 'debrief-play');
     bar.dir = 'ltr';                       // time runs left to right, as on every player
@@ -316,13 +409,20 @@
     c.planNote = el('p', 'debrief-note');
     more.append(c.planNote, c.list);
     if (c.entry.detail !== 1) more.append(el('p', 'debrief-note', T('debriefCoarse')));
-    box.append(head, bar, c.now, more);
+    box.append(edge, head, bar, c.now, more);
     document.body.append(box);
+    windowControls(edge, title);
     for (const t of ['pointerdown', 'wheel', 'dblclick']) box.addEventListener(t, e => e.stopPropagation());
     map.on('dragstart', unfollow);
     setFold(false);
     cards();
-    if (typeof ResizeObserver === 'function') { c.ro = new ResizeObserver(() => paint()); c.ro.observe(c.canvas); }
+    // Faded at its foot while there is more to scroll to.
+    const cue = () => more.classList.toggle('has-more', more.scrollHeight - more.clientHeight - more.scrollTop > 4);
+    more.addEventListener('scroll', cue, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      c.ro = new ResizeObserver(() => { paint(); cue(); });
+      for (const q of [more, ...more.children]) c.ro.observe(q);
+    }
   }
 
   function cards() {

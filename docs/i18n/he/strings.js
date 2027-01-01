@@ -330,6 +330,7 @@ window.S = {
   debriefZoomIn: 'הגדל את הגרף',
   debriefZoomOut: 'הקטן את הגרף',
   debriefGoTo: 'עבור לרגע הזה',
+  debriefResize: 'גררו לשינוי הגובה, לחיצה כפולה לגודל הרגיל',
   debriefBlock: 'זמן בלוק',
   debriefAir: 'זמן באוויר',
   debriefDistance: 'מרחק',
