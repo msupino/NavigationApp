@@ -11,7 +11,8 @@ name: Store submit (App Store, Play production)
 # App Store (mobile/scripts/asc-submit.mjs): creates or reuses the App Store version (renumbering
 #   one already open), sets What's New, appends this release's review notes to what App Store
 #   Connect holds (demo account, chart permission -- never replaced), attaches the newest
-#   processed build. Stops, naming it, while another version is still with Apple.
+#   processed build. Stops, naming it, while another version is still with Apple (with "resubmit",
+#   one still waiting for review is taken back and becomes this version).
 # Play (mobile/scripts/play-promote.mjs): the phone and watch codes on internal testing go to
 #   production and wear:production with What's New, as a draft.
 # Screenshots (mobile/scripts/store-pictures.mjs): "pictures=make" takes them and uploads nothing;

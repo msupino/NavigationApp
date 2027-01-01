@@ -14,7 +14,8 @@
 //   4. attaches the newest build of this version that Apple has finished processing;
 //   5. only with --submit, adds the version to a review submission and submits it.
 //   --resubmit: the version is waiting for review: take it back, change it, and submit it again. It
-//      loses its place in Apple's queue. One Apple has begun to review is left alone.
+//      loses its place in Apple's queue. An older version waiting there is taken back the same way
+//      and becomes this one: Apple holds one at a time. One Apple has begun to review is left alone.
 //   --pictures DIR: DIR's screenshots replace the version's (store-pictures.mjs).
 // Nothing is written until every check has passed. No dependencies; the key is read, never
 // printed, and the notes already in App Store Connect are not logged.
@@ -51,6 +52,13 @@ export async function prepare({ api, release, version, submit, resubmit = false,
 
   // Every read and check first.
   let ver = list(await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[versionString]=${enc(version)}&limit=1`))[0];
+  // An older version still waiting is taken back too, and becomes this one (renumbered below).
+  const mine = !!ver;
+  if (!ver && resubmit) {
+    const all = list(await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`));
+    const withApple = all.filter((v) => WITH_APPLE.has(v.attributes.appStoreState));
+    if (withApple.length === 1 && withApple[0].attributes.appStoreState === 'WAITING_FOR_REVIEW') ver = withApple[0];
+  }
   const takeBack = !!(resubmit && ver && ver.attributes.appStoreState === 'WAITING_FOR_REVIEW');
   if (ver && !takeBack && !EDITABLE.has(ver.attributes.appStoreState)) {
     throw new Error(`Version ${version} is ${ver.attributes.appStoreState}: it can no longer be changed`);
@@ -59,15 +67,29 @@ export async function prepare({ api, release, version, submit, resubmit = false,
     `&filter[processingState]=VALID&sort=-uploadedDate&limit=1`))[0];
   if (!build) throw new Error(`No processed build of ${version} yet: wait for Apple's processing after the upload, then run again`);
 
+  // Review notes: what is there stays; this release's paragraph is added once.
+  const add = String(release.reviewNotes || '').trim();
+  const readNotes = async (id) => {
+    let detail = null;
+    try { detail = one(await api('GET', `/v1/appStoreVersions/${id}/appStoreReviewDetail`)); }
+    catch (e) { if (e.status !== 404) throw e; }  // none yet
+    const had = (detail && detail.attributes && detail.attributes.notes) || '';
+    const notes = !add || had.includes(add) ? null : had.trim() ? `${had.trimEnd()}\n\n${add}` : add;
+    if (notes && notes.length > NOTES_MAX) throw new Error(`Review notes would be ${notes.length} characters; Apple allows ${NOTES_MAX}. Shorten them in App Store Connect or release.json`);
+    return { detail, notes };
+  };
+
   if (takeBack) {
+    await readNotes(ver.id);  // too long: said before anything is taken back
     const waiting = list(await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW&limit=2`));
     if (waiting.length !== 1) throw new Error(`Expected one submission waiting for review, found ${waiting.length}: nothing was changed`);
     await api('PATCH', `/v1/reviewSubmissions/${waiting[0].id}`, { data: { type: 'reviewSubmissions', id: waiting[0].id, attributes: { canceled: true } } });
-    log(`Took ${version} back from review.`);
+    const was = ver.attributes.versionString;
+    log(`Took ${was} back from review.`);
     for (let i = 0; ; i++) {  // Apple opens the version for changes a little later
       ver = one(await api('GET', `/v1/appStoreVersions/${ver.id}`));
       if (EDITABLE.has(ver.attributes.appStoreState)) break;
-      if (i >= 40) throw new Error(`${version} was taken back from review but is still ${ver.attributes.appStoreState}: run again in a few minutes`);
+      if (i >= 40) throw new Error(`${was} was taken back from review but is still ${ver.attributes.appStoreState}: run again in a few minutes`);
       await new Promise((r) => setTimeout(r, wait));
     }
   }
@@ -75,7 +97,8 @@ export async function prepare({ api, release, version, submit, resubmit = false,
   // Apple keeps one open version at a time. One open under another number (App Store Connect's
   // first "1.0", or one started by hand) is renumbered and used; one still with Apple blocks.
   let other = null;
-  if (!ver) {
+  if (!mine && ver) { other = ver; ver = null; }
+  else if (!ver) {
     const all = list(await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`));
     const busy = all.find(v => WITH_APPLE.has(v.attributes.appStoreState));
     if (busy) {
@@ -101,15 +124,8 @@ export async function prepare({ api, release, version, submit, resubmit = false,
     log(`Created App Store version ${version}.`);
   } else log(`Using App Store version ${version} (${ver.attributes.appStoreState}).`);
 
-  // Review notes: what is there stays; this release's paragraph is added once.
-  let detail = null;
-  try { detail = one(await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`)); }
-  catch (e) { if (e.status !== 404) throw e; }  // none yet
-  const had = (detail && detail.attributes && detail.attributes.notes) || '';
-  const add = String(release.reviewNotes || '').trim();
-  if (add && !had.includes(add)) {
-    const notes = had.trim() ? `${had.trimEnd()}\n\n${add}` : add;
-    if (notes.length > NOTES_MAX) throw new Error(`Review notes would be ${notes.length} characters; Apple allows ${NOTES_MAX}. Shorten them in App Store Connect or release.json`);
+  const { detail, notes } = await readNotes(ver.id);
+  if (notes) {
     if (detail) await api('PATCH', `/v1/appStoreReviewDetails/${detail.id}`, { data: { type: 'appStoreReviewDetails', id: detail.id, attributes: { notes } } });
     else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes: { notes },
       relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });

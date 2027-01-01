@@ -197,6 +197,31 @@ test('another version still with Apple is named, and nothing is changed', async 
   expect(asc.calls.filter(c => !c.startsWith('GET'))).toEqual([]);
 });
 
+test('resubmit with an older version waiting: that one is taken back and becomes this version', async () => {
+  const { prepare } = await import(SCRIPT);
+  const older = (state, o = {}) => fakeAsc({
+    versions: [{ id: 'V149', versionString: '1.49', state }], waiting: ['OLD'],
+    locs: [{ id: 'L-he', version: 'V149', locale: 'he', whatsNew: 'ישן' }],
+    review: { id: 'R1', version: 'V149', notes: 'Demo account: none.' }, ...o,
+  });
+  const go = (asc) => prepare({ api: asc.api, release: RELEASE, version: '1.50', submit: false, resubmit: true, wait: 1, log: () => {} });
+  const asc = older('WAITING_FOR_REVIEW');
+  const r = await go(asc);
+  expect(asc.canceled).toBe(true);
+  expect(asc.versions.map(v => [v.id, v.versionString])).toEqual([['V149', '1.50']]);
+  expect(asc.locs[0].whatsNew).toBe('שדה הבית במבט');
+  expect(asc.review.notes).toContain('Demo account: none.');
+  expect(asc.attached).toBe('B7');
+  expect(asc.items).toEqual(['V149']);
+  expect(r.submitted).toBe(true);
+  // One Apple has begun on, one with no build to put in its place, or notes that would not fit: left where it is.
+  for (const no of [older('IN_REVIEW'), older('WAITING_FOR_REVIEW', { builds: [] }),
+    older('WAITING_FOR_REVIEW', { review: { id: 'R1', version: 'V149', notes: 'x'.repeat(3990) } })]) {
+    await expect(go(no)).rejects.toThrow();
+    expect(no.calls.filter(c => !c.startsWith('GET'))).toEqual([]);
+  }
+});
+
 test('notes over Apple\'s 4000-character limit are refused, not cut', async () => {
   const { prepare } = await import(SCRIPT);
   const asc = fakeAsc({ review: { id: 'R1', version: 'V150', notes: 'x'.repeat(3990) } });
