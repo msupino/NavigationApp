@@ -454,7 +454,7 @@
     };
     if (planned) line(i => planned[i], tune('profilePlanColor'), tune('profilePlanWidthPx'), [tune('profilePlanDashOnPx'), tune('profilePlanDashOffPx')]);
     line(i => a.s[i][c.tab], tune(c.tab === 'kt' ? 'profileSpeedColor' : 'profileLineColor'), tune('profileLineWidthPx'));
-    g.strokeStyle = tune('profileTextColor'); g.lineWidth = 1.5;
+    g.strokeStyle = tune('profileTextColor'); g.lineWidth = tune('debriefCursorWidthPx');
     g.beginPath(); g.moveTo(px(c.at), 0); g.lineTo(px(c.at), h); g.stroke();
     g.restore();
     if (!any) { g.textAlign = 'center'; g.fillStyle = tune('profileTextColor'); g.fillText(T('trackProfileNoAlt'), left + (W - left) / 2, h / 2); }
