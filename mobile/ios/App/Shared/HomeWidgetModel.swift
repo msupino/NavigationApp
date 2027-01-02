@@ -154,6 +154,7 @@ extension HomeWidgetSnapshot {
         if allShut {
             if s.home?.state != "closed" { s.home?.opens = nil }
             s.home?.state = "closed"; s.home?.until = nil
+            s.fieldClosed = true
         }
         // No opening is promised that a NOTAM cancels: one published after the app last ran leaves the
         // app's "opens 09:00" in the hours it worked out.

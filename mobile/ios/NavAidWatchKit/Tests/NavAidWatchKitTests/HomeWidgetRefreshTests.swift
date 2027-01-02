@@ -194,7 +194,9 @@ final class HomeWidgetRefreshTests: XCTestCase {
             let t = try read(json, now), name = c["name"] as! String
             XCTAssertEqual(t.painted, c["painted"] as? String, name)
             XCTAssertEqual(t.runwayShut, c["shut"] as? Bool, name)
-            if t.runwayShut { XCTAssertEqual(t.runwaySpoken, "Runway closed", name) }
+            // Every runway closed: the field is.
+            let all = (c["closed"] as! [String]).count == 2 * (c["runways"] as! [String]).count
+            if t.runwayShut { XCTAssertEqual(t.runwaySpoken, all ? "Field closed" : "Runway closed", name) }
             XCTAssertFalse(try read(json, now + 2000).runwayShut, name)
         }
     }
@@ -216,13 +218,15 @@ final class HomeWidgetRefreshTests: XCTestCase {
     func testClosedByNotamAsShared() throws {
         for c in try cases("closedByNotam") {
             let at = (c["now"] as! NSNumber).doubleValue, name = c["name"] as! String, want = c["expect"] as! [String: Any]
-            let check: [String: Any] = ["wxMaxAgeMin": 90, "calmKt": 2, "runways": c["runways"]!]
+            let check: [String: Any] = ["wxMaxAgeMin": 90, "calmKt": 2, "runways": c["runways"]!, "startMin": 15]
             let home: [String: Any] = ["icao": "LLHZ", "check": check, "hours": c["hours"]!, "hoursTo": c["hoursTo"]!, "rwyClosed": [c["closure"]!]]
             let data = try JSONSerialization.data(withJSONObject: ["lang": "en", "home": home] as [String: Any])
             let t = try read(String(data: data, encoding: .utf8)!, at)
             XCTAssertEqual(t.s.home?.state, want["state"] as? String, name)
             XCTAssertEqual(t.s.home?.opens, want["opens"] as? String, name)
             XCTAssertEqual(t.status, want["status"] as? String, name)
+            // The sign under the runway: the field, not its runway, is what the NOTAM closes.
+            XCTAssertEqual(t.s.fieldClosed, want["fieldClosed"] as? Bool, name)
         }
         for c in try cases("dailyHours") {
             XCTAssertEqual(HomeWidgetRefresh.daily(c["sched"]), c["expect"] as? [[Double]], c["sched"] as? String ?? "none")

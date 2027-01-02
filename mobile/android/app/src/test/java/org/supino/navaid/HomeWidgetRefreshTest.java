@@ -266,7 +266,8 @@ public class HomeWidgetRefreshTest {
       HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), NOW);
       assertEquals(c.getString("name"), c.getString("painted"), HomeWidgetRunway.painted(d));
       assertEquals(c.getString("name"), c.getBoolean("shut"), HomeWidgetRunway.shut(d));
-      if (c.getBoolean("shut")) assertEquals("Runway closed", HomeWidgetText.runwaySpoken(d));
+      // Every runway closed: the field is.
+      if (c.getBoolean("shut")) assertEquals(c.getString("name"), c.getJSONArray("closed").length() == 2 * c.getJSONArray("runways").length() ? "Field closed" : "Runway closed", HomeWidgetText.runwaySpoken(d));
       // Once it is over, it is open again by itself.
       assertFalse(HomeWidgetRunway.shut(HomeWidgetData.fromJson(o.toString(), NOW + 2000)));
     }
@@ -278,9 +279,9 @@ public class HomeWidgetRefreshTest {
     o.getJSONObject("home").getJSONObject("check").put("runways", new JSONArray("[\"10/28\"]"));
     String feed = "{\"notams\":[{\"id\":\"C9/26\",\"icao\":\"LLHZ\",\"type\":\"MRLC\",\"text\":\"RWY 10/28 CLSD.\"}]}";
     HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), WX, feed, NOW), NOW);
-    assertEquals("Runway closed", HomeWidgetText.runway(d));
+    assertEquals("Field closed", HomeWidgetText.runway(d));     // its only runway
     d.lang = "he";
-    assertEquals("\u200Fמסלול סגור", HomeWidgetText.runway(d));
+    assertEquals("\u200Fהשדה סגור", HomeWidgetText.runway(d));
   }
 
   // Outside its hours the field is shown closed, until engine start 15 minutes before it opens.
@@ -311,11 +312,15 @@ public class HomeWidgetRefreshTest {
     for (int i = 0; i < all.length(); i++) {
       JSONObject c = all.getJSONObject(i), o = new JSONObject(snap()), h = o.getJSONObject("home"), want = c.getJSONObject("expect");
       h.put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo")).put("rwyClosed", new JSONArray().put(c.getJSONObject("closure")));
-      h.getJSONObject("check").put("runways", c.getJSONArray("runways"));
+      h.put("wxAt", c.getLong("now")).put("wind", new JSONObject("{\"dir\":280,\"kt\":9}"));
+      h.getJSONObject("check").put("runways", c.getJSONArray("runways")).put("startMin", 15);
       HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), c.getLong("now"));
       assertEquals(c.getString("name"), want.getString("state"), d.state);
       assertEquals(c.getString("name"), want.isNull("opens") ? null : want.getString("opens"), d.opens);
       assertEquals(c.getString("name"), want.getString("status"), HomeWidgetText.status(d));
+      // The sign under the runway: the field, not its runway, is what the NOTAM closes.
+      assertEquals(c.getString("name"), want.getBoolean("fieldClosed"), d.fieldClosed);
+      if (d.fieldClosed) assertEquals(c.getString("name"), "Field closed", HomeWidgetText.runway(d));
     }
     JSONArray day = cases().getJSONArray("dailyHours");
     for (int i = 0; i < day.length(); i++) {
