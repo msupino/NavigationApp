@@ -18,6 +18,7 @@ a missing area was noticed.
 Usage:
     python3 scripts/extract-airspace.py            # report only
     python3 scripts/extract-airspace.py --write    # write docs/data/airspace.json
+    python3 scripts/extract-airspace.py --ctr      # replace only the control zones in it
 
 Then run scripts/extract-a17.py --write: the domestic AIP's chapter A-17 replaces the ENR 5.1
 areas it also lists, and adds the many only it has.
@@ -634,6 +635,81 @@ def read_ad2(path, icao, name):
     return areas, skipped
 
 
+# --- Domestic AIP (PAMAT), para 12 (CTRs) ------------------------------------
+# Herzliya and Rosh Pina have no AD 2: their control zones are written in Hebrew in the domestic
+# AIP's own page of each field, as a circle about the ARP with a part of it added or cut off. The
+# two shapes are put together here from the figures the page prints; if it stops printing one of
+# them (an amendment), the zone is refused rather than drawn from the old figure.
+PAMAT = ROOT / 'docs' / 'byop'
+GRAPH = ROOT / 'docs' / 'data' / 'cvfr-route-graph.json'
+BIDI = re.compile('[\u200e\u200f\u202a-\u202e\u2066-\u2069]')
+SYM = re.compile(r"(\d{2,3})°(\d{2})'([\d.]+)\"?\s*([NE])")
+
+
+def _sym_points(text):
+    v = [(int(d) + int(m) / 60.0 + float(s) / 3600.0, h) for d, m, s, h in SYM.findall(text)]
+    return [(round(a[0], 6), round(b[0], 6)) for a, b in zip(v, v[1:]) if a[1] == 'N' and b[1] == 'E']
+
+
+def _tangent(centre, radius_m, to, north):
+    """Where the line from `to` touches the circle: the northern or the southern of the two."""
+    k = math.cos(math.radians(centre[0]))
+    dist = math.hypot(to[0] - centre[0], (to[1] - centre[1]) * k) * 60 * 1852
+    half = math.degrees(math.acos(radius_m / dist))
+    b = _bearing(centre[0], centre[1], to[0], to[1])
+    ends = [_dest(centre[0], centre[1], b + s * half, radius_m) for s in (1, -1)]
+    return (max if north else min)(ends)
+
+
+def read_pamat(icao, name):
+    text = BIDI.sub('', subprocess.run(['pdftotext', '-layout', str(PAMAT / (icao + '_airport_Chart.pdf')), '-'],
+                                       capture_output=True, check=True).stdout.decode('utf-8'))
+    m = re.search(r"\.12\s*אזור ה?פיקוח(.*?)\.13", text, re.S)
+    arp = _sym_points(text)[:1]
+    if not m or not arp:
+        return [], [(icao, 'no para 12 control zone')]
+    body, arp = m.group(1), arp[0]
+    r = re.search(r'ברדיוס\s*(?:(\d+)\s*ק"מ|NM\s*(\d+))', body)
+    top = re.search(r"ועד גובה\s*(\d \d{3})\s*רגל", body)
+    if not r or not top:
+        return [], [(icao, 'no radius or ceiling')]
+    radius = _metres(r.group(1) or r.group(2), 'KM' if r.group(1) else 'NM')
+    if icao == 'LLHZ':
+        # The circle, and the wedge between it and the two reporting points: a tangent to Bazra,
+        # the line to Ganei Am, and the southern tangent back.
+        if '"בצרה"' not in body or not re.search(r'"גני\s+עם"', body):
+            return [], [(icao, 'the reporting points are not named')]
+        nodes = json.loads(GRAPH.read_text(encoding='utf-8'))['nodes']
+        east = [(nodes[c]['lat'], nodes[c]['lng']) for c in ('BAZRA', 'GNYAM')]
+        end, start = _tangent(arp, radius, east[0], True), _tangent(arp, radius, east[1], False)
+        ring = [end] + east + [start]
+    else:
+        # The circle, cut in the east along road 888 through the three points printed.
+        east = _sym_points(body.split('CTA')[0])
+        if len(east) != 3:
+            return [], [(icao, 'expected three corners in the east, read %d' % len(east))]
+        end, start = east[0], east[-1]
+        ring = list(east)
+    ring += arc_ring(arp, radius, start, end, True, 5.0)
+    ring = [(round(a, 6), round(b, 6)) for a, b in ring]
+    return [{
+        'id': icao + '-CTR', 'short': icao + ' CTR', 'kind': 'ctr', 'name': name,
+        'upperFt': int(top.group(1).replace(' ', '')), 'lowerFt': 0, 'activity': [], 'hours': [],
+        'byNotam': False, 'notes': '', 'areaNm2': ring_area_nm2(ring),
+        'source': 'Domestic AIP (PAMAT), para 12', 'ring': ring,
+    }], []
+
+
+def write_ctrs(areas):
+    """Replace the control zones alone, in the file as extract-a17.py leaves it (an area to a line)."""
+    lines = OUT.read_text(encoding='utf-8').rstrip().split('\n')
+    head = [ln for ln in lines if '"kind":"ctr"' not in ln][:-2]
+    head[-1] = head[-1].rstrip(',')
+    rows = ['  ' + json.dumps(a, ensure_ascii=False, separators=(',', ':')) for a in areas]
+    OUT.write_text(',\n'.join(['\n'.join(head)] + rows) + '\n ]\n}\n', encoding='utf-8')
+    print('wrote %d control zones to %s' % (len(areas), OUT.relative_to(ROOT)))
+
+
 def main():
     write = '--write' in sys.argv
     for p in (ENR51, ENR21):
@@ -651,6 +727,16 @@ def main():
         a, sk = read_ad2(path, icao, name)
         c_areas += a
         c_skip += sk
+    for icao, name in (('LLHZ', 'Herzliya CTR'), ('LLIB', 'Rosh Pina CTR')):
+        a, sk = read_pamat(icao, name)
+        c_areas += a
+        c_skip += sk
+    if '--ctr' in sys.argv:
+        if c_skip:
+            print('left out: %s' % c_skip, file=sys.stderr)
+            return 1
+        write_ctrs(c_areas)
+        return 0
     areas = p_areas + t_areas + c_areas
     skipped = p_skip + t_skip + c_skip
 
@@ -671,7 +757,7 @@ def main():
         doc = {
             'version': 1,
             'source': ('CAAI AIP ENR 5.1 (prohibited / restricted), ENR 2.1 (FIR, TMA) and '
-                       'AD 2.17 (CTRs at LLHA, LLBG, LLER), read by scripts/extract-airspace.py. '
+                       'AD 2.17 (CTRs at LLHA, LLBG, LLER), domestic AIP para 12 (CTRs at LLHZ, LLIB), read by scripts/extract-airspace.py. '
                        'Areas whose boundary the AIP describes in prose rather than coordinates '
                        '(national borders) are deliberately absent -- see the script.'),
             'generatedBy': 'scripts/extract-airspace.py',

@@ -1346,6 +1346,10 @@ window.S = {
       + (ppr ? ' \u00b7 למעט באישור מראש' : '');
   },
   afClosedNotamPill: 'סגור לפי נוטאם',
+  closedCtrLabel: function (icao, until, ppr) {
+    const b = (t) => '\u2066' + t + '\u2069';
+    return [b(icao) + ' \u00b7 השדה סגור', [until && 'עד ' + b(until), ppr && 'באישור מראש'].filter(Boolean).join(' \u00b7 ')].filter(Boolean);
+  },
   afHoursAt: function (t) { return 'ב-' + t + ' שעון ישראל'; },
   afHoursUntil: function (t, approx) { return 'עד ' + (approx ? 'בערך ' : '') + t; },
   afHoursOpens: function (t, approx) { return 'נפתח ' + (approx ? 'בערך ' : '') + 'ב-' + t; },

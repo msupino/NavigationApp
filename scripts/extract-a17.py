@@ -341,7 +341,7 @@ def main():
     doc['areas'] = a17 + only_aip + [a for a in doc['areas'] if a['kind'] in ('tma', 'ctr')]
     doc['source'] = ('Prohibited, restricted and danger areas: CAAI domestic AIP (PAMAT) A-17, %s, read by '
                      'scripts/extract-a17.py, with AIP ENR 5.1 for the boundaries it refers to. TMA and CTR: AIP '
-                     'ENR 2.1 and AD 2.17, read by scripts/extract-airspace.py.' % EDITION)
+                     'ENR 2.1, AD 2.17 and, for LLHZ and LLIB, the domestic AIP, read by scripts/extract-airspace.py.' % EDITION)
     doc['generatedBy'] = 'scripts/extract-airspace.py, then scripts/extract-a17.py'
     # One area to a line: a changed area is one changed line, and the file is half the size.
     head = {k: v for k, v in doc.items() if k != 'areas'}
