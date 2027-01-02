@@ -136,7 +136,7 @@ public final class HomeWidgetRefresh {
   // The runway ends a NOTAM closes for take-off, as home-widget.js closedEnds.
   private static final Pattern RWY_CLOSED = Pattern.compile(
       "(\\S+\\s+)?\\bRWY\\s*(\\d{2}[LRC]?)(?:\\s*/\\s*(\\d{2}[LRC]?))?\\s+(?:IS\\s+)?(?:CLSD|CLOSED)\\b([^.]*)");
-  private static final Pattern FIELD_CLOSED = Pattern.compile("^\\W*AD\\s+(CLSD|CLOSED)\\b");
+  private static final Pattern FIELD_CLOSED = Pattern.compile("^\\W*(AD|AERODROME|AIRFIELD|AIRSTRIP)\\s+(IS\\s+)?(CLSD|CLOSED)\\b");
   private static final Pattern BIG_ONLY = Pattern.compile("\\bACFT\\b|WINGSPAN|MTOW");
   private static final Pattern LANDING = Pattern.compile("\\b(LDG|LANDING)\\b"), DEPARTING = Pattern.compile("TKOF|TAKE-?OFF|DEP");
 

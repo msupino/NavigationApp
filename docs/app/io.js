@@ -5587,7 +5587,10 @@ function showFlightPlan() {
     // Two findings: outside the field's published hours is a plan that does not work (red);
     // an arrival close to its last landing (lastLandingMarginMin) is a caution (amber).
     const hrs = arrival && typeof fieldHoursAt === 'function' ? fieldHoursAt(dest, arrival) : null;
-    const closed = !!(hrs && hrs.state === 'closed');
+    // Closed by a NOTAM comes before the published hours: it holds inside them too.
+    const FC = window.NavAid && NavAid.fieldClosed;
+    const shut = FC && FC.atWaypoint(dest, arrival);
+    const closed = !!shut || !!(hrs && hrs.state === 'closed');
     const dayRef = arrival || (/^\d{4}-\d\d-\d\d$/.test(date || '') ? new Date(date + 'T12:00') : null);
     const landing = dest && dayRef && typeof lastLandingAt === 'function' ? lastLandingAt(dest, dayRef) : null;
     const margin = typeof tune === 'function' ? Number(tune('lastLandingMarginMin')) : 15;
@@ -5597,17 +5600,18 @@ function showFlightPlan() {
     const name = wpLabel(destIdx);
     totEtaCell.classList.toggle('fp-eta-late', late);
     totEtaCell.classList.toggle('fp-eta-closed', closed);
-    totEtaCell.title = closed && S.fpEtaClosedTitle ? S.fpEtaClosedTitle(name)
+    totEtaCell.title = shut ? S.fpNotamShut(name, shut.n.id, true) : closed && S.fpEtaClosedTitle ? S.fpEtaClosedTitle(name)
       : (late && S.fpEtaLateTitle ? S.fpEtaLateTitle(landingClock) : '');
     // The departure field at the departure time too (Herzliya, for one, shuts to fixed wing
     // 14:00-16:00).
     const depIdx = Number.isInteger(firstVisible) ? firstVisible : 0;
     const depHrs = dep && typeof fieldHoursAt === 'function' ? fieldHoursAt(state.waypoints[depIdx], dep) : null;
-    const depClosed = !!(depHrs && depHrs.state === 'closed');
+    const depShut = FC && FC.atWaypoint(state.waypoints[depIdx], dep);
+    const depClosed = !!depShut || !!(depHrs && depHrs.state === 'closed');
     const depName = wpLabel(depIdx);
     hoursProblem = (depClosed || closed) ? [
-      depClosed ? (S.fpDepClosed ? S.fpDepClosed(depName, depHrs.opens || '') : depName + ' is outside its published hours at the departure') : '',
-      closed ? (S.fpDestClosed ? S.fpDestClosed(name, hrs.opens || '') : name + ' is outside its published hours at the arrival') : '',
+      depShut ? S.fpNotamShut(depName, depShut.n.id, false) : depClosed ? (S.fpDepClosed ? S.fpDepClosed(depName, depHrs.opens || '') : depName + ' is outside its published hours at the departure') : '',
+      shut ? S.fpNotamShut(name, shut.n.id, true) : closed ? (S.fpDestClosed ? S.fpDestClosed(name, hrs.opens || '') : name + ' is outside its published hours at the arrival') : '',
     ].filter(Boolean).join(' \u00b7 ') : '';
     // One place per finding: this line, beside the departure, always in view. Red when a field
     // is shut (the plan does not work); otherwise amber for an arrival close to the last

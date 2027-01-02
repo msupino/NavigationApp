@@ -1115,6 +1115,60 @@
    ]
   },
   {
+   "name": "the whole field, called an airstrip",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "FALC",
+    "text": "AIRSTRIP CLSD TO ALL FLTS.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "10",
+    "28"
+   ]
+  },
+  {
+   "name": "the whole field, spelled out",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "FALC",
+    "text": "AERODROME IS CLOSED DUE WIP.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "10",
+    "28"
+   ]
+  },
+  {
+   "name": "only the tower of the field",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "FALC",
+    "text": "AD TWR CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
    "name": "a taxiway by a runway",
    "icao": "LLHZ",
    "runways": [

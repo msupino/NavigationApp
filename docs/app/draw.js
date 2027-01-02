@@ -1668,11 +1668,12 @@ function draw() {
     if (typeof drawAtisMarker === 'function') drawAtisMarker();
     // NOTAM airport count badges on top of waypoints so a route waypoint on the
     // field doesn't cover them (and they stay clickable).
+    if (window.NavAid && NavAid.fieldClosed) NavAid.fieldClosed.draw();   // under the badges
     if (window.showNotam && Array.isArray(notams) && notams.length) drawNotamAirportMarkers();
     drawNotes();
     if (typeof refreshFreqArrowPanel === 'function') refreshFreqArrowPanel();
     drawConnectorHandles();   // over the waypoint discs an end may sit on
-  }
+  } else if (window.NavAid && NavAid.fieldClosed) NavAid.fieldClosed.draw();
   flushKites();      // both kinds of kite, above the callouts -- see queueKite
   if (window.showProfile) drawProfileMarkers();
   if (typeof drawTracks === 'function') drawTracks();       // saved-track overlays (flown lines)

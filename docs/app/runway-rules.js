@@ -23,12 +23,24 @@
   }
 
   const TKOF = /TKOF|TAKE-?OFF|DEP/, LDG = /\b(LDG|LANDING)\b/;
+  // A NOTAM that closes the whole field, however it calls it: Masada's is an "AIRSTRIP".
+  const closesField = (n) => /^FA/.test((n && n.type) || '') &&
+    /^\W*(AD|AERODROME|AIRFIELD|AIRSTRIP)\s+(IS\s+)?(CLSD|CLOSED)\b/.test(String(n.text || '').toUpperCase());
+  // ...in force at `at`. Plain daily hours (item D: "0700-0900 1300-1500", UTC) are kept; hours with
+  // dates in them are not worked out, and the field counts as closed throughout.
+  function fieldShut(n, at) {
+    if (!closesField(n) || !inForce(n, at)) return false;
+    const s = String(n.sched || '').trim();
+    if (!/^(DLY\s+)?\d{4}-\d{4}([\s,]+\d{4}-\d{4})*$/i.test(s)) return true;
+    const d = new Date(at), now = d.getUTCHours() * 100 + d.getUTCMinutes();
+    return s.match(/\d{4}-\d{4}/g).some(w => { const [a, b] = w.split('-').map(Number); return a <= b ? now >= a && now < b : now >= a || now < b; });
+  }
   // The runway ends a NOTAM closes, of `runways` ("10/28"), for take-off or, with use 'ldg', for
   // landing. Not one closed only for the other, or to large aircraft only, nor a taxiway beside it.
   function closedEnds(n, icao, runways, use) {
     if (!n || String(n.icao || '').toUpperCase() !== icao) return [];
     const all = runways.flatMap(p => p.split('/')), t = String(n.text || '').toUpperCase();
-    if (/^FA/.test(n.type || '') && /^\W*AD\s+(CLSD|CLOSED)\b/.test(t)) return all;
+    if (closesField(n)) return all;
     const mine = use === 'ldg' ? LDG : TKOF, other = use === 'ldg' ? TKOF : LDG;
     const out = [];
     const re = /(\S+\s+)?\bRWY\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?\s+(?:IS\s+)?(?:CLSD|CLOSED)\b([^.]*)/g;
@@ -82,5 +94,5 @@
   }
 
   window.NavAid = window.NavAid || {};
-  NavAid.runwayRules = { pairs, dims, closedEnds, closures, shutAt, landingBan, landingBanAt, inForce, favoured };
+  NavAid.runwayRules = { pairs, dims, closesField, fieldShut, closedEnds, closures, shutAt, landingBan, landingBanAt, inForce, favoured };
 })();

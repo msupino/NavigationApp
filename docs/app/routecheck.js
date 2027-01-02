@@ -239,8 +239,11 @@
     if (!Number.isFinite(to)) return (S2.routeCheckFrom || 'from') + ' ' + hhmmZ(from);
     if (!Number.isFinite(from)) return (S2.routeCheckUntil || 'until') + ' ' + hhmmZ(to);
     // One Z on the pair, the way a validity is written: 08:00-08:30Z, not 08:00Z-08:30Z.
-    return hhmm(from) + '\u2013' + hhmmZ(to);
+    return ltr(hhmm(from) + '\u2013' + hhmmZ(to));
   }
+  // One left-to-right run: in Hebrew "00:17\u201323:59Z" showed its end first, and a NOTAM's text its
+  // full stop on the wrong side.
+  function ltr(t) { return t && document.documentElement.dir === 'rtl' ? '\u2066' + t + '\u2069' : t; }
   const ft = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString() + ' ft' : '');
   function band(lower, upper) {
     const S2 = window.S || {};
@@ -269,8 +272,9 @@
     if (f.kind === 'bend') return { head: S2.legBend, detail: S2.legBendText(f.nm, f.clears.join(', ')), where, when: '' };
     if (f.kind === 'pilot') return { head: f.head || '', detail: f.detail || '', where: '', when: '' };
     if (f.kind === 'notam') {
-      const head = (f.onField ? (f.icao || '') + ' · ' : '') + (f.id || 'NOTAM');
-      return { head, detail: f.text || '', where, when: span(f.from, f.to) };
+      const head = (f.closed ? S2.routeCheckVerdictClosed(S2.routeCheckClosedAt(f.icao, f.closed === 'arr')) + ' · '
+        : f.onField ? (f.icao || '') + ' · ' : '') + (f.id || 'NOTAM');
+      return { head, detail: ltr(f.text || ''), where, when: span(f.from, f.to) };
     }
     if (f.kind === 'hazard') {
       const head = [f.qualifier, f.hazard].filter(Boolean).join(' ');
@@ -329,8 +333,17 @@
     // A pilot finding (an expired medical, a night arrival with no night rating) stops the
     // pilot, not a leg: it has its own banner, and the blocked-legs verdict does not count it.
     const pilotStops = result.findings.filter(f => f.kind === 'pilot' && f.severity === 'stop');
-    const stops = result.findings.filter(f => f.severity === 'stop' && f.kind !== 'pilot');
-    const warns = result.findings.length - stops.length - pilotStops.length;
+    const stops = result.findings.filter(f => f.severity === 'stop' && f.kind !== 'pilot' && !f.closed);
+    // A field a NOTAM closes: no leg crosses anything, so a line of its own.
+    const shut = result.findings.filter(f => f.closed);
+    const warns = result.findings.length - stops.length - pilotStops.length - shut.length;
+    if (shut.length) {
+      const sb = document.createElement('div');
+      sb.className = 'route-check-verdict route-check-verdict-stop';
+      sb.setAttribute('role', 'alert');
+      sb.textContent = '\u26d4 ' + S2.routeCheckVerdictClosed([...new Set(shut.map(f => S2.routeCheckClosedAt(f.icao, f.closed === 'arr')))].join(' \u00b7 '));
+      body.appendChild(sb);
+    }
     if (pilotStops.length) {
       const pb = document.createElement('div');
       pb.className = 'route-check-verdict route-check-verdict-stop-pilot route-check-verdict-pilot';

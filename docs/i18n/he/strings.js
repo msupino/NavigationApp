@@ -136,6 +136,8 @@ window.S = {
   routeCheckNeedRoute: 'שרטטו קודם מסלול: אין עדיין מה לבדוק.',
   routeCheckWindow: 'נבדק עבור',
   routeCheckClear: 'לא נמצא דבר נגד התוכנית הזו בחלון הזמן הזה.',
+  routeCheckVerdictClosed: (fields) => 'סגור לפי נוטאם: ' + fields,
+  routeCheckClosedAt: (icao, arr) => '\u2068' + icao + '\u2069 ' + (arr ? 'בהגעה' : 'בהמראה'),
   routeCheckVerdictStop: (n) => 'המסלול חסום: ' + (n === 1 ? 'קטע חוצה' : n + ' קטעים חוצים') + ' מרחב פעיל בגובה המתוכנן',
   routeCheckVerdictWarn: (n) => (n === 1 ? 'אזהרה אחת' : n + ' אזהרות') + ' לקרוא לפני הטיסה',
   routeCheckCouldNotAsk: 'לא נבדק (אין נתונים):',
@@ -396,6 +398,7 @@ window.S = {
   fpEtaTitle: 'שעת השעון מעל נקודת היעד של הקטע: המראה + זמן מצטבר, במהירויות המתוכננות (ללא רוח)',
   // Times and Latin names are LTR runs inside RTL text: each is isolated (LRI ... PDI).
   fpEtaLateTitle: function (t) { return 'קרוב לנחיתה האחרונה (\u2066' + t + '\u2069)'; },
+  fpNotamShut: function (name, id, arr) { return '\u2068' + name + '\u2069 סגור לפי נוטאם \u2066' + id + '\u2069 בשעת ' + (arr ? 'ההגעה' : 'ההמראה'); },
   fpEtaClosedTitle: function (name) { return '\u2068' + name + '\u2069 מחוץ לשעות הפעילות המפורסמות בשעה זו'; },
   fpDepClosed: function (name, opens) {
     return '\u2068' + name + '\u2069 מחוץ לשעות הפעילות המפורסמות בשעת ההמראה' + (opens ? ' (נפתח ב-\u2066' + opens + '\u2069)' : '');
@@ -1337,6 +1340,12 @@ window.S = {
     return (at ? 'כנראה סגור ב-' + at + ' שעון ישראל' : 'כנראה סגור כעת')
       + ' \u2014 מחוץ לשעות הפעילות המפורסמות' + (opens ? ' \u00b7 נפתח ' + (approx ? 'בערך ' : '') + 'ב-' + opens : '');
   },
+  afClosedNotam: function (id, from, until, ppr) {
+    const b = (t) => '\u2066' + t + '\u2069';
+    return 'סגור לפי נוטאם ' + b(id) + (from ? ' מ-' + b(from) : '') + (until ? ' עד ' + b(until) : '')
+      + (ppr ? ' \u00b7 למעט באישור מראש' : '');
+  },
+  afClosedNotamPill: 'סגור לפי נוטאם',
   afHoursAt: function (t) { return 'ב-' + t + ' שעון ישראל'; },
   afHoursUntil: function (t, approx) { return 'עד ' + (approx ? 'בערך ' : '') + t; },
   afHoursOpens: function (t, approx) { return 'נפתח ' + (approx ? 'בערך ' : '') + 'ב-' + t; },
@@ -2595,6 +2604,9 @@ window.S = {
   speakAlertLastLanding: function (field, t, eta) {
     return 'נחיתה אחרונה ב' + field + ', ' + t + '. הגעה מתוכננת ' + eta + '.';
   },
+  watchAlertDestShutTitle: 'שדה היעד סגור',
+  watchAlertDestShutBody: (field, eta, id) => '\u2068' + field + '\u2069 סגור לפי נוטאם \u2066' + id + '\u2069 \u00b7 ETA \u2066' + eta + '\u2069',
+  speakAlertDestShut: (field, eta) => field + ' סגור לפי נוטאם בשעת ההגעה, ' + eta + '.',
   watchAlertDestClosedTitle: 'שעות שדה היעד',
   watchAlertDestClosedBody: function (field, eta, opens) {
     return '\u2068' + field + '\u2069 מחוץ לשעות הפעילות ב-\u2066' + eta + '\u2069' +

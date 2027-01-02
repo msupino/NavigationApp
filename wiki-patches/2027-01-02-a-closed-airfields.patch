@@ -1,0 +1,137 @@
+From aebc86f187d707fd1eddaf54819259d904e7c63b Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 2 Jan 2027 06:00:42 +0000
+Subject: [PATCH] Airfields a NOTAM closes: the panel, the map, the plan and
+ the route check
+
+---
+ Flight-Plan-he.md | 2 +-
+ Flight-Plan.md    | 2 +-
+ Inspector-he.md   | 5 +++++
+ Inspector.md      | 6 ++++++
+ Route-Check-he.md | 3 +++
+ Route-Check.md    | 4 ++++
+ The-Map-he.md     | 3 +++
+ The-Map.md        | 4 ++++
+ 8 files changed, 27 insertions(+), 2 deletions(-)
+
+diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
+index 5ccb86e..e56698f 100644
+--- a/Flight-Plan-he.md
++++ b/Flight-Plan-he.md
+@@ -99,7 +99,7 @@
+ 
+ | סימון | משמעות |
+ | --- | --- |
+-| ⚠ אדום | שדה **מחוץ לשעות הפעילות המפורסמות** — שדה המוצא בשעת ההמראה, או שדה היעד בשעת ההגעה. אותן שעות AIP כמו [בחלק השעות של חלונית הפרטים](Inspector-he) (15 שדות; למשל הרצליה סגורה לכנף קבועה 14:00–16:00 ונסגרת במוקדם מבין סוף הדמדומים פחות 10 דקות או 19:30). |
++| ⚠ אדום | שדה **סגור לפי נוטאם** באותה שעה, או **מחוץ לשעות הפעילות המפורסמות** — שדה המוצא בשעת ההמראה, או שדה היעד בשעת ההגעה. אותן שעות AIP כמו [בחלק השעות של חלונית הפרטים](Inspector-he) (15 שדות; למשל הרצליה סגורה לכנף קבועה 14:00–16:00 ונסגרת במוקדם מבין סוף הדמדומים פחות 10 דקות או 19:30). |
+ | ☾ כתום | ההגעה **עד 15 דקות לפני הנחיתה האחרונה בשדה היעד** (<span dir="ltr"><code>lastLandingMarginMin</code></span>): *הגעה קרובה לנחיתה האחרונה ב-<span dir="ltr">LLHA</span> <span dir="ltr">(22:00)</span>*. אחריה השדה סגור — הממצא האדום. |
+ | ⚠ כתום | **בסיס העננים של שדה במסלול עשוי להיות מתחת (או גבולי) למינימום CVFR** בזמן ההגעה — שדה המוצא בהמראה, שדה היעד בהגעה. הערכה בשדות ללא METAR (וזה נאמר), מדווח בחמישה שמפרסמים. מזג אוויר בלבד, בנפרד מממצא השעות האדום. ראו [בסיס עננים בשדות](Extra-Layers-he). |
+ 
+diff --git a/Flight-Plan.md b/Flight-Plan.md
+index 0c7411f..15426f0 100644
+--- a/Flight-Plan.md
++++ b/Flight-Plan.md
+@@ -110,7 +110,7 @@ Two findings, kept apart:
+ 
+ | Mark | Meaning |
+ | --- | --- |
+-| ⚠ red | A field is **outside its published operating hours** — the departure field at the ETD, or the destination at the arrival. Same AIP hours as the [inspector's Hours section](Inspector) (15 fields; e.g. Herzliya closes to fixed wing 14:00–16:00 and at the earlier of twilight − 10 min or 19:30). |
++| ⚠ red | A field is **closed by a NOTAM** at that time (*LLHA is closed by NOTAM C0006/27 at the arrival*), or **outside its published operating hours** — the departure field at the ETD, or the destination at the arrival. Same AIP hours as the [inspector's Hours section](Inspector) (15 fields; e.g. Herzliya closes to fixed wing 14:00–16:00 and at the earlier of twilight − 10 min or 19:30). |
+ | ☾ amber | The arrival is **within 15 minutes of the destination's last landing** (`lastLandingMarginMin`): *Arrival close to the last landing at LLHA (22:00)*. After it the field is closed — the red finding. |
+ | ⚠ amber | A route airfield's **cloud ceiling may be below (or marginal for) CVFR minima** at the time it is reached — the departure at the ETD, the destination at the arrival. An estimate at the fields with no METAR (and it says so), reported at the five that publish one. Weather only, kept apart from the red hours finding. See [airfield ceiling](Extra-Layers#airfield-ceiling). |
+ 
+diff --git a/Inspector-he.md b/Inspector-he.md
+index d87743e..23b46fd 100644
+--- a/Inspector-he.md
++++ b/Inspector-he.md
+@@ -147,6 +147,11 @@ DA  = PA + 120 × (T − ISA)
+ כתוב שעות *מפורסמות*, לעולם לא "פתוח/סגור", ולצד מצב *בתוך* מופיעה תמיד, לא מקופלת, השורה *שעות מפורסמות
+ בלבד: מזג אוויר, ביטחון, NOTAM או מפעיל השדה עדיין עלולים לסגור אותו.*
+ 
++**סגור לפי נוטאם.** כשנוטאם סוגר את השדה כולו (<span dir="ltr"><code>AD CLSD</code></span>, <span dir="ltr"><code>AIRSTRIP CLSD</code></span>), החלונית אומרת זאת בשורה הראשונה, באדום:
++*סגור לפי נוטאם <span dir="ltr">C0006/27</span> עד <span dir="ltr">02/01 23:59Z</span> · למעט באישור מראש*, ומתחתיה הנוסח של הנוטאם עצמו. הקשה עליה פותחת את הנוטאם.
++במסגרת השעות כתוב אז *סגור לפי נוטאם*, ולא מוצגות שעת פתיחה או נחיתה אחרונה שנופלות בתוך הסגירה. גם זה עוקב אחרי מחוון הזמן.
++על המפה מופיע **✕** אדום על השדה — ראו [המפה](The-Map-he).
++
+ - **שעון ישראל**, כולל שעון קיץ (שבתות ראש פינה תלויות בו).
+ - **השמש** — בבן גוריון היא נקראת מטבלת הזריחה והשקיעה של הפמ"ת עצמו (<span dir="ltr">GEN 2.7</span>, א-16), כך
+   שה"10 דקות לפני גמר דמדומי הערב או 19:30, לפי המוקדם" של הרצליה הוא בדיוק המספר של הפמ"ת, מטבלת בן גוריון
+diff --git a/Inspector.md b/Inspector.md
+index 58fe794..29fab86 100644
+--- a/Inspector.md
++++ b/Inspector.md
+@@ -155,6 +155,12 @@ ahead it answers for that hour — *At 15:00 local · Outside published hours ·
+ "open/closed", and a *within* verdict always carries, unfolded, *Published hours only: weather,
+ security, NOTAMs or the operator may still close the field.*
+ 
++**Closed by a NOTAM.** When a NOTAM closes the whole field (*AD CLSD*, *AIRSTRIP CLSD*), the panel says so on its
++first line, in red: *Closed by NOTAM C0006/27 until 02/01 23:59Z · except with prior permission*, with the NOTAM's own
++text under it. Tap it to open the NOTAM. The Hours frame then reads *Closed by NOTAM*, and no opening or last landing
++is given that falls inside the closure. It follows the time slider too. The map puts a red **✕** on the field — see
++[The Map](The-Map).
++
+ - **Israel local time**, including summer time (Rosh Pina's Saturdays depend on it).
+ - **The sun** — at Ben Gurion it is read from the AIP's own sunrise/sunset table (GEN 2.7), so
+   Herzliya's *10 minutes before the end of evening civil twilight or 19:30, whichever is earlier* is
+diff --git a/Route-Check-he.md b/Route-Check-he.md
+index 149a409..6588355 100644
+--- a/Route-Check-he.md
++++ b/Route-Check-he.md
+@@ -42,6 +42,9 @@ SIGMET/AIRMET, מזג אוויר בשדות סמוכים ואומדן עננות
+ - מסמך שתוקפו פג תוך 30 יום הוא אזהרה;
+ - טיסה שנוחתת אחרי הנחיתה האחרונה בשדה היעד (לפי שעות הפעילות המפורסמות), כש**לילה** לא מסומן בהגדרים, מסומנת גם היא באדום.
+ 
++**שדה שנוטאם סוגר** — שדה המוצא בשעת ההמראה, או שדה היעד בשעת ההגעה — מסומן באדום, עם שורה משלו למעלה:
++*⛔ סגור לפי נוטאם: <span dir="ltr">LLHZ</span> בהמראה*. גם סגירה עם חריגים (אישור מראש, טיסות רפואיות) היא אדומה; נוסח הנוטאם שמתחת אומר מי עדיין רשאי להשתמש בשדה.
++
+ כשלא מולא דבר, אין קבוצה.
+ 
+ ## למה LLBG מופיע במסלול <span dir="ltr">LLHZ–LLHA</span>?
+diff --git a/Route-Check.md b/Route-Check.md
+index f578eea..56fe8d1 100644
+--- a/Route-Check.md
++++ b/Route-Check.md
+@@ -41,6 +41,10 @@ joins the results, judged on the day of the checked window:
+ - a flight that lands after the destination's last landing (its published hours), when **Night**
+   is not ticked in your ratings, is red too.
+ 
++A **field a NOTAM closes** — the departure when you take off, or the destination when you arrive — is red, with its own
++line at the top: *⛔ Closed by NOTAM: LLHZ at departure*. A closure with exceptions (prior permission, medical flights)
++is red as well; the NOTAM's text below says who may still use the field.
++
+ With nothing filled in, there is no group.
+ 
+ ## Why does LLBG appear on an LLHZ–LLHA route?
+diff --git a/The-Map-he.md b/The-Map-he.md
+index 79e33f2..a93b937 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -203,6 +203,9 @@ LLKZ, LLMG, LLMZ, LLAR, LLRS) הוא מונח על פס המסלול המודפ
+ נשמע לשעון הזה. מעומעם אינו מושבת: המחוון עדיין זז, כי גם המסלול נשמע לו (מסדרון ש-NOTAM סוגר,
+ הנחיתה האחרונה ביעד).
+ 
++שדה שנוטאם סוגר מסומן ב-**✕** אדום, לפי הזמן שמחוון הזמן מראה. שדות המסלול מסומנים תמיד; השאר — כשהשדות או הנוטאמים מוצגים.
++הסימון הוא לשדה סגור כולו, לא למסלול סגור: פתחו את השדה כדי לקרוא את הנוטאם ואת החריגים שלו.
++
+ הקריאה תמיד כוללת את התאריך ב-UTC — <span dir="ltr"><code>11-23 15:00Z</code></span>, גם היום — ושומרת על רוחב אחד,
+ כך שלא המחוון ולא **עכשיו** זזים כשתווית השעה משתנה (מ-<span dir="ltr">+9</span> ל-<span dir="ltr">+10</span>, או מעבר לחצות).
+ 
+diff --git a/The-Map.md b/The-Map.md
+index bd4fa17..3d989ab 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -161,6 +161,10 @@ never hidden. An open airfield panel counts, because its density altitude answer
+ Dim is not disabled: the slider still moves, because the route answers to it too (a corridor a
+ NOTAM closes, the destination's last landing).
+ 
++A field a NOTAM closes carries a red **✕** at the time the slider shows. The fields of your route always do; the others
++while airfields or NOTAMs are shown. It marks the whole field closed, not a closed runway: open the field for the NOTAM
++and its exceptions.
++
+ The readout always carries the UTC date — `11-23 15:00Z`, today included — and keeps one width,
+ so neither the slider nor **Now** moves as the hour label changes (`+9h` to `+10h`, or across
+ midnight).
+-- 
+2.43.0
+

@@ -251,7 +251,7 @@ enum HomeWidgetRefresh {
         let all = runways.flatMap { $0.split(separator: "/").map(String.init) }
         let t = (n["text"] as? String ?? "").uppercased()
         func has(_ s: String, _ pattern: String) -> Bool { s.range(of: pattern, options: .regularExpression) != nil }
-        if (n["type"] as? String ?? "").hasPrefix("FA"), has(t, #"^\W*AD\s+(CLSD|CLOSED)\b"#) { return all }
+        if (n["type"] as? String ?? "").hasPrefix("FA"), has(t, #"^\W*(AD|AERODROME|AIRFIELD|AIRSTRIP)\s+(IS\s+)?(CLSD|CLOSED)\b"#) { return all }
         guard let re = try? NSRegularExpression(pattern: #"(\S+\s+)?\bRWY\s*(\d{2}[LRC]?)(?:\s*/\s*(\d{2}[LRC]?))?\s+(?:IS\s+)?(?:CLSD|CLOSED)\b([^.]*)"#) else { return [] }
         var out: [String] = []
         for m in re.matches(in: t, range: NSRange(t.startIndex..., in: t)) {

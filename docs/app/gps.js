@@ -2366,7 +2366,7 @@ function gpsCheckLegAlerts() {
 
   // The arrival, at the planned speed like every alert here (#667), against the destination's
   // published hours. Two findings, each said once per flight:
-  //   - outside the field's published hours at the arrival: the plan does not work;
+  //   - closed by a NOTAM, or outside its published hours, at the arrival: the plan does not work;
   //   - near or after the field's last landing of the day: said a margin early
   //     (lastLandingMarginMin), while there is still time to make it or to turn back.
   // (window.__navaidNoDayAlerts: the test suite, whose other alert specs must not depend on the
@@ -2389,7 +2389,11 @@ function gpsCheckLegAlerts() {
       if (!_gpsDestClosedAlerted && typeof fieldHoursAt === 'function') {
         if (window.NavAid && NavAid.airfieldHours) NavAid.airfieldHours.load();
         const hrs = fieldHoursAt(dest, eta);
-        if (hrs && hrs.state === 'closed') {
+        const shut = window.NavAid && NavAid.fieldClosed && NavAid.fieldClosed.atWaypoint(dest, eta);
+        if (shut) {
+          _gpsDestClosedAlerted = true;
+          gpsSendWatchAlert(S.watchAlertDestShutTitle, S.watchAlertDestShutBody(label, etaC, shut.n.id || ''), S.speakAlertDestShut(spoken, etaC));
+        } else if (hrs && hrs.state === 'closed') {
           _gpsDestClosedAlerted = true;
           gpsSendWatchAlert((S && S.watchAlertDestClosedTitle) || 'Destination hours',
             (S && S.watchAlertDestClosedBody) ? S.watchAlertDestClosedBody(label, etaC, hrs.opens || '')
