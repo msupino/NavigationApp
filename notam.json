@@ -1,0 +1,1625 @@
+{
+ "generatedAt": "2027-01-02T19:23:17.294Z",
+ "source": "IAA (via relay)",
+ "fir": "LLLL",
+ "notams": [
+  {
+   "id": "C0009/27",
+   "icao": "LLHZ",
+   "type": "FALT",
+   "text": "AD CLSD TO ALL FLT, EXC PPR FLT FM NOTAM OFFICE.",
+   "start": "2027-01-02T17:29:00Z",
+   "end": "2027-01-04T03:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "A0016/27",
+   "icao": "LLER",
+   "type": "FALT",
+   "text": "AD CLSD TO ALL FLT, EXC MEDEVAC FLT OR PPR FLT FM AD OPS CENTER.",
+   "start": "2027-01-02T17:27:00Z",
+   "end": "2027-01-04T03:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "A0015/27",
+   "icao": "LLHA",
+   "type": "FALT",
+   "text": "AD CLSD TO ALL FLT EXC PPR FM NOTAM OFFICE OR AD ADMIN.",
+   "start": "2027-01-02T17:27:00Z",
+   "end": "2027-01-04T03:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "A0012/27",
+   "icao": "LLBG",
+   "type": "FALC",
+   "text": "AD CLSD TO ALL FLT, EXC PPR FLT FM AD OPS CENTER.",
+   "start": "2027-01-02T17:26:00Z",
+   "end": "2027-01-04T03:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "A0011/27",
+   "icao": "LLLL",
+   "type": "AFLP",
+   "text": "TEL-AVIV FIR CLSD TO ALL TFC EXC FLW: CIV ARR/DEP FLT TO/FM LLLL FIR WITH PPR FLT FM NOTAM OFFICE / AD ADMIN. MIL FLT WITH PPR FM IAF.",
+   "start": "2027-01-02T17:25:00Z",
+   "end": "2027-01-04T03:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "C0007/27",
+   "icao": "LLIB",
+   "type": "FUAU",
+   "text": "REFUELING ALL TYP OF AIRCRAFT/HEL NOT AVBL.",
+   "start": "2027-01-02T04:11:00Z",
+   "end": "2027-01-10T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "A0010/27",
+   "icao": "LLHA",
+   "type": "FUAU",
+   "text": "SELF SER REFUEL FOR ACFT NOT AVBL. COOR WITH PAZ-AVIATION FOR REFUELING BY VEHICLE ONLY.",
+   "start": "2027-01-02T04:02:00Z",
+   "end": "2027-04-01T23:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C0004/27",
+   "icao": "LLMZ",
+   "type": "AZLC",
+   "text": "ATZ CLSD TO ALL FLTS.",
+   "start": "2027-01-01T20:20:00Z",
+   "end": "2027-01-03T15:17:00Z",
+   "geom": null
+  },
+  {
+   "id": "C0003/27",
+   "icao": "LLMZ",
+   "type": "FALC",
+   "text": "AIRSTRIP CLSD TO ALL FLTS.",
+   "start": "2027-01-01T20:10:00Z",
+   "end": "2027-01-03T15:17:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2813/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA AT HAVAT HASHOMER WI 0.015NM RADIUS CENTRED ON PSN 324543N0352404E CLSD TO ALL FLT INCLUDING AGRICULTURE FLT, FM GND UP TO 1050FT AMSL. CTN ADZ.",
+   "start": "2027-01-01T04:15:00Z",
+   "end": "2027-01-12T04:16:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.761944444444445,
+    "lng": 35.401111111111106,
+    "radiusNm": 0.015
+   }
+  },
+  {
+   "id": "C2812/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA AT NAZARETH WI 0.3NM RADIUS CENTRED ON PSN 324500N0351716E CLSD TO ALL FLT INCLUDING AGRICULTURE FLT, FM GND UP TO 1800FT AMSL. CTN ADZ.",
+   "start": "2027-01-01T04:15:00Z",
+   "end": "2027-01-12T04:16:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.75,
+    "lng": 35.28777777777778,
+    "radiusNm": 0.3
+   }
+  },
+  {
+   "id": "A1068/26",
+   "icao": "LLBG",
+   "type": "OBCE",
+   "text": "CRANE ERECTED WI LLBG CTR, AT YAHUD/IAI INDUSTRY. AN AREA BTN FLW PSN CLSD FM GND UP TO 74.50M 245FT AMSL: 320152N0345416E 320150N0345416E 320150N0345413E 320152N0345413E. LIT AND DAY MARKED. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-03-31T23:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.03111111111111,
+      34.904444444444444
+     ],
+     [
+      32.03055555555555,
+      34.904444444444444
+     ],
+     [
+      32.03055555555555,
+      34.90361111111111
+     ],
+     [
+      32.03111111111111,
+      34.90361111111111
+     ]
+    ]
+   }
+  },
+  {
+   "id": "A1067/26",
+   "icao": "LLBG",
+   "type": "MRLC",
+   "text": "RWY 03/21 CLSD DUE WIP ON RWY INT 21/30.",
+   "start": "2027-01-04T06:00:00Z",
+   "end": "2027-01-04T10:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "A1066/26",
+   "icao": "LLBG",
+   "type": "MRLC",
+   "text": "RWY 08/26 CLSD EXC RWY INT, DUE WIP.",
+   "start": "2027-01-06T04:00:00Z",
+   "end": "2027-01-06T11:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "A1064/26",
+   "icao": "LLBG",
+   "type": "MRLC",
+   "text": "RWY 03/21 CLSD EXC RWY INT DUE WIP.",
+   "start": "2027-01-05T09:00:00Z",
+   "end": "2027-01-05T11:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2811/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "MINI UAS/UAV BUBBLES CARMEL CENTER CLSD.",
+   "start": "2027-01-02T20:00:00Z",
+   "end": "2027-01-03T00:01:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.61666666666667,
+    "lng": 35.05,
+    "radiusNm": 3
+   }
+  },
+  {
+   "id": "C2810/26",
+   "icao": "LLLL",
+   "type": "WSLW",
+   "text": "AN AREA WI 0.6NM RADIUS CENTERED ON PSN 323704N0350226E AT HAGIT POWER PLANT, CLSD FM GND UP TO 1,000FT AMSL, DUE TO GAS EMISSION. CTN ADZ.",
+   "start": "2027-01-02T20:00:00Z",
+   "end": "2027-01-03T00:01:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.617777777777775,
+    "lng": 35.04055555555556,
+    "radiusNm": 0.6
+   }
+  },
+  {
+   "id": "A1060/26",
+   "icao": "LLBG",
+   "type": "MRLC",
+   "text": "RWY 12/30 CLSD EXC RWY INT DUE WIP.",
+   "start": "2027-01-04T07:00:00Z",
+   "end": "2027-01-04T12:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "A1059/26",
+   "icao": "LLBG",
+   "type": "OBCE",
+   "text": "CRANE ERECTED AT EL-AL JUNCTION WI LLBG CTR. AN AREA WI 0.3NM RADIUS CENTRED ON PSN 315936.86N0345434.03E CLSD FM GND UP TO 75M 246FT AMSL. CTN ADZ.",
+   "start": "2027-01-04T07:00:00Z",
+   "end": "2027-01-04T12:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2808/26",
+   "icao": "LLLL",
+   "type": "ARLC",
+   "text": "CVFR RTE CLSD: EVLYM-AHIUD-AAKKO.",
+   "start": "2027-01-05T07:50:00Z",
+   "end": "2027-01-05T14:20:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.88333333333333,
+    "lng": 35.13333333333333,
+    "radiusNm": 4
+   },
+   "sched": "0750-0835 0930-1150 1245-1420"
+  },
+  {
+   "id": "A1056/26",
+   "icao": "LLNV",
+   "type": "MXAR",
+   "text": "TWY Z LOCATED S OF RWY 07/25, MARKED AND LIT AS RWY, AVBL FOR TWY, LDG/TKOFF ON TWY Z AVBL BY ATC ONLY. DIRECTIONS 06/24. CTN ADZ.",
+   "start": "2026-12-31T08:31:00Z",
+   "end": "2027-04-01T00:01:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2803/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT CARMIEL. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 1,000FT AMSL: 325540N0352059E 325537N0352019E 325529N0352009E 325526N0352012E 325529N0352019E 325530N0352048E 325534N0352026E 325533N0352027E 325535N0352031E CTN ADZ.",
+   "start": "2027-01-01T12:00:00Z",
+   "end": "2027-01-31T03:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.92777777777778,
+      35.349722222222226
+     ],
+     [
+      32.926944444444445,
+      35.33861111111111
+     ],
+     [
+      32.92472222222222,
+      35.33583333333333
+     ],
+     [
+      32.92388888888889,
+      35.336666666666666
+     ],
+     [
+      32.92472222222222,
+      35.33861111111111
+     ],
+     [
+      32.925,
+      35.34666666666667
+     ],
+     [
+      32.92611111111111,
+      35.34055555555556
+     ],
+     [
+      32.92583333333333,
+      35.340833333333336
+     ],
+     [
+      32.92638888888889,
+      35.341944444444444
+     ]
+    ]
+   },
+   "sched": "01 08 15 22 29 DAILY 1200-2359, 02 09 16 23 30 0001-2359, 03-07 10-14 17-21 24-28 31 DAILY 0001-0300"
+  },
+  {
+   "id": "C2802/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA FM GND UP TO 1,000FT AMSL CLSD TO ALL FLT BTN FLW PSN:323240N0350411E 323109N0350457E 323105N0350302E 323200N0350248E OPS OF AGRICULTURE FLT WI 15MIN PPR FM ATC. CTN ADZ.",
+   "start": "2027-01-03T07:00:00Z",
+   "end": "2027-01-07T15:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.544444444444444,
+      35.069722222222225
+     ],
+     [
+      32.51916666666666,
+      35.0825
+     ],
+     [
+      32.518055555555556,
+      35.050555555555555
+     ],
+     [
+      32.53333333333333,
+      35.04666666666667
+     ]
+    ]
+   },
+   "sched": "DAILY 0700-1500"
+  },
+  {
+   "id": "C2801/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA FM GND UP TO 4,000FT AMSL CLSD TO ALL FLT BTN FLW PSN: 325447N0351841E 325447N0352006E 325341N0352004E 325343N0351827E OPS OF AGRICULTURE FLT WI 15MIN PPR FM ATC. CTN ADZ.",
+   "start": "2027-01-05T04:00:00Z",
+   "end": "2027-01-07T08:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.91305555555555,
+      35.311388888888885
+     ],
+     [
+      32.91305555555555,
+      35.335
+     ],
+     [
+      32.89472222222222,
+      35.33444444444444
+     ],
+     [
+      32.89527777777778,
+      35.3075
+     ]
+    ]
+   },
+   "sched": "05 0400-1500, 06 0600-2359, 07 0001-0800"
+  },
+  {
+   "id": "C2800/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA FM GND UP TO 9,200FT AMSL CLSD TO ALL FLT BTN FLW PSN: 325718N0353923E 325718N0354437E 330107N0354445E 330106N0354015E OPS OF AGRICULTURE FLT WI 15MIN PPR FM ATC. CTN ADZ.",
+   "start": "2027-01-04T10:00:00Z",
+   "end": "2027-01-06T19:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.955000000000005,
+      35.656388888888884
+     ],
+     [
+      32.955000000000005,
+      35.743611111111115
+     ],
+     [
+      33.01861111111111,
+      35.74583333333334
+     ],
+     [
+      33.01833333333333,
+      35.670833333333334
+     ]
+    ]
+   },
+   "sched": "04 06 DAILY 1000-1900"
+  },
+  {
+   "id": "C2799/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA FM GND UP TO 250FT AMSL CLSD TO ALL FLT BTN FLW PSN: 325138N0353925E 325151N0354038E 325235N0354018E 325219N0353854E OPS OF AGRICULTURE FLT WI 15MIN PPR FM ATC. CTN ADZ.",
+   "start": "2027-01-03T03:00:00Z",
+   "end": "2027-01-08T03:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.86055555555556,
+      35.65694444444444
+     ],
+     [
+      32.86416666666667,
+      35.67722222222222
+     ],
+     [
+      32.87638888888889,
+      35.67166666666667
+     ],
+     [
+      32.871944444444445,
+      35.64833333333333
+     ]
+    ]
+   }
+  },
+  {
+   "id": "A1055/26",
+   "icao": "LLHA",
+   "type": "OBCE",
+   "text": "DRILLING RIG ERECTED WI LLHA CTR. AN AREA FM GND UP TO 30.10M 98.75FT AMSL CLSD BTN FLW PSN: 324848N0350237E 324847N0350238 324848N0350241E 324849N0350240E. CTN ADZ.",
+   "start": "2026-12-30T20:00:00Z",
+   "end": "2027-01-08T04:30:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.81333333333333,
+      35.04361111111111
+     ],
+     [
+      32.81333333333333,
+      35.04472222222222
+     ],
+     [
+      32.81361111111111,
+      35.044444444444444
+     ]
+    ]
+   },
+   "sched": "DAILY 2000-0430"
+  },
+  {
+   "id": "C2794/26",
+   "icao": "LLLL",
+   "type": "WCLW",
+   "text": "BALLOON WILL TAKE PLACE AT REGAVIM. AN AREA WI 0.6NM RADIUS CENTERED ON PSN 323134N0350326E CLSD FM GND UP TO 1,500FT AMSL, TO ALL FLT INCLUDING AGRICULTURE FLT. CTN ADZ.",
+   "start": "2027-01-03T04:01:00Z",
+   "end": "2027-01-07T04:00:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.52611111111111,
+    "lng": 35.05722222222222,
+    "radiusNm": 0.6
+   }
+  },
+  {
+   "id": "C2793/26",
+   "icao": "LLLL",
+   "type": "WCLW",
+   "text": "BALLOON WILL TAKE PLACE AT REGAVIM. AN AREA WI 0.5NM RADIUS CENTERED ON PSN 323134N0350326E CLSD FM GND UP TO 1,500FT AMSL, TO ALL FLT INCLUDING AGRICULTURE FLT. CTN ADZ.",
+   "start": "2026-12-31T04:00:00Z",
+   "end": "2027-01-03T04:00:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.52611111111111,
+    "lng": 35.05722222222222,
+    "radiusNm": 0.5
+   }
+  },
+  {
+   "id": "C2790/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "PILOT SHALL FLY AT MNM 500FT AGL WI ULTRALIGHT BUBBLE, TKOF/LDG AVBL: HARROD (BHROD), NAAMA (BNAMM), ALMOG (BLMOG).",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2789/26",
+   "icao": "LLLL",
+   "type": "AELP",
+   "text": "ULTRALIGHT BUBBLE SHDEROT NORTH (BDRTN) AVBL UP TO 1,000FT AMSL, SHDEROT SOUTH (BDRTS) AVBL E OF ROAD NR 34 AND NE OF ROAD NR 25 UP TO 1,000FT AMSL AND CLSD W OF ROAD NR 34 AND SW OF ROAD NR 25. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2788/26",
+   "icao": "LLMG",
+   "type": "ACLP",
+   "text": "GLD ACT AVBL S OF ROAD NR 85 AND ROAD NR 91, MAX 10 GLIDERS AIRBORNE APPROVED. PILOT SHALL MAKE TWO WAY RADIO COMM WITH ATC AND OPR TRANSPONDER.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2787/26",
+   "icao": "LLRS",
+   "type": "CACI",
+   "text": "FLT DEPARTING AIRSTRIP NB VIA TYONA PILOT SHALL CONTACT PLUTO CTL FOR IDENT OVER TYONA.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2786/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "LLER TRG AREA HAR BERECH CLSD TO ALL FLT.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 29.766666666666666,
+    "lng": 34.916666666666664,
+    "radiusNm": 5
+   }
+  },
+  {
+   "id": "C2784/26",
+   "icao": "LLIB",
+   "type": "ACLP",
+   "text": "DEP/ARR AVBL VIA SOUTH ENTRY/EXIT ONLY. OPS OF ACFT AVBL WITH MAX 10 PAX ON BOARD. PJE PROHIBITED.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2783/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "LLIB TRG AREA NR A AND B CLSD.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 33.13333333333333,
+    "lng": 35.6,
+    "radiusNm": 6
+   }
+  },
+  {
+   "id": "C2782/26",
+   "icao": "LLGV",
+   "type": "ACLP",
+   "text": "CTR AVBL FOR UAS/UAV OR AGRICULTURE FLT ONLY.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2781/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "ULTRALIGHT BUBBLE RAMAT HAGOLAN (BRGOL) CLSD N OF ROAD NR 91.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2780/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "ULTRALIGHT BUBBLE CLSD: HAHULA (BHULA), KARMIEL (BKRML).",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2779/26",
+   "icao": "LLLL",
+   "type": "AELP",
+   "text": "OPS OF FLT FM EGYPT BOUNDRAY TO 6KM WB REQUIRES TRANSPONDER OPERATING DRG ALL THE FLT AND MAINTANING TWO WAY RADIO COM WITH ATC.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2778/26",
+   "icao": "LLLL",
+   "type": "AELP",
+   "text": "OPS OF FLT FM JORDAN BOUNDRAY TO 6KM WB REQUIRES TRANSPONDER OPERATING DRG ALL THE FLT AND MAINTANING TWO WAY RADIO COM WITH ATC.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2777/26",
+   "icao": "LLLL",
+   "type": "AELP",
+   "text": "AN AREA FM SYRIA BOUNDRAY TO 6KM WB CLSD TO ALL DOM FLT, EXC POLICE, FIREFIGHTING, MEDEVAC FLT OR UAS/UAV FLT FOR EMERG, SECURITY, MEDEVAC PURPOSES ONLY. ALL EMERG APPROVED FLT SHALL COORD WITH ATC AND MABBAH.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2776/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA FM LEBANON BOUNDRAY TO 8KM SB CLSD TO ALL DOM FLT, EXC POLICE, FIREFIGHTING, MEDEVAC FLT OR UAS/UAV FLT FOR EMERG, SECURITY, MEDEVAC PURPOSES ONLY. ALL EMERG APPROVED FLT SHALL COORD WITH ATC AND MABBAH.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2775/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA N OF ROAD NR 85 AND ROAD NR 91 CLSD TO ALL DOM FLT, EXC: ULTRALIGHT BUBBLE BZVUE, EMERG, OIL RIG FLT, MEDEVAC HEL OR PPR FLT FM IAF. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2774/26",
+   "icao": "LLLL",
+   "type": "AELP",
+   "text": "AN AREA AT GAZA-STRIP BTN FLW PSN CLSD TO ALL FLT, EXC PPR FLT FM IAF OR AGRICULTURE FLT, EMERG, MEDEVAC HEL: 310714N0341759E 310818N0343709E 310550N0344003E 310818N0344800E 311316N0344737E 311900N0344023E 312552N0344447E 313452N0344528E 313649N0344411E 313923N0343600E 314259N0343316E 315055N0343648E 315113N0343244E 315551N0343443E 315601N0340959E 315145N0340414E 314613N0340054E 311927N0341305E. OPS FLT FM GAZA-STRIP BOUNDRAY TO 6KM OUTWARD AVBL BY PPR FM IAF AND CAAI AND ENTRY APPROVAL FM IDF (MABBAH) BY PHONE NR 08-9115730. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-02-28T21:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.120555555555555,
+      34.29972222222222
+     ],
+     [
+      31.138333333333332,
+      34.619166666666665
+     ],
+     [
+      31.09722222222222,
+      34.6675
+     ],
+     [
+      31.138333333333332,
+      34.8
+     ],
+     [
+      31.22111111111111,
+      34.79361111111111
+     ],
+     [
+      31.316666666666666,
+      34.67305555555555
+     ],
+     [
+      31.43111111111111,
+      34.74638888888889
+     ],
+     [
+      31.58111111111111,
+      34.757777777777775
+     ],
+     [
+      31.613611111111112,
+      34.73638888888889
+     ],
+     [
+      31.656388888888888,
+      34.6
+     ],
+     [
+      31.71638888888889,
+      34.55444444444444
+     ],
+     [
+      31.84861111111111,
+      34.61333333333334
+     ],
+     [
+      31.853611111111114,
+      34.54555555555555
+     ],
+     [
+      31.930833333333336,
+      34.578611111111115
+     ],
+     [
+      31.933611111111112,
+      34.16638888888889
+     ],
+     [
+      31.8625,
+      34.07055555555556
+     ],
+     [
+      31.77027777777778,
+      34.015
+     ],
+     [
+      31.324166666666667,
+      34.21805555555556
+     ]
+    ]
+   }
+  },
+  {
+   "id": "A1054/26",
+   "icao": "LLBG",
+   "type": "OBCE",
+   "text": "CRANE ERECTED WI LLBG CTR, AT EL-AL JUNCTION. AN AREA FM GND UP TO 110M 360FT AMSL CLSD BTN FLW PSN: 315924N0345425E 315923N0345428E 315919N0345426E 315921N0345423E. CTN ADZ.",
+   "start": "2027-01-04T19:00:00Z",
+   "end": "2027-01-20T03:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.990000000000002,
+      34.90694444444444
+     ],
+     [
+      31.989722222222223,
+      34.907777777777774
+     ],
+     [
+      31.988611111111112,
+      34.907222222222224
+     ],
+     [
+      31.989166666666666,
+      34.906388888888884
+     ]
+    ]
+   },
+   "sched": "04 05 11 12 18 19 DAILY 1900-0300"
+  },
+  {
+   "id": "A1053/26",
+   "icao": "LLBG",
+   "type": "MRLT",
+   "text": "RWY 12 CLSD FOR TKOF ONLY.",
+   "start": "2027-01-03T05:00:00Z",
+   "end": "2027-01-20T09:00:00Z",
+   "geom": null,
+   "sched": "SUN-WED 0500-0900"
+  },
+  {
+   "id": "A1046/26",
+   "icao": "LLLL",
+   "type": "GWAU",
+   "text": "POSS INTRP TO AIRBORNE GNSS EQPT WI TEL-AVIV FIR.",
+   "start": "2026-12-30T06:35:00Z",
+   "end": "2027-02-28T23:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2770/26",
+   "icao": "LLIB",
+   "type": "FALT",
+   "text": "AD CLSD TO ALL FLT, DUE WIP. OPS OF HEL AVBL BY PPR FM ATC. IN CASE OF EMERG OR MEDEVAC HEL AVBL WI 15MIN.",
+   "start": "2027-01-17T07:00:00Z",
+   "end": "2027-01-17T10:00:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2769/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA AT HACHULA-LAKE WI 0.54NM RADIUS CENTERED ON PSN 330651N0353618E CLSD FM GND UP TO 660FT AGL TO ALL FLT, OPS OF AGRICULTURE FLT AVBL WITH 15MIN PPR FM ATC. CTN ADZ.",
+   "start": "2027-01-03T04:00:00Z",
+   "end": "2027-01-04T13:00:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 33.11416666666667,
+    "lng": 35.605000000000004,
+    "radiusNm": 0.54
+   },
+   "sched": "DAILY 0400-1300"
+  },
+  {
+   "id": "C2768/26",
+   "icao": "LLLL",
+   "type": "WPLW",
+   "text": "PJE WILL TAKE PLACE AT ZEELIM WI 1.62NM RADIUS CENTRED ON PSN 310729N0342219E CLSD TO ALL FLT INCLUDING AGRICULTURE FLT, FM GND UP TO 20,000FT AMSL. CTN ADZ.",
+   "start": "2027-01-03T04:00:00Z",
+   "end": "2027-01-03T06:00:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 31.12472222222222,
+    "lng": 34.371944444444445,
+    "radiusNm": 1.62
+   }
+  },
+  {
+   "id": "C2761/26",
+   "icao": "LLHZ",
+   "type": "CACF",
+   "text": "TWR FREQ TEMPO CHG TO 125.600MHZ, CLEARANCE (CPT) FREQ CHG TO 118.550MHZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-03-31T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2759/26",
+   "icao": "LLLL",
+   "type": "AELC",
+   "text": "AN AREA FM GND UP TO 2,500FT AMSL CLSD TO ALL FLT BTN FLW PSN:324333N0352113E 324338N0352002E 324421N0351906E 324556N0351940E 324603N0352103E 324427N0352140E OPS OF AGRICULTURE FLT WI 15MIN PPR FM ATC. CTN ADZ.",
+   "start": "2026-12-28T05:51:00Z",
+   "end": "2027-01-03T04:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.725833333333334,
+      35.353611111111114
+     ],
+     [
+      32.727222222222224,
+      35.33388888888889
+     ],
+     [
+      32.73916666666667,
+      35.318333333333335
+     ],
+     [
+      32.76555555555556,
+      35.32777777777778
+     ],
+     [
+      32.7675,
+      35.350833333333334
+     ],
+     [
+      32.740833333333335,
+      35.361111111111114
+     ]
+    ]
+   }
+  },
+  {
+   "id": "A1030/26",
+   "icao": "LLLL",
+   "type": "NVAG",
+   "text": "VOR MZD RELIABLE ONLY ALONG RDL006 AND RDL180. ISRAEL AIP, PART ENR 4.1.)",
+   "start": "2026-12-24T11:35:00Z",
+   "end": "2027-03-24T23:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "A1029/26",
+   "icao": "LLLL",
+   "type": "OATT",
+   "text": "TRIGGER NOTAM - NIL AIRAC AIP AMDT WEF 21 JAN 2027.",
+   "start": "2026-12-24T11:35:00Z",
+   "end": "2027-01-07T00:01:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2734/26",
+   "icao": "LLLL",
+   "type": "OATT",
+   "text": "TRIGGER NOTAM - NIL AIRAC DOM AIP AMDT WEF 21 JAN 2027.",
+   "start": "2026-12-24T11:30:00Z",
+   "end": "2027-01-07T00:01:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2715/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT MAGEN-SHAUL, UP TO 100M AGL. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 1,500FT AMSL: 323145N0351642E 323024N0351638E 323039N0352004E 323139N0351954E 323153N0351930E 323159N0351907E CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-01-31T21:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.52916666666667,
+      35.27833333333333
+     ],
+     [
+      32.50666666666667,
+      35.27722222222222
+     ],
+     [
+      32.51083333333333,
+      35.33444444444444
+     ],
+     [
+      32.527499999999996,
+      35.33166666666667
+     ],
+     [
+      32.53138888888889,
+      35.325
+     ],
+     [
+      32.533055555555556,
+      35.31861111111112
+     ]
+    ]
+   }
+  },
+  {
+   "id": "C2712/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT MACCABIM, FM GND UP TO 50M AGL. AN AREA BTN FLW PSN 315351N0350218E 315311N0350222E 315311N0350220E 315320N0350216E 315319N0350210E 315323N0350207E 315328N0350208E 315329N0350202E 315336N0350201E 315336N0350210E 315346N0350213E 315348N0350211E 315353N0350212E CLSD FM GND UP TO 1,050FT AMSL. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-01-31T23:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.8975,
+      35.038333333333334
+     ],
+     [
+      31.886388888888888,
+      35.03944444444444
+     ],
+     [
+      31.886388888888888,
+      35.038888888888884
+     ],
+     [
+      31.88888888888889,
+      35.03777777777778
+     ],
+     [
+      31.88861111111111,
+      35.03611111111111
+     ],
+     [
+      31.889722222222222,
+      35.03527777777778
+     ],
+     [
+      31.891111111111112,
+      35.035555555555554
+     ],
+     [
+      31.891388888888887,
+      35.03388888888889
+     ],
+     [
+      31.893333333333334,
+      35.03361111111111
+     ],
+     [
+      31.893333333333334,
+      35.03611111111111
+     ],
+     [
+      31.89611111111111,
+      35.036944444444444
+     ],
+     [
+      31.896666666666665,
+      35.03638888888889
+     ],
+     [
+      31.898055555555555,
+      35.03666666666666
+     ]
+    ]
+   }
+  },
+  {
+   "id": "C2710/26",
+   "icao": "LLLL",
+   "type": "WMLW",
+   "text": "FRNG WILL TAKE PLACE AT RAMAT-BEKA WI LLP14. AN AREA BTN THE FLW PSN 310542N0345314E 310541N0345352E 310509N0345351E 310453N0345313E CLSD FM GND UP TO 12,000FT AMSL. CTN ADZ.",
+   "start": "2027-01-03T06:00:00Z",
+   "end": "2027-01-31T16:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.095,
+      34.88722222222222
+     ],
+     [
+      31.09472222222222,
+      34.897777777777776
+     ],
+     [
+      31.085833333333333,
+      34.8975
+     ],
+     [
+      31.08138888888889,
+      34.886944444444445
+     ]
+    ]
+   },
+   "sched": "SUN-THU 0600-1600"
+  },
+  {
+   "id": "C2707/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT LEHAVIM FM GND UP TO 1,200FT AMSL, BTN FLW PSN: 312135N0344519E 312433N0344549E 312503N0344728E 312103N0344810E 312047N0344630E. CTN ADZ.",
+   "start": "2026-12-27T00:01:00Z",
+   "end": "2027-01-03T04:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.359722222222224,
+      34.75527777777778
+     ],
+     [
+      31.409166666666664,
+      34.76361111111111
+     ],
+     [
+      31.4175,
+      34.79111111111111
+     ],
+     [
+      31.350833333333334,
+      34.80277777777778
+     ],
+     [
+      31.34638888888889,
+      34.775
+     ]
+    ]
+   },
+   "sched": "27 0001-0650 1010-2359, 28-31 DAILY 0001-2359, 01 0001-0400 1500-2359, 02 0001-0400 1500-2359, 03 0001-0400"
+  },
+  {
+   "id": "C2706/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT NESHER WI LLHA CTR FM GND UP TO 460M AGL 1,510FT AMSL, BTN FLW PSN: 324637N0350134E 324629N0350037E 324552N0350043E 324514N0350131E 324513N0350243E 324559N0350245E 324617N0350207E. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-01-31T21:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.776944444444446,
+      35.02611111111111
+     ],
+     [
+      32.77472222222222,
+      35.01027777777778
+     ],
+     [
+      32.76444444444444,
+      35.011944444444445
+     ],
+     [
+      32.75388888888889,
+      35.025277777777774
+     ],
+     [
+      32.75361111111111,
+      35.04527777777778
+     ],
+     [
+      32.76638888888889,
+      35.045833333333334
+     ],
+     [
+      32.771388888888886,
+      35.03527777777778
+     ]
+    ]
+   }
+  },
+  {
+   "id": "C2700/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT KESARYA UP TO 100M AGL, AN AREA WI 0.8NM RADIUS CENTERED ON PSN 322941N0345439E CLSD FM GND UP TO 500FT AMSL. CTN ADZ.",
+   "start": "2027-01-01T20:00:00Z",
+   "end": "2027-01-31T04:00:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 32.49472222222222,
+    "lng": 34.91083333333333,
+    "radiusNm": 0.8
+   },
+   "sched": "DAILY 2000-0400"
+  },
+  {
+   "id": "C2699/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT PARK-REEM. AN AREA WI 0.5NM RADIUS CENTERED ON PSN 314633N0344520E CLSD FM GND UP TO 25M AGL 300FT AMSL. OPS AVBL WITH PPR FM ATC ONLY. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-01-31T23:59:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 31.77583333333333,
+    "lng": 34.75555555555555,
+    "radiusNm": 0.5
+   }
+  },
+  {
+   "id": "C2697/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT TZELAFON FM GND UP TO 1,200FT AMSL. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 1,700FT AMSL: 314833N0345450E 314719N0345418E 314656N0345515E 314617N0345609E 314624N0345655E 314704N0345805E 314756N0345839E 314905N0345845E 314943N0345819E OPS OF AGRICULTURE FLT WITH 15MIN PPR FM ATC. CTN ADZ.",
+   "start": "2027-01-03T09:00:00Z",
+   "end": "2027-01-31T17:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.809166666666666,
+      34.913888888888884
+     ],
+     [
+      31.788611111111113,
+      34.905
+     ],
+     [
+      31.78222222222222,
+      34.920833333333334
+     ],
+     [
+      31.77138888888889,
+      34.93583333333333
+     ],
+     [
+      31.773333333333333,
+      34.948611111111106
+     ],
+     [
+      31.784444444444446,
+      34.96805555555556
+     ],
+     [
+      31.79888888888889,
+      34.9775
+     ],
+     [
+      31.818055555555556,
+      34.97916666666667
+     ],
+     [
+      31.828611111111112,
+      34.971944444444446
+     ]
+    ]
+   },
+   "sched": "SUN-THU 0900-1700"
+  },
+  {
+   "id": "C2686/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT BEIT ARYEH-OFARIM, UP TO 1,200FT AMSL. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 1,700FT AMSL: 320308N0350303E 320155N0350415E 320126N0350403E 320119N0350324E 320040N0350316E 320022N0350229E 320034N0350202E 320104N0350152E 320131N0350201E 320137N0350220E 320225N0350211E 320303N0350209E CTN ADZ.",
+   "start": "2026-12-21T10:00:00Z",
+   "end": "2027-03-31T23:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.05222222222222,
+      35.05083333333333
+     ],
+     [
+      32.03194444444444,
+      35.07083333333334
+     ],
+     [
+      32.02388888888889,
+      35.0675
+     ],
+     [
+      32.02194444444444,
+      35.056666666666665
+     ],
+     [
+      32.01111111111111,
+      35.05444444444444
+     ],
+     [
+      32.00611111111111,
+      35.04138888888889
+     ],
+     [
+      32.00944444444445,
+      35.03388888888889
+     ],
+     [
+      32.01777777777777,
+      35.03111111111111
+     ],
+     [
+      32.025277777777774,
+      35.03361111111111
+     ],
+     [
+      32.026944444444446,
+      35.038888888888884
+     ],
+     [
+      32.040277777777774,
+      35.03638888888889
+     ],
+     [
+      32.05083333333333,
+      35.03583333333333
+     ]
+    ]
+   }
+  },
+  {
+   "id": "C2685/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE SOUTH OF MASHABEI-SADEH, UP TO 2,200FT AMSL. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 2,200FT AMSL: 305414N0344640E 305428N0344626E 305529N0344626E 305645N0344654E 305829N0344626E 305929N0344637E 305931N0344725E 305651N0344747E 305423N0344713E 305414N0344701E CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-01-30T23:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      30.903888888888886,
+      34.77777777777778
+     ],
+     [
+      30.907777777777778,
+      34.77388888888889
+     ],
+     [
+      30.924722222222222,
+      34.77388888888889
+     ],
+     [
+      30.945833333333333,
+      34.781666666666666
+     ],
+     [
+      30.97472222222222,
+      34.77388888888889
+     ],
+     [
+      30.99138888888889,
+      34.776944444444446
+     ],
+     [
+      30.991944444444446,
+      34.790277777777774
+     ],
+     [
+      30.9475,
+      34.796388888888885
+     ],
+     [
+      30.906388888888888,
+      34.786944444444444
+     ],
+     [
+      30.903888888888886,
+      34.78361111111111
+     ]
+    ]
+   },
+   "sched": "01-02 08-09 15-16 22-23 29-30 0001-0400 1500-2359, 03-07 10-14 17-21 24-28 0001-2359"
+  },
+  {
+   "id": "A1023/26",
+   "icao": "LLHA",
+   "type": "FALC",
+   "text": "AD CLSD TO ALL FLT INCLUDING HEL, DUE WIP. IN CASE OF EMERG AVBL WI 10MIN.",
+   "start": "2027-01-05T06:25:00Z",
+   "end": "2027-01-05T11:00:00Z",
+   "geom": null,
+   "sched": "0625-0825 0930-1100"
+  },
+  {
+   "id": "C2681/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT MASHABEI-SADEH, UP TO 1,600FT AMSL. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 2,100FT AMSL: 305930N0344637E 305951N0344641E 310007N0344700E 310115N0344709E 310139N0344733E 310138N0344751E 310128N0344800E 305954N0344753E 305931N0344726E CTN ADZ.",
+   "start": "2027-01-01T14:50:00Z",
+   "end": "2027-01-30T21:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      30.991666666666667,
+      34.776944444444446
+     ],
+     [
+      30.997500000000002,
+      34.778055555555554
+     ],
+     [
+      31.001944444444444,
+      34.78333333333333
+     ],
+     [
+      31.020833333333332,
+      34.78583333333333
+     ],
+     [
+      31.0275,
+      34.7925
+     ],
+     [
+      31.02722222222222,
+      34.7975
+     ],
+     [
+      31.024444444444445,
+      34.8
+     ],
+     [
+      30.998333333333335,
+      34.79805555555556
+     ],
+     [
+      30.991944444444446,
+      34.79055555555556
+     ]
+    ]
+   },
+   "sched": "FRI-SAT SS-SR"
+  },
+  {
+   "id": "C2666/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT NES-HARIM. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 3,000FT AMSL: 314252N0350253E 314311N0350158E 314421N0350206E 314526N0350239E 314614N0350415E 314605N0350605E 314533N0350625E 314249N0350625E 314159N0350514E 314126N0350356E CTN ADZ.",
+   "start": "2027-01-03T09:00:00Z",
+   "end": "2027-01-28T17:00:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.714444444444442,
+      35.04805555555556
+     ],
+     [
+      31.71972222222222,
+      35.032777777777774
+     ],
+     [
+      31.739166666666666,
+      35.035
+     ],
+     [
+      31.75722222222222,
+      35.04416666666666
+     ],
+     [
+      31.770555555555553,
+      35.07083333333334
+     ],
+     [
+      31.768055555555556,
+      35.10138888888889
+     ],
+     [
+      31.759166666666665,
+      35.106944444444444
+     ],
+     [
+      31.71361111111111,
+      35.106944444444444
+     ],
+     [
+      31.699722222222224,
+      35.08722222222222
+     ],
+     [
+      31.690555555555555,
+      35.065555555555555
+     ]
+    ]
+   },
+   "sched": "SUN-THU 0900-1700"
+  },
+  {
+   "id": "C2665/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT DALIA/TZAFIT, WI ULTRALIGHT BUBBLE GOVRIN SOUTH (BGOVS) UP TO 100M AGL. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 1,400FT AMSL: 314353N0345038E 314339N0345010E 314221N0344925E 314150N0345023E 314222N0345118E 314323N0345123E. CTN ADZ.",
+   "start": "2027-01-01T00:01:00Z",
+   "end": "2027-01-30T23:59:00Z",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      31.731388888888887,
+      34.84388888888889
+     ],
+     [
+      31.7275,
+      34.836111111111116
+     ],
+     [
+      31.70583333333333,
+      34.82361111111111
+     ],
+     [
+      31.697222222222223,
+      34.83972222222222
+     ],
+     [
+      31.70611111111111,
+      34.855000000000004
+     ],
+     [
+      31.723055555555554,
+      34.85638888888889
+     ]
+    ]
+   }
+  },
+  {
+   "id": "A1015/26",
+   "icao": "LLNV",
+   "type": "SEAU",
+   "text": "RADAR SER NOT AVBL.",
+   "start": "2026-12-17T13:01:00Z",
+   "end": "2027-04-01T00:01:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2609/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT EITANIM-HOSPITAL. AN AREA WI 0.3NM RADIUS CENTERED ON PSN 314643N0350539E CLSD FM GND UP TO 100M AGL, 2,800FT AMSL. CTN ADZ.",
+   "start": "2026-12-22T08:00:00Z",
+   "end": "2027-01-30T16:00:00Z",
+   "geom": {
+    "type": "circle",
+    "lat": 31.77861111111111,
+    "lng": 35.094166666666666,
+    "radiusNm": 0.3
+   },
+   "sched": "DAILY 0800-1600"
+  },
+  {
+   "id": "C2522/26",
+   "icao": "LLLL",
+   "type": "AECH",
+   "text": "PROHIBITED AREA TAL-SHAMAIM CHG FM LLP32 TO LLP34. DOM AIP, PART A-17,PAGE 5, PAGE 24 PARA 3 AND NISPACH A.REF.",
+   "start": "2026-12-02T09:50:00Z",
+   "end": "PERM",
+   "geom": {
+    "type": "circle",
+    "lat": 32.766666666666666,
+    "lng": 35.416666666666664,
+    "radiusNm": 1
+   }
+  },
+  {
+   "id": "A0928/26",
+   "icao": "LLLL",
+   "type": "CAAS",
+   "text": "TEL AVIV CTL FLW FREQ TEMPO NOT AVBL: 123.050MHZ, 132.050MHZ, 135.625MHZ.",
+   "start": "2026-11-23T13:17:00Z",
+   "end": "2027-02-28T23:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2440/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "OPS OF UAV/UAS OR MODEL ACFT WI 0.8NM RADIUS CENTERED ON PSN 314618.24N0343720.4E FM GND UP TO 1,500FT AMSL PROHIBITED. DOM AIP, PART A-17, PAGE 5, PARA 1A.C. AND NISPACH C.REF.",
+   "start": "2026-11-30T00:01:00Z",
+   "end": "PERM",
+   "geom": {
+    "type": "circle",
+    "lat": 31.766666666666666,
+    "lng": 34.61666666666667,
+    "radiusNm": 1
+   }
+  },
+  {
+   "id": "C2408/26",
+   "icao": "LLHZ",
+   "type": "MRLT",
+   "text": "THE FLW ELEMENTS PENETRATING RWY STRIP: TWY PENETRATING S OF RWY 10. FENCE PENETRATING NW OF RWY 10. POLES HEIGHT 1.20M AGL E OF RWY 28. CTN ADZ. DOM AIP, PART AD, LLHZ-3 PARA 10.",
+   "start": "2026-11-17T09:13:00Z",
+   "end": "PERM",
+   "geom": null
+  },
+  {
+   "id": "C2407/26",
+   "icao": "LLIB",
+   "type": "OBCE",
+   "text": "2 OBST PSN 325907.85N0353409.91E HGT 2M AGL AND 1M AGL. CTN ADZ. DOM AIP, PART AD, LLIB-3 PARA 10.",
+   "start": "2026-11-17T09:11:00Z",
+   "end": "PERM",
+   "geom": null
+  },
+  {
+   "id": "A0897/26",
+   "icao": "LLHA",
+   "type": "CACS",
+   "text": "NEW FREQ INSTL FOR CLEARANCE BFR TAXI (CPT) 121.800MHZ. DEP FLT SHALL CTC TWR ON CPT FREQ BFR STARTING UP ENGINE. ISRAEL AIP, PART AD, PAGE AD-2-LLHA 8, PARA 2.18 REF.)",
+   "start": "2026-11-12T13:09:00Z",
+   "end": "PERM",
+   "geom": null
+  },
+  {
+   "id": "C2294/26",
+   "icao": "LLHZ",
+   "type": "OBCE",
+   "text": "CRANE ERECTED AT HERTZELIYA WI LLHZ CTR. AN AREA WI 0.3NM RADIUS CENTRED ON PSN 321013N0345004E CLSD FM GND UP TO 102M 335FT AMSL. CTN ADZ.)",
+   "start": "2026-10-30T00:01:00Z",
+   "end": "2027-01-30T21:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C2250/26",
+   "icao": "LLLL",
+   "type": "WUXX",
+   "text": "OPS OF FIBER OPTIC GUIDED UAS AND THE USE OF CELLULAR COMMUNICATIONS IN UAS OPS IS PROHIBIRED WITHIN TEL AVIV FIR. FOR FURTHER INFORMATION PLEASE REFER TO CAA SITE - HTTPS://WWW.GOV.IL/HE/PAGES/OPTICAL-FIBER-SIM-PROHUBITION.",
+   "start": "2026-10-22T11:55:00Z",
+   "end": "2027-01-31T23:59:00Z",
+   "geom": null
+  },
+  {
+   "id": "C0431/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "OPS OF UAS/UAV OR MODEL ACFT WI 500M RADIUS CENTERED ON PSN 320418N0344709.6E FM GND UP TO 300FT AMSL PROHIBITED. DOM AIP, PART A-17, PAGE 5, PARA 1A.C. AND NISPACH C. REF.",
+   "start": "2026-02-11T11:25:00Z",
+   "end": "PERM",
+   "geom": {
+    "type": "circle",
+    "lat": 32.06666666666667,
+    "lng": 34.78333333333333,
+    "radiusNm": 1
+   }
+  },
+  {
+   "id": "A0156/26",
+   "icao": "LLLL",
+   "type": "RRCA",
+   "text": "LLR01 ACTIVATED H24, XNG MERVA NOT AVBL EXC BY ATC. TFC TO/FM LLHA AVBL VIA MERVA BIDIRECTIONAL AT 5,000FT AMSL. ISRAEL AIP, PART ENR 5.1, PAGE ENR 5.1-3, PARA 2, CHART ENR 6-1 REF.",
+   "start": "2026-02-05T08:42:00Z",
+   "end": "PERM",
+   "geom": null
+  },
+  {
+   "id": "C0010/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS ACT WILL TAKE PLACE AT LATRUN. AN AREA BTN THE FLW PSNS N314945E0345822 N314949E0345806 N314936E0345743 N314910E0345813 CLSD FM GND UP TO 300FT AGL, 950FT AMSL. CTN ADZ. DOM AIP, PART B-03, CHART A, B-08, CHART A. REF.",
+   "start": "2026-01-01T06:40:00Z",
+   "end": "PERM",
+   "geom": {
+    "type": "circle",
+    "lat": 31.816666666666666,
+    "lng": 34.96666666666667,
+    "radiusNm": 1
+   }
+  },
+  {
+   "id": "C0005/26",
+   "icao": "LLLL",
+   "type": "WULW",
+   "text": "UAS/UAV ACT WILL TAKE PLACE AT OR-AKIVA INDUSTRY AREA. AN AREA BTN THE FLW PSN CLSD FM GND UP TO 500FT AMSL: N323122E0345511 N323119E0345512 N323119E0345515 N323123E0345514. CTN ADZ. DOM AIP, PART A-17, PAGE 10, PARA 3. NISPACH 2 REF.",
+   "start": "2026-01-01T06:30:00Z",
+   "end": "PERM",
+   "geom": {
+    "type": "circle",
+    "lat": 32.516666666666666,
+    "lng": 34.916666666666664,
+    "radiusNm": 1
+   }
+  },
+  {
+   "id": "C2321/25",
+   "icao": "LLLL",
+   "type": "AECH",
+   "text": "BZVUE AVBL ON WEEKEND FM 0600LMT OR HOL EVE FM 1400LMT UP TO 4,000FT AMSL. DOM AIP, PART B-08, CHART A. REF.",
+   "start": "2025-10-03T00:01:00Z",
+   "end": "PERM",
+   "geom": {
+    "type": "circle",
+    "lat": 32.86666666666667,
+    "lng": 35.13333333333333,
+    "radiusNm": 4
+   }
+  },
+  {
+   "id": "C2139/25",
+   "icao": "LLLL",
+   "type": "RDCS",
+   "text": "LLD45 REESTABLISHED BTN 2,000-8,000FT AMSL WI FLW PSN: OPS OF AGRICULTURE FLT WITH 15MIN PPR FM ATC. 323714N0350517E 323649N0350505E 323608N0350410E 323421N0350411E 323315N0350832E 323502N0350911E 323601N0350534E 323713N0350531E. CTN ADZ. DOM AIP, PART A-17, PAGE 10, PARA 3.12/13, PAGE 19, TABLE., CHART A. REF.",
+   "start": "2025-09-04T05:36:00Z",
+   "end": "PERM",
+   "geom": {
+    "type": "polygon",
+    "coords": [
+     [
+      32.620555555555555,
+      35.088055555555556
+     ],
+     [
+      32.61361111111111,
+      35.084722222222226
+     ],
+     [
+      32.602222222222224,
+      35.06944444444445
+     ],
+     [
+      32.572500000000005,
+      35.069722222222225
+     ],
+     [
+      32.55416666666667,
+      35.14222222222222
+     ],
+     [
+      32.58388888888889,
+      35.153055555555554
+     ],
+     [
+      32.60027777777778,
+      35.09277777777778
+     ],
+     [
+      32.62027777777778,
+      35.091944444444444
+     ]
+    ]
+   }
+  }
+ ],
+ "detailOk": 101,
+ "detailTotal": 101
+}
