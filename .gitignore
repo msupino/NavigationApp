@@ -52,3 +52,6 @@ mobile/android/app/google-services.json
 google-services.json
 *firebase-adminsdk*.json
 *.p8
+
+# Pictures a test draws (WidgetPictureTest.java); the wiki job takes them from there.
+mobile/android/app/src/test/snapshots/

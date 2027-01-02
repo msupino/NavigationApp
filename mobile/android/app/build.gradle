@@ -1,4 +1,6 @@
 apply plugin: 'com.android.application'
+// The widget's pictures for the wiki (src/test/.../WidgetPictureTest.java); tests only, nothing in the app.
+apply plugin: 'app.cash.paparazzi'
 
 // Release signing: reads mobile/android/keystore.properties (NOT committed —
 // see repo .gitignore) with storeFile/storePassword/keyAlias/keyPassword.

@@ -59,7 +59,7 @@ test('every picture a wiki patch adds is one the screenshot workflow takes', () 
   const src = readFileSync(join(root, 'tests/wiki-screenshots.spec.js'), 'utf8');
   const shots = new Set([...src.matchAll(/^ {2}'([\w-]+)': /gm)].map(m => m[1]));
   const fixed = new Set([...src.matchAll(/'((?:\d\d|og)-[\w-]+)'/g)].map(m => m[1]));
-  shots.add('watch');
+  shots.add('watch').add('widget');     // drawn by native tests, not in that list
   expect(shots.size).toBeGreaterThan(50);
   const used = new Set();
   for (const f of readdirSync(join(root, 'wiki-patches')).filter(n => n.endsWith('.patch') && n >= '2027-01-01-c')) {
