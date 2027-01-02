@@ -663,6 +663,8 @@ test('LLHA printed waypoint symbols align with the map coordinates', async () =>
 
 // Refitted on the plate's own waypoint symbols against the CVFR waypoints (the earlier anchors
 // left them 300-700 m off at Beit Oved, IKEA, East Yavne, Nes Tsiyona).
+// Then on its printed latitude and longitude lines, which also took out the 200 m left at Ayalon
+// and 100 m at Nesharim.
 test('LLRS CVFR overlay keeps its reviewed rotated anchors', async () => {
   const fs = require('fs');
   const path = require('path');
@@ -673,9 +675,9 @@ test('LLRS CVFR overlay keeps its reviewed rotated anchors', async () => {
 
   expect(llrs.cvfr_overlay).toEqual({
     png: 'LLRS_cvfr.png',
-    tl: [32.01008, 34.97162],
-    tr: [31.81874, 34.96803],
-    bl: [32.01309, 34.65771],
+    tl: [32.00883, 34.96917],
+    tr: [31.81859, 34.96525],
+    bl: [32.01342, 34.65942],
   });
 });
 

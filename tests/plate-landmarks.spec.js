@@ -1,8 +1,10 @@
 // @ts-check
-// Every airfield plate must sit on the CVFR chart underneath it. fixtures/plate-landmarks.json holds
-// where each plate PRINTS a reporting point (or its runway), in pixels of the shipped image; the
-// plate's corners must carry that pixel to where the chart draws the same point. LLHZ's training
-// areas were up to 770 m out in the north, and several circuits ignored the plate's own grid tilt.
+// Every airfield sheet must lie where it says it does. fixtures/plate-landmarks.json holds, in pixels
+// of the shipped image, things each sheet PRINTS whose position is known: its own latitude and
+// longitude lines, a VOR or fix with coordinates, the runway, or the CVFR chart's reporting points.
+// The sheet's corners must carry each pixel to that position. Most sheets are printed turned about
+// one degree from true north, and that was ignored: the instrument sheets were up to 3 km out at a
+// corner, the LLHZ training areas 770 m.
 const { test, expect } = require('./_setup');
 const fs = require('fs');
 const path = require('path');
@@ -16,13 +18,14 @@ const field = (n) => airfields.find((a) => a.name === n);
 const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const unMercY = (y) => (Math.atan(Math.exp(y)) * 360) / Math.PI - 90;
 
-// The chart's own position of a point: a reporting point, or the middle of the runway it draws.
-function chartPos(at) {
-  if (at.startsWith('RWY ')) {
-    const r = field(at.slice(4)).runwayChart[0];
-    return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+// Where a printed thing really is. A grid line fixes one of the two, the other is null.
+function truePos(q) {
+  if (!q.at) return [q.lat ?? null, q.lng ?? null];
+  if (q.at.startsWith('RWY ')) {
+    const g = field(q.at.slice(4)).runwayGeom[0];
+    return [(g[0] + g[2]) / 2, (g[1] + g[3]) / 2];
   }
-  return [nodes[at].lat, nodes[at].lng];
+  return [nodes[q.at].lat, nodes[q.at].lng];
 }
 
 // Pixel -> lat/lng the way the map draws the image: a straight mapping in Mercator.
@@ -33,21 +36,30 @@ function place(o, fx, fy) {
 }
 
 function metres(a, b) {
-  return Math.hypot((a[0] - b[0]) * 111000, (a[1] - b[1]) * 111320 * Math.cos((a[0] * Math.PI) / 180));
+  const dLat = b[0] === null ? 0 : (a[0] - b[0]) * 111000;
+  const dLng = b[1] === null ? 0 : (a[1] - b[1]) * 111320 * Math.cos((a[0] * Math.PI) / 180);
+  return Math.hypot(dLat, dLng);
 }
 
 for (const p of plates) {
-  test(`${p.airfield} ${p.layer} sits on the chart`, () => {
-    const o = field(p.airfield)[p.layer];
-    const png = fs.readFileSync(path.join(__dirname, '..', 'docs', p.layer.split('_')[0] + '-img', o.png));
-    // A redrawn plate needs its points measured again.
+  test(`${p.airfield} ${p.layer} lies where it says`, () => {
+    const ifr = p.layer.startsWith('ifr:');
+    const o = ifr ? field(p.airfield).ifr_overlays.find((s) => s.png === p.layer.slice(4))
+      : field(p.airfield)[p.layer];
+    const dir = ifr ? 'ifr-img' : p.layer.split('_')[0] + '-img';
+    const png = fs.readFileSync(path.join(__dirname, '..', 'docs', dir, o.png));
+    // A redrawn sheet needs its points measured again.
     expect([png.readUInt32BE(16), png.readUInt32BE(20)], 'image size').toEqual(p.size);
-    const off = p.points.map((q) => metres(place(o, q.x / p.size[0], q.y / p.size[1]), chartPos(q.at)));
-    // A circuit is drawn large (5-20 m a pixel) round one runway, so it is held tighter.
-    const [mid, worst] = p.layer === 'circuit_overlay' ? [80, 80] : [160, 240];
+    const off = p.points.map((q) => metres(place(o, q.x / p.size[0], q.y / p.size[1]), truePos(q)));
+    const detail = p.points.map((q, i) => `${q.at || q.lat || q.lng} ${Math.round(off[i])} m`).join(', ');
+    // Reporting points are symbols the CVFR chart places by eye; printed lines and fixes are exact.
+    const symbols = p.points.some((q) => q.at && !q.at.startsWith('RWY '));
     const sorted = [...off].sort((a, b) => a - b);
-    const detail = p.points.map((q, i) => `${q.at} ${Math.round(off[i])} m`).join(', ');
-    expect(sorted[Math.floor((off.length - 1) / 2)], `median: ${detail}`).toBeLessThan(mid);
-    expect(sorted[off.length - 1], `worst: ${detail}`).toBeLessThan(worst);
+    expect(sorted[Math.floor((off.length - 1) / 2)], `median: ${detail}`).toBeLessThan(symbols ? 100 : 60);
+    expect(sorted[off.length - 1], `worst: ${detail}`).toBeLessThan(symbols ? 200 : 130);
+    // ...and turned the way it is printed: one right point alone would not show a lost degree.
+    const a = place(o, 0, 0), b = place(o, 1, 0);
+    const tilt = Math.atan2(mercY(a[0]) - mercY(b[0]), ((b[1] - a[1]) * Math.PI) / 180) * 180 / Math.PI;
+    expect(Math.abs(tilt - p.tilt), `tilt ${tilt.toFixed(2)}`).toBeLessThan(0.15);
   });
 }
