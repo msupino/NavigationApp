@@ -156,6 +156,18 @@ public final class HomeWidgetRefresh {
     return out;
   }
 
+  // Plain daily hours within a NOTAM's dates, as runway-rules.js daily(); null for none or for hours
+  // with dates in them (the closure then holds throughout).
+  private static final Pattern DAILY = Pattern.compile("(?i)^(DLY\\s+)?\\d{4}-\\d{4}([\\s,]+\\d{4}-\\d{4})*$"), WINDOW = Pattern.compile("(\\d\\d)(\\d\\d)-(\\d\\d)(\\d\\d)");
+  static Object daily(JSONObject n) {
+    String s = n.isNull("sched") ? "" : n.optString("sched").trim();
+    if (!DAILY.matcher(s).find()) return JSONObject.NULL;
+    JSONArray out = new JSONArray();
+    Matcher m = WINDOW.matcher(s);
+    while (m.find()) out.put(new JSONArray(Arrays.asList(Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)) * 60 + Integer.parseInt(m.group(4)))));
+    return out;
+  }
+
   private static JSONArray closures(JSONArray list, String icao, JSONArray runways) throws JSONException {
     JSONArray out = new JSONArray();
     for (int i = 0; i < list.length(); i++) {
@@ -163,7 +175,7 @@ public final class HomeWidgetRefresh {
       List<String> ends = closedEnds(n, icao, runways);
       if (ends.isEmpty()) continue;
       Long from = time(n, "start"), to = time(n, "end");
-      out.put(new JSONObject().put("ends", new JSONArray(ends)).put("from", from == null ? JSONObject.NULL : from).put("to", to == null ? JSONObject.NULL : to));
+      out.put(new JSONObject().put("ends", new JSONArray(ends)).put("from", from == null ? JSONObject.NULL : from).put("to", to == null ? JSONObject.NULL : to).put("day", daily(n)));
     }
     return out;
   }

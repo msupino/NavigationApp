@@ -212,6 +212,23 @@ final class HomeWidgetRefreshTests: XCTestCase {
         }
     }
 
+    // Closed by NOTAM, and no opening promised that it cancels; its daily hours followed. Shared cases.
+    func testClosedByNotamAsShared() throws {
+        for c in try cases("closedByNotam") {
+            let at = (c["now"] as! NSNumber).doubleValue, name = c["name"] as! String, want = c["expect"] as! [String: Any]
+            let check: [String: Any] = ["wxMaxAgeMin": 90, "calmKt": 2, "runways": c["runways"]!]
+            let home: [String: Any] = ["icao": "LLHZ", "check": check, "hours": c["hours"]!, "hoursTo": c["hoursTo"]!, "rwyClosed": [c["closure"]!]]
+            let data = try JSONSerialization.data(withJSONObject: ["lang": "en", "home": home] as [String: Any])
+            let t = try read(String(data: data, encoding: .utf8)!, at)
+            XCTAssertEqual(t.s.home?.state, want["state"] as? String, name)
+            XCTAssertEqual(t.s.home?.opens, want["opens"] as? String, name)
+            XCTAssertEqual(t.status, want["status"] as? String, name)
+        }
+        for c in try cases("dailyHours") {
+            XCTAssertEqual(HomeWidgetRefresh.daily(c["sched"]), c["expect"] as? [[Double]], c["sched"] as? String ?? "none")
+        }
+    }
+
     // The whole field closed by NOTAM inside its hours: the status says so too.
     func testEveryRunwayClosedIsAClosedField() throws {
         let at = 1_798_174_800_000.0

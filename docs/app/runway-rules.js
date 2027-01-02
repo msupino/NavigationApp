@@ -26,15 +26,20 @@
   // A NOTAM that closes the whole field, however it calls it: Masada's is an "AIRSTRIP".
   const closesField = (n) => /^FA/.test((n && n.type) || '') &&
     /^\W*(AD|AERODROME|AIRFIELD|AIRSTRIP)\s+(IS\s+)?(CLSD|CLOSED)\b/.test(String(n.text || '').toUpperCase());
-  // ...in force at `at`. Plain daily hours (item D: "0700-0900 1300-1500", UTC) are kept; hours with
-  // dates in them are not worked out, and the field counts as closed throughout.
-  function fieldShut(n, at) {
-    if (!closesField(n) || !inForce(n, at)) return false;
-    const s = String(n.sched || '').trim();
-    if (!/^(DLY\s+)?\d{4}-\d{4}([\s,]+\d{4}-\d{4})*$/i.test(s)) return true;
-    const d = new Date(at), now = d.getUTCHours() * 100 + d.getUTCMinutes();
-    return s.match(/\d{4}-\d{4}/g).some(w => { const [a, b] = w.split('-').map(Number); return a <= b ? now >= a && now < b : now >= a || now < b; });
+  // Plain daily hours within its dates (item D: "0700-0900 1300-1500", UTC), as [from, to] in minutes.
+  // Null for none, and for hours with dates in them: not worked out, the closure holds throughout.
+  function daily(n) {
+    const s = String((n && n.sched) || '').trim(), min = (x) => +x.slice(0, 2) * 60 + +x.slice(2);
+    if (!/^(DLY\s+)?\d{4}-\d{4}([\s,]+\d{4}-\d{4})*$/i.test(s)) return null;
+    return s.match(/\d{4}-\d{4}/g).map(w => w.split('-').map(min));
   }
+  const inDay = (day, at) => {
+    const m = Math.floor(at / 60e3) % 1440;
+    return !day || day.some(([a, b]) => (a <= b ? m >= a && m < b : m >= a || m < b));
+  };
+  const shutNow = (n, at) => inForce(n, at) && inDay(daily(n), at);
+  // ...in force at `at`.
+  const fieldShut = (n, at) => closesField(n) && shutNow(n, at);
   // The runway ends a NOTAM closes, of `runways` ("10/28"), for take-off or, with use 'ldg', for
   // landing. Not one closed only for the other, or to large aircraft only, nor a taxiway beside it.
   function closedEnds(n, icao, runways, use) {
@@ -56,11 +61,11 @@
   const list = () => (typeof notams !== 'undefined' && Array.isArray(notams) ? notams : []);
   const inForce = (n, at) => { const a = ms(n && n.start), b = ms(n && n.end); return (a === null || a <= at) && (b === null || b >= at); };
   function closures(icao, runways, use) {
-    return list().map(n => ({ ends: closedEnds(n, icao, runways, use), from: ms(n && n.start), to: ms(n && n.end) })).filter(c => c.ends.length);
+    return list().map(n => ({ ends: closedEnds(n, icao, runways, use), from: ms(n && n.start), to: ms(n && n.end), day: daily(n) })).filter(c => c.ends.length);
   }
   // The ends closed at the time `at`.
   function shutAt(icao, runways, use, at) {
-    return new Set(list().filter(n => inForce(n, at)).flatMap(n => closedEnds(n, icao, runways, use)));
+    return new Set(list().filter(n => shutNow(n, at)).flatMap(n => closedEnds(n, icao, runways, use)));
   }
 
   // Landing banned with the runway open: "LDG PROHIBITED EXC PPR FLT..." (Haifa). 'ppr' when prior
@@ -94,5 +99,5 @@
   }
 
   window.NavAid = window.NavAid || {};
-  NavAid.runwayRules = { pairs, dims, closesField, fieldShut, closedEnds, closures, shutAt, landingBan, landingBanAt, inForce, favoured };
+  NavAid.runwayRules = { pairs, dims, closesField, fieldShut, daily, inDay, closedEnds, closures, shutAt, landingBan, landingBanAt, inForce, favoured };
 })();

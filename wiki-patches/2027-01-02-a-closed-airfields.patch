@@ -1,19 +1,21 @@
-From aebc86f187d707fd1eddaf54819259d904e7c63b Mon Sep 17 00:00:00 2001
+From 2b0c7ccb0ec3cc3f782a87f093919ec5ea8f9a66 Mon Sep 17 00:00:00 2001
 From: Marco <noreply@github.com>
 Date: Sat, 2 Jan 2027 06:00:42 +0000
 Subject: [PATCH] Airfields a NOTAM closes: the panel, the map, the plan and
  the route check
 
 ---
- Flight-Plan-he.md | 2 +-
- Flight-Plan.md    | 2 +-
- Inspector-he.md   | 5 +++++
- Inspector.md      | 6 ++++++
- Route-Check-he.md | 3 +++
- Route-Check.md    | 4 ++++
- The-Map-he.md     | 3 +++
- The-Map.md        | 4 ++++
- 8 files changed, 27 insertions(+), 2 deletions(-)
+ Flight-Plan-he.md  | 2 +-
+ Flight-Plan.md     | 2 +-
+ Inspector-he.md    | 5 +++++
+ Inspector.md       | 6 ++++++
+ Phone-Layout-he.md | 2 +-
+ Phone-Layout.md    | 2 +-
+ Route-Check-he.md  | 3 +++
+ Route-Check.md     | 4 ++++
+ The-Map-he.md      | 3 +++
+ The-Map.md         | 4 ++++
+ 10 files changed, 29 insertions(+), 4 deletions(-)
 
 diff --git a/Flight-Plan-he.md b/Flight-Plan-he.md
 index 5ccb86e..e56698f 100644
@@ -74,6 +76,32 @@ index 58fe794..29fab86 100644
  - **Israel local time**, including summer time (Rosh Pina's Saturdays depend on it).
  - **The sun** — at Ben Gurion it is read from the AIP's own sunrise/sunset table (GEN 2.7), so
    Herzliya's *10 minutes before the end of evening civil twilight or 19:30, whichever is earlier* is
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index 3d2d38b..83d16c6 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -182,7 +182,7 @@
+ 
+ *(אפליקציית iPhone ו-Android.)* הוסיפו את הווידג'ט **NavAid** למסך הבית (לחיצה ארוכה על מסך הבית ← ווידג'טים). הוא מציג:
+ 
+-- את **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו, לפי שעות הפעילות המפורסמות, ועד מתי או ממתי;
++- את **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו, לפי שעות הפעילות המפורסמות, ועד מתי או ממתי. *סגור לפי נוטאם* כשנוטאם סוגר את השדה; לא מוצגת שעת פתיחה שהנוטאם מבטל;
+ - הרוח, התקרה וה-<span dir="ltr">QNH</span> (ביחידת הלחץ שבחרת) בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
+ - **מסלול ומטוס ממריא ממנו**, עם מספר המסלול המשוער לפי הרוח (*מסלול משוער: 28*), חץ בכיוון ההמראה, וכשיש רוח צד גם חץ מהצד שממנו היא נושבת ועוצמתה בקשרים (לפי המשב), באדום מעל 15 קשר. זה מחושב מהרוח בשדה הבית עצמו, מדווחת או תחזית; זה **לא** המסלול שבשימוש, שאותו קובע המגדל. ברוח שקטה או משתנה מוצגים שני המספרים. **סגור** מסומן בצלב לבן בכל קצה, כמו בסימון ICAO: מסלול שנסגר להמראה ב-<span dir="ltr">NOTAM</span> (*מסלול סגור*; אם יש מסלול אחר מול הרוח, הוא מוצג במקומו), או שדה מחוץ לשעות הפעילות (*השדה סגור*), עד 15 דקות לפני הפתיחה, שאז בדרך כלל מותר להתניע. לא מוצג בווידג'ט קטן;
+ - הודעות <span dir="ltr">NOTAM</span> חדשות בשדה הבית, שעוד לא קראתם;
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index fe630b5..45c0e4f 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -199,7 +199,7 @@ The wind picks the runway shown, not the tower: always use the one you are given
+ 
+ *(iPhone and Android app.)* Add the **NavAid** widget to the home screen (long-press the home screen → Widgets). It shows:
+ 
+-- your **home base** (Pilot details): open or closed now, by the airfield's published hours, and until or from when;
++- your **home base** (Pilot details): open or closed now, by the airfield's published hours, and until or from when. *Closed by NOTAM* when a NOTAM closes the field; no opening time is given that the NOTAM cancels;
+ - the home base's wind, ceiling and QNH (in your pressure unit) from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
+ - a **runway with a plane climbing away**, with the number of the runway the wind favours, an arrow the way you take off and, when there is a side wind, an arrow from the side it blows from with its knots (on the gust), in red above 15 kt. It is worked out from the home base's own wind, reported or forecast; it is **not** the runway in use, which the tower decides. In calm or variable wind it shows both numbers. **Closed** is a white cross at each end, as ICAO marks it: a runway closed for take-off by NOTAM (*Runway closed*; another runway into the wind is shown instead if there is one), or the field outside its hours (*Field closed*), until 15 minutes before it opens, when engine start is usually allowed. Left out on a small widget;
+ - the home base's new NOTAMs, the ones you haven't read yet;
 diff --git a/Route-Check-he.md b/Route-Check-he.md
 index 149a409..6588355 100644
 --- a/Route-Check-he.md

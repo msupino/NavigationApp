@@ -24,6 +24,8 @@ object HomeGlance {
         // The airfields the wind and the ceiling are from, when not the home base; and whether the
         // wind is the home base's forecast.
         val windFrom: String? = null, val ceilFrom: String? = null, val windForecast: Boolean = false,
+        // Closed because a NOTAM closes every runway now.
+        val byNotam: Boolean = false,
     )
 
     enum class Tone { TITLE, OPEN, CLOSED, UNKNOWN, TEXT, WARN, DIM }
@@ -45,19 +47,36 @@ object HomeGlance {
         return Triple(str(x, "state"), str(x, "until"), str(x, "opens"))
     }
 
-    // Every runway closed by NOTAM now: the field is closed, whatever its hours (as HomeWidgetData.java).
-    private fun allShut(h: JSONObject, now: Long): Boolean {
+    // A closure in force at `t`: within its dates and its daily hours, when it has them (as
+    // HomeWidgetData.java).
+    private fun holds(x: JSONObject, t: Long): Boolean {
+        if ((!x.isNull("from") && x.optLong("from") > t) || (!x.isNull("to") && x.optLong("to") < t)) return false
+        val day = x.optJSONArray("day") ?: return true
+        val m = Math.floorMod(Math.floorDiv(t, 60_000L), 1440L)
+        return (0 until day.length()).mapNotNull { day.optJSONArray(it) }.any {
+            val a = it.optLong(0); val b = it.optLong(1)
+            if (a <= b) m >= a && m < b else m >= a || m < b
+        }
+    }
+    // Every runway closed by NOTAM at `t`: the field is closed, whatever its hours (as HomeWidgetData.java).
+    private fun allShut(h: JSONObject, t: Long): Boolean {
         val pairs = h.optJSONObject("check")?.optJSONArray("runways") ?: return false
         val all = h.optJSONArray("rwyClosed") ?: return false
         val shut = mutableSetOf<String>()
         for (i in 0 until all.length()) {
             val x = all.optJSONObject(i) ?: continue
-            if ((!x.isNull("from") && x.optLong("from") > now) || (!x.isNull("to") && x.optLong("to") < now)) continue
+            if (!holds(x, t)) continue
             val e = x.optJSONArray("ends") ?: continue
             for (k in 0 until e.length()) shut += e.optString(k)
         }
         val ends = (0 until pairs.length()).flatMap { pairs.optString(it).split("/") }
         return ends.isNotEmpty() && shut.containsAll(ends)
+    }
+    // When the field next opens by its hours; null when they do not say.
+    private fun nextOpen(h: JSONObject, now: Long): Long? {
+        val hours = h.optJSONArray("hours") ?: return null
+        return (0 until hours.length()).mapNotNull { hours.optJSONObject(it) }
+            .firstOrNull { it.optLong("t", 0) > now && str(it, "state") == "open" }?.optLong("t")
     }
 
     fun parse(json: String?, now: Long = System.currentTimeMillis()): Home? = try {
@@ -82,11 +101,14 @@ object HomeGlance {
             val w = if (fc != null) JSONObject().put("dir", fc.opt(1)).put("kt", fc.opt(2)).put("gust", fc.opt(3)) else from?.optJSONObject("wind")
             val nearIcao = near?.let { str(it, "icao") }
             var (state, until, opens) = hoursAt(h, now)
-            if (allShut(h, now)) { if (state != "closed") opens = null; state = "closed"; until = null }
+            val shut = allShut(h, now)
+            if (shut) { if (state != "closed") opens = null; state = "closed"; until = null }
+            // No opening is promised that a NOTAM cancels.
+            if (opens != null && nextOpen(h, now)?.let { allShut(h, it) } == true) opens = null
             Home(
                 lang = if (o.optString("lang") == "he") "he" else "en", at = o.optLong("at", 0),
                 icao = h.optString("icao", ""), name = str(h, "name"),
-                state = state, until = until, opens = opens,
+                state = state, until = until, opens = opens, byNotam = shut && opens == null,
                 windDir = num(w, "dir"), windKt = num(w, "kt"), gustKt = num(w, "gust"), ceilFt = num(from, "ceilFt"),
                 below = own && h.optBoolean("below", false), notams = h.optInt("notams", 0),
                 wxOld = from == null && fc == null, windFrom = if (fc == null) nearIcao else null, ceilFrom = nearIcao,
@@ -112,7 +134,7 @@ object HomeGlance {
         val x = he(h)
         return when (h.state) {
             "open" -> rtl(h, if (h.until != null) (if (x) "פתוח עד " else "Open until ") + iso(h, h.until) else if (x) "פתוח" else "Open") to Tone.OPEN
-            "closed" -> rtl(h, if (h.opens != null) (if (x) "סגור · נפתח ב-" else "Closed · opens ") + iso(h, h.opens) else if (x) "סגור" else "Closed") to Tone.CLOSED
+            "closed" -> rtl(h, if (h.opens != null) (if (x) "סגור · נפתח ב-" else "Closed · opens ") + iso(h, h.opens) else if (h.byNotam) (if (x) "סגור לפי נוטאם" else "Closed by NOTAM") else if (x) "סגור" else "Closed") to Tone.CLOSED
             else -> rtl(h, if (x) "שעות הפעילות לא ידועות" else "Hours not known") to Tone.UNKNOWN
         }
     }
