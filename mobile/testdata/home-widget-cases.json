@@ -1703,7 +1703,8 @@
    "expect": {
     "state": "closed",
     "opens": null,
-    "status": "Closed by NOTAM"
+    "status": "Closed by NOTAM",
+    "fieldClosed": true
    }
   },
   {
@@ -1745,7 +1746,8 @@
    "expect": {
     "state": "closed",
     "opens": null,
-    "status": "Closed by NOTAM"
+    "status": "Closed by NOTAM",
+    "fieldClosed": true
    }
   },
   {
@@ -1787,7 +1789,8 @@
    "expect": {
     "state": "closed",
     "opens": "07:00",
-    "status": "Closed · opens 07:00"
+    "status": "Closed · opens 07:00",
+    "fieldClosed": true
    }
   },
   {
@@ -1829,7 +1832,8 @@
    "expect": {
     "state": "closed",
     "opens": null,
-    "status": "Closed"
+    "status": "Closed",
+    "fieldClosed": true
    }
   },
   {
@@ -1871,7 +1875,8 @@
    "expect": {
     "state": "closed",
     "opens": null,
-    "status": "Closed by NOTAM"
+    "status": "Closed by NOTAM",
+    "fieldClosed": true
    }
   },
   {
@@ -1913,7 +1918,8 @@
    "expect": {
     "state": "open",
     "opens": null,
-    "status": "Open until 14:00"
+    "status": "Open until 14:00",
+    "fieldClosed": false
    }
   },
   {
@@ -1964,7 +1970,8 @@
    "expect": {
     "state": "closed",
     "opens": null,
-    "status": "Closed by NOTAM"
+    "status": "Closed by NOTAM",
+    "fieldClosed": true
    }
   },
   {
@@ -2015,7 +2022,8 @@
    "expect": {
     "state": "open",
     "opens": null,
-    "status": "Open until 14:00"
+    "status": "Open until 14:00",
+    "fieldClosed": false
    }
   },
   {
@@ -2062,7 +2070,8 @@
    "expect": {
     "state": "open",
     "opens": null,
-    "status": "Open until 14:00"
+    "status": "Open until 14:00",
+    "fieldClosed": false
    }
   },
   {
@@ -2109,7 +2118,94 @@
    "expect": {
     "state": "closed",
     "opens": "07:00",
-    "status": "Closed · opens 07:00"
+    "status": "Closed · opens 07:00",
+    "fieldClosed": true
+   }
+  },
+  {
+   "name": "ten minutes before an opening it cancels",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798174200000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798239600000,
+    "day": null
+   },
+   "expect": {
+    "state": "closed",
+    "opens": null,
+    "status": "Closed by NOTAM",
+    "fieldClosed": true
+   }
+  },
+  {
+   "name": "ten minutes before the opening, NOTAM over",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798174200000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798170600000,
+    "day": null
+   },
+   "expect": {
+    "state": "closed",
+    "opens": "07:00",
+    "status": "Closed · opens 07:00",
+    "fieldClosed": false
    }
   }
  ],

@@ -1,0 +1,39 @@
+From b26e23fd85bcaabac1fd8f157af7f50c46c4621e Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 2 Jan 2027 11:19:26 +0000
+Subject: [PATCH] Widget: a field a NOTAM closes is signed Field closed
+
+---
+ Phone-Layout-he.md | 2 +-
+ Phone-Layout.md    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index 83d16c6..f4be9d7 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -184,7 +184,7 @@
+ 
+ - את **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו, לפי שעות הפעילות המפורסמות, ועד מתי או ממתי. *סגור לפי נוטאם* כשנוטאם סוגר את השדה; לא מוצגת שעת פתיחה שהנוטאם מבטל;
+ - הרוח, התקרה וה-<span dir="ltr">QNH</span> (ביחידת הלחץ שבחרת) בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
+-- **מסלול ומטוס ממריא ממנו**, עם מספר המסלול המשוער לפי הרוח (*מסלול משוער: 28*), חץ בכיוון ההמראה, וכשיש רוח צד גם חץ מהצד שממנו היא נושבת ועוצמתה בקשרים (לפי המשב), באדום מעל 15 קשר. זה מחושב מהרוח בשדה הבית עצמו, מדווחת או תחזית; זה **לא** המסלול שבשימוש, שאותו קובע המגדל. ברוח שקטה או משתנה מוצגים שני המספרים. **סגור** מסומן בצלב לבן בכל קצה, כמו בסימון ICAO: מסלול שנסגר להמראה ב-<span dir="ltr">NOTAM</span> (*מסלול סגור*; אם יש מסלול אחר מול הרוח, הוא מוצג במקומו), או שדה מחוץ לשעות הפעילות (*השדה סגור*), עד 15 דקות לפני הפתיחה, שאז בדרך כלל מותר להתניע. לא מוצג בווידג'ט קטן;
++- **מסלול ומטוס ממריא ממנו**, עם מספר המסלול המשוער לפי הרוח (*מסלול משוער: 28*), חץ בכיוון ההמראה, וכשיש רוח צד גם חץ מהצד שממנו היא נושבת ועוצמתה בקשרים (לפי המשב), באדום מעל 15 קשר. זה מחושב מהרוח בשדה הבית עצמו, מדווחת או תחזית; זה **לא** המסלול שבשימוש, שאותו קובע המגדל. ברוח שקטה או משתנה מוצגים שני המספרים. **סגור** מסומן בצלב לבן בכל קצה, כמו בסימון ICAO: מסלול שנסגר להמראה ב-<span dir="ltr">NOTAM</span> (*מסלול סגור*; אם יש מסלול אחר מול הרוח, הוא מוצג במקומו), או שדה שסגור לפי נוטאם או מחוץ לשעות הפעילות (*השדה סגור*), ומחוץ לשעות רק עד 15 דקות לפני הפתיחה, שאז בדרך כלל מותר להתניע. לא מוצג בווידג'ט קטן;
+ - הודעות <span dir="ltr">NOTAM</span> חדשות בשדה הבית, שעוד לא קראתם;
+ - את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
+ - **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום. **כפתור הרענון** שלידו מביא מיד את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (ב-iPhone החל מ-iOS 17).
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index 45c0e4f..fcbc73c 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -201,7 +201,7 @@ The wind picks the runway shown, not the tower: always use the one you are given
+ 
+ - your **home base** (Pilot details): open or closed now, by the airfield's published hours, and until or from when. *Closed by NOTAM* when a NOTAM closes the field; no opening time is given that the NOTAM cancels;
+ - the home base's wind, ceiling and QNH (in your pressure unit) from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
+-- a **runway with a plane climbing away**, with the number of the runway the wind favours, an arrow the way you take off and, when there is a side wind, an arrow from the side it blows from with its knots (on the gust), in red above 15 kt. It is worked out from the home base's own wind, reported or forecast; it is **not** the runway in use, which the tower decides. In calm or variable wind it shows both numbers. **Closed** is a white cross at each end, as ICAO marks it: a runway closed for take-off by NOTAM (*Runway closed*; another runway into the wind is shown instead if there is one), or the field outside its hours (*Field closed*), until 15 minutes before it opens, when engine start is usually allowed. Left out on a small widget;
++- a **runway with a plane climbing away**, with the number of the runway the wind favours, an arrow the way you take off and, when there is a side wind, an arrow from the side it blows from with its knots (on the gust), in red above 15 kt. It is worked out from the home base's own wind, reported or forecast; it is **not** the runway in use, which the tower decides. In calm or variable wind it shows both numbers. **Closed** is a white cross at each end, as ICAO marks it: a runway closed for take-off by NOTAM (*Runway closed*; another runway into the wind is shown instead if there is one), or the field closed by NOTAM or outside its hours (*Field closed*), the latter until 15 minutes before it opens, when engine start is usually allowed. Left out on a small widget;
+ - the home base's new NOTAMs, the ones you haven't read yet;
+ - the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
+ - **Updated HH:MM**: when it was last refreshed, with the day if that was not today. The **refresh button** beside it fetches the home base's weather and NOTAMs at once (on iPhone, from iOS 17).
+-- 
+2.43.0
+

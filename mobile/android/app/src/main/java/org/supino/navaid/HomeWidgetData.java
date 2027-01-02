@@ -30,7 +30,7 @@ public class HomeWidgetData {
   public String[] runways = new String[0]; // "10/28", the home base's
   public Set<String> closedEnds = new HashSet<>(); // runway ends closed for take-off by NOTAM now
   public boolean byNotam = false;     // closed because a NOTAM closes every runway now
-  public boolean fieldClosed = false;     // outside its hours, and not yet time to start engines
+  public boolean fieldClosed = false;     // outside its hours and not yet time to start engines, or every runway closed by NOTAM
   public boolean strongSide = false;       // the side wind is over the app's crosswind limit
   public HomeWidgetRunway runway = null;   // the end the home base's wind favours; null = none
   public boolean below = false;       // below the watch minima (ceiling, visibility, crosswind)
@@ -225,7 +225,7 @@ public class HomeWidgetData {
         // Every runway closed by NOTAM: closed, whatever its hours say (not "open until 20:00" beside
         // a closed runway).
         boolean allShut = d.allShut(shut, now);
-        if (allShut) { if (!"closed".equals(d.state)) d.opens = null; d.state = "closed"; d.until = null; }
+        if (allShut) { if (!"closed".equals(d.state)) d.opens = null; d.state = "closed"; d.until = null; d.fieldClosed = true; }
         // No opening is promised that a NOTAM cancels: one published after the app last ran leaves the
         // app's "opens 09:00" in the hours it worked out.
         long opening = nextOpen(h, now);
