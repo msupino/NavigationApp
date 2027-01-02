@@ -1,0 +1,72 @@
+From 382c4f87ada8b0ec1e23f855b2a87690136b231c Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 2 Jan 2027 13:24:45 +0000
+Subject: [PATCH] Airfield plates: circuits and training areas are placed on
+ the CVFR chart
+
+---
+ Extra-Layers-he.md | 10 ++++++----
+ Extra-Layers.md    | 12 ++++++------
+ 2 files changed, 12 insertions(+), 10 deletions(-)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 0f1984d..d8408a3 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -389,8 +389,10 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ - **כיסוי** — שדות GA ישראליים עם תרשים הקפה ממוקם: LLHZ, LLHA, LLIB, LLBS,
+   LLAR, LLBO, LLEY, LLMZ, LLFK, LLKS, LLKZ, LLMG, LLRS. שדות שהתרשים היחיד שלהם
+   הוא דף טקסט (לא מפה) אינם נכללים.
+-- **מיקום גאוגרפי** — כל תרשים נחתך לקו המסגרת שלו וממוקם כך שהמסלול יושב על
+-  המסלול האמיתי, כלומר נרשם עם תרשים ה-CVFR.
++- **מיקום על המפה** — כל תרשים שומר על קנה המידה ועל הטיית הרשת המודפסים בו,
++  והמסלול שלו יושב על המסלול שמצויר בתרשים ה-CVFR. התרשים מצייר את רוב השדות
++  100–200 מטר דרומית-מערבית למסלול האמיתי, ולכן מעל תמונת לוויין או OpenStreetMap
++  ההקפה תיראה מוזזת בערך במרחק הזה.
+ 
+ תמונות התרשימים ב-<span dir="ltr"><code>docs/circuit-img/</code></span>; הגבולות הם השדה <span dir="ltr"><code>circuit_overlay</code></span> בכל שדה
+ ב-<span dir="ltr"><code>data/airfields.json</code></span>.
+@@ -404,8 +406,8 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ עם מחוון **שקיפות** משלו (ברירת מחדל **60%**, איפוס ↻); שניהם נשמרים.
+ 
+ - **כיסוי** — שדות עם תרשים אזורי אימון: LLHA, LLHZ, LLIB, LLBS, LLMG, LLRS.
+-- **מיקום גאוגרפי** — הגבולות נגזרים מקווי הרוחב/אורך המסומנים בתרשים (אותה רשת
+-  קואורדינטות אמיתית שבה משתמש תרשים ה-CVFR), כך שהאזורים נרשמים עם תרשים הבסיס.
++- **מיקום על המפה** — נקודות הדיווח המודפסות בכל תרשים מונחות על אותן נקודות
++  בתרשים ה-CVFR, כך שהאזורים מתיישבים עם המפה שמתחתיהם.
+ 
+ תמונות ב-<span dir="ltr"><code>docs/training-img/</code></span>; הגבולות הם השדה <span dir="ltr"><code>training_overlay</code></span>
+ ב-<span dir="ltr"><code>data/airfields.json</code></span>.
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 5354869..235e816 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -435,9 +435,10 @@ toggle and opacity are both remembered.
+ - **Coverage** — Israeli GA airfields with a georeferenced circuit plate:
+   LLHZ, LLHA, LLIB, LLBS, LLAR, LLBO, LLEY, LLMZ, LLFK, LLKS, LLKZ, LLMG, LLRS.
+   Airfields whose only plate is a text sheet (not a map) are omitted.
+-- **Georeferencing** — each plate is cropped to its map neat-line and pinned so
+-  its runway sits on the real runway (anchored to the OSM runway / the plate
+-  graticule), i.e. it registers with the CVFR base map.
++- **Placed on the chart** — each plate keeps its own printed scale and grid tilt, and
++  its runway sits on the runway the CVFR chart draws. The chart draws most airfields
++  100–200 m south-west of the real runway, so over Satellite or OpenStreetMap a
++  circuit looks shifted by about that much.
+ 
+ The plate images live in `docs/circuit-img/`; the bounds are the
+ `circuit_overlay` field on each airfield in `data/airfields.json`.
+@@ -453,9 +454,8 @@ holding areas around the field. Independent of the circuit toggle, with its own
+ 
+ - **Coverage** — airfields with a training-area plate: LLHA, LLHZ, LLIB, LLBS,
+   LLMG, LLRS.
+-- **Georeferencing** — bounds are derived from the plate's labelled
+-  meridians/parallels (the same true-coordinate grid the CVFR base uses), so the
+-  zones register with the base map.
++- **Placed on the chart** — the reporting points each plate prints are laid on the
++  same points of the CVFR chart, so the zones line up with the map underneath.
+ 
+ Images live in `docs/training-img/`; bounds are the `training_overlay` field in
+ `data/airfields.json`.
+-- 
+2.43.0
+
