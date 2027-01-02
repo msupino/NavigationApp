@@ -18,7 +18,7 @@
 //              or null: its QNH and ceiling, under its own code, when the home base has none, and its
 //              wind only without a forecast. Apart from `wind`, so an
 //              older widget that does not know it never passes it off as the home base's,
-//              rwyClosed: [{ ends, from, to }] its runway ends closed for take-off by NOTAM and when
+//              rwyClosed: [{ ends, from, to, day }] its runway ends closed for take-off by NOTAM and when
 //              (ms, null: open-ended), so the widget never calls a closed runway preferred,
 //              check: what the phone widget needs to read the weather and NOTAM feeds itself with
 //              the app closed -- { magVar, ends (runway headings), minCeilFt, minVisKm, maxXwKt,
@@ -118,7 +118,7 @@
       return { state: known ? st.state : null, until: (known && st.until) || null, opens: (known && st.opens) || null };
     };
     const shutKey = JSON.stringify(shut);
-    const shutAt = (t) => ends.length > 0 && ends.every(e => shut.some(c => c.ends.includes(e) && (!c.from || c.from <= t) && (!c.to || c.to >= t)));
+    const shutAt = (t) => ends.length > 0 && ends.every(e => shut.some(c => c.ends.includes(e) && (!c.from || c.from <= t) && (!c.to || c.to >= t) && RR().inDay(c.day, t)));
     const same = (a, b) => a.state === b.state && a.until === b.until && a.opens === b.opens;
     try {
       const first = at(now), ahead = aheadOf.get(icao);

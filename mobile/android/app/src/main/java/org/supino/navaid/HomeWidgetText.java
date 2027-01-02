@@ -41,7 +41,7 @@ public final class HomeWidgetText {
     if (!d.hasHome) return null;
     boolean h = he(d);
     if ("open".equals(d.state)) return rtl(d, d.until != null ? (h ? "פתוח עד " : "Open until ") + iso(d, d.until) : (h ? "פתוח" : "Open"));
-    if ("closed".equals(d.state)) return rtl(d, d.opens != null ? (h ? "סגור · נפתח ב-" : "Closed · opens ") + iso(d, d.opens) : (h ? "סגור" : "Closed"));
+    if ("closed".equals(d.state)) return rtl(d, d.opens != null ? (h ? "סגור · נפתח ב-" : "Closed · opens ") + iso(d, d.opens) : d.byNotam ? (h ? "סגור לפי נוטאם" : "Closed by NOTAM") : (h ? "סגור" : "Closed"));
     return rtl(d, h ? "שעות הפעילות לא ידועות" : "Hours not known");
   }
 

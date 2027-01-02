@@ -304,6 +304,45 @@ public class HomeWidgetRefreshTest {
     assertEquals(now + 60_000, HomeWidgetRefresh.nextChange(HomeWidgetData.fromJson(o.toString(), now), now));
   }
 
+  // Closed by NOTAM, and no opening promised that it cancels; its daily hours followed. Shared cases.
+  @Test
+  public void closedByNotamAsShared() throws Exception {
+    JSONArray all = cases().getJSONArray("closedByNotam");
+    for (int i = 0; i < all.length(); i++) {
+      JSONObject c = all.getJSONObject(i), o = new JSONObject(snap()), h = o.getJSONObject("home"), want = c.getJSONObject("expect");
+      h.put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo")).put("rwyClosed", new JSONArray().put(c.getJSONObject("closure")));
+      h.getJSONObject("check").put("runways", c.getJSONArray("runways"));
+      HomeWidgetData d = HomeWidgetData.fromJson(o.toString(), c.getLong("now"));
+      assertEquals(c.getString("name"), want.getString("state"), d.state);
+      assertEquals(c.getString("name"), want.isNull("opens") ? null : want.getString("opens"), d.opens);
+      assertEquals(c.getString("name"), want.getString("status"), HomeWidgetText.status(d));
+    }
+    JSONArray day = cases().getJSONArray("dailyHours");
+    for (int i = 0; i < day.length(); i++) {
+      JSONObject c = day.getJSONObject(i);
+      assertEquals(c.optString("sched"), String.valueOf(c.get("expect")), String.valueOf(HomeWidgetRefresh.daily(c)));
+    }
+    // The widget redraws itself where a daily closure starts.
+    JSONObject c = all.getJSONObject(7), o = new JSONObject(snap()), h = o.getJSONObject("home");
+    h.put("rwyClosed", new JSONArray().put(c.getJSONObject("closure"))).put("wxAt", JSONObject.NULL);
+    assertEquals(c.getLong("now") + 3 * 3600_000L, HomeWidgetRefresh.nextChange(HomeWidgetData.fromJson(o.toString(), c.getLong("now")), c.getLong("now")));
+  }
+
+  // The reported case: a NOTAM that came out with the app closed.
+  @Test
+  public void aNotamFoundOvernightCancelsTheOpening() throws Exception {
+    JSONObject c = cases().getJSONArray("closedByNotam").getJSONObject(0), o = new JSONObject(snap()), h = o.getJSONObject("home");
+    long now = c.getLong("now");
+    h.put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo"));
+    h.getJSONObject("check").put("runways", new JSONArray("[\"10/28\"]"));
+    assertEquals("Closed · opens 07:00", HomeWidgetText.status(HomeWidgetData.fromJson(o.toString(), now)));
+    String feed = "{\"notams\":[{\"id\":\"C6/27\",\"icao\":\"LLHZ\",\"type\":\"FALT\",\"text\":\"AD CLSD TO ALL FLT, EXC PPR FLT.\"}]}";
+    HomeWidgetData d = HomeWidgetData.fromJson(HomeWidgetRefresh.merge(o.toString(), WX, feed, now), now);
+    assertEquals("Closed by NOTAM", HomeWidgetText.status(d));
+    d.lang = "he";
+    assertEquals("\u200Fסגור לפי נוטאם", HomeWidgetText.status(d));
+  }
+
   // The whole field closed by NOTAM inside its hours: the status says so too.
   @Test
   public void everyRunwayClosedIsAClosedField() throws Exception {

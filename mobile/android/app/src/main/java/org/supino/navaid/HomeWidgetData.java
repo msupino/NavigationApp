@@ -3,7 +3,9 @@ package org.supino.navaid;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 // The snapshot the app hands the home-screen widget (docs/app/home-widget.js), read once per
@@ -27,6 +29,7 @@ public class HomeWidgetData {
   public Integer ceilFt = null;
   public String[] runways = new String[0]; // "10/28", the home base's
   public Set<String> closedEnds = new HashSet<>(); // runway ends closed for take-off by NOTAM now
+  public boolean byNotam = false;     // closed because a NOTAM closes every runway now
   public boolean fieldClosed = false;     // outside its hours, and not yet time to start engines
   public boolean strongSide = false;       // the side wind is over the app's crosswind limit
   public HomeWidgetRunway runway = null;   // the end the home base's wind favours; null = none
@@ -87,12 +90,66 @@ public class HomeWidgetData {
     return (check == null ? 0 : check.optLong("startMin", 0)) * 60_000L;
   }
 
-  private static long[] changes(JSONObject h, long wxGone, long nearGone) {
+  // A closure in force at t: within its dates and, when it has them, its daily hours ([from, to] in
+  // minutes UTC; from after to is over midnight).
+  private static boolean holds(JSONObject x, long t) {
+    if ((!x.isNull("from") && x.optLong("from") > t) || (!x.isNull("to") && x.optLong("to") < t)) return false;
+    JSONArray day = x.optJSONArray("day");
+    if (day == null) return true;
+    long m = Math.floorMod(Math.floorDiv(t, 60_000L), 1440L);
+    for (int i = 0; i < day.length(); i++) {
+      JSONArray w = day.optJSONArray(i);
+      if (w == null) continue;
+      long a = w.optLong(0), b = w.optLong(1);
+      if (a <= b ? m >= a && m < b : m >= a || m < b) return true;
+    }
+    return false;
+  }
+  private static Set<String> endsShut(JSONArray shut, long t) {
+    Set<String> out = new HashSet<>();
+    for (int i = 0; shut != null && i < shut.length(); i++) {
+      JSONObject x = shut.optJSONObject(i);
+      JSONArray e = x == null ? null : x.optJSONArray("ends");
+      if (e == null || !holds(x, t)) continue;
+      for (int k = 0; k < e.length(); k++) out.add(e.optString(k));
+    }
+    return out;
+  }
+  private boolean allShut(JSONArray shut, long t) {
+    Set<String> ends = endsShut(shut, t);
+    for (String pair : runways) for (String end : pair.split("/")) if (!ends.contains(end)) return false;
+    return runways.length > 0;
+  }
+  // When the field next opens by its hours; 0 when they do not say.
+  private static long nextOpen(JSONObject h, long now) {
+    JSONArray hours = h.optJSONArray("hours");
+    for (int i = 0; hours != null && i < hours.length(); i++) {
+      JSONObject x = hours.optJSONObject(i);
+      if (x != null && x.optLong("t", 0) > now && "open".equals(str(x, "state"))) return x.optLong("t");
+    }
+    return 0;
+  }
+  // Where the daily hours start and end, today and tomorrow.
+  private static List<Long> dayEdges(JSONArray shut, long now) {
+    List<Long> out = new ArrayList<>();
+    long midnight = Math.floorDiv(now, 86_400_000L) * 86_400_000L;
+    for (int i = 0; shut != null && i < shut.length(); i++) {
+      JSONArray day = shut.optJSONObject(i) == null ? null : shut.optJSONObject(i).optJSONArray("day");
+      for (int k = 0; day != null && k < day.length(); k++) {
+        for (int e = 0; e < 4; e++) out.add(midnight + (e / 2) * 86_400_000L + day.optJSONArray(k).optLong(e % 2) * 60_000L);
+      }
+    }
+    return out;
+  }
+
+  private static long[] changes(JSONObject h, long wxGone, long nearGone, long now) {
     JSONArray hours = h.optJSONArray("hours");
     int n = hours == null ? 0 : hours.length();
     JSONArray shut = h.optJSONArray("rwyClosed");
     int m = shut == null ? 0 : shut.length();
-    long[] out = new long[2 * n + 3 + 2 * m];
+    List<Long> day = dayEdges(shut, now);
+    long[] out = new long[2 * n + 3 + 2 * m + day.size()];
+    for (int i = 0; i < day.size(); i++) out[2 * n + 3 + 2 * m + i] = day.get(i);
     for (int i = 0; i < m; i++) {
       JSONObject x = shut.optJSONObject(i);
       out[n + 3 + 2 * i] = x == null ? 0 : x.optLong("from", 0);
@@ -164,22 +221,21 @@ public class HomeWidgetData {
           for (int i = 0; i < d.runways.length; i++) d.runways[i] = rw.optString(i);
         }
         JSONArray shut = h.optJSONArray("rwyClosed");
-        for (int i = 0; shut != null && i < shut.length(); i++) {
-          JSONObject x = shut.optJSONObject(i);
-          JSONArray e = x == null ? null : x.optJSONArray("ends");
-          if (e == null || (!x.isNull("from") && x.optLong("from") > now) || (!x.isNull("to") && x.optLong("to") < now)) continue;
-          for (int k = 0; k < e.length(); k++) d.closedEnds.add(e.optString(k));
-        }
+        d.closedEnds = endsShut(shut, now);
         // Every runway closed by NOTAM: closed, whatever its hours say (not "open until 20:00" beside
         // a closed runway).
-        boolean allShut = d.runways.length > 0;
-        for (String pair : d.runways) for (String end : pair.split("/")) allShut &= d.closedEnds.contains(end);
+        boolean allShut = d.allShut(shut, now);
         if (allShut) { if (!"closed".equals(d.state)) d.opens = null; d.state = "closed"; d.until = null; }
+        // No opening is promised that a NOTAM cancels: one published after the app last ran leaves the
+        // app's "opens 09:00" in the hours it worked out.
+        long opening = nextOpen(h, now);
+        if (d.opens != null && opening > 0 && d.allShut(shut, opening)) d.opens = null;
+        d.byNotam = allShut && d.opens == null;
         // Only the home base's own wind, reported or forecast, picks its runway.
         if (d.windFrom == null && d.windKt != null) d.runway = HomeWidgetRunway.favoured(d.runways, d.windDir, d.windKt, d.gustKt, check == null ? 2 : check.optDouble("calmKt", 2), d.closedEnds);
         d.strongSide = d.runway != null && check != null && d.runway.crossKt > check.optDouble("maxXwKt", 15);
         d.qnhInches = check == null || !"hPa".equals(check.optString("qnhUnit"));
-        d.changes = changes(h, gone, nearGone);
+        d.changes = changes(h, gone, nearGone, now);
       }
       JSONObject r = o.optJSONObject("route");
       if (r != null) {

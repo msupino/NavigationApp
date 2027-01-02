@@ -315,6 +315,11 @@ NavAid.tuningDefaults = {
   closedLegAlpha: { value: 0.8, min: 0.1, max: 1, step: 0.05, label: 'Closed leg opacity (0-1)' },
   closedLegDashOnPx: { value: 14, min: 0, max: 60, step: 1, label: 'Closed leg dash (px)' },
   closedLegDashOffPx: { value: 8, min: 0, max: 60, step: 1, label: 'Closed leg gap (px)' },
+  featureClosedFields: { value: true, type: 'bool', label: 'Cross out airfields a NOTAM closes, at the map time' },
+  closedFieldColor: { value: '#e53935', type: 'color', label: 'Closed airfield cross color' },
+  closedFieldCrossPx: { value: 15, min: 4, max: 60, step: 1, label: 'Closed airfield cross arm (px)' },
+  closedFieldWidthPx: { value: 4, min: 1, max: 12, step: 0.5, label: 'Closed airfield cross width (px)' },
+  closedFieldHaloPx: { value: 1.5, min: 0, max: 6, step: 0.5, label: 'Closed airfield cross halo (px)' },
   routeLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Route line width (px)' },
   // Connect spots: a chart connector's own width (scaled by the leg-width slider, like the legs)
   // and its colour when the pilot has not picked one in its inspector.
@@ -1549,6 +1554,7 @@ NavAid.tuningGroups = [
   { name: 'Route line', keys: ['routeLineWidthPx', 'routeSelectedLineWidthPx', 'splitRetracedLegs', 'retracedLegOffsetPx'] },
   { name: 'Connector lines', keys: ['connectorLineWidthPx', 'connectorColor', 'connectorHandleRadiusPx', 'connectorHandleHitPx'] },
   { name: 'Closed legs', keys: ['featureClosedLegs', 'closedLegColor', 'closedLegWidthPx', 'closedLegAlpha', 'closedLegDashOnPx', 'closedLegDashOffPx'] },
+  { name: 'Closed airfields', keys: ['featureClosedFields', 'closedFieldColor', 'closedFieldCrossPx', 'closedFieldWidthPx', 'closedFieldHaloPx'] },
   { name: 'Drift lines', keys: ['driftAngleDeg', 'driftLengthFactor', 'driftDashOnPx', 'driftDashOffPx', 'driftStrokeWidthPx', 'driftLineColor', 'driftLineAlpha'] },
   { name: 'GPS track', keys: ['gpsBreadcrumbColor', 'gpsBreadcrumbWidthPx'] },
   { name: 'Wind arrows', keys: ['windArrowColor', 'windArrowHaloColor', 'windTextHaloColor', 'windArrowHaloAlpha', 'windLabelFontPx', 'windTextHaloWidthPx', 'windTextHaloAlpha'] },
@@ -2122,6 +2128,8 @@ window.S = Object.assign({
   routeCheckNeedRoute: 'Draw a route first: there is nothing to check yet.',
   routeCheckWindow: 'Checked for',
   routeCheckClear: 'Nothing found against this plan in that window.',
+  routeCheckVerdictClosed: (fields) => 'Closed by NOTAM: ' + fields,
+  routeCheckClosedAt: (icao, arr) => icao + (arr ? ' at arrival' : ' at departure'),
   routeCheckVerdictStop: (n) => 'Route blocked: ' + (n === 1 ? 'a leg crosses active airspace at its planned altitude' : n + ' legs cross active airspace at their planned altitudes'),
   routeCheckVerdictWarn: (n) => (n === 1 ? '1 warning' : n + ' warnings') + ' to read before you fly',
   routeCheckCouldNotAsk: 'Not checked (no data):',
@@ -2387,6 +2395,7 @@ window.S = Object.assign({
   fpEta: 'ETA',
   fpEtaTitle: 'Clock time over the leg\u2019s To point: departure + cumulative time, at the planned speeds (no wind)',
   fpEtaLateTitle: function (t) { return 'Close to the last landing (' + t + ')'; },
+  fpNotamShut: function (name, id, arr) { return name + ' is closed by NOTAM ' + id + ' at the ' + (arr ? 'arrival' : 'departure'); },
   fpEtaClosedTitle: function (name) { return name + ' is outside its published hours at this time'; },
   fpDepClosed: function (name, opens) {
     return name + ' is outside its published hours at the departure' + (opens ? ' (opens ' + opens + ')' : '');
@@ -3349,6 +3358,11 @@ window.S = Object.assign({
     return (at ? 'Probably closed at ' + at + ' local' : 'Probably closed now')
       + ' \u2014 outside published hours' + (opens ? ' \u00b7 opens ' + (approx ? '~' : '') + opens : '');
   },
+  afClosedNotam: function (id, from, until, ppr) {
+    return 'Closed by NOTAM ' + id + (from ? ' from ' + from : '') + (until ? ' until ' + until : '')
+      + (ppr ? ' \u00b7 except with prior permission' : '');
+  },
+  afClosedNotamPill: 'Closed by NOTAM',
   afHoursAt: function (t) { return 'At ' + t + ' local'; },
   afHoursUntil: function (t, approx) { return 'until ' + (approx ? '~' : '') + t; },
   afHoursOpens: function (t, approx) { return 'opens ' + (approx ? '~' : '') + t; },
@@ -4376,6 +4390,9 @@ window.S = Object.assign({
   speakAlertLastLanding: function (field, t, eta) {
     return 'Last landing at ' + field + ', ' + t + '. Planned arrival ' + eta + '.';
   },
+  watchAlertDestShutTitle: 'Destination closed',
+  watchAlertDestShutBody: (field, eta, id) => field + ' closed by NOTAM ' + id + ' \u00b7 ETA ' + eta,
+  speakAlertDestShut: (field, eta) => field + ' is closed by NOTAM at your arrival, ' + eta + '.',
   watchAlertDestClosedTitle: 'Destination hours',
   watchAlertDestClosedBody: function (field, eta, opens) {
     return field + ' outside published hours at ' + eta + (opens ? ' \u00b7 opens ' + opens : '');
@@ -9353,8 +9370,13 @@ function routeCheckFindings(input) {
       if (leg === null && !onField) continue;
       const win = leg === null ? { from: out.from, to: out.to } : legWindow(leg);
       if (!routeCheckOverlaps(from, to, win.from, win.to)) continue;
+      // Closed at the time the plan uses it -- the departure's, the arrival's -- stops the plan.
+      const R = window.NavAid && NavAid.runwayRules;
+      const shutAt = (k, t) => onField && R && Number.isFinite(t) && R.fieldShut(n, t) &&
+        (wps[k].name || '').trim().toUpperCase() === (n.icao || '').trim().toUpperCase();
+      const closed = shutAt(0, out.from) ? 'dep' : shutAt(wps.length - 1, out.to) ? 'arr' : null;
       add({
-        kind: 'notam', severity: 'warn', leg, id: n.id || '', icao: n.icao || '',
+        kind: 'notam', severity: closed ? 'stop' : 'warn', closed, leg, id: n.id || '', icao: n.icao || '',
         text: n.text || '', onField, from, to,
       });
     }

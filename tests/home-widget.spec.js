@@ -466,13 +466,21 @@ test('the shared runway-closure cases are what the app itself reads', async ({ p
   }
 });
 
+test('the shared daily hours are what the app itself reads', async ({ page }) => {
+  await boot(page);
+  for (const c of CASES.dailyHours) expect(await page.evaluate((c) => NavAid.runwayRules.daily(c), c), String(c.sched)).toEqual(c.expect);
+  for (const c of CASES.closedByNotam.filter(x => x.closure.day)) {
+    expect(await page.evaluate((c) => NavAid.runwayRules.inDay(c.closure.day, c.now), c), c.name).toBe(c.expect.status === 'Closed by NOTAM' || c.name.includes('midnight'));
+  }
+});
+
 test('a runway closed by NOTAM is sent with its times, also one still to come', async ({ page }) => {
   await boot(page, { native: true, home: 'LLHZ' });
   await page.evaluate(() => { notams = [
     { id: 'C1/26', icao: 'LLHZ', type: 'MRLC', text: 'RWY 10/28 CLSD.', start: '2027-01-02T06:00:00Z', end: '2027-01-02T09:00:00Z' },
     { id: 'C2/26', icao: 'LLHZ', type: 'OBCE', text: 'CRANE ERECTED.' }]; });
   await page.evaluate(() => NavAid.homeWidget.sync(true));
-  expect((await last(page)).home.rwyClosed).toEqual([{ ends: ['10', '28'], from: Date.parse('2027-01-02T06:00:00Z'), to: Date.parse('2027-01-02T09:00:00Z') }]);
+  expect((await last(page)).home.rwyClosed).toEqual([{ ends: ['10', '28'], from: Date.parse('2027-01-02T06:00:00Z'), to: Date.parse('2027-01-02T09:00:00Z'), day: null }]);
 });
 
 test('the widget gets other airfields to choose from, the watch does not', async ({ page }) => {
