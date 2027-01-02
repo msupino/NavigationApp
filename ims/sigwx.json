@@ -1,0 +1,31 @@
+{
+ "generatedAt": "2027-01-02T19:18:06.642Z",
+ "source": "IMS significantly_weather_maps",
+ "times": [
+  {
+   "valid": "18:00",
+   "day": "02/01/2027",
+   "png": "ims/sigwx/PGX_202701020108_202701021800.png"
+  },
+  {
+   "valid": "00:00",
+   "day": "03/01/2027",
+   "png": "ims/sigwx/PGX_202701020542_202701030000.png"
+  },
+  {
+   "valid": "03:00",
+   "day": "03/01/2027",
+   "png": "ims/sigwx/PGX_202701020932_202701030300.png"
+  },
+  {
+   "valid": "06:00",
+   "day": "03/01/2027",
+   "png": "ims/sigwx/PGX_202701021304_202701030600.png"
+  },
+  {
+   "valid": "12:00",
+   "day": "03/01/2027",
+   "png": "ims/sigwx/PGX_202701021806_202701031200.png"
+  }
+ ]
+}
