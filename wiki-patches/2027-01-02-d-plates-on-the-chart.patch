@@ -1,0 +1,126 @@
+From acf4ad38ded3bed8af48bf9b92038326bde8e8c5 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 2 Jan 2027 13:24:45 +0000
+Subject: [PATCH] Airfield plates: how circuits and training areas are placed
+ on the map
+
+---
+ Extra-Layers-he.md | 23 ++++++++++++++---------
+ Extra-Layers.md    | 25 ++++++++++++++-----------
+ 2 files changed, 28 insertions(+), 20 deletions(-)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 0f1984d..2812bc9 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -389,8 +389,12 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ - **כיסוי** — שדות GA ישראליים עם תרשים הקפה ממוקם: LLHZ, LLHA, LLIB, LLBS,
+   LLAR, LLBO, LLEY, LLMZ, LLFK, LLKS, LLKZ, LLMG, LLRS. שדות שהתרשים היחיד שלהם
+   הוא דף טקסט (לא מפה) אינם נכללים.
+-- **מיקום גאוגרפי** — כל תרשים נחתך לקו המסגרת שלו וממוקם כך שהמסלול יושב על
+-  המסלול האמיתי, כלומר נרשם עם תרשים ה-CVFR.
++- **מיקום על המפה** — כל תרשים שומר על קנה המידה ועל הטיית הרשת המודפסים בו,
++  ומונח לפי קווי הרוחב והאורך המודפסים בו או לפי המסלול האמיתי. תרשים ה-CVFR מצייר
++  את רוב המסלולים 100–200 מטר דרומית-מערבית למסלול האמיתי, ולכן סימן המסלול שלו
++  ומסלול ההקפה עשויים להיות מרוחקים זה מזה בערך במידה הזו.
++- **סמל המסלול** — בהתקרבות, המסלול הכחול של NavAid מפנה את מקומו למסלול שמצויר
++  בתרשים ההקפה או בתרשים השדה, כל עוד התרשים מוצג.
+ 
+ תמונות התרשימים ב-<span dir="ltr"><code>docs/circuit-img/</code></span>; הגבולות הם השדה <span dir="ltr"><code>circuit_overlay</code></span> בכל שדה
+ ב-<span dir="ltr"><code>data/airfields.json</code></span>.
+@@ -404,8 +408,8 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ עם מחוון **שקיפות** משלו (ברירת מחדל **60%**, איפוס ↻); שניהם נשמרים.
+ 
+ - **כיסוי** — שדות עם תרשים אזורי אימון: LLHA, LLHZ, LLIB, LLBS, LLMG, LLRS.
+-- **מיקום גאוגרפי** — הגבולות נגזרים מקווי הרוחב/אורך המסומנים בתרשים (אותה רשת
+-  קואורדינטות אמיתית שבה משתמש תרשים ה-CVFR), כך שהאזורים נרשמים עם תרשים הבסיס.
++- **מיקום על המפה** — כל תרשים מונח לפי קווי הרוחב והאורך המודפסים בו או לפי נקודות
++  הדיווח שבו, כך שהאזורים מתיישבים עם תרשים ה-CVFR שמתחתיהם.
+ 
+ תמונות ב-<span dir="ltr"><code>docs/training-img/</code></span>; הגבולות הם השדה <span dir="ltr"><code>training_overlay</code></span>
+ ב-<span dir="ltr"><code>data/airfields.json</code></span>.
+@@ -416,9 +420,9 @@ SIGWX בלבד; שעון המפה מעביר את שתי המפות לגיליו
+ שדה. מחוון **שקיפות** משלו (ברירת מחדל **60%**, איפוס ↻).
+ 
+ - **כיסוי** — כל שדה שמפרסם תרשים נתיבים: LLAR, LLBO, LLBS, LLEY, LLFK, LLHA,
+-  LLHZ, LLIB, LLKS, LLMG, LLMZ, LLRS. ארבעה מהתרשימים אינם מודפסים צפון-למעלה —
+-  LLFK, LLIB, LLMG ו-LLRS — ולכן השכבות שלהם נושאות שלוש פינות (<span dir="ltr"><code>tl</code></span>/<span dir="ltr"><code>tr</code></span>/<span dir="ltr"><code>bl</code></span>)
+-  במקום תיבה צפון-למעלה (<span dir="ltr"><code>sw</code></span>/<span dir="ltr"><code>ne</code></span>).
++  LLHZ, LLIB, LLKS, LLMG, LLMZ, LLRS. רוב התרשימים מודפסים בהטיה של כמעלה אחת
++  מהצפון האמיתי (LLRS ברבע סיבוב), ולכן השכבות שלהם נושאות שלוש פינות (<span dir="ltr"><code>tl</code></span>/<span dir="ltr"><code>tr</code></span>/<span dir="ltr"><code>bl</code></span>);
++  רק ל-LLEY יש תיבה צפון-למעלה (<span dir="ltr"><code>sw</code></span>/<span dir="ltr"><code>ne</code></span>).
+ - **מיקום גאוגרפי** — נחתך לקו המסגרת, הגבולות מותאמים לקווי הרשת המסומנים על
+   התרשים ומוצמדים לשנתות הדקות שברווח שבין קווי המסגרת הכפולים (רק אחת משתי שורות
+   התוויות ממורכזת עליהן). שתי בדיקות לפני שתרשים נכנס: יחס המעלות-לפיקסל חייב
+@@ -497,8 +501,9 @@ CVFR — הנתיבים לחזרה לשדה לאחר תקלת קשר. מחוון
+   השדה עצמו. נקודה שהגיליון מזכיר בלי מיקום אינה מומצאת. הן נשארות **בכל שכבת בסיס** כל עוד
+   הגיליון מוצג: מעבר לשכבת ATS, שהנקודות שלה אינן כוללות אותן, אינו מוריד אותן.
+ - **יציאת ה-ATS של הרצליה** מציעה גם את **SFAIM**, נקודת הדיווח החובה שאליה היא יוצאת, במיקום
+-  של מאגר ה-CVFR — כך שאפשר להקיש עליה ולהכניס אותה למסלול מתוך גיליון היציאה. הגיליון ממוקם
+-  בצפון-למעלה לפי רשת הקואורדינטות שלו; NAT,‏ BGN והשדה נופלים על התחנות והמסלול של האפליקציה.
++  של מאגר ה-CVFR — כך שאפשר להקיש עליה ולהכניס אותה למסלול מתוך גיליון היציאה. הגיליון מודפס
++  בהטיה של כמעלה אחת, כמו הגיליונות של LLBG ושל LLIB, וכך הוא מצויר: הנקודות שמודפסות בו עם
++  קואורדינטות נופלות במרחק של עד כ-50 מטר מהן.
+ 
+ לא כל גיליון מכשירים ניתן לציור. כל ה-SID, IAC ו-STAR של LLER, ארבעה STAR של LLBG וה-STAR של
+ חיפה הם סכמטיים, בלי רשת קואורדינטות: אין לפי מה למקם אותם, וניחוש סביר בתרשים גישה גרוע
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index 5354869..e888098 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -435,9 +435,12 @@ toggle and opacity are both remembered.
+ - **Coverage** — Israeli GA airfields with a georeferenced circuit plate:
+   LLHZ, LLHA, LLIB, LLBS, LLAR, LLBO, LLEY, LLMZ, LLFK, LLKS, LLKZ, LLMG, LLRS.
+   Airfields whose only plate is a text sheet (not a map) are omitted.
+-- **Georeferencing** — each plate is cropped to its map neat-line and pinned so
+-  its runway sits on the real runway (anchored to the OSM runway / the plate
+-  graticule), i.e. it registers with the CVFR base map.
++- **Placed on the map** — each plate keeps its own printed scale and grid tilt, and
++  lies on its printed latitude and longitude lines or on the real runway. The CVFR
++  chart draws most runways 100–200 m south-west of the real ones, so its runway mark
++  and the circuit's can differ by about that much.
++- **Runway symbol** — zoomed in, NavAid's blue runway gives way to the one the circuit
++  or aerodrome chart draws, for as long as that chart is shown.
+ 
+ The plate images live in `docs/circuit-img/`; the bounds are the
+ `circuit_overlay` field on each airfield in `data/airfields.json`.
+@@ -453,9 +456,9 @@ holding areas around the field. Independent of the circuit toggle, with its own
+ 
+ - **Coverage** — airfields with a training-area plate: LLHA, LLHZ, LLIB, LLBS,
+   LLMG, LLRS.
+-- **Georeferencing** — bounds are derived from the plate's labelled
+-  meridians/parallels (the same true-coordinate grid the CVFR base uses), so the
+-  zones register with the base map.
++- **Placed on the map** — each plate lies on its printed latitude and longitude lines
++  or on the reporting points it prints, so the zones line up with the CVFR chart
++  underneath.
+ 
+ Images live in `docs/training-img/`; bounds are the `training_overlay` field in
+ `data/airfields.json`.
+@@ -468,9 +471,9 @@ transit routes into and out of the field. Own **opacity** slider (default
+ **60 %**, ↻ reset); both remembered.
+ 
+ - **Coverage** — every field that publishes a route plate: LLAR, LLBO, LLBS,
+-  LLEY, LLFK, LLHA, LLHZ, LLIB, LLKS, LLMG, LLMZ, LLRS. Four of those plates are
+-  not printed north-up — LLFK, LLIB, LLMG and LLRS — so their overlays carry three
+-  corners (`tl`/`tr`/`bl`) instead of a north-up box (`sw`/`ne`).
++  LLEY, LLFK, LLHA, LLHZ, LLIB, LLKS, LLMG, LLMZ, LLRS. Most are printed
++  turned about one degree from true north (LLRS a quarter turn), so their overlays carry
++  three corners (`tl`/`tr`/`bl`); only LLEY has a north-up box (`sw`/`ne`).
+ - **Georeferencing** — cropped to the neat line, bounds fitted to the plate's own
+   labelled graticule, snapped to the minute ticks in the gutter between the double
+   neat line (only one of the two label rows is centred on them). Two checks before
+@@ -556,8 +559,8 @@ toggle would stack twenty pictures of the same few miles.
+   not include them, does not drop them.
+ - **LLHZ's ATS departure** also offers **SFAIM**, the mandatory reporting point it departs to, at
+   the CVFR dataset's position — so it can be tapped and put in a route from the departure sheet.
+-  The sheet is placed north-up from its own graticule; NAT, BGN and the field land on the app's
+-  own stations and runway.
++  The sheet is printed turned about one degree, as the LLBG and LLIB sheets are, and is drawn
++  that way: the fixes it prints with coordinates land within about 50 m of them.
+ 
+ Not every instrument sheet can be drawn. Every LLER SID, IAC and STAR, four LLBG STARs and
+ Haifa's STAR are schematics with no graticule: nothing to place them by, and a plausible
+-- 
+2.43.0
+

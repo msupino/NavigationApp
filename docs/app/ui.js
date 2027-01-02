@@ -10558,6 +10558,11 @@ function buildOverlayLayer(base, ov, ver, type) {
   layer.on('load', done);
   layer.on('error', done);
   layer.on('remove', done);       // removal cancels the request; no load/error follows
+  // A sheet that draws the field's runway takes the place of our symbol (runwayShownBySheet).
+  if (type === 'adc_overlay' || type === 'circuit_overlay') {
+    layer.on('load', () => { layer._ovLoaded = true; scheduleDraw(); });
+    layer.on('add remove', () => scheduleDraw());
+  }
   addOverlayHideButton(layer, g, type);
   return layer;
 }
