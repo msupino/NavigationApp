@@ -41,16 +41,18 @@ test('it sits on the chart it closes, at its north-west corner', async ({ page }
   const where = await page.evaluate(() => {
     let layer = null;
     map.eachLayer(l => { if (l && l._ovType === 'ifr_overlay') layer = l; });
-    const b = layer.getBounds();
-    const nw = map.latLngToContainerPoint(b.getNorthWest());
+    const g = overlayGeom(layer._ovData);
+    const corner = g.rot ? g.tl : [g.ne[0], g.sw[1]];
+    map.setView(corner, map.getZoom(), { animate: false });   // clear of the edit column, which moves the mark
+    clearOvHideFromEditCol();                                 // otherwise a frame later
+    const nw = map.latLngToContainerPoint(corner);
     const btn = document.querySelector('.ov-hide-btn').getBoundingClientRect();
     const map_ = map.getContainer().getBoundingClientRect();
     return { dx: (btn.x - map_.x) - nw.x, dy: (btn.y - map_.y) - nw.y };
   });
-  // Within a corner's width of it -- the sheet is rotated, so its north-west corner and the
-  // corner of its bounding box are not the same point.
-  expect(Math.abs(where.dx)).toBeLessThan(40);
-  expect(Math.abs(where.dy)).toBeLessThan(40);
+  // The sheet's own corner: it is turned, so the corner of its bounding box is another point.
+  expect(Math.abs(where.dx)).toBeLessThan(3);
+  expect(Math.abs(where.dy)).toBeLessThan(3);
 });
 
 test('every drawn sheet of a family gets its own', async ({ page }) => {

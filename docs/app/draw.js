@@ -4174,6 +4174,7 @@ function drawAirfieldSymbol(ctx, s, r, af, angles) {
     ctx.restore();
     return;
   }
+  if (!Array.isArray(angles) && runwayShownBySheet(af)) { ctx.restore(); return; }
   const rwys = Array.isArray(angles) ? angles : runwayScreenAngles(af, s);
   // Zoomed in, the runways themselves: where the field's real runway (OpenStreetMap ends, in
   // runwayGeom) would draw longer than the symbol, it is drawn at its true place, length and
@@ -4206,6 +4207,15 @@ function drawAirfieldSymbol(ctx, s, r, af, angles) {
   }
   drawArp(ctx, s, r, rwys.length > 0, ink, halo, lw);
   ctx.restore();
+}
+// Zoomed in with the field's aerodrome or circuit chart on the map, the sheet draws the runway
+// itself. Ours on top hid it (reported on LLHZ). The name stays, and so does the symbol until the
+// sheet's picture has arrived.
+function runwayShownBySheet(af) {
+  if (!af || map.getZoom() < tune('airfieldRunwaySheetMinZoom')) return false;
+  return [[window.adcLayerGroup, af.adc_overlay], [window.circuitLayerGroup, af.circuit_overlay]]
+    .some(([group, sheet]) => group && sheet && map.hasLayer(group)
+      && group.getLayers().some((l) => l._ovPng === sheet.png && l._ovLoaded));
 }
 // ARP: a ring with a cross through it, smaller when the runways carry the symbol.
 function drawArp(ctx, s, r, withRunways, ink, halo, lw) {
