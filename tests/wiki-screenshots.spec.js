@@ -439,3 +439,18 @@ test.describe('wiki watch pictures', () => {
     });
   }
 });
+
+// The phone's home-screen widget, drawn by its own test (WidgetPictureTest.java) from the widget's layout.
+test.describe('wiki widget pictures', () => {
+  test.skip(!process.env.WIKI_WEAR, 'set WIKI_WEAR to the folder of the native pictures');
+  for (const lang of ['en', 'he']) {
+    const file = 'widget' + (lang === 'he' ? '-he' : '');
+    test(file, async ({ page }) => {
+      const data = fs.readFileSync(path.join(process.env.WIKI_WEAR || '', 'widget', lang + '.png')).toString('base64');
+      await page.setContent(`<body style="margin:0"><img style="display:block" src="data:image/png;base64,${data}">`);
+      const size = await page.evaluate(async () => { const i = document.images[0]; await i.decode(); return { width: i.naturalWidth, height: i.naturalHeight }; });
+      await page.setViewportSize(size);
+      await save(page, file);
+    });
+  }
+});

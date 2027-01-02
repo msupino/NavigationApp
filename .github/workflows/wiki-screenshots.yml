@@ -2,7 +2,8 @@ name: Update wiki screenshots
 
 # Regenerate every GitHub-wiki screenshot (English + Hebrew) from the live app
 # via tests/wiki-screenshots.spec.js, then push the images to the wiki repo.
-# The list of pictures is in that spec; the watch's come from its own tests (StoreScreenshotTest.kt).
+# The list of pictures is in that spec; the watch's and the phone widget's come from their own tests
+# (StoreScreenshotTest.kt, WidgetPictureTest.java).
 # Runs nightly and on demand from the Actions tab (Run workflow). A picture is replaced only when
 # it differs to the eye from the one the wiki has, so most nights push nothing.
 on:
@@ -18,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The Wear OS pages. On its own, so a failure here shows as one and still lets the rest be taken.
+  # The Wear OS pages and the home-screen widget. On its own, so a failure here shows as one and still lets the rest be taken.
   watch:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -37,7 +38,7 @@ jobs:
           java-version: 21
       - name: Gradle libraries kept from earlier builds
         uses: ./.github/actions/gradle-cache
-      - name: Render the watch's pages
+      - name: Render the watch's pages and the widget
         env:
           NAVAID_CHARTS: '0'
         run: |
@@ -50,6 +51,9 @@ jobs:
           ./gradlew --no-daemon :wear:testDebugUnitTest --tests '*StoreScreenshotTest'
           cd ../..
           node scripts/appstore-screenshots.mjs --wear mobile/android/wear/build/reports/paparazzi/debug --out "$RUNNER_TEMP/pictures"
+          (cd mobile/android && ./gradlew --no-daemon :app:recordPaparazziDebug --tests '*WidgetPictureTest')
+          mkdir -p "$RUNNER_TEMP/pictures/wear/widget"
+          for l in en he; do cp mobile/android/app/src/test/snapshots/images/*WidgetPictureTest*_$l.png "$RUNNER_TEMP/pictures/wear/widget/$l.png"; done
       - uses: actions/upload-artifact@v4
         with:
           name: wiki-watch
@@ -88,7 +92,7 @@ jobs:
         # chromium needs, so cap the apt attempt and fall back to the browsers alone.
         run: timeout 5m npx playwright install --with-deps chromium || npx playwright install chromium
 
-      - name: The watch's pictures
+      - name: The watch's and the widget's pictures
         if: ${{ needs.watch.result == 'success' }}
         uses: actions/download-artifact@v4
         with:

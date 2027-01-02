@@ -1,0 +1,254 @@
+From 35ee6493cf2f28edfd828845843abb7abd32372c Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 2 Jan 2027 12:22:37 +0000
+Subject: [PATCH] Home-screen widget: a page of its own, with pictures
+
+---
+ Home-Screen-Widget-he.md | 56 ++++++++++++++++++++++++++++++++++++++++
+ Home-Screen-Widget.md    | 52 +++++++++++++++++++++++++++++++++++++
+ Phone-Layout-he.md       | 23 +----------------
+ Phone-Layout.md          | 23 +----------------
+ Watch-App-he.md          |  2 +-
+ Watch-App.md             |  2 +-
+ _Sidebar.md              |  2 ++
+ 7 files changed, 114 insertions(+), 46 deletions(-)
+ create mode 100644 Home-Screen-Widget-he.md
+ create mode 100644 Home-Screen-Widget.md
+
+diff --git a/Home-Screen-Widget-he.md b/Home-Screen-Widget-he.md
+new file mode 100644
+index 0000000..84bb674
+--- /dev/null
++++ b/Home-Screen-Widget-he.md
+@@ -0,0 +1,56 @@
++<div dir="rtl">
++
++🇬🇧 [English](Home-Screen-Widget)
++
++# וידג'ט במסך הבית
++
++*(אפליקציית iPhone ו-Android.)* שדה הבית במבט אחד, בלי לפתוח את האפליקציה: פתוח או סגור, מזג האוויר, המסלול המשוער לפי הרוח, הודעות <span dir="ltr">NOTAM</span> חדשות והמסלול שלכם.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/widget-he.jpg" alt="הווידג'ט: שדה פתוח, שדה סגור לפי נוטאם, והגודל הקטן" width="480">
++
++*הווידג'ט ב-Android. ב-iPhone הוא מציג אותו הדבר, בגדלים שלו. מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> בתמונה מומצאים.*
++
++## הוספה
++
++1. הגדירו **שדה בית** בפרטי טייס.
++2. לחיצה ארוכה על מסך הבית של הטלפון ← **ווידג'טים** ← **NavAid**.
++3. בחרו גודל. לתמונת המסלול דרוש גודל בינוני או גדול.
++
++## מה הוא מציג
++
++- את **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו, לפי שעות הפעילות המפורסמות, ועד מתי או ממתי. *סגור לפי נוטאם* כשנוטאם סוגר את השדה; לא מוצגת שעת פתיחה שהנוטאם מבטל;
++- הרוח, התקרה וה-<span dir="ltr">QNH</span> (ביחידת הלחץ שבחרת) בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
++- **מסלול ומטוס ממריא ממנו**, עם מספר המסלול המשוער לפי הרוח (*מסלול משוער: 28*), חץ בכיוון ההמראה, וכשיש רוח צד גם חץ מהצד שממנו היא נושבת ועוצמתה בקשרים (לפי המשב), באדום מעל 15 קשר. זה מחושב מהרוח בשדה הבית עצמו, מדווחת או תחזית; זה **לא** המסלול שבשימוש, שאותו קובע המגדל. ברוח שקטה או משתנה מוצגים שני המספרים. **סגור** מסומן בצלב לבן בכל קצה, כמו בסימון ICAO: מסלול שנסגר להמראה ב-<span dir="ltr">NOTAM</span> (*מסלול סגור*; אם יש מסלול אחר מול הרוח, הוא מוצג במקומו), או שדה שסגור לפי נוטאם או מחוץ לשעות הפעילות (*השדה סגור*), ומחוץ לשעות רק עד 15 דקות לפני הפתיחה, שאז בדרך כלל מותר להתניע. לא מוצג בווידג'ט קטן;
++- הודעות <span dir="ltr">NOTAM</span> חדשות בשדה הבית, שעוד לא קראתם;
++- את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
++- **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום. **כפתור הרענון** שלידו מביא מיד את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (ב-iPhone החל מ-iOS 17).
++
++## שדה אחר לזמן מה
++
++הקישו על שם השדה. אפשר לבחור בשדה הבית, הרצליה, חיפה, ראש פינה, באר שבע (תימן), בן גוריון, מצדה, מגידו ואילת (רמון). ב-Android נפתחת רשימה. ב-iPhone (החל מ-iOS 17) כל הקשה מציגה את השדה הבא. הווידג'ט מציג מתי הוא חוזר (*חזרה ל-<span dir="ltr">LLHZ 09:30</span>*): אחרי שעתיים שדה הבית חוזר מעצמו.
++
++## איזה NOTAM חדש?
++
++הקישו על מספר ה-NOTAM: NavAid נפתחת ברשימה של אותו שדה, החדשים ראשונים ומסומנים **חדש**. שורת המסלול פותחת כך את הרשימה המלאה כשיש בה חדשים. בווידג'ט הקטן של iPhone הקשה בכל מקום עושה זאת כשיש לשדה NOTAM חדשים. סגירת הרשימה מסמנת אותם כנקראו, והמספר נעלם.
++
++## כשלא הכול נכנס
++
++ב-Android 12 ומעלה גוללים בתוך הווידג'ט כדי לראות את שאר השורות; שם השדה וכפתור הרענון נשארים במקומם. בווידג'ט בגובה שורה אחת אין כפתור רענון, ושעת העדכון היא השורה האחרונה. ב-iPhone וידג'ט לא יכול להיגלל: בחרו גודל גדול יותר.
++
++## איך הוא נשאר מעודכן
++
++האפליקציה מרעננת אותו בכל פעם שהיא פועלת: מיד כשמשהו משתנה, ולפחות כל 15 דקות. כשהאפליקציה סגורה הווידג'ט מתעדכן בעצמו:
++
++- הוא עובר מפתוח לסגור ובחזרה לפי שעות הפעילות המפורסמות, עד שלושה ימים בלי האפליקציה; אחר כך הוא מציג *שעות הפעילות לא ידועות*;
++- בערך כל חצי שעה הוא קורא את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (הטלפון קובע מתי בדיוק, ונדרש חיבור לרשת);
++- כשאין <span dir="ltr">METAR</span> עדכני בשדה הבית, הרוח היא ה**תחזית** לשדה הבית עצמו (מסומנת *תחזית*), והתקרה וה-<span dir="ltr">QNH</span> הם של השדה הקרוב ביותר, עם הקוד שלו (למשל <span dir="ltr">LLBG</span>). הם לא נבדקים מול המינימום שלך. כשאין מה להציג, כתוב *אין מזג אוויר עדכני*.
++
++מספר הודעות ה-<span dir="ltr">NOTAM</span> במסלול מתעדכן רק כשהאפליקציה פועלת. בלי שדה בית הוא מבקש להגדיר אחד בפרטי טייס. הוא כתוב בשפת האפליקציה, לא בשפת הטלפון. הקשה פותחת את האפליקציה.
++
++## ראו גם
++
++- [אפליקציית השעון](Watch-App-he): אותו סיכום בשעון
++- [פריסת הטלפון](Phone-Layout-he)
++- [תכנית טיסה](Flight-Plan-he): פרטי טייס, שם מגדירים את שדה הבית
++
++</div>
+diff --git a/Home-Screen-Widget.md b/Home-Screen-Widget.md
+new file mode 100644
+index 0000000..9d71a5e
+--- /dev/null
++++ b/Home-Screen-Widget.md
+@@ -0,0 +1,52 @@
++🇮🇱 [עברית](Home-Screen-Widget-he)
++
++# Home-screen widget
++
++*(iPhone and Android app.)* Your home base at a glance, without opening the app: open or closed, the weather, the runway the wind favours, new NOTAMs and your route.
++
++<img src="https://raw.githubusercontent.com/wiki/msupino/NavigationApp/img/widget.jpg" alt="The widget: an open airfield, one closed by NOTAM, and the small size" width="480">
++
++*The Android widget. The iPhone one shows the same, in its own sizes. The weather and NOTAMs in the picture are invented.*
++
++## Adding it
++
++1. Set your **home base** in Pilot details.
++2. Long-press the phone's home screen → **Widgets** → **NavAid**.
++3. Choose a size. The runway picture needs a medium or large one.
++
++## What it shows
++
++- your **home base** (Pilot details): open or closed now, by the airfield's published hours, and until or from when. *Closed by NOTAM* when a NOTAM closes the field; no opening time is given that the NOTAM cancels;
++- the home base's wind, ceiling and QNH (in your pressure unit) from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
++- a **runway with a plane climbing away**, with the number of the runway the wind favours, an arrow the way you take off and, when there is a side wind, an arrow from the side it blows from with its knots (on the gust), in red above 15 kt. It is worked out from the home base's own wind, reported or forecast; it is **not** the runway in use, which the tower decides. In calm or variable wind it shows both numbers. **Closed** is a white cross at each end, as ICAO marks it: a runway closed for take-off by NOTAM (*Runway closed*; another runway into the wind is shown instead if there is one), or the field closed by NOTAM or outside its hours (*Field closed*), the latter until 15 minutes before it opens, when engine start is usually allowed. Left out on a small widget;
++- the home base's new NOTAMs, the ones you haven't read yet;
++- the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
++- **Updated HH:MM**: when it was last refreshed, with the day if that was not today. The **refresh button** beside it fetches the home base's weather and NOTAMs at once (on iPhone, from iOS 17).
++
++## Another airfield for a while
++
++Tap the airfield's name. The choices are the home base and Herzliya, Haifa, Rosh Pina, Beer Sheva (Teyman), Ben Gurion, Masada, Megiddo and Eilat (Ramon). On Android a list opens. On iPhone (from iOS 17) each tap shows the next of them. The widget says when it goes back (*Back to LLHZ 09:30*): after two hours the home base returns by itself.
++
++## Which NOTAM is new?
++
++Tap the NOTAM count: NavAid opens that airfield's list with the new ones first, marked **NEW**. The route's line opens the whole list the same way while it has new ones. On the small iPhone widget the whole widget does this while the airfield has new NOTAMs. Closing the list marks them read, and the count goes.
++
++## More than fits
++
++On Android 12 and later, swipe up inside the widget to see the rest of its lines; the airfield's name and the refresh button stay in place. A widget one row high has no refresh button; the time it was updated is its last line. An iPhone widget cannot scroll: choose a larger size.
++
++## How it stays current
++
++The app refreshes it whenever it runs: at once when something changes, and at least every 15 minutes. With the app closed, the widget keeps itself current:
++
++- it goes from open to closed, and back, by the published hours, for up to three days without the app; after that it says *Hours not known*;
++- about every half hour it reads the home base's weather and NOTAMs (the phone decides exactly when, and it needs a connection);
++- when the home base has no current METAR, the wind is the **forecast** for the home base itself (*Wind 290° 12 kt (forecast)*), and the ceiling and QNH are the nearest airfield's, under its code (*LLBG: Ceiling 3500 ft · QNH 29.97″*). Neither is judged against your minima. With nothing at all to show, it says *No current weather*.
++
++The route's NOTAM count is updated only when the app runs. With no home base set, it asks you to set one in Pilot details. It reads in the app's language, not the phone's. A tap opens the app.
++
++## See also
++
++- [Watch App](Watch-App): the same summary on the watch
++- [Phone layout](Phone-Layout)
++- [Flight Plan](Flight-Plan#pilot-details): Pilot details, where the home base is set
+diff --git a/Phone-Layout-he.md b/Phone-Layout-he.md
+index f4be9d7..31d398c 100644
+--- a/Phone-Layout-he.md
++++ b/Phone-Layout-he.md
+@@ -180,28 +180,7 @@
+ 
+ ## וידג'ט במסך הבית
+ 
+-*(אפליקציית iPhone ו-Android.)* הוסיפו את הווידג'ט **NavAid** למסך הבית (לחיצה ארוכה על מסך הבית ← ווידג'טים). הוא מציג:
+-
+-- את **שדה הבית** (פרטי טייס): פתוח או סגור עכשיו, לפי שעות הפעילות המפורסמות, ועד מתי או ממתי. *סגור לפי נוטאם* כשנוטאם סוגר את השדה; לא מוצגת שעת פתיחה שהנוטאם מבטל;
+-- הרוח, התקרה וה-<span dir="ltr">QNH</span> (ביחידת הלחץ שבחרת) בשדה הבית מה-<span dir="ltr">METAR</span>, עם **מתחת למינימום** כשהתקרה, הראות או רוח הצד מתחת למינימום של השעון;
+-- **מסלול ומטוס ממריא ממנו**, עם מספר המסלול המשוער לפי הרוח (*מסלול משוער: 28*), חץ בכיוון ההמראה, וכשיש רוח צד גם חץ מהצד שממנו היא נושבת ועוצמתה בקשרים (לפי המשב), באדום מעל 15 קשר. זה מחושב מהרוח בשדה הבית עצמו, מדווחת או תחזית; זה **לא** המסלול שבשימוש, שאותו קובע המגדל. ברוח שקטה או משתנה מוצגים שני המספרים. **סגור** מסומן בצלב לבן בכל קצה, כמו בסימון ICAO: מסלול שנסגר להמראה ב-<span dir="ltr">NOTAM</span> (*מסלול סגור*; אם יש מסלול אחר מול הרוח, הוא מוצג במקומו), או שדה שסגור לפי נוטאם או מחוץ לשעות הפעילות (*השדה סגור*), ומחוץ לשעות רק עד 15 דקות לפני הפתיחה, שאז בדרך כלל מותר להתניע. לא מוצג בווידג'ט קטן;
+-- הודעות <span dir="ltr">NOTAM</span> חדשות בשדה הבית, שעוד לא קראתם;
+-- את **המסלול** הטעון, שעת ההמראה (<span dir="ltr">ETD</span>) והודעות <span dir="ltr">NOTAM</span> חדשות בו (בגודל הבינוני);
+-- **עודכן HH:MM**: מתי רוענן לאחרונה, עם התאריך אם זה לא היה היום. **כפתור הרענון** שלידו מביא מיד את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (ב-iPhone החל מ-iOS 17).
+-
+-**שדה אחר לזמן מה:** הקישו על שם השדה. אפשר לבחור בשדה הבית, הרצליה, חיפה, ראש פינה, באר שבע (תימן), בן גוריון, מצדה, מגידו ואילת (רמון). ב-Android נפתחת רשימה. ב-iPhone (החל מ-iOS 17) כל הקשה מציגה את השדה הבא. הווידג'ט מציג מתי הוא חוזר (*חזרה ל-<span dir="ltr">LLHZ 09:30</span>*): אחרי שעתיים שדה הבית חוזר מעצמו.
+-
+-**איזה NOTAM חדש?** הקישו על מספר ה-NOTAM: NavAid נפתחת ברשימה של אותו שדה, החדשים ראשונים ומסומנים **חדש**. שורת המסלול פותחת כך את הרשימה המלאה כשיש בה חדשים. בווידג'ט הקטן של iPhone הקשה בכל מקום עושה זאת כשיש לשדה NOTAM חדשים. סגירת הרשימה מסמנת אותם כנקראו, והמספר נעלם.
+-
+-**כשלא הכול נכנס:** ב-Android 12 ומעלה גוללים בתוך הווידג'ט כדי לראות את שאר השורות; שם השדה וכפתור הרענון נשארים במקומם. בווידג'ט בגובה שורה אחת אין כפתור רענון, ושעת העדכון היא השורה האחרונה. ב-iPhone וידג'ט לא יכול להיגלל: בחרו גודל גדול יותר.
+-
+-האפליקציה מרעננת אותו בכל פעם שהיא פועלת: מיד כשמשהו משתנה, ולפחות כל 15 דקות. כשהאפליקציה סגורה הווידג'ט מתעדכן בעצמו:
+-
+-- הוא עובר מפתוח לסגור ובחזרה לפי שעות הפעילות המפורסמות, עד שלושה ימים בלי האפליקציה; אחר כך הוא מציג *שעות הפעילות לא ידועות*;
+-- בערך כל חצי שעה הוא קורא את מזג האוויר והודעות ה-<span dir="ltr">NOTAM</span> של שדה הבית (הטלפון קובע מתי בדיוק, ונדרש חיבור לרשת);
+-- כשאין <span dir="ltr">METAR</span> עדכני בשדה הבית, הרוח היא ה**תחזית** לשדה הבית עצמו (מסומנת *תחזית*), והתקרה וה-<span dir="ltr">QNH</span> הם של השדה הקרוב ביותר, עם הקוד שלו (למשל <span dir="ltr">LLBG</span>). הם לא נבדקים מול המינימום שלך. כשאין מה להציג, כתוב *אין מזג אוויר עדכני*.
+-
+-מספר הודעות ה-<span dir="ltr">NOTAM</span> במסלול מתעדכן רק כשהאפליקציה פועלת. בלי שדה בית הוא מבקש להגדיר אחד בפרטי טייס. הוא כתוב בשפת האפליקציה, לא בשפת הטלפון. הקשה פותחת את האפליקציה.
++לאפליקציית iPhone ו-Android יש וידג'ט למסך הבית, עם שדה הבית, מזג האוויר בו, המסלול להמראה והמסלול שלכם: ראו [וידג'ט במסך הבית](Home-Screen-Widget-he).
+ 
+ ## כוונונים
+ 
+diff --git a/Phone-Layout.md b/Phone-Layout.md
+index fcbc73c..f1319fb 100644
+--- a/Phone-Layout.md
++++ b/Phone-Layout.md
+@@ -197,28 +197,7 @@ The wind picks the runway shown, not the tower: always use the one you are given
+ 
+ ## Home-screen widget
+ 
+-*(iPhone and Android app.)* Add the **NavAid** widget to the home screen (long-press the home screen → Widgets). It shows:
+-
+-- your **home base** (Pilot details): open or closed now, by the airfield's published hours, and until or from when. *Closed by NOTAM* when a NOTAM closes the field; no opening time is given that the NOTAM cancels;
+-- the home base's wind, ceiling and QNH (in your pressure unit) from its METAR, with **Below minima** when the ceiling, visibility or crosswind is under the watch minima;
+-- a **runway with a plane climbing away**, with the number of the runway the wind favours, an arrow the way you take off and, when there is a side wind, an arrow from the side it blows from with its knots (on the gust), in red above 15 kt. It is worked out from the home base's own wind, reported or forecast; it is **not** the runway in use, which the tower decides. In calm or variable wind it shows both numbers. **Closed** is a white cross at each end, as ICAO marks it: a runway closed for take-off by NOTAM (*Runway closed*; another runway into the wind is shown instead if there is one), or the field closed by NOTAM or outside its hours (*Field closed*), the latter until 15 minutes before it opens, when engine start is usually allowed. Left out on a small widget;
+-- the home base's new NOTAMs, the ones you haven't read yet;
+-- the loaded **route**, its departure time (ETD) and its new NOTAMs (on the medium size);
+-- **Updated HH:MM**: when it was last refreshed, with the day if that was not today. The **refresh button** beside it fetches the home base's weather and NOTAMs at once (on iPhone, from iOS 17).
+-
+-**Another airfield for a while:** tap the airfield's name. The choices are the home base and Herzliya, Haifa, Rosh Pina, Beer Sheva (Teyman), Ben Gurion, Masada, Megiddo and Eilat (Ramon). On Android a list opens. On iPhone (from iOS 17) each tap shows the next of them. The widget says when it goes back (*Back to LLHZ 09:30*): after two hours the home base returns by itself.
+-
+-**Which NOTAM is new?** Tap the NOTAM count: NavAid opens that airfield's list with the new ones first, marked **NEW**. The route's line opens the whole list the same way while it has new ones. On the small iPhone widget the whole widget does this while the airfield has new NOTAMs. Closing the list marks them read, and the count goes.
+-
+-**More than fits:** on Android 12 and later, swipe up inside the widget to see the rest of its lines; the airfield's name and the refresh button stay in place. A widget one row high has no refresh button; the time it was updated is its last line. An iPhone widget cannot scroll: choose a larger size.
+-
+-The app refreshes it whenever it runs: at once when something changes, and at least every 15 minutes. With the app closed, the widget keeps itself current:
+-
+-- it goes from open to closed, and back, by the published hours, for up to three days without the app; after that it says *Hours not known*;
+-- about every half hour it reads the home base's weather and NOTAMs (the phone decides exactly when, and it needs a connection);
+-- when the home base has no current METAR, the wind is the **forecast** for the home base itself (*Wind 290° 12 kt (forecast)*), and the ceiling and QNH are the nearest airfield's, under its code (*LLBG: Ceiling 3500 ft · QNH 29.97″*). Neither is judged against your minima. With nothing at all to show, it says *No current weather*.
+-
+-The route's NOTAM count is updated only when the app runs. With no home base set, it asks you to set one in Pilot details. It reads in the app's language, not the phone's. A tap opens the app.
++The iPhone and Android app has a home-screen widget with your home base, its weather, its take-off runway and your route: see [Home-screen widget](Home-Screen-Widget).
+ 
+ ## Tunables
+ 
+diff --git a/Watch-App-he.md b/Watch-App-he.md
+index 567d136..3a2ceda 100644
+--- a/Watch-App-he.md
++++ b/Watch-App-he.md
+@@ -92,7 +92,7 @@
+   (או *מחוץ למסלול*), ובמלבני גם <span dir="ltr">ETA</span> ומרחק. <span dir="ltr">watchOS</span> מגבילה את קצב הרענון של סיבוך, ולכן המרחק
+   הזה הוא הערכה לפי ה-<span dir="ltr">ETE</span> (**<span dir="ltr">~12 NM</span>**); בלי טיסה, שדה הבית: פתוח או סגור, רוח ותקרה, הודעות <span dir="ltr">NOTAM</span> חדשות.
+ 
+-הסיכום של שדה הבית הוא זה שב[ווידג'ט במסך הבית](Phone-Layout-he#וידג'ט-במסך-הבית) של הטלפון: האפליקציה
++הסיכום של שדה הבית הוא זה שב[ווידג'ט במסך הבית](Home-Screen-Widget-he) של הטלפון: האפליקציה
+ שולחת אותו לשעון בכל פעם שהיא פועלת, בשפת האפליקציה. הקשה פותחת את אפליקציית השעון.
+ הסיבוכים נושאים את הלוגו של NavAid בצבע של פני השעון (ב-<span dir="ltr">Apple Watch</span> העגול והמלבני; בשורה יש מקום
+ לטקסט בלבד), והאריח מציג אותו למעלה.
+diff --git a/Watch-App.md b/Watch-App.md
+index 32302b9..d43ba37 100644
+--- a/Watch-App.md
++++ b/Watch-App.md
+@@ -103,7 +103,7 @@ While a flight is running (a route with a next waypoint or a destination, or sim
+   (**~12 NM**); with no flight, the home base: open or closed, wind
+   and ceiling, new NOTAMs.
+ 
+-The home-base summary is the one on the phone's [home-screen widget](Phone-Layout#home-screen-widget):
++The home-base summary is the one on the phone's [home-screen widget](Home-Screen-Widget):
+ the app sends it to the watch whenever it runs, in the app's language. A tap opens the watch app.
+ The complications carry NavAid's logo in the watch face's colour (on Apple Watch the round and
+ rectangular ones; inline has room only for text), and the tile shows it on top.
+diff --git a/_Sidebar.md b/_Sidebar.md
+index 5d4773e..7a4b6f4 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -8,6 +8,7 @@
+ - [Auto zoom](Auto-Zoom)
+ - [Toolbar](Toolbar)
+ - [Phone layout](Phone-Layout)
++- [Home-screen widget](Home-Screen-Widget)
+ - [Safety notice](Safety-Notice)
+ - [Route and Legs](Route-and-Legs)
+ - [Waypoints and Notes](Waypoints-and-Notes)
+@@ -71,6 +72,7 @@
+ - [VOR ו-Radial/DME](VOR-and-Radial-DME-he)
+ - [סרגל הכלים](Toolbar-he)
+ - [פריסת הטלפון](Phone-Layout-he)
++- [וידג'ט במסך הבית](Home-Screen-Widget-he)
+ - [הודעת הבטיחות](Safety-Notice-he)
+ - [שכבות מפה](Map-Layers-he)
+ - [שכבות נוספות](Extra-Layers-he)
+-- 
+2.43.0
+
