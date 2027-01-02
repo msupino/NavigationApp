@@ -22,7 +22,7 @@ const turnOn = (page) => page.evaluate(async () => {
 test('the dataset is real: 46 areas, closed rings, all inside the country', async ({ page }) => {
   await boot(page);
   const d = await page.evaluate(async () => {
-    const r = await fetch('data/airspace.json?v=4');
+    const r = await fetch('data/airspace.json?v=5');
     return r.json();
   });
   expect(d.areas.length).toBeGreaterThanOrEqual(40);
@@ -49,7 +49,7 @@ test('the dataset is real: 46 areas, closed rings, all inside the country', asyn
 test('circles and arcs survive the trip from prose to geometry', async ({ page }) => {
   await boot(page);
   const out = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=4')).json();
+    const d = await (await fetch('data/airspace.json?v=5')).json();
     const byId = Object.fromEntries(d.areas.map(a => [a.id, a]));
     const R = 6371;
     const km = (a, b) => {
@@ -261,10 +261,10 @@ test('the panel compares the planned route against the limits', async ({ page })
 // The control zones every VFR flight into a controlled field has to talk through. They live
 // in each aerodrome's own AD 2.17 block, not in ENR 5.1 — which is why the app had a
 // ctr-boundaries.json that was a list of reporting-point names rather than geometry.
-test('the four CTRs are there, with their own class and ceiling', async ({ page }) => {
+test('the CTRs are there, with their own class and ceiling', async ({ page }) => {
   await boot(page);
   const ctrs = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=4')).json();
+    const d = await (await fetch('data/airspace.json?v=5')).json();
     return d.areas.filter(a => a.kind === 'ctr').map(a => ({
       id: a.id, upper: a.upperFt, lower: a.lowerFt, pts: a.ring.length,
       area: a.areaNm2, source: a.source,
@@ -272,16 +272,35 @@ test('the four CTRs are there, with their own class and ceiling', async ({ page 
   });
   const byId = Object.fromEntries(ctrs.map(c => [c.id, c]));
   expect(Object.keys(byId).sort()).toEqual(
-    ['LLBG-CTR', 'LLER-CTR-NORTH', 'LLER-CTR-SOUTH', 'LLHA-CTR']);
+    ['LLBG-CTR', 'LLER-CTR-NORTH', 'LLER-CTR-SOUTH', 'LLHA-CTR', 'LLHZ-CTR', 'LLIB-CTR']);
   expect(byId['LLBG-CTR'].upper).toBe(2000);           // SFC to 2 000 FT MSL
   expect(byId['LLHA-CTR'].upper).toBe(3000);
   expect(byId['LLER-CTR-NORTH'].upper).toBe(4000);     // the two halves differ...
   expect(byId['LLER-CTR-SOUTH'].upper).toBe(6000);     // ...and each takes its own ceiling
   for (const c of ctrs) {
     expect(c.lower).toBe(0);                           // SFC, all of them
-    expect(c.source).toBe('AIP AD 2.17');
+    expect(c.source).toBe(/LLHZ|LLIB/.test(c.id) ? 'Domestic AIP (PAMAT), para 12' : 'AIP AD 2.17');
     expect(c.area).toBeGreaterThan(10);
   }
+});
+
+// Written in the domestic AIP as a circle with a part added (Herzliya: a wedge out to Bazra and Ganei
+// Am) or cut off (Rosh Pina: along road 888).
+test('the Herzliya and Rosh Pina CTRs follow the words of the domestic AIP', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const d = await (await fetch('data/airspace.json?v=5')).json(), nodes = (await (await fetch('data/cvfr-route-graph.json')).json()).nodes;
+    const nm = (c) => (p) => Math.hypot(p[0] - c[0], (p[1] - c[1]) * Math.cos(c[0] * Math.PI / 180)) * 60;
+    const of = (id) => d.areas.find(a => a.id === id);
+    const hz = [32 + 10 / 60 + 46 / 3600, 34 + 50 / 60 + 4 / 3600], ib = [32 + 58 / 60 + 51 / 3600, 35 + 34 / 60 + 19 / 3600];
+    return { hz: of('LLHZ-CTR').ring.map(nm(hz)), ib: of('LLIB-CTR').ring.map(nm(ib)), up: [of('LLHZ-CTR').upperFt, of('LLIB-CTR').upperFt],
+      points: ['BAZRA', 'GNYAM'].map(c => Math.min(...of('LLHZ-CTR').ring.map(nm([nodes[c].lat, nodes[c].lng])))) };
+  });
+  expect(r.up).toEqual([2000, 6000]);
+  for (const x of r.points) expect(x).toBeLessThan(0.01);
+  expect(r.hz.filter(x => Math.abs(x - 3 / 1.852) < 0.02).length).toBe(r.hz.length - 2);
+  expect(r.ib.filter(x => Math.abs(x - 5) < 0.03).length).toBeGreaterThanOrEqual(r.ib.length - 2);
+  expect(Math.max(...r.ib)).toBeLessThan(5.03);
 });
 
 // Eilat's CTR is drawn partly along the Israel/Jordan and Israel/Egypt borders — prose, not
@@ -290,7 +309,7 @@ test('the four CTRs are there, with their own class and ceiling', async ({ page 
 test('a CTR that runs along the border is traced from the border data', async ({ page }) => {
   await boot(page);
   const shape = await page.evaluate(async () => {
-    const d = await (await fetch('data/airspace.json?v=4')).json();
+    const d = await (await fetch('data/airspace.json?v=5')).json();
     const south = d.areas.find(a => a.id === 'LLER-CTR-SOUTH');
     const lats = south.ring.map(p => p[0]);
     const lngs = south.ring.map(p => p[1]);

@@ -1624,6 +1624,7 @@ function draw() {
   // the route, the overlays -- draws on top of it rather than being tinted by it.
   if (window.showMsa) { drawTerrainTint(); drawTerrainWarnings(); }
   drawAirspace();               // AIP airspace (P/R/TMA) under everything else
+  if (window.NavAid && NavAid.fieldClosed) NavAid.fieldClosed.drawZones();   // control zones of fields a NOTAM closes
   if (typeof drawAirways === 'function') drawAirways();   // AIP ATS routes (airways.js, deferred)
   drawAreas();                  // airspace bubbles under the waypoints
   if (showLsaBubbles) drawActivitySites();   // drop zones and launch points, with the bubbles
@@ -2947,6 +2948,8 @@ function notamBadgeHit(pt, p) {
 // to come when it is on the "(n)" beside it. Used to let the badge win a click over a route waypoint
 // sitting on the same field, without area NOTAMs stealing waypoint clicks.
 function notamBadgeNotamsAt(latlng) {
+  const shut = latlng && window.NavAid && NavAid.fieldClosed && NavAid.fieldClosed.labelAt(latlng);
+  if (shut) return [shut];                         // "AD closed" over a control zone (field-closed.js)
   if (!window.showNotam || !latlng || !Array.isArray(airfields) || !airfields.length) return [];
   const byIcao = notamsByAirfield(activeNotams());
   const pt = proj(latlng);
@@ -3213,7 +3216,7 @@ function loadAirspace() {
 async function _fetchAirspace() {
   try {
     // ?v= is hand-bumped when the dataset changes, like every other data file here.
-    const r = await fetch('data/airspace.json?v=4');
+    const r = await fetch('data/airspace.json?v=5');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     airspace = (d.areas || []).filter(a => a && Array.isArray(a.ring) && a.ring.length >= 3);

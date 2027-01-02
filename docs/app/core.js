@@ -320,6 +320,20 @@ NavAid.tuningDefaults = {
   closedFieldCrossPx: { value: 15, min: 4, max: 60, step: 1, label: 'Closed airfield cross arm (px)' },
   closedFieldWidthPx: { value: 4, min: 1, max: 12, step: 0.5, label: 'Closed airfield cross width (px)' },
   closedFieldHaloPx: { value: 1.5, min: 0, max: 6, step: 0.5, label: 'Closed airfield cross halo (px)' },
+  featureClosedCtr: { value: true, type: 'bool', label: 'Hatch the control zone of an airfield a NOTAM closes, at the map time' },
+  closedCtrColor: { value: '#e53935', type: 'color', label: 'Closed airfield: control zone color' },
+  closedCtrFillAlpha: { value: 0.07, min: 0, max: 0.5, step: 0.01, label: 'Closed airfield: control zone fill opacity' },
+  closedCtrLineWidthPx: { value: 2.5, min: 0.5, max: 8, step: 0.5, label: 'Closed airfield: control zone outline (px)' },
+  closedCtrHatchGapPx: { value: 14, min: 4, max: 60, step: 1, label: 'Closed airfield: control zone hatch spacing (px)' },
+  closedCtrHatchWidthPx: { value: 1.2, min: 0.5, max: 6, step: 0.1, label: 'Closed airfield: control zone hatch width (px)' },
+  closedCtrHatchAlpha: { value: 0.45, min: 0, max: 1, step: 0.05, label: 'Closed airfield: control zone hatch opacity' },
+  closedCtrLabelMinZoom: { value: 10, min: 5, max: 14, step: 1, label: 'Closed airfield: control zone label appears at zoom' },
+  closedCtrLabelFontPx: { value: 13, min: 7, max: 24, step: 1, label: 'Closed airfield: control zone label size (px)' },
+  closedCtrLabelColor: { value: '#b71c1c', type: 'color', label: 'Closed airfield: control zone label text color' },
+  closedCtrLabelBgColor: { value: '#ffffff', type: 'color', label: 'Closed airfield: control zone label background' },
+  closedCtrLabelBgAlpha: { value: 0.92, min: 0, max: 1, step: 0.02, label: 'Closed airfield: control zone label background opacity' },
+  closedCtrLabelBorderPx: { value: 1.5, min: 0.5, max: 5, step: 0.5, label: 'Closed airfield: control zone label border (px)' },
+  closedCtrLabelTapPx: { value: 8, min: 0, max: 24, step: 1, label: 'Closed airfield: control zone label tap margin (px)' },
   routeLineWidthPx: { value: 3.5, min: 0.5, max: 12, step: 0.1, label: 'Route line width (px)' },
   // Connect spots: a chart connector's own width (scaled by the leg-width slider, like the legs)
   // and its colour when the pilot has not picked one in its inspector.
@@ -1555,7 +1569,10 @@ NavAid.tuningGroups = [
   { name: 'Route line', keys: ['routeLineWidthPx', 'routeSelectedLineWidthPx', 'splitRetracedLegs', 'retracedLegOffsetPx'] },
   { name: 'Connector lines', keys: ['connectorLineWidthPx', 'connectorColor', 'connectorHandleRadiusPx', 'connectorHandleHitPx'] },
   { name: 'Closed legs', keys: ['featureClosedLegs', 'closedLegColor', 'closedLegWidthPx', 'closedLegAlpha', 'closedLegDashOnPx', 'closedLegDashOffPx'] },
-  { name: 'Closed airfields', keys: ['featureClosedFields', 'closedFieldColor', 'closedFieldCrossPx', 'closedFieldWidthPx', 'closedFieldHaloPx'] },
+  { name: 'Closed airfields', keys: ['featureClosedFields', 'closedFieldColor', 'closedFieldCrossPx', 'closedFieldWidthPx', 'closedFieldHaloPx',
+    'featureClosedCtr', 'closedCtrColor', 'closedCtrFillAlpha', 'closedCtrLineWidthPx', 'closedCtrHatchGapPx', 'closedCtrHatchWidthPx',
+    'closedCtrHatchAlpha', 'closedCtrLabelMinZoom', 'closedCtrLabelFontPx', 'closedCtrLabelColor',
+    'closedCtrLabelBgColor', 'closedCtrLabelBgAlpha', 'closedCtrLabelBorderPx', 'closedCtrLabelTapPx'] },
   { name: 'Drift lines', keys: ['driftAngleDeg', 'driftLengthFactor', 'driftDashOnPx', 'driftDashOffPx', 'driftStrokeWidthPx', 'driftLineColor', 'driftLineAlpha'] },
   { name: 'GPS track', keys: ['gpsBreadcrumbColor', 'gpsBreadcrumbWidthPx'] },
   { name: 'Wind arrows', keys: ['windArrowColor', 'windArrowHaloColor', 'windTextHaloColor', 'windArrowHaloAlpha', 'windLabelFontPx', 'windTextHaloWidthPx', 'windTextHaloAlpha'] },
@@ -3364,6 +3381,10 @@ window.S = Object.assign({
       + (ppr ? ' \u00b7 except with prior permission' : '');
   },
   afClosedNotamPill: 'Closed by NOTAM',
+  // Over a closed field's control zone. The aerodrome is closed, not the zone.
+  closedCtrLabel: function (icao, until, ppr) {
+    return [icao + ' \u00b7 AD closed', [until && 'until ' + until, ppr && 'PPR'].filter(Boolean).join(' \u00b7 ')].filter(Boolean);
+  },
   afHoursAt: function (t) { return 'At ' + t + ' local'; },
   afHoursUntil: function (t, approx) { return 'until ' + (approx ? '~' : '') + t; },
   afHoursOpens: function (t, approx) { return 'opens ' + (approx ? '~' : '') + t; },

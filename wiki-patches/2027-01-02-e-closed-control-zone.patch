@@ -1,0 +1,114 @@
+From 40de2d5edde2cdaedf2813ebb343d6b267186b16 Mon Sep 17 00:00:00 2001
+From: Marco <noreply@github.com>
+Date: Sat, 2 Jan 2027 19:20:48 +0000
+Subject: [PATCH] Closed airfields: the control zone is hatched; Herzliya and
+ Rosh Pina CTRs
+
+---
+ Extra-Layers-he.md | 4 ++--
+ Extra-Layers.md    | 6 +++---
+ Features-he.md     | 4 ++--
+ Features.md        | 4 ++--
+ The-Map-he.md      | 4 +++-
+ The-Map.md         | 6 +++++-
+ 6 files changed, 17 insertions(+), 11 deletions(-)
+
+diff --git a/Extra-Layers-he.md b/Extra-Layers-he.md
+index 2812bc9..94c125e 100644
+--- a/Extra-Layers-he.md
++++ b/Extra-Layers-he.md
+@@ -522,9 +522,9 @@ CVFR — הנתיבים לחזרה לשדה לאחר תקלת קשר. מחוון
+ 
+ ![מרחב מבוקר ומוגבל על המפה](img/airspace-he.jpg)
+ 
+-**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 106 אזורים: 46 אזורים אסורים (<span dir="ltr"><code>LLP*</code></span>),
++**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 108 אזורים: 46 אזורים אסורים (<span dir="ltr"><code>LLP*</code></span>),
+ 26 מוגבלים (<span dir="ltr"><code>LLR*</code></span>) ו-21 מסוכנים (<span dir="ltr"><code>LLD*</code></span>) מתוך הפמ״ת, **פרק א-17** (עדכון 2/26, 26 בנובמבר 2026), תשעת מגזרי ה-TMA של נתב״ג מתוך **ENR 2.1**,
+-וארבעת ה-CTR מתוך **AD 2.17** — חיפה, נתב״ג, ואילת רמון צפון ודרום.
++ושישה CTR: חיפה, נתב״ג, ואילת רמון צפון ודרום מתוך **AD 2.17**, והרצליה וראש פינה מתוך הדפים שלהם בפמ״ת.
+ אסור באדום, מוגבל בכתום, מסוכן בסגול, TMA בכחול, CTR בטורקיז, כל אחד עם המזהה וגבולות הגובה שלו
+ מזום 9 ומעלה, כשהאזור גדול מספיק על המסך.
+ 
+diff --git a/Extra-Layers.md b/Extra-Layers.md
+index e888098..f713f40 100644
+--- a/Extra-Layers.md
++++ b/Extra-Layers.md
+@@ -581,10 +581,10 @@ the list. A text page or a parking chart has nothing to draw, so it has no butto
+ 
+ ![Controlled and restricted airspace drawn on the chart](img/airspace.jpg)
+ 
+-**Extra layers → Controlled & restricted airspace** draws 106 areas: the 46
++**Extra layers → Controlled & restricted airspace** draws 108 areas: the 46
+ prohibited (`LLP*`), 26 restricted (`LLR*`) and 21 danger areas (`LLD*`) of the domestic AIP,
+-**chapter A-17** (update 2/26, 26 November 2026), the nine Ben-Gurion TMA sectors of **ENR 2.1**, and the four CTRs of **AD 2.17** — Haifa,
+-Ben-Gurion, and Eilat Ramon north and south. Prohibited red, restricted amber, danger purple,
++**chapter A-17** (update 2/26, 26 November 2026), the nine Ben-Gurion TMA sectors of **ENR 2.1**, and six CTRs: Haifa,
++Ben-Gurion, and Eilat Ramon north and south from **AD 2.17**, Herzliya and Rosh Pina from their pages in the domestic AIP. Prohibited red, restricted amber, danger purple,
+ TMA blue, CTR teal, each labelled with its identifier and vertical limits from zoom 9 up, once the
+ area is large enough on the screen to carry them.
+ 
+diff --git a/Features-he.md b/Features-he.md
+index 4c2ae7c..f411570 100644
+--- a/Features-he.md
++++ b/Features-he.md
+@@ -329,8 +329,8 @@ NavAid יכול להקליט את הנתיב שבאמת טסתם מ-GPS המכש
+ 
+ ![מרחב מבוקר ומוגבל על המפה](img/airspace-he.jpg)
+ 
+-**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 106 אזורים — 46 אסורים (<span dir="ltr"><code>LLP*</code></span>),
+-26 מוגבלים (<span dir="ltr"><code>LLR*</code></span>), 21 מסוכנים (<span dir="ltr"><code>LLD*</code></span>), תשעת מגזרי ה-TMA של נתב״ג וארבעת ה-CTR — כל אחד עם גבולות הגובה שלו.
++**שכבות נוספות ← מרחב מבוקר ומוגבל** מציירת 108 אזורים — 46 אסורים (<span dir="ltr"><code>LLP*</code></span>),
++26 מוגבלים (<span dir="ltr"><code>LLR*</code></span>), 21 מסוכנים (<span dir="ltr"><code>LLD*</code></span>), תשעת מגזרי ה-TMA של נתב״ג ושישה CTR — כל אחד עם גבולות הגובה שלו.
+ הקשה על אזור פותחת חלונית שעונה על מה שהקו על המפה אינו יכול: אם הוא סגור, מותנה או מבוקר;
+ אם הוא **פעיל כעת**; למי לקרוא ובאיזה תדר; הודעות NOTAM חיות שמזכירות אותו; וכשטעון מסלול —
+ אם המסלול *חוצה אותו בתוך גבולות הגובה* או עובר מעליו או מתחתיו.
+diff --git a/Features.md b/Features.md
+index 2387fd8..c119d15 100644
+--- a/Features.md
++++ b/Features.md
+@@ -348,8 +348,8 @@ bubbles** list button (Charts section) lists them; click one to zoom to it. See
+ 
+ ![Controlled and restricted airspace drawn on the chart](img/airspace.jpg)
+ 
+-**Extra layers → Controlled & restricted airspace** draws 106 areas — 46
+-prohibited (`LLP*`), 26 restricted (`LLR*`), 21 danger (`LLD*`), the nine Ben-Gurion TMA sectors and the four
++**Extra layers → Controlled & restricted airspace** draws 108 areas — 46
++prohibited (`LLP*`), 26 restricted (`LLR*`), 21 danger (`LLD*`), the nine Ben-Gurion TMA sectors and six
+ CTRs — each labelled with its vertical limits. Tapping one opens a panel that answers what
+ the outline cannot: whether it is closed, conditional or controlled; whether it is **active
+ now**; who to call and on what frequency; live NOTAMs naming it; and, with a route loaded,
+diff --git a/The-Map-he.md b/The-Map-he.md
+index a93b937..54a7825 100644
+--- a/The-Map-he.md
++++ b/The-Map-he.md
+@@ -203,7 +203,9 @@ LLKZ, LLMG, LLMZ, LLAR, LLRS) הוא מונח על פס המסלול המודפ
+ נשמע לשעון הזה. מעומעם אינו מושבת: המחוון עדיין זז, כי גם המסלול נשמע לו (מסדרון ש-NOTAM סוגר,
+ הנחיתה האחרונה ביעד).
+ 
+-שדה שנוטאם סוגר מסומן ב-**✕** אדום, לפי הזמן שמחוון הזמן מראה. שדות המסלול מסומנים תמיד; השאר — כשהשדות או הנוטאמים מוצגים.
++שדה שנוטאם סוגר מסומן ב-**✕** אדום, לפי הזמן שמחוון הזמן מראה, וה-CTR שלו מקווקו באדום, גם כששכבת המרחב האווירי כבויה.
++מזום 10 מופיעה מעליו תווית: *<span dir="ltr">LLHA</span> · השדה סגור*, עד מתי, ו*באישור מראש* כשהנוטאם מתיר כניסה באישור מראש. הקשה עליה פותחת את הנוטאמים של השדה.
++**השדה** הוא שסגור: הנוטאם אינו אומר דבר על חציית ה-CTR, שעדיין דורשת אישור מהמגדל. CTR לקווקו יש לנתב״ג, חיפה, הרצליה, ראש פינה ואילת רמון; בכל שדה אחר מופיע ה-✕ בלבד. שדות המסלול מסומנים תמיד; השאר — כשהשדות או הנוטאמים מוצגים.
+ הסימון הוא לשדה סגור כולו, לא למסלול סגור: פתחו את השדה כדי לקרוא את הנוטאם ואת החריגים שלו.
+ 
+ הקריאה תמיד כוללת את התאריך ב-UTC — <span dir="ltr"><code>11-23 15:00Z</code></span>, גם היום — ושומרת על רוחב אחד,
+diff --git a/The-Map.md b/The-Map.md
+index 3d989ab..0585a06 100644
+--- a/The-Map.md
++++ b/The-Map.md
+@@ -161,7 +161,11 @@ never hidden. An open airfield panel counts, because its density altitude answer
+ Dim is not disabled: the slider still moves, because the route answers to it too (a corridor a
+ NOTAM closes, the destination's last landing).
+ 
+-A field a NOTAM closes carries a red **✕** at the time the slider shows. The fields of your route always do; the others
++A field a NOTAM closes carries a red **✕** at the time the slider shows, and its control zone (CTR) is hatched in red,
++with the **Airspace** layer on or off. From zoom 10 a label above the zone says *LLHA · AD closed*, until when, and **PPR**
++when the NOTAM lets you in with prior permission; tap it for the field's NOTAMs. It is the **aerodrome** that is closed: the
++NOTAM says nothing of crossing the zone, which still needs the tower's clearance. Ben-Gurion, Haifa, Herzliya, Rosh Pina and
++Eilat Ramon have a zone to hatch; any other field has the ✕ alone. The fields of your route always do; the others
+ while airfields or NOTAMs are shown. It marks the whole field closed, not a closed runway: open the field for the NOTAM
+ and its exceptions.
+ 
+-- 
+2.43.0
+
