@@ -110,6 +110,20 @@ class HomeGlanceTest {
         }
     }
 
+    // Closed by NOTAM, and no opening promised that it cancels: the phone widgets' shared cases.
+    @Test fun closedByNotamAsShared() {
+        val all = org.json.JSONObject(java.io.File("../../testdata/home-widget-cases.json").readText()).getJSONArray("closedByNotam")
+        for (i in 0 until all.length()) {
+            val c = all.getJSONObject(i)
+            val want = c.getJSONObject("expect")
+            val home = org.json.JSONObject().put("icao", "LLHZ").put("check", org.json.JSONObject().put("runways", c.getJSONArray("runways")))
+                .put("hours", c.getJSONArray("hours")).put("hoursTo", c.getLong("hoursTo")).put("rwyClosed", org.json.JSONArray().put(c.getJSONObject("closure")))
+            val h = HomeGlance.parse(org.json.JSONObject().put("home", home).toString(), c.getLong("now"))!!
+            assertEquals(c.getString("name"), want.getString("state"), h.state)
+            assertEquals(c.getString("name"), want.getString("status"), HomeGlance.lines(h)[1].text)
+        }
+    }
+
     @Test fun everyRunwayClosedIsAClosedField() {
         val home = """{"home":{"icao":"LLHA","check":{"runways":["15/33"]},"hours":[{"t":0,"state":"open","until":"20:00"}],"hoursTo":9000,"rwyClosed":[{"ends":["15","33"],"from":1000,"to":2000}]}}"""
         assertEquals("closed", HomeGlance.parse(home, 1500)!!.state)

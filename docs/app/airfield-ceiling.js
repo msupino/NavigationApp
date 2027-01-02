@@ -296,7 +296,9 @@
     banner.className = 'af-closed-banner af-closed-wx';
     banner.setAttribute('role', 'status');
     banner.hidden = true;
-    body.insertBefore(banner, body.firstChild);
+    // Under the line for a field a NOTAM closes, which comes first.
+    const shut = body.querySelector('.af-closed-notam');
+    body.insertBefore(banner, shut ? shut.nextSibling : body.firstChild);
 
     const fmtFt = (n) => Math.round(n / 100) * 100;
     const lookColor = (k) => (typeof tune === 'function' ? tune({

@@ -70,6 +70,7 @@ test('featureTabletDesktop gives the iPad the desktop menubar, and back', async 
 });
 
 test('iPad Settings overrides the gist default and remembers the chosen layout', async ({ page }) => {
+  test.slow();     // three full loads of the app: 10 s here, past the 15 s limit on a busy runner
   await boot(page);
   const openTabletSettings = async () => {
     const menu = page.locator('#toolbar .tb-section[data-sec="settings"]');

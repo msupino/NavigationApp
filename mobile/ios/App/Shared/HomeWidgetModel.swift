@@ -61,7 +61,20 @@ struct HomeWidgetSnapshot: Codable {
         // Runway ends closed for take-off by NOTAM, and when.
         var rwyClosed: [Closure]?
     }
-    struct Closure: Codable { var ends: [String]; var from: Double?; var to: Double? }
+    struct Closure: Codable {
+        var ends: [String]; var from: Double?; var to: Double?
+        // Its daily hours, [from, to] in minutes UTC; from after to is over midnight.
+        var day: [[Double]]?
+        func holds(_ t: Double) -> Bool {
+            guard (from ?? t) <= t, (to ?? t) >= t else { return false }
+            guard let day else { return true }
+            let m = (t / 60_000).rounded(.down).truncatingRemainder(dividingBy: 1440)
+            return day.contains { w in
+                guard w.count == 2 else { return false }
+                return w[0] <= w[1] ? m >= w[0] && m < w[1] : m >= w[0] || m < w[1]
+            }
+        }
+    }
     // The nearest airfield's weather, for a home base without a METAR.
     struct Near: Codable { var icao: String; var wind: Wind?; var ceilFt: Double?; var qnh: Double?; var wxAt: Double? }
     struct Hours: Codable { var t: Double; var state: String?; var until: String?; var opens: String? }
@@ -88,6 +101,8 @@ struct HomeWidgetSnapshot: Codable {
     var closedEnds: Set<String> = []
     // Outside its hours, and not yet time to start engines.
     var fieldClosed = false
+    // Closed because a NOTAM closes every runway now.
+    var byNotam = false
     // Another airfield is shown until then; nil: the home base.
     var awayUntil: Date?
     var base = ""           // the home base's code meanwhile
@@ -124,7 +139,8 @@ extension HomeWidgetSnapshot {
     func at(_ date: Date) -> HomeWidgetSnapshot {
         let now = (date.timeIntervalSince1970 * 1000).rounded()
         var s = self
-        for c in home?.rwyClosed ?? [] where (c.from ?? now) <= now && (c.to ?? now) >= now { s.closedEnds.formUnion(c.ends) }
+        func shut(_ t: Double) -> Set<String> { Set((home?.rwyClosed ?? []).filter { $0.holds(t) }.flatMap { $0.ends }) }
+        s.closedEnds = shut(now)
         if let hours = home?.hours, !hours.isEmpty {
             let h = now > (home?.hoursTo ?? 0) ? nil : hours.last { $0.t <= now }
             s.home?.state = h?.state; s.home?.until = h?.until; s.home?.opens = h?.opens
@@ -134,10 +150,16 @@ extension HomeWidgetSnapshot {
         // Every runway closed by NOTAM: closed, whatever its hours say (not "open until 20:00" beside a
         // closed runway).
         let ends = (home?.check?.runways ?? []).flatMap { $0.split(separator: "/").map(String.init) }
-        if !ends.isEmpty, ends.allSatisfy({ s.closedEnds.contains($0) }) {
+        let allShut = !ends.isEmpty && s.closedEnds.isSuperset(of: ends)
+        if allShut {
             if s.home?.state != "closed" { s.home?.opens = nil }
             s.home?.state = "closed"; s.home?.until = nil
         }
+        // No opening is promised that a NOTAM cancels: one published after the app last ran leaves the
+        // app's "opens 09:00" in the hours it worked out.
+        if !ends.isEmpty, let opening = (home?.hours ?? []).first(where: { $0.t > now && $0.state == "open" })?.t,
+           shut(opening).isSuperset(of: ends) { s.home?.opens = nil }
+        s.byNotam = allShut && s.home?.opens == nil
         // The home base's own METAR while it is current; else the nearest airfield's, under its own
         // code and never judged against the minima; else said to be missing.
         if let h = home, h.check != nil, !(gone(h.wxAt).map { now < $0 } ?? false) {
@@ -163,6 +185,9 @@ extension HomeWidgetSnapshot {
         for g in [gone(home?.wxAt), gone(home?.near?.wxAt)] { if let g { all.append(g) } }
         if let start = home?.check?.startMin { all += (home?.hours ?? []).filter { $0.state == "open" }.map { $0.t - start * 60_000 } }
         for c in home?.rwyClosed ?? [] { if let f = c.from { all.append(f) }; if let t = c.to { all.append(t + 1) } }
+        // Where a closure's daily hours start and end, today and tomorrow.
+        let midnight = (now / 86_400_000).rounded(.down) * 86_400_000
+        for m in (home?.rwyClosed ?? []).flatMap({ $0.day ?? [] }).flatMap({ $0 }) { all += [midnight + m * 60_000, midnight + 86_400_000 + m * 60_000] }
         // Each forecast hour takes over half way from the one before.
         all += (home?.fc ?? []).compactMap { $0.first.flatMap { $0 }.map { $0 - 30 * 60_000 } }
         return Array(Set(all.filter { $0 > now })).sorted().map { Date(timeIntervalSince1970: $0 / 1000) }
@@ -245,13 +270,22 @@ enum HomeWidgetRefresh {
         return any?.closed == true ? open ?? any : any
     }
 
+    // Plain daily hours within a NOTAM's dates, as runway-rules.js daily(); nil for none or for hours
+    // with dates in them (the closure then holds throughout).
+    static func daily(_ sched: Any?) -> [[Double]]? {
+        let s = (sched as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard s.range(of: #"^(DLY\s+)?\d{4}-\d{4}([\s,]+\d{4}-\d{4})*$"#, options: .regularExpression) != nil else { return nil }
+        let times = s.split { !$0.isNumber }.compactMap { Double($0) }.map { ($0 / 100).rounded(.down) * 60 + $0.truncatingRemainder(dividingBy: 100) }
+        return stride(from: 0, to: times.count - 1, by: 2).map { [times[$0], times[$0 + 1]] }
+    }
+
     // The runway ends a NOTAM closes for take-off, as home-widget.js closedEnds.
     static func closedEnds(_ n: [String: Any], icao: String, runways: [String]) -> [String] {
         guard (n["icao"] as? String ?? "").uppercased() == icao else { return [] }
         let all = runways.flatMap { $0.split(separator: "/").map(String.init) }
         let t = (n["text"] as? String ?? "").uppercased()
         func has(_ s: String, _ pattern: String) -> Bool { s.range(of: pattern, options: .regularExpression) != nil }
-        if (n["type"] as? String ?? "").hasPrefix("FA"), has(t, #"^\W*AD\s+(CLSD|CLOSED)\b"#) { return all }
+        if (n["type"] as? String ?? "").hasPrefix("FA"), has(t, #"^\W*(AD|AERODROME|AIRFIELD|AIRSTRIP)\s+(IS\s+)?(CLSD|CLOSED)\b"#) { return all }
         guard let re = try? NSRegularExpression(pattern: #"(\S+\s+)?\bRWY\s*(\d{2}[LRC]?)(?:\s*/\s*(\d{2}[LRC]?))?\s+(?:IS\s+)?(?:CLSD|CLOSED)\b([^.]*)"#) else { return [] }
         var out: [String] = []
         for m in re.matches(in: t, range: NSRange(t.startIndex..., in: t)) {
@@ -336,7 +370,7 @@ enum HomeWidgetRefresh {
             home["notams"] = newNotams(list, icao: icao, seen: check["seen"] as? [String], now: now)
             home["rwyClosed"] = list.compactMap { n -> [String: Any]? in
                 let ends = closedEnds(n, icao: icao, runways: check["runways"] as? [String] ?? [])
-                return ends.isEmpty ? nil : ["ends": ends, "from": orNull(time(n["start"])), "to": orNull(time(n["end"]))]
+                return ends.isEmpty ? nil : ["ends": ends, "from": orNull(time(n["start"])), "to": orNull(time(n["end"])), "day": daily(n["sched"]) ?? NSNull()]
             }
         }
         return home
@@ -372,7 +406,7 @@ struct HomeWidgetText {
         guard let h = s.home else { return nil }
         switch h.state {
         case "open": return rtl(h.until.map { (he ? "פתוח עד " : "Open until ") + iso($0) } ?? (he ? "פתוח" : "Open"))
-        case "closed": return rtl(h.opens.map { (he ? "סגור · נפתח ב-" : "Closed · opens ") + iso($0) } ?? (he ? "סגור" : "Closed"))
+        case "closed": return rtl(h.opens.map { (he ? "סגור · נפתח ב-" : "Closed · opens ") + iso($0) } ?? (s.byNotam ? (he ? "סגור לפי נוטאם" : "Closed by NOTAM") : (he ? "סגור" : "Closed")))
         default: return rtl(he ? "שעות הפעילות לא ידועות" : "Hours not known")
         }
     }

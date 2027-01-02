@@ -5773,6 +5773,11 @@ body.theme-light .hours-toggle { color: #1d6fe0; }
   font-weight: 700;
   line-height: 1.35;
 }
+/* The NOTAM one opens the NOTAM: a button, its text as published under the line. */
+button.af-closed-notam { display: block; width: 100%; min-height: 44px; border-width: 0; border-inline-start-width: 4px; font-family: inherit; font-size: inherit; text-align: start; cursor: pointer; }
+button.af-closed-notam[hidden] { display: none; }
+button.af-closed-notam:focus-visible { outline: 2px solid #4c9bff; outline-offset: 1px; }
+.af-closed-notam-text { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }
 body.theme-light .af-closed-banner { background: #fdecea; color: #a31515; }
 body.theme-light .hours-now.is-open { color: #1b7a32; }
 body.theme-light .hours-now.is-closed { color: #9a5b00; }

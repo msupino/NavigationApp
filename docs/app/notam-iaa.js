@@ -101,7 +101,10 @@
       const type = qc ? qc[1] : '';
       // Skip IFR-only and checklist NOTAMs (not relevant to VFR/LSA). Unknown traffic kept.
       if (traffic === 'I' || traffic === 'K') { skipped++; continue; }
-      notams.push({ id: it.notamID, icao, type, text: text || it.notamID, start, end, geom: geomFromRaw(raw, icao) });
+      // Item D, the hours within the dates it is in force.
+      const d = raw.match(/\bD\)\s*(.+?)\s*\bE\)/);
+      notams.push(Object.assign({ id: it.notamID, icao, type, text: text || it.notamID, start, end, geom: geomFromRaw(raw, icao) },
+        d ? { sched: d[1] } : null));
     }
     // Only when nearly every NOTAM parsed -- a half list presented as complete is the
     // false-safe this app refuses (see terrain.js on MSA).

@@ -4083,9 +4083,14 @@ function appendAirfieldHours(body, af) {
   body.insertBefore(banner, body.firstChild);
   const lang = (document.documentElement.lang || '').toLowerCase().startsWith('he') ? 'he' : 'en';
   const lookup = k => ((typeof airfields !== 'undefined' && airfields) || []).find(a => a.name === k) || null;
+  // Closed by a NOTAM goes above everything: it holds inside the published hours too.
+  const FC = window.NavAid.fieldClosed, paintShut = FC && FC.banner(body, af);
   const paint = () => {
     const entry = AH.entryFor(af.name);
     sec.querySelectorAll('.hours-line, .hours-src').forEach(n => n.remove());
+    const ahead = Number.isFinite(window.lookaheadTarget) && window.lookaheadTarget > Date.now();
+    const at = ahead ? new Date(window.lookaheadTarget) : new Date();
+    const shut = paintShut ? paintShut(+at) : null;
     if (!entry) {
       // One short line: nothing to fold, so it is shown and the toggle is not.
       const none = document.createElement('div');
@@ -4115,17 +4120,25 @@ function appendAirfieldHours(body, af) {
     }
     // The moment the panel's time slider points at: live, or the top of a later hour. Hours
     // are a question about when you will get there, not only about now.
-    const ahead = Number.isFinite(window.lookaheadTarget) && window.lookaheadTarget > Date.now();
-    const at = ahead ? new Date(window.lookaheadTarget) : new Date();
-    const st = AH.status(af.name, af, at, lookup);
-    caveat.hidden = st.state !== 'open';
-    banner.hidden = st.state !== 'closed';
+    const st = Object.assign({}, AH.status(af.name, af, at, lookup));
+    // No opening is promised inside a closure.
+    if (st.opens && FC && FC.shutAtClock(af.name, at, st.opens)) st.opens = null;
+    caveat.hidden = st.state !== 'open' || !!shut;
+    banner.hidden = st.state !== 'closed' || !!shut;
     if (st.state === 'closed') {
       const atLocal = ahead ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem',
         hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at) : null;
       banner.textContent = typeof S.afClosedBanner === 'function'
         ? S.afClosedBanner(atLocal, st.opens || null, !!st.approx)
         : (S.afHoursOutside || 'Outside published hours');
+    }
+    if (shut) {
+      pill.textContent = S.afClosedNotamPill;
+      pill.classList.remove('is-open', 'is-ahead');
+      pill.classList.add('is-closed');
+      pill.hidden = false;
+      lastEl.hidden = true;
+      return;
     }
     if (st.state === null) { pill.hidden = true; return; }
     const bits = [];
@@ -4142,7 +4155,7 @@ function appendAirfieldHours(body, af) {
     lastEl.hidden = true;
     if (typeof AH.lastLanding === 'function' && typeof S.afHoursLastLanding === 'function') {
       const ll = AH.lastLanding(af.name, af, at, lookup);
-      if (ll && ll.at > at && !(st.state === 'open' && st.until === ll.until)) {
+      if (ll && ll.at > at && !(FC && FC.at(af.name, +ll.at)) && !(st.state === 'open' && st.until === ll.until)) {
         const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d);
         // Its date (asked: "add date"), Israel's calendar day, in the pilot's date format.
         const [Y, M, D] = day(ll.at).split('-').map(Number);
@@ -4159,6 +4172,7 @@ function appendAirfieldHours(body, af) {
     pill.hidden = false;
   };
   AH.load().then(() => { if (sec.isConnected) paint(); });
+  if (notams === null) Promise.resolve(ensureNotams()).then(() => { if (sec.isConnected) paint(); }).catch(() => {});
   // Follow the time slider, as the wind row does; dropped once the panel is gone.
   const timeEl = document.getElementById('airfield-wind-time');
   if (timeEl) {

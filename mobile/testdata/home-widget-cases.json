@@ -1115,6 +1115,60 @@
    ]
   },
   {
+   "name": "the whole field, called an airstrip",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "FALC",
+    "text": "AIRSTRIP CLSD TO ALL FLTS.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "10",
+    "28"
+   ]
+  },
+  {
+   "name": "the whole field, spelled out",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "FALC",
+    "text": "AERODROME IS CLOSED DUE WIP.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": [
+    "10",
+    "28"
+   ]
+  },
+  {
+   "name": "only the tower of the field",
+   "icao": "LLHZ",
+   "runways": [
+    "10/28"
+   ],
+   "notam": {
+    "id": "A1/26",
+    "icao": "LLHZ",
+    "type": "FALC",
+    "text": "AD TWR CLSD.",
+    "start": "2026-12-24T06:00:00Z",
+    "end": "2026-12-24T20:00:00Z"
+   },
+   "expect": []
+  },
+  {
    "name": "a taxiway by a runway",
    "icao": "LLHZ",
    "runways": [
@@ -1607,6 +1661,509 @@
    "startMin": 15,
    "now": 1798250400000,
    "expect": false
+  }
+ ],
+ "closedByNotam": [
+  {
+   "name": "at night, and still at the opening",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798164000000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798239600000,
+    "day": null
+   },
+   "expect": {
+    "state": "closed",
+    "opens": null,
+    "status": "Closed by NOTAM"
+   }
+  },
+  {
+   "name": "at night, until cancelled",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798164000000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": null,
+    "day": null
+   },
+   "expect": {
+    "state": "closed",
+    "opens": null,
+    "status": "Closed by NOTAM"
+   }
+  },
+  {
+   "name": "at night, over before the opening",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798164000000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798171200000,
+    "day": null
+   },
+   "expect": {
+    "state": "closed",
+    "opens": "07:00",
+    "status": "Closed · opens 07:00"
+   }
+  },
+  {
+   "name": "starts later in the night, holds at the opening",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798164000000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798167600000,
+    "to": 1798239600000,
+    "day": null
+   },
+   "expect": {
+    "state": "closed",
+    "opens": null,
+    "status": "Closed"
+   }
+  },
+  {
+   "name": "inside the hours",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798185600000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798239600000,
+    "day": null
+   },
+   "expect": {
+    "state": "closed",
+    "opens": null,
+    "status": "Closed by NOTAM"
+   }
+  },
+  {
+   "name": "inside the hours, not in force yet",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798185600000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798189200000,
+    "to": 1798239600000,
+    "day": null
+   },
+   "expect": {
+    "state": "open",
+    "opens": null,
+    "status": "Open until 14:00"
+   }
+  },
+  {
+   "name": "daily hours: in them",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798185600000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798300800000,
+    "day": [
+     [
+      420,
+      540
+     ],
+     [
+      780,
+      900
+     ]
+    ]
+   },
+   "expect": {
+    "state": "closed",
+    "opens": null,
+    "status": "Closed by NOTAM"
+   }
+  },
+  {
+   "name": "daily hours: between them",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798192800000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798300800000,
+    "day": [
+     [
+      420,
+      540
+     ],
+     [
+      780,
+      900
+     ]
+    ]
+   },
+   "expect": {
+    "state": "open",
+    "opens": null,
+    "status": "Open until 14:00"
+   }
+  },
+  {
+   "name": "daily hours: at the end of them",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798189200000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798300800000,
+    "day": [
+     [
+      420,
+      540
+     ]
+    ]
+   },
+   "expect": {
+    "state": "open",
+    "opens": null,
+    "status": "Open until 14:00"
+   }
+  },
+  {
+   "name": "daily hours: over midnight, and the opening after them",
+   "runways": [
+    "10/28"
+   ],
+   "hours": [
+    {
+     "t": 0,
+     "state": "closed",
+     "until": null,
+     "opens": "07:00"
+    },
+    {
+     "t": 1798174800000,
+     "state": "open",
+     "until": "14:00",
+     "opens": null
+    },
+    {
+     "t": 1798200000000,
+     "state": "closed",
+     "until": null,
+     "opens": null
+    }
+   ],
+   "hoursTo": 1798300800000,
+   "now": 1798164000000,
+   "closure": {
+    "ends": [
+     "10",
+     "28"
+    ],
+    "from": 1798156800000,
+    "to": 1798300800000,
+    "day": [
+     [
+      1320,
+      240
+     ]
+    ]
+   },
+   "expect": {
+    "state": "closed",
+    "opens": "07:00",
+    "status": "Closed · opens 07:00"
+   }
+  }
+ ],
+ "dailyHours": [
+  {
+   "sched": "0700-0900 1300-1500",
+   "expect": [
+    [
+     420,
+     540
+    ],
+    [
+     780,
+     900
+    ]
+   ]
+  },
+  {
+   "sched": "DLY 2200-0400",
+   "expect": [
+    [
+     1320,
+     240
+    ]
+   ]
+  },
+  {
+   "sched": "0700-0900, 1300-1500",
+   "expect": [
+    [
+     420,
+     540
+    ],
+    [
+     780,
+     900
+    ]
+   ]
+  },
+  {
+   "sched": "15 1000-1400, 16 0700-1000",
+   "expect": null
+  },
+  {
+   "sched": "SR-SS",
+   "expect": null
+  },
+  {
+   "sched": "",
+   "expect": null
+  },
+  {
+   "sched": null,
+   "expect": null
   }
  ]
 }
